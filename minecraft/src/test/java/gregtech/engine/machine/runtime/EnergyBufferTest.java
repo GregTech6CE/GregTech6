@@ -34,6 +34,59 @@ class EnergyBufferTest {
     }
 
     @Test
+    void changingTheInputRatingNeverChangesTheBalanceOrOverridesTheHardLimit() {
+        var buffer = new EnergyBuffer(mock(PartContext.class), 128);
+        buffer.restore(64);
+        assertEquals(0, buffer.roomFor(16, 32));
+        assertEquals(0, buffer.roomFor(Long.MIN_VALUE, 128));
+        assertEquals(1, buffer.roomFor(-16, 95));
+        assertEquals(4, buffer.roomFor(16, Long.MAX_VALUE));
+        assertEquals(64, buffer.stored());
+    }
+
+    @Test
+    void partialReceiptChargesOneInputPacketAndLeavesOtherPacketsAvailable() {
+        var context = mock(PartContext.class);
+        when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
+        var buffer = new EnergyBuffer(context);
+        buffer.restore(32);
+        assertEquals(
+                3,
+                buffer.dispatch(
+                        16,
+                        reserved -> {
+                            assertEquals(16, reserved);
+                            assertEquals(16, buffer.available());
+                            assertEquals(16, buffer.extract(32, false));
+                            return 3;
+                        },
+                        received -> received > 0 ? 16 : 0));
+        assertEquals(0, buffer.stored());
+    }
+
+    @Test
+    void aVariableCostOfferDebitsOnlyTheUnitsConfirmedBeforeFailure() {
+        var context = mock(PartContext.class);
+        when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
+        var buffer = new EnergyBuffer(context);
+        buffer.restore(96);
+        assertThrows(
+                IllegalStateException.class,
+                () -> buffer.dispatch(64, (amount, debit) -> {
+                    assertEquals(64, amount);
+                    debit.accept(32);
+                    debit.accept(16);
+                    assertEquals(32, buffer.available());
+                    debit.accept(17);
+                }));
+        assertEquals(48, buffer.available());
+        assertFalse(buffer.sending());
+        verify(context).changed(Change.SAVE);
+    }
+
+    @Test
     void reservedEnergyIsVisibleButCannotBeSpentTwice() {
         var context = mock(PartContext.class);
         when(context.canRead()).thenReturn(true);

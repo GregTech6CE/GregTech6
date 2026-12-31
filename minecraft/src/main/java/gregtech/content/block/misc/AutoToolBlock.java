@@ -2,6 +2,7 @@ package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.cover.PanelCoverInteraction;
@@ -100,21 +101,13 @@ public abstract class AutoToolBlock extends CoveredDirectionalBlock
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof AutoToolBlockEntity tool) {
-            tool.dropContents();
-            level.updateNeighbourForOutputSignal(pos, this);
-        }
-        super.onRemove(state, level, pos, next, moving);
-    }
-
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
-            Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (world, pos, current, entity) -> {
-            if (entity instanceof AutoToolBlockEntity tool) tool.tickServer();
-        };
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                AutoToolBlockEntity.class,
+                () -> level.updateNeighbourForOutputSignal(pos, this),
+                () -> super.onRemove(state, level, pos, next, moving));
     }
 }

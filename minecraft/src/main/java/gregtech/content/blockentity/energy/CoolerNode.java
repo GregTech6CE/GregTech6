@@ -44,12 +44,18 @@ final class CoolerNode extends OriginalConverterNode {
 
     @Override
     long emit(long packetSize, long offeredPackets) {
-        long coldPackets =
-                EnergyTransfer.emitEnergyToSide(host.spec().outType(), host.facing(), packetSize, offeredPackets, host);
+        long coldPackets = EnergyTransfer.emitEnergyToSide(
+                host.spec().outType(), host.facing(), packetSize, offeredPackets, host, outputReceipt(packetSize));
+        if (!canContinueTick()) return coldPackets > 0 ? 1 : 0;
+        long tick = host.getLevel().getGameTime();
+        var meter = host.conversionMeter();
         long heatPackets = EnergyTransfer.emitEnergyToSide(
-                GregTechTags.Energy.HU, host.facing().getOpposite(), packetSize, offeredPackets, host);
-        host.conversionMeter().output(host.getLevel().getGameTime(), packetSize, coldPackets);
-        host.conversionMeter().auxiliaryOutput(host.getLevel().getGameTime(), packetSize, heatPackets);
+                GregTechTags.Energy.HU,
+                host.facing().getOpposite(),
+                packetSize,
+                offeredPackets,
+                host,
+                packets -> meter.auxiliaryOutput(tick, packetSize, packets));
         return coldPackets > 0 || heatPackets > 0 ? 1 : 0;
     }
 }

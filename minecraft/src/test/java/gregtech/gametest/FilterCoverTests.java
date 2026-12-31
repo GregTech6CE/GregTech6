@@ -13,17 +13,20 @@ import gregtech.content.cover.ComponentCoverEvents;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverDisplayInfo;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTTanks;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.EventBusBridge;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
@@ -42,6 +45,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -435,6 +440,34 @@ public final class FilterCoverTests {
     }
 
     // ── Fluid filter ────────────────────────────────────────────────────────────
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void cannerFilterOnlyGatesNewInputsAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = place(helper, 2, 2, "canner_galvanized_steel");
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var water = FluidAmount.of(Fluids.WATER, 375);
+        machine.getTanksInput()[0].setFluid(water);
+        var tag = NbtCompat.saveWithoutMetadata(machine, lookup);
+        NbtCompat.loadBlockEntity(machine, tag, lookup);
+        helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))), "attach filter");
+        level.setBlockAndUpdate(pos.above(), GTTanks.DRUM_BRONZE.get().defaultBlockState());
+        var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
+        helper.assertTrue(source.fill(water, FluidAction.EXECUTE) == 375, "prime source");
+        tickCanner(machine);
+        var inventory = machine.autoIOInventory();
+        helper.assertTrue(water.equals(machine.getFluidInTank(0)) && water.equals(inventory.inputFluids().get(0))
+                        && water.equals(source.getFluidInTank(0)),
+                "A closed filter must not hide existing input from recipes or admit a new transfer");
+        machine.clickFilterCover(Direction.UP, new ItemStack(Items.WATER_BUCKET));
+        tickCanner(machine);
+        tickCanner(machine);
+        helper.assertTrue(water.withAmount(750).equals(inventory.inputFluids().get(0))
+                        && source.getFluidInTank(0).isEmpty(),
+                "Reopening the filter should add only the new transfer");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void cannerChecksBothFacesBeforeMovingWater(GameTestHelper helper) {
@@ -855,6 +888,62 @@ public final class FilterCoverTests {
     // ── Broken hosts ────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void machineShellDataFollowsThePlacementPolicy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var data = new CompoundTag();
+        data.putLong("gt.energy", 32);
+        data.putLong("gt.tank", 3000);
+        data.putLong("gt.zpm.inventory", 1);
+        var module = new CompoundTag();
+        module.putLong("gt.zpm.inventory", 1);
+        var mode = new CompoundTag();
+        mode.putInt("gt.mode", 3);
+        var anvil = new CompoundTag();
+        anvil.putLong("gt.durability", 128);
+        var filter = new CompoundTag();
+        filter.putBoolean("gt.blacklist", true);
+        filter.put("gt.filter_templates", new ListTag());
+        data.merge(mode);
+        data.merge(anvil);
+        data.merge(filter);
+        data.putInt("gt.mold.shape", 1);
+        var empty = new CompoundTag();
+        record Shell(String path, CompoundTag kept) {}
+        for (var shell : List.of(
+                new Shell("advanced_crafting_table", empty),
+                new Shell("dust_funnel", mode),
+                new Shell("anvil_bronze", anvil),
+                new Shell("filter_items_fluids", filter),
+                new Shell("mixer_bronze", empty),
+                new Shell("bathing_pot_wood", empty),
+                new Shell("hopper_bronze", empty),
+                new Shell("zpm_discharger_advanced", module),
+                new Shell("drum_steel", data),
+                new Shell("logistics_tank", data),
+                new Shell("small_stainless_steel_tank_main_valve", data))) {
+            var pos = place(helper, 2, 2, shell.path());
+            var owner = level.getBlockEntity(pos);
+            var state = level.getBlockState(pos);
+            var stack = new ItemStack(state.getBlock());
+            helper.assertTrue(owner != null && !stack.isEmpty(), "missing shell for " + shell.path());
+            // Exercise the loot filter even for tables which already return a clean shell.
+            var payload = data.copy();
+            payload.putBoolean("gt.component_covers", true);
+            payload.putBoolean("gt.cover.stopped", true);
+            payload.put(coverKey(Direction.UP), new CompoundTag());
+            BlockEntityData.write(stack, payload, owner.getType());
+            CoverDrops.capture(state, level, owner, List.of(stack));
+            var kept = BlockEntityData.readOrEmpty(stack);
+            kept.remove("id");
+            helper.assertTrue(
+                    kept.equals(shell.kept()) && BlockEntityData.has(stack) != shell.kept().isEmpty(),
+                    shell.path() + " retained incorrect machine data " + kept);
+            level.removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void brokenHostsDropDetachedCovers(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
         var iron = new ItemStack(Items.IRON_INGOT);
@@ -864,6 +953,17 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 machine != null && machine.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "the machine filter cover did not attach");
+        helper.assertFalse(ComponentCoverFallback.uses(machine), "the native machine also ran fallback cover storage");
+        var saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        helper.assertTrue(
+                saved.contains(coverKey(Direction.UP)) && !saved.contains("gt.component_covers"),
+                "native and fallback storage must not both save a machine cover");
+        var packet = machine.getUpdatePacket();
+        var tracked = packet == null ? null : packet.getTag();
+        helper.assertTrue(
+                tracked != null && tracked.contains(coverKey(Direction.UP))
+                        && !tracked.contains("gt.inventory") && !tracked.contains("gt.energy"),
+                "tracking must send the native cover without the machine inventory or power");
         helper.assertTrue(
                 CoverUtilityBehaviors.setItemFilter(machine.getCover(Direction.UP), iron, lookup),
                 "the machine filter cover did not store its filter");
@@ -1352,13 +1452,19 @@ public final class FilterCoverTests {
                         path + " facing " + front + ": wrong shutter state after reload on " + side);
             table.removeCover(left);
             helper.assertTrue(cached.insertItem(1, stack, true).isEmpty(), path + " stayed closed after removal");
-            // The world still holds the now-open table. The restored instance must gate its own handler.
+            // A detached machine cannot borrow the open table's port at the same position.
             loaded.setLevel(level);
+            helper.assertTrue(loaded.componentItems(left) == null, path + " exposed a port before placement");
+            level.setBlockEntity(loaded);
             var restored = loaded.componentItems(left);
             helper.assertTrue(restored != null && restored.insertItem(1, stack, true).getCount() == 1,
                     path + " lost the item gate after reload on " + left);
+            loaded.removeCover(left);
+            helper.assertTrue(restored.insertItem(1, stack, true).isEmpty() && cached.getSlots() == 0,
+                    path + " did not reopen only the replacement's port");
         } finally {
-            loaded.setRemoved();
+            if (level.getBlockEntity(pos) == loaded) level.removeBlockEntity(pos);
+            else loaded.setRemoved();
         }
     }
 
@@ -1428,8 +1534,9 @@ public final class FilterCoverTests {
         var face = Direction.NORTH;
         var water = FluidAmount.of(Fluids.WATER, 1000);
         var open = BlockCapabilities.fluidHandler(level, pos, face);
-        helper.assertTrue(open == pot.fluidHandler() && open.fill(water, FluidAction.SIMULATE) == 1000,
-                "empty vessel must expose the original handler");
+        helper.assertTrue(open != null && open == pot.resolveGTFluidCapability(face)
+                        && open.fill(water, FluidAction.SIMULATE) == 1000,
+                "empty vessel must expose the machine port without a cover wrapper");
         var shutter = new ItemStack(item("shutter_cover"));
         CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
         helper.assertFalse(pot.attachCover(face, shutter), "new covers on vessels are forbidden");
@@ -1438,10 +1545,10 @@ public final class FilterCoverTests {
         legacy.put(coverKey(face), NbtCompat.saveItem(shutter, lookup));
         NbtCompat.loadBlockEntityWithComponents(pot, legacy, lookup);
         var gated = BlockCapabilities.fluidHandler(level, pos, face);
-        helper.assertTrue(pot.panels().shuttered(face) && gated != null && gated != pot.fluidHandler()
+        helper.assertTrue(pot.panels().shuttered(face) && gated != null && gated != open
                         && gated.fill(water, FluidAction.SIMULATE) == 0,
                 "a restored cover still gates its own face");
-        helper.assertTrue(BlockCapabilities.fluidHandler(level, pos, Direction.SOUTH) == pot.fluidHandler(),
+        helper.assertTrue(BlockCapabilities.fluidHandler(level, pos, Direction.SOUTH) == pot.resolveGTFluidCapability(Direction.SOUTH),
                 "the opposite face must stay unwrapped");
         var player = mockPlayer(helper);
         player.getAbilities().instabuild = false;
@@ -1456,7 +1563,7 @@ public final class FilterCoverTests {
                         && player.getInventory().countItem(shutter.getItem()) == 1,
                 "a crowbar must recover a legacy vessel cover");
         var reopened = BlockCapabilities.fluidHandler(level, pos, face);
-        helper.assertTrue(reopened == pot.fluidHandler() && reopened.fill(water, FluidAction.SIMULATE) == 1000,
+        helper.assertTrue(reopened == open && reopened.fill(water, FluidAction.SIMULATE) == 1000,
                 "the uncovered vessel exposes its original handler");
         var chestPos = helper.absolutePos(new BlockPos(3, 1, 2));
         level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
@@ -1521,7 +1628,7 @@ public final class FilterCoverTests {
                         "GT cover host sendBlockUpdated/signal query created a block entity during setLevel");
             }
         };
-        gtChunk.setBlockEntity(gtBe);
+        gtChunk.setBlockEntity(MachineDefinition.finish(gtBe));
         helper.assertTrue(gtDepth[0] == 1, "GT cover host setLevel should run once, ran " + gtDepth[0]);
         helper.assertTrue(
                 gtChunk.getBlockEntities().get(gtPos) == gtBe,

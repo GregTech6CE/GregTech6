@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.HopperSpec;
@@ -196,32 +197,25 @@ public class QueueHopperBlock extends CoveredDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new QueueHopperBlockEntity(pos, state);
+        return GTBlockEntities.QUEUE_HOPPER.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        var expected = GTBlockEntities.QUEUE_HOPPER;
-        if (expected != null && type == expected.get()) {
-            return (BlockEntityTicker<T>)
-                    (BlockEntityTicker<QueueHopperBlockEntity>) QueueHopperBlockEntity::serverTick;
-        }
-        return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.QUEUE_HOPPER.get());
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof QueueHopperBlockEntity queue) {
-                queue.dropContents();
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                QueueHopperBlockEntity.class,
+                () -> super.onRemove(state, level, pos, newState, isMoving));
     }
 
     @Override

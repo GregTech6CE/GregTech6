@@ -5,6 +5,8 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.NativeMachinePorts;
+import gregtech.engine.machine.runtime.SidedPort;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
@@ -14,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -55,7 +58,8 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
     private final Kind kind;
     private ItemStack work = ItemStack.EMPTY;
     private int progress;
-    private final GTItemHandler automation = new AutomationHandler();
+    private final @Nullable SidedPort<GTItemHandler> automation;
+    private boolean attached, suspended, loading;
 
     public int workProgress() {
         return progress;
@@ -125,15 +129,67 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
         this.kind = state.getBlock() instanceof gregtech.content.block.tool.ManualToolBlock tool
                 ? tool.kind()
                 : Kind.MORTAR;
+        if (kind == Kind.SIFTING) {
+            var slots = new AutomationHandler();
+            automation = NativeMachinePorts.items(
+                    this::accessible, () -> level instanceof ServerLevel && checkBinding(), side -> slots);
+        } else automation = null;
     }
 
     public Kind kind() {
         return kind;
     }
 
+    private boolean accessible() {
+        if (loading
+                || suspended
+                || isRemoved()
+                || level == null
+                || level instanceof ServerLevel server && !server.getServer().isSameThread()) return false;
+        // Placement may query the table before onLoad, but setLevel alone is not a binding.
+        return attached || checkBinding();
+    }
+
+    private boolean checkBinding() {
+        attached = level.hasChunkAt(worldPosition) && level.getBlockEntity(worldPosition) == this;
+        return attached;
+    }
+
     @Override
     protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return kind == Kind.SIFTING ? automation : null;
+        return automation != null && accessible() ? automation.view(side) : null;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (automation == null || isRemoved()) return;
+        reviveBlockCapabilities();
+        suspended = false;
+        attached = false;
+        invalidateBlockCapabilities();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        suspended = true;
+        try {
+            if (automation != null) invalidateBlockCapabilities();
+        } finally {
+            super.onChunkUnloaded();
+        }
+    }
+
+    @Override
+    public void beginBlockReplacement() {
+        suspended = true;
+        super.beginBlockReplacement();
+    }
+
+    @Override
+    public void setRemoved() {
+        suspended = true;
+        super.setRemoved();
     }
 
     public ItemStack work() {
@@ -301,35 +357,37 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
         return (sum + 1) / 2;
     }
 
-    public static void serverTick(
-            net.minecraft.world.level.Level level, BlockPos pos, BlockState state, ManualToolBlockEntity tool) {
-        if (tool.kind != Kind.SIFTING
-                || tool.siftingPlayer == null
+    public void tickSifting() {
+        if (kind != Kind.SIFTING
+                || !(level instanceof ServerLevel)
+                || !accessible()
+                || siftingPlayer == null
                 || !gregtech.engine.tool.ManualWorkRules.siftDue(level.getGameTime())) return;
-        Player player = level.getPlayerByUUID(tool.siftingPlayer);
+        Player player = level.getPlayerByUUID(siftingPlayer);
         if (player == null
-                || player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) > 64
+                || player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5)
+                        > 64
                 || !(player.pick(5, 1, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
-                || !hit.getBlockPos().equals(pos)
+                || !hit.getBlockPos().equals(worldPosition)
                 || hit.getDirection() != net.minecraft.core.Direction.UP) {
-            tool.siftingPlayer = null;
+            siftingPlayer = null;
             return;
         }
-        if (tool.work.isEmpty() || tool.hasOutputs()) return;
+        if (work.isEmpty() || hasOutputs()) return;
         var haste = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED);
         var fatigue = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN);
         SiftStep step = stepSift(
-                tool.progress,
+                progress,
                 player.getAbilities().instabuild,
                 haste == null ? -1 : haste.getAmplifier(),
                 fatigue == null ? -1 : fatigue.getAmplifier());
-        tool.progress = step.progress();
+        progress = step.progress();
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         if (step.complete()) {
-            tool.craft(player, tool.work, true);
+            craft(player, work, true);
         } else {
-            level.playSound(null, pos, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 1.0F);
-            tool.markUpdated();
+            level.playSound(null, worldPosition, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 1.0F);
+            markUpdated();
         }
     }
 
@@ -403,26 +461,20 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
     }
 
     public void dropContents() {
-        if (level != null)
-            for (int i = 0; i < outputs.size(); i++) {
-                gregtech.util.GTItemDrops.dropItemStack(
-                        level,
-                        worldPosition.getX() + .5,
-                        worldPosition.getY() + .5,
-                        worldPosition.getZ() + .5,
-                        outputs.get(i));
-                outputs.set(i, ItemStack.EMPTY);
-            }
-        if (level != null && !work.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(
-                    level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, work);
-            work = ItemStack.EMPTY;
-        }
+        // onRemove runs before native removal, and spawning an item can reenter a retained handler.
+        suspended = true;
+        if (level == null || level.isClientSide) return;
+        var input = work;
+        work = ItemStack.EMPTY;
+        var drops = outputSnapshot();
+        outputs.clear();
+        var center = net.minecraft.world.phys.Vec3.atCenterOf(worldPosition);
+        for (var stack : drops) gregtech.util.GTItemDrops.dropItemStack(level, center.x, center.y, center.z, stack);
+        gregtech.util.GTItemDrops.dropItemStack(level, center.x, center.y, center.z, input);
     }
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
         tag.putInt("gt.progress", progress);
         tag.putInt("gt.stone_uses", stoneUses);
         NbtCompat.saveAllItems(tag, outputs, lookup);
@@ -431,21 +483,24 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        progress = tag.getInt("gt.progress");
-        stoneUses = Math.max(0, tag.getInt("gt.stone_uses"));
-        outputs.clear();
-        NbtCompat.loadAllItems(tag, outputs, lookup);
-        work = tag.contains("gt.work") ? NbtCompat.readItem(tag.getCompound("gt.work"), lookup) : ItemStack.EMPTY;
-    }
-
-    @Override
-    protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        saveEntityAdditional(tag, lookup);
+        loading = true;
+        try {
+            progress = tag.getInt("gt.progress");
+            stoneUses = Math.max(0, tag.getInt("gt.stone_uses"));
+            NbtCompat.loadAllItems(tag, outputs, lookup);
+            work = tag.contains("gt.work") ? NbtCompat.readItem(tag.getCompound("gt.work"), lookup) : ItemStack.EMPTY;
+        } finally {
+            loading = false;
+        }
     }
 
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        saveEntityAdditional(tag, lookup);
     }
 }

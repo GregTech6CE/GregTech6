@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.BurningBoxBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.BurningBoxFuelType;
 import gregtech.engine.machine.MachineSpec;
@@ -80,30 +81,25 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BurningBoxBlockEntity(pos, state);
+        return GTBlockEntities.BURNING_BOX.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.BURNING_BOX.get()) {
-            return null;
-        }
-        BlockEntityTicker<BurningBoxBlockEntity> ticker = BurningBoxBlockEntity::serverTick;
-        return (BlockEntityTicker<T>) ticker;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.BURNING_BOX.get());
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof BurningBoxBlockEntity burningBox) {
-                burningBox.dropContents();
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                BurningBoxBlockEntity.class,
+                () -> super.onRemove(state, level, pos, newState, isMoving));
     }
 
     @Override

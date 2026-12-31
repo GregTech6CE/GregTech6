@@ -2,9 +2,12 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.nuclear.ReactorPorts;
+import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -53,7 +56,7 @@ public class ReactorCoreBlock extends CoveredBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ReactorCoreBlockEntity(pos, state);
+        return GTBlockEntities.REACTOR_CORE.get().create(pos, state);
     }
 
     /** GT6 {@code MultiTileEntityReactorCore}: touching a running core burns and irradiates. */
@@ -64,11 +67,9 @@ public class ReactorCoreBlock extends CoveredBlock
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.REACTOR_CORE.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<ReactorCoreBlockEntity>) ReactorCoreBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.REACTOR_CORE.get());
     }
 
     @Override
@@ -83,13 +84,14 @@ public class ReactorCoreBlock extends CoveredBlock
             net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
-            contents.dropContents();
-            level.updateNeighbourForOutputSignal(pos, this);
-        }
-        super.onRemove(state, level, pos, next, moving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                ReactorCoreBlockEntity.class,
+                () -> level.updateNeighbourForOutputSignal(pos, this),
+                () -> super.onRemove(state, level, pos, next, moving));
     }
 
     @Override

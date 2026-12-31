@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.api.multiblock.*;
+import gregtech.content.block.misc.ExtenderBlockEntity;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineLayouts;
@@ -55,39 +56,7 @@ public final class MultiblockPortApiTests {
             inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
             inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 100));
             inventory.tanksOutput()[1].setFluid(FluidAmount.of(Fluids.WATER, 16000));
-            var owner = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(helper.absolutePos(BlockPos.ZERO), Blocks.FURNACE.defaultBlockState());
-            owner.setLevel(helper.getLevel());
-            var config = new gregtech.engine.machine.RecipeProcessor.Config() {
-                public gregtech.engine.recipe.RecipeMap recipeMap() { return map; }
-                public boolean searchOutputTanks() { return false; }
-                public boolean exclusiveOutputs() { return false; }
-                public int parallelLimit() { return 1; }
-                public boolean limitFluidOutputAccumulation() { return true; }
-                public boolean parallelScalesDuration() { return false; }
-                public boolean cheapOverclocking() { return false; }
-                public boolean usesTimeEnergy() { return false; }
-                public int efficiency() { return 10000; }
-                public long inputMinimum() { return 1; }
-                public long inputMaximum() { return 32; }
-                public long nominalEnergyInput() { return 16; }
-                public long startupEnergyFor(gregtech.engine.recipe.Recipe row) { return 0; }
-            };
-            var io = new gregtech.engine.machine.RecipeProcessor.IO() {
-                public gregtech.engine.machine.MachineInventory inventory() { return inventory; }
-                public net.minecraft.world.level.Level level() { return helper.getLevel(); }
-                public net.minecraft.world.level.block.entity.BlockEntity owner() { return owner; }
-                public ItemStack autocraftingProgram() { return ItemStack.EMPTY; }
-                public void setStartupEnergy(long value) {}
-                public void clearStartupEnergy() {}
-                public void markJobStarted() {}
-            };
-            var gate = new gregtech.engine.machine.RecipeProcessor.Gate() {
-                public boolean structureComplete() { return true; }
-                public boolean switchesAllowRunning() { return true; }
-                public boolean recipeStartAllowed() { return true; }
-                public boolean lightAllowsStart() { return true; }
-            };
-            var processor = new gregtech.engine.machine.RecipeProcessor(config, io, gate);
+            var processor = RecipeProcessorJobStateTests.processor(helper, map, inventory, true);
             helper.assertTrue(processor.startJob() != gregtech.engine.machine.RecipeProcessor.StartResult.STARTED
                     && inventory.items().getStackInSlot(0).getCount() == 2,
                     "A full later tank was ignored or blocked work consumed inputs");
@@ -223,6 +192,8 @@ public final class MultiblockPortApiTests {
                 helper.assertTrue(output.insertItem(1, iron, false).getCount() == 3, "Wrong face accepted items");
                 helper.assertTrue(items(level, portPos, null).insertItem(1, iron, false).getCount() == 3, "Unsided item bypass");
                 helper.assertTrue(input.insertItem(1, iron, false).isEmpty() && input.getStackInSlot(1).getCount() == 3, "Selected input slot failed");
+                input.getStackInSlot(1).shrink(1);
+                helper.assertTrue(machine[0].inventory().getStackInSlot(1).getCount() == 3, "Part leaked the controller stack");
                 helper.assertTrue(input.extractItem(1, 3, false).isEmpty() && input.extractItem(3, 1, false).isEmpty(), "Input face extracted contents");
                 helper.assertTrue(output.extractItem(2, 1, false).isEmpty(), "Non-selected output slot exposed");
                 helper.assertTrue(output.extractItem(3, 1, false).is(Items.COAL), "Selected output slot failed");
@@ -261,6 +232,22 @@ public final class MultiblockPortApiTests {
                 helper.assertTrue(energy.doInject(eu, front.getClockWise(), 32, 1, false) == 1
                         && energy.doInject(eu, front.getClockWise(), 32, 1, true) == 1, "Relative energy face did not rotate");
                 helper.assertTrue(machine[0].getEnergyTick() == 32, "Energy simulation or transfer changed packet accounting");
+                var side = front.getClockWise();
+                var control = machine[0].machineControl(null);
+                control.setEnabled(false);
+                helper.assertTrue(energy.doEnergyInjection(eu, side, 4, 1, true) == 0
+                        && energy.getEnergyDemanded(eu, side, 32) == 0
+                        && !machine[0].isEnergyInsufficient(), "A stopped wall consumed an undersized packet");
+                control.setEnabled(true);
+                helper.assertTrue(energy.doEnergyInjection(eu, front, 4, 1, true) == 0
+                        && energy.doEnergyInjection(eu, side, 4, 1, false) == 1
+                        && !machine[0].isEnergyInsufficient()
+                        && energy.doEnergyInjection(eu, side, 4, 1, true) == 1
+                        && machine[0].isEnergyInsufficient(), "Wall ignored the input face or failed to report low voltage");
+                helper.assertTrue(energy.doEnergyInjection(eu, side, 48, 1, true) == 1
+                        && energy.getEnergyDemanded(eu, side, 32) == 1
+                        && energy.doEnergyInjection(eu, side, 32, 2, false) == 1
+                        && machine[0].getEnergyTick() == 48, "Wall demand disagreed with simulated acceptance");
                 var selected = StructurePorts.builder().fluidInput(PortRule.ALL.slots(0, 1).filter("minecraft:water"))
                         .fluidOutput(PortRule.ALL.slots(2, 3).filter("minecraft:water", "minecraft:lava")).build();
                 var multiple = StructurePortHandlers.fluids(() -> new StructurePortHandlers.View(machine[0], Role.FLUID_IO, selected, null));
@@ -318,6 +305,41 @@ public final class MultiblockPortApiTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void heldControlsRespectRelaySuspension(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "condition_api_test"));
+        var condition = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "api_condition"));
+        var bridge = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "universal_bridge"));
+        level.setBlockAndUpdate(origin, controller.defaultBlockState());
+        level.setBlockAndUpdate(origin.east(), condition.defaultBlockState());
+        level.setBlockAndUpdate(origin.west(), bridge.defaultBlockState());
+        var machine = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
+        var part = (MultiblockPortBlockEntity) level.getBlockEntity(origin.east());
+        var extender = (ExtenderBlockEntity) level.getBlockEntity(origin.west());
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Control fixture did not form"))
+                .thenExecute(() -> {
+                    var direct = machine.machineControl(null);
+                    var viaPart = part.machineControl(Direction.EAST);
+                    var viaBridge = extender.machineControl(Direction.WEST);
+                    helper.assertTrue(viaPart != null && viaPart.enabled() && viaBridge != null && viaBridge.enabled(),
+                            "Both relays should reach the enabled controller");
+                    extender.onChunkUnloaded();
+                    viaBridge.setEnabled(false);
+                    helper.assertTrue(!viaBridge.available() && direct.enabled(), "Suspended bridge still controlled the machine");
+                    extender.onLoad();
+                    viaBridge.setEnabled(false);
+                    helper.assertTrue(viaBridge.available() && !direct.enabled(), "Reloaded bridge did not resume control");
+                    viaPart.setEnabled(true);
+                    helper.assertTrue(direct.enabled(), "Formed part could not re-enable the controller");
+                    part.onChunkUnloaded();
+                    viaPart.setEnabled(false);
+                    helper.assertTrue(!viaPart.available() && direct.enabled(), "Suspended part still controlled the machine");
+                    part.onLoad();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void conditionPartGatesRecipeProcessing(GameTestHelper helper) {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(1, 1, 1));
@@ -342,8 +364,9 @@ public final class MultiblockPortApiTests {
                     helper.assertTrue(!condition.satisfied() && machine.inventory().getStackInSlot(0).is(Items.IRON_INGOT)
                                     && machine.getFluidInTank(0).amount() == 100 && machine.getEnergyTick() == 32,
                             "An unpaid condition consumed recipe inputs");
-                    helper.assertTrue(condition.doInject(eu, Direction.SOUTH, 32, 1, true) == 0
-                                    && condition.doInject(eu, Direction.NORTH, 32, 1, true) == 1,
+                    helper.assertTrue(condition.doEnergyInjection(eu, Direction.SOUTH, 32, 1, true) == 0
+                                    && condition.doEnergyInjection(eu, Direction.NORTH, 32, 1, true) == 1
+                                    && condition.getEnergyStored(eu, null) == 32 && machine.getEnergyTick() == 32,
                             "The condition part did not honor its declared input face");
                 }).thenWaitUntil(() -> helper.assertTrue(machine.inventory().getStackInSlot(2).is(Items.COPPER_INGOT),
                         "A paid condition did not enable the declared recipe"))

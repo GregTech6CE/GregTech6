@@ -5,6 +5,8 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.GregTechTags;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.*;
 import gregtech.engine.transport.PlacementClickContext;
@@ -51,16 +53,13 @@ public final class LaserFiberBlock extends CoveredBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new gregtech.content.blockentity.energy.LaserFiberBlockEntity(pos, state);
+        return GTBlockEntities.LASER_FIBER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        return !level.isClientSide && type == gregtech.content.registry.GTBlockEntities.LASER_FIBER.get()
-                ? (world, pos, current, entity) ->
-                        ((gregtech.content.blockentity.energy.LaserFiberBlockEntity) entity).rollTransferWindow()
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LASER_FIBER.get());
     }
 
     @Override

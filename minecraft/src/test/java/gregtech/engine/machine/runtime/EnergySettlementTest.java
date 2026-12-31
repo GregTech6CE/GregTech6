@@ -1,6 +1,7 @@
 package gregtech.engine.machine.runtime;
 
 import static gregtech.api.energy.EnergyType.EU;
+import static gregtech.api.energy.EnergyType.RU;
 import static net.minecraft.core.Direction.DOWN;
 import static net.minecraft.core.Direction.UP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.content.blockentity.machine.KineticRotationEngineBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.EnergyTransfer;
@@ -20,6 +22,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.EnergyBuffer;
 import gregtech.engine.machine.FuelCycle;
 import gregtech.engine.machine.MachineTanks;
+import gregtech.engine.machine.RotationEngineSpec;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
@@ -28,6 +31,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -116,6 +121,31 @@ class EnergySettlementTest {
         assertEquals(32, meter.output(2));
         assertFalse(buffer.sending());
         assertEquals(List.of(Set.of(Change.SAVE)), runtime.changes);
+    }
+
+    @Test
+    void rotationEngineKeepsThePulledPacketWhenItsSourceSuspendsIt() {
+        var type = mock(BlockEntityType.class);
+        when(type.isValid(any())).thenReturn(true);
+        var spec = new RotationEngineSpec("rotation", null, 1, 32, 16, 1, 1);
+        var engine = new KineticRotationEngineBlockEntity(type, BlockPos.ZERO, mock(BlockState.class), spec);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(engine);
+        engine.seal();
+        engine.setLevel(level);
+        engine.onLoad();
+        var supplier = receiver(DOWN);
+        when(supplier.isEnergyEmittingTo(RU, UP, false)).thenReturn(true);
+        when(supplier.getEnergyOffered(RU, UP, 32)).thenReturn(2L);
+        when(supplier.doEnergyExtraction(RU, UP, 32, 2, true)).thenAnswer(call -> {
+            assertEquals(0, engine.doEnergyInjection(RU, DOWN, 32, 2, true));
+            engine.onChunkUnloaded();
+            return 1L;
+        });
+        engine.tick();
+        assertEquals(32, engine.storedRu());
+        assertEquals(32, engine.conversionMeter().input(1));
+        engine.onLoad();
+        assertEquals(1, engine.doEnergyInjection(RU, DOWN, 32, 2, true));
     }
 
     @Test

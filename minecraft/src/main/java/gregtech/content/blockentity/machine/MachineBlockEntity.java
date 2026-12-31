@@ -101,6 +101,8 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     final <T> @Nullable T protocol(ProtocolSlot<T> slot, @Nullable Direction side) {
         var route = route(slot);
         if (route == null) return null;
+        // Loot can be assembled after permanent removal. This is metadata, never a live port.
+        if (slot == ProtocolSlot.DROPS) return route.view(side);
         connect();
         return runtime.port(route, side);
     }
@@ -163,6 +165,11 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         return context.canMutate();
     }
 
+    /** Unlike isRemoved(), this excludes reversible chunk suspension. */
+    protected final boolean permanentlyRemoved() {
+        return runtime.removed();
+    }
+
     @Override
     public final void refreshPortAccess() {
         if (level instanceof ServerLevel) context.invalidatePorts();
@@ -180,6 +187,11 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         if (level == null) return !runtime.inStateIo();
         connect();
         return execute ? canMutate() && context.revalidate() : canRead();
+    }
+
+    /** Direct material ports, unlike worldless GT energy probes, require a live world. */
+    protected final boolean permitsWorldTransfer(boolean execute) {
+        return level != null && permitsTransfer(execute);
     }
 
     protected final void changed(Change change) {

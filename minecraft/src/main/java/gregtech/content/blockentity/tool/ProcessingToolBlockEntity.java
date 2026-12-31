@@ -3,7 +3,8 @@ package gregtech.content.blockentity.tool;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.ProcessingToolBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.OpenVesselRules;
@@ -20,13 +21,14 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 bowl/bath/juicer: manual 32 GU recipes, finite tanks and atomic processing. */
-public final class ProcessingToolBlockEntity extends CoveredBlockEntity implements BlockContents {
+public final class ProcessingToolBlockEntity extends MachineBlockEntity implements BlockContents, CoverDrops.Machine {
     private final RecipeMap recipes;
     private final boolean juicer;
     private final boolean wooden;
@@ -45,7 +47,9 @@ public final class ProcessingToolBlockEntity extends CoveredBlockEntity implemen
     private final GTItemHandler itemHandler;
 
     public ProcessingToolBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.PROCESSING_TOOL.get(), pos, state);
+        super(GTBlockEntities.PROCESSING_TOOL.get(), pos, state, StateFormat.FLAT);
+        exposeFluids(this::fluidPort);
+        exposeItems(this::itemPort);
         String id = ((ProcessingToolBlock) state.getBlock()).toolId();
         var profile = gregtech.content.tool.OpenVesselRules.profile(id);
         juicer = profile.juicer();
@@ -137,6 +141,11 @@ public final class ProcessingToolBlockEntity extends CoveredBlockEntity implemen
     /** Original GT6: collect rainfall every 600 ticks, doubled during thunderstorms. */
     public static int rainfallAmount(float downfall, float temperature, boolean thunder) {
         return gregtech.content.tool.OpenVesselRules.rainfallAmount(downfall, temperature, thunder);
+    }
+
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (gregtech.content.tool.OpenVesselRules.rainDue(level.getGameTime())) collectRain();
     }
 
     public void collectRain() {
@@ -463,13 +472,11 @@ public final class ProcessingToolBlockEntity extends CoveredBlockEntity implemen
         return fluids;
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return juicer ? null : itemHandler;
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         return fluids;
     }
 
@@ -485,8 +492,7 @@ public final class ProcessingToolBlockEntity extends CoveredBlockEntity implemen
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.put("gt.items", gregtech.bridge.stack.HandlerNbt.save(items, lookup));
         var list = new ListTag();
         for (var tank : allTanks()) {
@@ -505,8 +511,7 @@ public final class ProcessingToolBlockEntity extends CoveredBlockEntity implemen
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains("gt.items")) gregtech.bridge.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
         var list = tag.getList("gt.tanks", 10);
         var tanks = allTanks();
@@ -517,10 +522,5 @@ public final class ProcessingToolBlockEntity extends CoveredBlockEntity implemen
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeWithoutMetadata(tag, lookup);
-    }
-
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 }

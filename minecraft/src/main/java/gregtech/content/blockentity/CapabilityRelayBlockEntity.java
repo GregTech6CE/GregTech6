@@ -1,11 +1,14 @@
 package gregtech.content.blockentity;
 
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.TransferSource;
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -18,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * The destination lookup does not load its chunk; subclass route resolution may scan other chunks.
  * A shared visit set guards nested relay operations against cycles.
  */
-public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
+public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
 
     public record Target(BlockPos position, Direction side, net.minecraft.world.level.Level level) {
 
@@ -37,7 +40,9 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
     private final Map<Direction, GTFluidHandler> fluidCaps = new EnumMap<>(Direction.class);
 
     protected CapabilityRelayBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT_LOCAL);
+        exposeFluids(this::fluidPort);
+        exposeItems(this::itemPort);
     }
 
     protected abstract Target target(Direction side);
@@ -74,34 +79,56 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
         return side != null;
     }
 
+    /** Resolving a foreign handler or previewing its contents can close or replace this relay. */
+    protected final boolean canForward(Direction side, boolean execute) {
+        return exposes(side) && (execute ? canMutate() && context.revalidate() : canRead());
+    }
+
     protected final <T, R> R forward(
             Direction side, BiFunction<BlockEntity, Direction, T> lookup, R unavailable, Function<T, R> operation) {
+        return forward(side, lookup, unavailable, false, (handler, open) -> operation.apply(handler));
+    }
+
+    /** Check the original binding after the last foreign probe, immediately before the actual transfer. */
+    protected final <T, R> R forward(
+            Direction side,
+            BiFunction<BlockEntity, Direction, T> lookup,
+            R unavailable,
+            boolean execute,
+            BiFunction<T, BooleanSupplier, R> operation) {
+        if (level == null || !canForward(side, false)) return unavailable;
         var visited = ACTIVE.get();
-        if (level == null || isRemoved() || !visited.add(this)) return unavailable;
+        if (!visited.add(this)) return unavailable;
         try {
-            var target = target(side);
-            if (target == null) return unavailable;
-            var destinationLevel = targetLevel(target);
-            if (!destinationLevel.hasChunkAt(target.position())) return unavailable;
-            var entity = destinationLevel.getBlockEntity(target.position());
+            var destination = target(side);
+            if (destination == null) return unavailable;
+            var destinationLevel = targetLevel(destination);
+            if (!destinationLevel.hasChunkAt(destination.position())) return unavailable;
+            var entity = destinationLevel.getBlockEntity(destination.position());
             if (entity == null || entity == this || entity.isRemoved()) return unavailable;
-            var handler = lookup.apply(entity, target.side());
-            return handler == null ? unavailable : operation.apply(handler);
+            var handler = lookup.apply(entity, destination.side());
+            if (handler == null || entity.isRemoved() || !canForward(side, false)) return unavailable;
+            return operation.apply(handler, () -> {
+                if (!canForward(side, execute)) return false;
+                return !execute
+                        || destination.equals(target(side))
+                                && !entity.isRemoved()
+                                && destinationLevel.hasChunkAt(destination.position())
+                                && destinationLevel.getBlockEntity(destination.position()) == entity;
+            });
         } finally {
             visited.remove(this);
             if (visited.isEmpty()) ACTIVE.remove();
         }
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return !isRemoved() && side != null && exposes(side) && supportsItems()
                 ? itemCaps.computeIfAbsent(side, ItemRelay::new)
                 : null;
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         return !isRemoved() && side != null && exposes(side) && supportsFluids()
                 ? fluidCaps.computeIfAbsent(side, FluidRelay::new)
                 : null;
@@ -115,11 +142,40 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
         return forward(side, BlockCapabilities::fluidHandler, unavailable, operation);
     }
 
-    private final class ItemRelay implements GTItemHandler {
+    private Object transferOwner(Direction side, BiFunction<BlockEntity, Direction, ?> lookup) {
+        // Resolve through the same cycle guard as the transfer. Native inventories can be rewrapped per lookup.
+        return forward(
+                side,
+                (entity, face) -> TransferSource.ownerOf(lookup.apply(entity, face), entity),
+                null,
+                Function.identity());
+    }
+
+    /** A stable destination can be a casing or another relay with a different inventory after a preview. */
+    private <T, R> R extract(
+            Direction side,
+            BiFunction<BlockEntity, Direction, T> lookup,
+            R unavailable,
+            boolean execute,
+            BiFunction<T, BooleanSupplier, R> operation) {
+        return forward(side, lookup, unavailable, execute, (handler, open) -> {
+            var owner = TransferSource.ownerOf(handler, handler);
+            if (owner == null) return unavailable;
+            return operation.apply(
+                    handler, () -> TransferSource.ownerOf(handler, handler) == owner && open.getAsBoolean());
+        });
+    }
+
+    private final class ItemRelay implements TransferSource.Items {
         private final Direction side;
 
         ItemRelay(Direction side) {
             this.side = side;
+        }
+
+        @Override
+        public Object transferOwner() {
+            return CapabilityRelayBlockEntity.this.transferOwner(side, BlockCapabilities::itemHandler);
         }
 
         @Override
@@ -133,30 +189,47 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
                     side,
                     ItemStack.EMPTY,
                     targetHandler -> slot >= 0 && slot < targetHandler.getSlots()
-                            ? targetHandler.getStackInSlot(slot).copy()
+                            ? targetHandler.getStackInSlot(slot)
                             : ItemStack.EMPTY);
         }
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return forwardItems(
+            return insertItem(slot, stack, simulate, () -> true);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
+            return forward(
                     side,
+                    BlockCapabilities::itemHandler,
                     stack,
-                    targetHandler -> slot >= 0 && slot < targetHandler.getSlots() && permitsItem(side, stack)
+                    !simulate,
+                    (targetHandler, open) -> slot >= 0
+                                    && slot < targetHandler.getSlots()
+                                    && permitsItem(side, stack)
+                                    && open.getAsBoolean()
                             // Vanilla InvWrapper can retain the offered instance in an empty slot.
                             // The receiver must own its stack; later extraction must not mutate the caller's offer.
-                            ? targetHandler.insertItem(slot, stack.copy(), simulate)
+                            ? targetHandler.insertItem(
+                                    slot,
+                                    stack.copy(),
+                                    simulate,
+                                    () -> bound.getAsBoolean() && permitsItem(side, stack) && open.getAsBoolean())
                             : stack);
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return forwardItems(
+            return extract(
                     side,
+                    BlockCapabilities::itemHandler,
                     ItemStack.EMPTY,
-                    targetHandler -> slot >= 0
+                    !simulate,
+                    (targetHandler, open) -> slot >= 0
                                     && slot < targetHandler.getSlots()
                                     && permitsItem(side, targetHandler.getStackInSlot(slot))
+                                    && open.getAsBoolean()
                             ? targetHandler.extractItem(slot, amount, simulate)
                             : ItemStack.EMPTY);
         }
@@ -182,11 +255,16 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
         }
     }
 
-    private final class FluidRelay implements GTFluidHandler {
+    private final class FluidRelay implements TransferSource.Fluids {
         private final Direction side;
 
         FluidRelay(Direction side) {
             this.side = side;
+        }
+
+        @Override
+        public Object transferOwner() {
+            return CapabilityRelayBlockEntity.this.transferOwner(side, BlockCapabilities::fluidHandler);
         }
 
         @Override
@@ -226,8 +304,22 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
 
         @Override
         public int fill(FluidAmount stack, FluidAction action) {
-            return forwardFluids(
-                    side, 0, targetHandler -> permitsFluid(side, stack) ? targetHandler.fill(stack, action) : 0);
+            return fill(stack, action, () -> true);
+        }
+
+        @Override
+        public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+            return forward(
+                    side,
+                    BlockCapabilities::fluidHandler,
+                    0,
+                    action.execute(),
+                    (targetHandler, open) -> permitsFluid(side, stack) && open.getAsBoolean()
+                            ? targetHandler.fill(
+                                    stack,
+                                    action,
+                                    () -> bound.getAsBoolean() && permitsFluid(side, stack) && open.getAsBoolean())
+                            : 0);
         }
 
         @Override
@@ -238,23 +330,31 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
         @Override
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
             return supportsFluidExtraction()
-                    ? forwardFluids(
+                    ? extract(
                             side,
+                            BlockCapabilities::fluidHandler,
                             FluidAmount.EMPTY,
-                            targetHandler ->
-                                    permitsFluid(side, stack) ? targetHandler.drain(stack, action) : FluidAmount.EMPTY)
+                            action.execute(),
+                            (targetHandler, open) -> permitsFluid(side, stack) && open.getAsBoolean()
+                                    ? targetHandler.drain(stack, action)
+                                    : FluidAmount.EMPTY)
                     : FluidAmount.EMPTY;
         }
 
         @Override
         public FluidAmount drain(int amount, FluidAction action) {
             return supportsFluidExtraction()
-                    ? forwardFluids(side, FluidAmount.EMPTY, targetHandler -> {
-                        var candidate = targetHandler.drain(amount, FluidAction.SIMULATE);
-                        return permitsFluid(side, candidate)
-                                ? targetHandler.drain(candidate, action)
-                                : FluidAmount.EMPTY;
-                    })
+                    ? extract(
+                            side,
+                            BlockCapabilities::fluidHandler,
+                            FluidAmount.EMPTY,
+                            action.execute(),
+                            (targetHandler, open) -> {
+                                var candidate = GTFluidHandler.previewDrain(
+                                        targetHandler, amount, fluid -> permitsFluid(side, fluid));
+                                if (candidate.isEmpty() || !open.getAsBoolean()) return FluidAmount.EMPTY;
+                                return action.simulate() ? candidate : targetHandler.drain(candidate, action);
+                            })
                     : FluidAmount.EMPTY;
         }
     }

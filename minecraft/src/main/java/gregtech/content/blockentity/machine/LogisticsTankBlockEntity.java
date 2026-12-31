@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.content.logistics.LogisticsCovers;
 import gregtech.content.logistics.LogisticsStorageHost;
 import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -12,8 +13,7 @@ import org.jetbrains.annotations.Nullable;
 /** GT6 multi-tile 32072: an unsealed barrel that participates in the logistics network directly. */
 public final class LogisticsTankBlockEntity extends TankBlockEntity
         implements LogisticsStorageHost, gregtech.content.logistics.LogisticsCoverHost {
-    private final gregtech.content.logistics.LogisticsCovers logisticsCovers =
-            new gregtech.content.logistics.LogisticsCovers(this, this);
+    private final LogisticsCovers logisticsCovers = new LogisticsCovers(this, this);
 
     @Override
     public gregtech.content.logistics.LogisticsCovers logisticsCovers() {
@@ -28,16 +28,16 @@ public final class LogisticsTankBlockEntity extends TankBlockEntity
     }
 
     @Override
-    protected void saveData(
+    protected void writeMachine(
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveData(tag, registries);
+        super.writeMachine(tag, registries);
         logisticsCovers.save(tag, registries);
     }
 
     @Override
-    protected void loadData(
+    protected void readMachine(
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadData(tag, registries);
+        super.readMachine(tag, registries);
         logisticsCovers.load(tag, registries);
     }
 

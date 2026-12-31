@@ -12,6 +12,7 @@ import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsItemRouter;
 import gregtech.content.logistics.LogisticsNetwork;
 import gregtech.content.material.Materials;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTToolItems;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
@@ -138,7 +139,7 @@ public final class ItemFilterTests {
         var tank = (CompoundTag) NbtCompat.saveItem(CreativeFluidTankData.createStack(lava, lookup), lookup);
         tank.putInt("Slot", 53);
         rows.add(tank);
-        var loading = new FilterBlockEntity(pure.getBlockPos(), pure.getBlockState());
+        var loading = MachineDefinition.finish(new FilterBlockEntity(pure.getBlockPos(), pure.getBlockState()));
         NbtCompat.loadBlockEntity(loading, old, lookup);
         helper.assertTrue(loading.fluidTemplate(17) == Fluids.WATER && loading.fluidTemplate(53) == Fluids.LAVA,
                 "legacy creative tanks migrate with the load lookup before the level is attached");

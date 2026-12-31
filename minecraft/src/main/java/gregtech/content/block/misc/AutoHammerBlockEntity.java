@@ -53,12 +53,12 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
 
     public void setStrikeMode(StrikeMode mode) {
         strikeMode = mode == null ? StrikeMode.CONTACT_FACE : mode;
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void setReadinessMode(ReadinessMode mode) {
         readinessMode = mode == null ? ReadinessMode.NON_EMPTY : mode;
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void cycleStrikeMode(boolean reverse) {
@@ -108,7 +108,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
 
     @Override
     protected boolean isControlRunning() {
-        return !stopped && (isActive() || (energy > 0 && workReadyEnergy() != 0));
+        return !stopped && (isActive() || (storedEnergy() > 0 && workReadyEnergy() != 0));
     }
 
     @Override
@@ -117,7 +117,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
             @Override
             public long value() {
                 long required = workReadyEnergy();
-                if (required > 0) return Math.min(energy, required);
+                if (required > 0) return Math.min(storedEnergy(), required);
                 return isActive() ? 1L : 0L;
             }
 
@@ -139,7 +139,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    protected EnergyType energyType() {
+    public EnergyType energyType() {
         return GregTechTags.Energy.KU;
     }
 
@@ -167,11 +167,17 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyAcceptingFrom(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
         var decision = AutoHammerControl.inject(
-                energy, pullingBack, input(), getEnergySizeInputMin(type, side), size, amount, requiredStrikeEnergy());
+                storedEnergy(),
+                pullingBack,
+                input(),
+                getEnergySizeInputMin(type, side),
+                size,
+                amount,
+                requiredStrikeEnergy());
         if (execute
                 && decision.accepted() > 0
-                && (energy != decision.nextEnergy() || pullingBack != decision.nextPullingBack())) {
-            energy = decision.nextEnergy();
+                && (storedEnergy() != decision.nextEnergy() || pullingBack != decision.nextPullingBack())) {
+            energy.restore(decision.nextEnergy());
             pullingBack = decision.nextPullingBack();
             setChanged();
         }
@@ -233,8 +239,8 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    public void tick() {
-        if (level == null || level.isClientSide || stopped || !pullingBack || energy <= 0) return;
+    protected void operateTool() {
+        if (level == null || level.isClientSide || stopped || !pullingBack || storedEnergy() <= 0) return;
         var target = worldPosition.relative(facing());
         if (!level.hasChunkAt(target)) return;
         pullingBack = false;
@@ -245,7 +251,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
             if (readinessMode.allowsAnvil(
                     !anvil.workpiece(0).isEmpty(), !anvil.workpiece(1).isEmpty())) {
                 long wear = anvil.usePoweredHammer(
-                        resolveAnvilSurface(anvil), AutomaticToolRules.hammerBudget(energy), quality());
+                        resolveAnvilSurface(anvil), AutomaticToolRules.hammerBudget(storedEnergy()), quality());
                 if (wear > 0) {
                     success = true;
                     consumedKu = AutoHammerControl.wearToKu(wear);
@@ -254,7 +260,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
         } else if (readinessMode.allowsNonAnvil()) {
             if (entity instanceof PoweredToolTarget tool && tool.supportsPoweredHammer(facing().getOpposite())) {
                 long wear = tool.usePoweredHammer(
-                        facing().getOpposite(), AutomaticToolRules.hammerBudget(energy), quality());
+                        facing().getOpposite(), AutomaticToolRules.hammerBudget(storedEnergy()), quality());
                 if (wear > 0) {
                     success = true;
                     consumedKu = AutoHammerControl.wearToKu(wear);
@@ -265,7 +271,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
                 float hardness = state.getDestroySpeed(level, target);
                 int needed = requiredPickaxeQuality(state);
                 long neededKu = Math.max(1L, (long) Math.ceil(hardness * 50.0));
-                if (hardness >= 0 && neededKu <= energy && quality() >= needed) {
+                if (hardness >= 0 && neededKu <= storedEnergy() && quality() >= needed) {
                     var drops = net.minecraft.world.level.block.Block.getDrops(
                             state, (net.minecraft.server.level.ServerLevel) level, target, null);
                     if (level.destroyBlock(target, false)) {
@@ -279,16 +285,16 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
             if (success) level.playSound(null, target, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1, 1);
         }
         if (success) {
-            energy = Math.max(0, energy - consumedKu);
+            energy.add(-consumedKu);
             // Clear residual KU once no further ready work remains so running/progress sensors drop cleanly.
             if (workReadyEnergy() == 0) {
-                energy = 0;
+                energy.restore(0);
             }
         } else {
             long required = requiredStrikeEnergy();
             // Preserve partial charge only while actively accumulating a multi-cycle ready strike.
-            if (required == 0 || energy >= required) {
-                energy = 0;
+            if (required == 0 || storedEnergy() >= required) {
+                energy.restore(0);
             }
         }
         lastStrikeSucceeded = success;
@@ -306,8 +312,8 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putBoolean("gt.pulling_back", pullingBack);
         tag.putBoolean("gt.last_strike_success", lastStrikeSucceeded);
         tag.putLong("gt.last_strike_tick", lastStrikeTick);
@@ -316,9 +322,9 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        energy = AutomaticToolRules.hammerSaved(energy);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
+        energy.restore(AutomaticToolRules.hammerSaved(storedEnergy()));
         pullingBack = tag.getBoolean("gt.pulling_back");
         lastStrikeSucceeded = tag.getBoolean("gt.last_strike_success");
         lastStrikeTick = tag.getLong("gt.last_strike_tick");

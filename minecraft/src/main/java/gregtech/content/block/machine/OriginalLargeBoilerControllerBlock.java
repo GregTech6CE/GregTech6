@@ -4,6 +4,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.multiblock.OriginalLargeBoilerParameters.Variant;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
@@ -97,17 +98,14 @@ public final class OriginalLargeBoilerControllerBlock extends CoveredHorizontalD
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new OriginalLargeBoilerControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new OriginalLargeBoilerControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.ORIGINAL_LARGE_BOILER.get()) return null;
-        return (world, pos, current, be) -> OriginalLargeBoilerControllerBlockEntity.serverTick(
-                world, pos, current, (OriginalLargeBoilerControllerBlockEntity) be);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.ORIGINAL_LARGE_BOILER.get());
     }
 
     @Override

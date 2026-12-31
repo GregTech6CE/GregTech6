@@ -64,7 +64,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.tool` | 工具和砧的游戏配方、工作输入、几何及交互适配 |
 | `content.nuclear`、`content.hazard`、`content.damage` | 核网络、辐射、冷却、危险效果与游戏伤害类型 |
 | `content.worldgen` | Feature、放置与原生生成注册；`center` 为原点设施与生成事件，`dungeon` 为具体地牢房间与内容 |
-| `content.world` | 世界级持久数据，如 `GarbageData`；不是世界生成目录 |
+| `content.world` | 世界级持久数据；`GarbageData` 按原物品堆或原流体堆预留并结算共享垃圾池，预留不另存字段；[自动抽液](../../decisions/machine-system/README.md#自动输送与余量结算)按实收量直接记入机器输入罐 |
 | `content.plant`、`content.bumble` | 植物及蜜蜂的原生内容与世界交互 |
 | `content.food`、`content.book`、`content.loot` | 游戏食物、书籍、战利品对象与注入/显示数据 |
 
@@ -124,6 +124,7 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
 - GameTest
   - 配方加载、合成匹配、tag 成员、`RecipeMap` 注册与机器配方执行。
   - 方块实体 tick、输入消耗、输出阻塞、能量不足与错误流体；多方块成形、失效与恢复。
+  - 机器转向、卸载和替换后的端口权限，读档后的库存、作业进度与剩余产物。
   - 线缆、管道、轴、电池、覆盖板与储罐的实际传输、断开与方向变化。
   - 材料物品/方块注册与统一化；矿脉或结构的注册存在性。
 - 现有测试集

@@ -3,17 +3,22 @@ package gregtech.testcompat;
 import static org.mockito.Mockito.mockStatic;
 
 import com.mojang.authlib.GameProfile;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.engine.fluid.FluidAmount;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -43,6 +48,19 @@ public final class TestGameCompat {
             Bootstrap.bootStrap();
         }
 //?}
+    }
+
+    public static FluidAmount taggedWater(String value) {
+        var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var data = new CompoundTag();
+        data.putString("FluidName", "minecraft:water");
+        data.putInt("Amount", 500);
+        var marker = new CompoundTag();
+        marker.putString("marker", value);
+        data.put("Tag", marker);
+        var water = NbtCompat.readFluid(data, lookup);
+        if (water.isPlain()) throw new AssertionError("Lost test fluid metadata");
+        return water;
     }
 
     /** Creates a survival mock player for GameTests. */

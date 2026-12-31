@@ -7,11 +7,12 @@ import net.minecraft.nbt.CompoundTag;
 
 /** Native NBT/control interface over the single original activity/mode state machine. */
 public final class ElectricTransformerControl extends TransformerControlState implements MachineControl {
-    private final BooleanSupplier available;
+    private final BooleanSupplier available, writable;
 
-    public ElectricTransformerControl(Runnable changed, BooleanSupplier available) {
+    public ElectricTransformerControl(Runnable changed, BooleanSupplier available, BooleanSupplier writable) {
         super(changed);
         this.available = available;
+        this.writable = writable;
     }
 
     @Override
@@ -21,12 +22,12 @@ public final class ElectricTransformerControl extends TransformerControlState im
 
     @Override
     public int setMode(int mode) {
-        return available() ? super.setMode(mode) : 0;
+        return writable.getAsBoolean() ? super.setMode(mode) : 0;
     }
 
     @Override
     public boolean setEnabled(boolean enabled) {
-        return available() && super.setEnabled(enabled);
+        return writable.getAsBoolean() && super.setEnabled(enabled);
     }
 
     public void save(CompoundTag tag) {

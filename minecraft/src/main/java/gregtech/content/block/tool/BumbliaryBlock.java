@@ -2,10 +2,13 @@ package gregtech.content.block.tool;
 
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.content.cover.CoverHostBlock;
 import gregtech.content.cover.CoverHostHooks;
 import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -131,17 +134,13 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, Tool
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BumbliaryBlockEntity(pos, state);
+        return GTBlockEntities.BUMBLIARY.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide
-                ? null
-                : (l, p, s, be) -> {
-                    if (be instanceof BumbliaryBlockEntity machine) machine.serverTick();
-                };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.BUMBLIARY.get());
     }
 
     @Override
@@ -195,25 +194,16 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, Tool
      * the machine hands its whole inventory out when it disappears - a player's break, a piston or an
      * explosion alike - and a running machine ({@code mLife > 0}) kills every bee on the way out, so a
      * broken bumbliary never gives a live queen back.
-     *
-     * <p>Both paths call {@code dropContents()}, which empties the inventory: a player's break hits
-     * {@link #onPlayerWillDestroy} first and {@link #onRemove} then finds nothing left, so nothing can
-     * be duplicated. {@code onRemove} is the one that covers pistons and explosions, exactly like the
-     * other port containers.</p>
      */
     @Override
-    protected void onPlayerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof BumbliaryBlockEntity machine) {
-            machine.dropContents();
-        }
-    }
-
-    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BumbliaryBlockEntity machine) {
-            machine.dropContents();
-        }
-        super.onRemove(state, level, pos, newState, moved);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                BumbliaryBlockEntity.class,
+                () -> super.onRemove(state, level, pos, newState, moved));
     }
 
     /**

@@ -4,14 +4,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
+import gregtech.api.machine.BlockFace;
+import gregtech.api.sensor.ProgressSensorSource;
+import gregtech.content.cover.CoverProgress;
+import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,6 +40,105 @@ class ControlPanelTest {
     @BeforeAll
     static void bootstrapRegistries() {
         MachineRuntimeTest.bootstrapRegistries();
+    }
+
+    @Test
+    void aCachedSwitchMustNotWriteThroughAReplacedHost() {
+        var level = MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        var view = ControlPanel.switchable(
+                runtime.context(), () -> true, value -> toggled.run(), () -> false, () -> false);
+        var replacement = mock(BlockEntity.class);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(replacement);
+        view.setEnabled(false);
+        org.mockito.Mockito.verifyNoInteractions(toggled);
+        assertFalse(view.available());
+    }
+
+    @Test
+    void optionalGaugeTracksItsLiveSourceWithoutAddingCoverOrModeAccess() {
+        MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        var charge = new AtomicInteger(8);
+        var panel = new ControlPanel(
+                runtime.context(), () -> true, () -> false, new ControlPanel.Meters(charge::get, () -> 320));
+        var view = panel.view();
+        assertTrue(view.supportsProgress());
+        assertFalse(view.supportsMode());
+        assertFalse(view.setExternalSignal(Direction.NORTH, 12));
+        assertEquals(8, view.progress());
+        assertEquals(320, view.progressMax());
+        assertEquals(0, view.progressPerTick());
+        assertEquals(0, view.energy());
+        assertTrue(view.running());
+        assertFalse(view.active());
+        assertFalse(view.setEnabled(false));
+        assertTrue(panel.stopped());
+        charge.set(4);
+        assertEquals(4, view.progress());
+        runtime.suspend();
+        assertEquals(0, view.progress());
+        assertEquals(0, view.progressMax());
+        assertFalse(view.setEnabled(true));
+        assertTrue(panel.stopped());
+    }
+
+    @Test
+    void aModeSwitchCannotWriteThroughASuspendedHostOrAdvertiseProgress() {
+        MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        var mode = new AtomicInteger();
+        var view = ControlPanel.switchable(
+                runtime.context(), () -> true, value -> {}, () -> false, () -> false, mode::get, mode::set);
+        assertTrue(view.supportsMode());
+        assertFalse(view.supportsProgress());
+        assertEquals(0, view.setMode(-1));
+        assertEquals(15, view.setMode(16));
+        runtime.suspend();
+        assertEquals(0, view.setMode(3));
+        assertEquals(15, mode.get());
+    }
+
+    @Test
+    void coverMeterPrefersExactProgressAndNeverGrantsSwitchAccess() {
+        var host = mock(PanelCoverHost.class);
+        var sensor = mock(BlockEntity.class, withSettings().extraInterfaces(ProgressSensorSource.class));
+        when(host.coverOwner()).thenReturn(sensor);
+        when(((ProgressSensorSource) sensor).progressValue(BlockFace.NORTH)).thenReturn(7L);
+        when(((ProgressSensorSource) sensor).progressMaximum(BlockFace.NORTH)).thenReturn(20L);
+        var meter = CoverProgress.control(host, Direction.NORTH);
+        assertFalse(meter.supportsSwitch());
+        assertEquals(7, meter.progress());
+        assertEquals(20, meter.progressMax());
+        verify(host, never()).componentItems(Direction.NORTH);
+        verify(host, never()).componentFluids(Direction.NORTH);
+        when(sensor.isRemoved()).thenReturn(true);
+        assertEquals(0, meter.progress());
+        assertEquals(0, meter.progressMax());
+    }
+
+    @Test
+    void coverMeterFallsBackToLiveContentsWithoutExposingAControlSwitch() {
+        var host = mock(PanelCoverHost.class);
+        when(host.coverOwner()).thenReturn(owner);
+        var items = mock(GTItemHandler.class);
+        var stack = mock(ItemStack.class);
+        when(stack.getCount()).thenReturn(5, 3);
+        when(items.getSlots()).thenReturn(1);
+        when(items.getSlotLimit(0)).thenReturn(64);
+        when(items.getStackInSlot(0)).thenReturn(stack);
+        when(host.componentItems(Direction.DOWN)).thenReturn(items);
+        var meter = CoverProgress.control(host, Direction.DOWN);
+        assertFalse(meter.supportsSwitch());
+        assertEquals(5, meter.progress());
+        assertEquals(64, meter.progressMax());
+        assertEquals(3, meter.progress());
+        when(owner.isRemoved()).thenReturn(true);
+        assertFalse(meter.available());
+        assertEquals(0, meter.progress());
     }
 
     @Test

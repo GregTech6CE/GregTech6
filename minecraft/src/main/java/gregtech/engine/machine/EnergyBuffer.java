@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.engine.energy.EnergyConversionMeter;
+import gregtech.engine.energy.EnergyPackets;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.PartContext;
 import java.util.Objects;
@@ -18,6 +19,12 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
     public interface Outlet {
         /** Confirm each delivery synchronously, in packets, before calling any further foreign code. */
         void send(long signedSize, long packets, LongConsumer receipt);
+    }
+
+    @FunctionalInterface
+    public interface Delivery {
+        /** Debit input units as they are delivered or dissipated, not after the last callback. */
+        void send(long reserved, LongConsumer debit);
     }
 
     private record Output(long packet, int amperes, long target, Outlet outlet, EnergyConversionMeter meter) {}
@@ -119,7 +126,13 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
 
     /** Packet sign can encode rotation. Only complete packets fit under a physical limit. */
     public long roomFor(long size) {
-        return size == 0 || size == Long.MIN_VALUE ? 0 : (limit - stored) / Math.abs(size);
+        return roomFor(size, limit);
+    }
+
+    /** A retuned converter may lower its intake rating without deleting previously accepted energy. */
+    public long roomFor(long size, long rating) {
+        long space = Math.min(limit, Math.max(0, rating)) - stored;
+        return EnergyPackets.fitting(Long.MAX_VALUE, space, Math.abs(size));
     }
 
     public long receive(long size, long packets, boolean execute) {
@@ -175,7 +188,7 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
             outlet.send(size, offered, packets -> {
                 long accepted = Math.min(packets, (reserved - payment.cost) / packetCost);
                 if (accepted <= 0) return;
-                payment.cost += accepted * packetCost;
+                payment.debit(accepted * packetCost);
                 meter.output(tick, size, accepted);
             });
             return payment.cost / packetCost;
@@ -190,14 +203,20 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
         return dispatch(limit, outlet, LongUnaryOperator.identity());
     }
 
+    public long dispatch(long limit, Delivery outlet) {
+        try (var payment = reserve(limit)) {
+            if (payment == null) return 0;
+            outlet.send(reserved, payment::debit);
+            return payment.cost;
+        }
+    }
+
     /** A converter can receive a different output quantity than it owes in input units. */
     public long dispatch(long limit, LongUnaryOperator outlet, LongUnaryOperator inputCost) {
         try (var payment = reserve(limit)) {
             if (payment == null) return 0;
             long receipt = outlet.applyAsLong(reserved);
-            long owed = inputCost.applyAsLong(receipt);
-            if (owed < 0 || owed > reserved) throw new IllegalStateException("Invalid energy cost: " + owed);
-            payment.cost = owed;
+            payment.debit(inputCost.applyAsLong(receipt));
             return receipt;
         }
     }
@@ -212,6 +231,12 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
     /** Settle confirmed transfers on every exit, without masking an earlier receiver failure. */
     private final class Payment implements AutoCloseable {
         private long cost;
+
+        void debit(long amount) {
+            if (amount < 0 || amount > reserved - cost)
+                throw new IllegalStateException("Invalid energy cost: " + amount);
+            cost += amount;
+        }
 
         @Override
         public void close() {

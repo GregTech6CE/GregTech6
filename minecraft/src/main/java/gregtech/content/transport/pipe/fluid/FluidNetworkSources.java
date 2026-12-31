@@ -1,5 +1,6 @@
 package gregtech.content.transport.pipe.fluid;
 
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -81,9 +83,19 @@ public final class FluidNetworkSources {
         }
     }
 
-    record Inlet(FluidPipeBlockEntity pipe, Direction face, Stock stock, ItemStack cover, long portLimit) {
+    private static boolean live(BlockEntity owner) {
+        return !owner.isRemoved() && (!(owner instanceof MachineBlockEntity machine) || machine.permitsTransfer(true));
+    }
+
+    record Inlet(
+            FluidPipeBlockEntity pipe,
+            Direction face,
+            Stock stock,
+            ItemStack cover,
+            long portLimit,
+            BooleanSupplier open) {
         boolean attached() {
-            if (pipe.isRemoved() || stock.owner.isRemoved()) return false;
+            if (pipe.isRemoved() || !live(stock.owner) || !open.getAsBoolean()) return false;
             if (!cover.isEmpty())
                 return pipe.getCover(face) == cover && !pipe.panels().stopped();
             return pipe.connected(face) && pipe.permitsFlow(face, true, stock.fluid);
@@ -111,18 +123,30 @@ public final class FluidNetworkSources {
             FluidTankGT tank,
             long maxAmount,
             long portLimit) {
+        return offer(owner, target, targetFace, tank, maxAmount, portLimit, () -> true);
+    }
+
+    /** The machine keeps its stock until routing; recheck the original outlet before spending it. */
+    public static boolean offer(
+            BlockEntity owner,
+            BlockEntity target,
+            Direction targetFace,
+            FluidTankGT tank,
+            long maxAmount,
+            long portLimit,
+            BooleanSupplier open) {
         if (!isTarget(target)) return false;
         var pipe = (FluidPipeBlockEntity) target;
         if (maxAmount > 0 && !tank.isEmpty() && pipe.connected(targetFace)) {
             FluidPipeTickPhases.sources(pipe.getLevel())
-                    .add(owner, pipe, targetFace, tank, maxAmount, ItemStack.EMPTY, portLimit);
+                    .add(owner, pipe, targetFace, tank, maxAmount, ItemStack.EMPTY, portLimit, open);
         }
         return true;
     }
 
     public static void afterRouting(BlockEntity owner, Runnable check) {
         FluidPipeTickPhases.sources(owner.getLevel()).checks.add(() -> {
-            if (!owner.isRemoved()) check.run();
+            if (live(owner)) check.run();
         });
     }
 
@@ -135,7 +159,7 @@ public final class FluidNetworkSources {
         if (pipe.connected(face) && !fluid.isEmpty()) {
             var queue = FluidPipeTickPhases.sources(pipe.getLevel());
             var stock = queue.stock(owner, owner, fluid, refund);
-            queue.offers.add(new Inlet(pipe, face, stock, ItemStack.EMPTY, fluid.amount()));
+            queue.offers.add(new Inlet(pipe, face, stock, ItemStack.EMPTY, fluid.amount(), () -> true));
         }
         return true;
     }
@@ -150,12 +174,12 @@ public final class FluidNetworkSources {
         var stock = new Stock(owner, source, fluid, intake, null);
         // Machines also expose input-only slots in their tank list. They cost no channel.
         if (stock.available() == 0) return false;
-        offers.add(new Inlet(pipe, side, stock, pipe.getCover(side), intake.remaining()));
+        offers.add(new Inlet(pipe, side, stock, pipe.getCover(side), intake.remaining(), () -> true));
         return true;
     }
 
     void drain(FluidPipeBlockEntity pipe, Direction side, FluidTankGT batch) {
-        add(pipe, pipe, side, batch, batch.getAmount(), pipe.getCover(side), batch.getAmount());
+        add(pipe, pipe, side, batch, batch.getAmount(), pipe.getCover(side), batch.getAmount(), () -> true);
     }
 
     private Stock stock(BlockEntity owner, GTFluidHandler source, FluidAmount fluid, Consumer<FluidAmount> refund) {
@@ -174,13 +198,14 @@ public final class FluidNetworkSources {
             FluidTankGT tank,
             long budget,
             ItemStack cover,
-            long portLimit) {
+            long portLimit,
+            BooleanSupplier open) {
         Stock stock = stock(owner, tank, tank.getFluidLong(), null);
         // Each declaration is a limit on the same stock, never permission to undo a
         // previous reservation. Per-face throughput is independent of this ceiling.
         stock.remaining = Math.min(stock.remaining, budget);
         stock.floor = Math.max(stock.floor, tank.getAmount() - budget);
-        offers.add(new Inlet(pipe, face, stock, cover, portLimit));
+        offers.add(new Inlet(pipe, face, stock, cover, portLimit, open));
     }
 
     void route() {

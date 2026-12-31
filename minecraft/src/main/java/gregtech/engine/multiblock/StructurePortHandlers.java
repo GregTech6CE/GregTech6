@@ -11,6 +11,7 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.TransferSource;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -24,14 +25,25 @@ public final class StructurePortHandlers {
 
     /** Returns accepted packets; the controller retains responsibility for its energy accounting. */
     public static long emitEnergy(TrackedMultiblock machine, EnergyType type, long size, long amount) {
+        return emitEnergy(machine, type, size, amount, null);
+    }
+
+    public static long emitEnergy(
+            TrackedMultiblock machine,
+            EnergyType type,
+            long size,
+            long amount,
+            @javax.annotation.Nullable LongConsumer receipt) {
         var entity = machine.trackedEntity();
         var tracker = gregtech.engine.multiblock.tracking.StructureTracking.tracker(entity);
         if (tracker == null || entity.isRemoved() || amount <= 0) return 0;
         long sent = 0;
         for (var position : tracker.energyOutputs()) {
             for (var side : net.minecraft.core.Direction.values()) {
-                sent += emitEnergy(machine, position, side, type, size, amount - sent);
-                if (sent == amount) return sent;
+                long accepted = emitEnergy(machine, position, side, type, size, amount - sent);
+                if (accepted > 0 && receipt != null) receipt.accept(accepted);
+                sent += accepted;
+                if (sent == amount || !StructureOutputs.current(entity)) return sent;
             }
         }
         return sent;
@@ -358,7 +370,7 @@ public final class StructurePortHandlers {
             boolean fluid = channel == PortChannel.FLUID_INPUT || channel == PortChannel.FLUID_OUTPUT;
             var f = fluid ? owner.portFluids(cell.role()) : null;
             var i = fluid ? null : owner.portItems(cell.role());
-            int count = fluid ? f == null ? 0 : f.getTanks() : i == null ? 0 : i.getSlots();
+            int count = fluid ? f == null ? 0 : f.declaredTanks() : i == null ? 0 : i.getSlots();
             if (count == 0 && !rule.faces().isEmpty())
                 throw new IllegalArgumentException("Controller has no storage for " + channel);
             for (int slot : rule.slots())

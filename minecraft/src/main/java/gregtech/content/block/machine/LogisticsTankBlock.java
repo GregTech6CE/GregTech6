@@ -1,7 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.blockentity.machine.LogisticsTankBlockEntity;
-import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.TankSpec;
 import net.minecraft.core.BlockPos;
@@ -21,16 +20,12 @@ public final class LogisticsTankBlock extends TankBlock {
 
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LogisticsTankBlockEntity(pos, state);
+        return GTBlockEntities.LOGISTICS_TANK.get().create(pos, state);
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.LOGISTICS_TANK.get()) return null;
-        return (BlockEntityTicker<T>)
-                (BlockEntityTicker<LogisticsTankBlockEntity>) (tickLevel, tickPosition, tickState, blockEntity) ->
-                        TankBlockEntity.serverTick(tickLevel, tickPosition, tickState, blockEntity);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LOGISTICS_TANK.get());
     }
 }

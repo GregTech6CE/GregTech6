@@ -26,6 +26,11 @@ public interface GTFluidHandler {
 
     int getTanks();
 
+    /** Static layout for structure validation before attachment. Not permission to access any tank. */
+    default int declaredTanks() {
+        return getTanks();
+    }
+
     /** Immutable contents of {@code tank}, or {@link FluidAmount#EMPTY}. */
     FluidAmount getFluidInTank(int tank);
 
@@ -69,8 +74,18 @@ public interface GTFluidHandler {
         GTFluidHandler delegate();
 
         @Override
+        default int minimumFillAmount(int simulatedFill) {
+            return delegate().minimumFillAmount(simulatedFill);
+        }
+
+        @Override
         default int getTanks() {
             return delegate().getTanks();
+        }
+
+        @Override
+        default int declaredTanks() {
+            return delegate().declaredTanks();
         }
 
         @Override

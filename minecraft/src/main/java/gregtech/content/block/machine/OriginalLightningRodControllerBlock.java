@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LightningRodControllerBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -31,17 +32,14 @@ public final class OriginalLightningRodControllerBlock extends CoveredBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LightningRodControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LightningRodControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.LIGHTNING_ROD.get()) return null;
-        return (world, pos, current, be) -> LightningRodControllerBlockEntity.serverTick(
-                world, pos, current, (LightningRodControllerBlockEntity) be);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LIGHTNING_ROD.get());
     }
 
     @Override

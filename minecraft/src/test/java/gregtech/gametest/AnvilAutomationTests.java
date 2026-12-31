@@ -1,6 +1,13 @@
 package gregtech.gametest;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.EngineBlock;
+import gregtech.content.blockentity.machine.PistonEngineBlockEntity;
+import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.nbt.CompoundTag;
 import gregtech.content.block.misc.AutoHammerBlock;
 import gregtech.content.block.misc.AutoHammerBlockEntity;
 import gregtech.content.block.tool.MaterialAnvilBlock;
@@ -197,7 +204,7 @@ public final class AnvilAutomationTests {
             long injected = engine.doInject(GregTechTags.Energy.RU, Direction.EAST, 32, 1, true);
             helper.assertTrue(injected == 1, "rotation engine keeps accepting RU under WASTE_ENERGY");
             KineticRotationEngineBlockEntity.serverTick(level, enginePos, engine.getBlockState(), engine);
-            hammer.tickServer();
+            hammer.tick();
         }
         helper.assertTrue(engine.storedRu() == 0 && engine.isActive(), "WASTE_ENERGY drains ruBuffer without stalling");
         helper.assertTrue(
@@ -210,7 +217,7 @@ public final class AnvilAutomationTests {
         for (int t = 0; t < 80; t++) {
             engine.doInject(GregTechTags.Energy.RU, Direction.EAST, 32, 1, true);
             KineticRotationEngineBlockEntity.serverTick(level, enginePos, engine.getBlockState(), engine);
-            hammer.tickServer();
+            hammer.tick();
             if (!anvil.outputSlot(0).isEmpty()) break;
         }
         helper.assertTrue(
@@ -295,7 +302,7 @@ public final class AnvilAutomationTests {
         for (int t = 0; t < 40; t++) {
             injectedRu += engine.doInject(GregTechTags.Energy.RU, Direction.EAST, 32, 1, true) * 32;
             KineticRotationEngineBlockEntity.serverTick(level, enginePos, engine.getBlockState(), engine);
-            hammer.tickServer();
+            hammer.tick();
         }
         helper.assertTrue(
                 injectedRu == 40L * 32L && engine.storedRu() == 0 && engine.isActive(),
@@ -318,7 +325,7 @@ public final class AnvilAutomationTests {
         for (int t = 0; t < 40; t++) {
             boxEngine.doInject(GregTechTags.Energy.RU, Direction.EAST, 32, 1, true);
             KineticRotationEngineBlockEntity.serverTick(level, boxEnginePos, boxEngine.getBlockState(), boxEngine);
-            boxHammer.tickServer();
+            boxHammer.tick();
         }
         helper.assertTrue(
                 boxHammer.storedEnergy() == 0 && !boxHammer.isActive() && !boxHammer.coverPossible(Direction.UP),
@@ -351,7 +358,7 @@ public final class AnvilAutomationTests {
                 hammer.attachCover(Direction.WEST, switchCover), "auto-hammer accepts redstone_machine_switch");
 
         // Unpowered redstone switch disables the hammer; empty anvil emits signal 0 from detector.
-        hammer.tickServer();
+        hammer.tick();
         helper.assertTrue(hammer.stopped(), "unpowered redstone switch disables auto-hammer");
         helper.assertTrue(
                 hammer.getBlockState().getSignal(level, hammerPos, Direction.DOWN) == 0,
@@ -361,14 +368,14 @@ public final class AnvilAutomationTests {
         GTItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
         GTItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
         GTItemHandlers.insertItem(small, plate.copy(), false);
-        hammer.tickServer();
+        hammer.tick();
         helper.assertTrue(
                 hammer.getBlockState().getSignal(level, hammerPos, Direction.DOWN) == 0,
                 "possible detector emits 0 when BOTH_SLOTS has only 1 plate");
 
         // Second plate arrives -> detector emits 15 EVEN while hammer is stopped (enabling source-side wake-up).
         GTItemHandlers.insertItem(big, plate.copy(), false);
-        hammer.tickServer();
+        hammer.tick();
         helper.assertTrue(
                 hammer.coverPossible(Direction.UP)
                         && hammer.getBlockState().getSignal(level, hammerPos, Direction.DOWN) == 15,
@@ -376,7 +383,7 @@ public final class AnvilAutomationTests {
 
         // Power the WEST switch cover -> hammer enables cleanly.
         level.setBlockAndUpdate(hammerPos.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
-        hammer.tickServer();
+        hammer.tick();
         helper.assertTrue(!hammer.stopped(), "powered redstone switch re-enables auto-hammer");
 
         // Oversized KU packets (> 2 * input) are discarded without charging, striking, or exploding.
@@ -391,7 +398,7 @@ public final class AnvilAutomationTests {
                         && level.getBlockEntity(hammerPos) == hammer
                         && hammer.storedEnergy() == 16,
                 "oversized KU packets are discarded without altering stored KU, striking, or exploding");
-        hammer.tickServer();
+        hammer.tick();
         helper.assertTrue(
                 !hammer.isRemoved() && anvil.outputSlot(0).isEmpty() && hammer.storedEnergy() == 16,
                 "oversized KU discard leaves hammer intact, preserves stored KU, and does not trigger an anvil strike");
@@ -399,7 +406,7 @@ public final class AnvilAutomationTests {
         // Full anvil output buffer causes detector to drop back to 0.
         anvil.insertIntoOutput(doublePlate.copyWithCount(64));
         anvil.insertIntoOutput(GTItems.getStack(MaterialPrefix.plateTriple, steel, 64));
-        hammer.tickServer();
+        hammer.tick();
         helper.assertTrue(
                 !hammer.coverPossible(Direction.UP)
                         && hammer.getBlockState().getSignal(level, hammerPos, Direction.DOWN) == 0,
@@ -442,7 +449,7 @@ public final class AnvilAutomationTests {
                         Direction.DOWN, new ItemStack(BuiltInRegistries.ITEM.get(id("activity_detector_success")))),
                 "attach activity_detector_success");
 
-        hammer1.tickServer();
+        hammer1.tick();
         helper.assertTrue(
                 hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.DOWN) == 0
                         && hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.WEST) == 0
@@ -452,7 +459,7 @@ public final class AnvilAutomationTests {
 
         GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil1, Direction.WEST), plate.copy(), false);
         GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil1, Direction.EAST), plate.copy(), false);
-        hammer1.tickServer();
+        hammer1.tick();
         helper.assertTrue(
                 hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.DOWN) == 15
                         && hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.WEST) == 0,
@@ -462,7 +469,7 @@ public final class AnvilAutomationTests {
         for (int t = 0; t < 16; t++) {
             hammer1.doInject(GregTechTags.Energy.KU, Direction.NORTH, 16, 2, true);
         }
-        hammer1.tickServer();
+        hammer1.tick();
         helper.assertTrue(
                 hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.DOWN) == 15
                         && hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.WEST) == 15
@@ -476,7 +483,7 @@ public final class AnvilAutomationTests {
             hammer1.doInject(GregTechTags.Energy.KU, Direction.NORTH, 16, 2, true);
         }
         hammer1.doInject(GregTechTags.Energy.KU, Direction.NORTH, -16, 2, true);
-        hammer1.tickServer();
+        hammer1.tick();
         helper.assertTrue(
                 anvil1.outputSlot(0).is(doublePlate.getItem()) && hammer1.storedEnergy() == 0,
                 "strike produces double plate and clears residual KU once anvil is empty");
@@ -509,19 +516,19 @@ public final class AnvilAutomationTests {
                         Direction.WEST, new ItemStack(BuiltInRegistries.ITEM.get(id("automatic_machine_switch")))),
                 "attach automatic_machine_switch");
 
-        hammer2.tickServer();
+        hammer2.tick();
         helper.assertTrue(
                 hammer2.stopped() && hammer2.getBlockState().getSignal(level, hammer2Pos, Direction.DOWN) == 0,
                 "automatic_machine_switch stops idle hammer and progress_sensor emits 0");
 
         GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.WEST), plate.copy(), false);
         GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.EAST), plate.copy(), false);
-        hammer2.tickServer();
+        hammer2.tick();
         helper.assertTrue(!hammer2.stopped(), "automatic_machine_switch re-enables hammer when anvil becomes ready");
         for (int t = 0; t < 16; t++) {
             hammer2.doInject(GregTechTags.Energy.KU, Direction.NORTH, 16, 2, true);
         }
-        hammer2.tickServer();
+        hammer2.tick();
         int progressSignal = hammer2.getBlockState().getSignal(level, hammer2Pos, Direction.DOWN);
         helper.assertTrue(
                 progressSignal > 0 && progressSignal < 15,
@@ -550,7 +557,7 @@ public final class AnvilAutomationTests {
         GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil3, Direction.EAST), plate.copy(), false);
 
         for (int t = 0; t < 3; t++) {
-            hammer3.tickServer();
+            hammer3.tick();
             level.neighborChanged(hammer3Pos.above(), hammerBlock, hammer3Pos);
             helper.assertTrue(
                     hammer3.stopped()
@@ -559,15 +566,15 @@ public final class AnvilAutomationTests {
                     "UP detector stays ON while unpowered WEST switch keeps hammer stopped on tick " + t);
         }
         level.setBlockAndUpdate(hammer3Pos.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
-        hammer3.tickServer();
+        hammer3.tick();
         helper.assertTrue(!hammer3.stopped(), "powering WEST switch enables hammer");
         level.setBlockAndUpdate(hammer3Pos.west(), Blocks.AIR.defaultBlockState());
-        hammer3.tickServer();
+        hammer3.tick();
         helper.assertTrue(hammer3.stopped(), "removing WEST redstone cleanly stops hammer again");
 
         // Confirm hammer1 running/processing/success return to 0 after WORKING_TICKS elapses.
         helper.runAfterDelay(12, () -> {
-            hammer1.tickServer();
+            hammer1.tick();
             helper.assertTrue(
                     hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.WEST) == 0
                             && hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.EAST) == 0
@@ -781,6 +788,132 @@ public final class AnvilAutomationTests {
         long elapsedNs = System.nanoTime() - startNs;
         long bytesAfter = allocBean != null ? allocBean.getThreadAllocatedBytes(tid) : 0L;
         return new long[] {last, elapsedNs, Math.max(0L, bytesAfter - bytesBefore)};
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void pistonVariantsKeepTheirOwnInputsAndSpendOneStroke(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var flux = (EngineBlock) BuiltInRegistries.BLOCK.get(id("engine_flux_invar"));
+        var state = flux.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        var engine = (PistonEngineBlockEntity) level.getBlockEntity(pos);
+        var rear = BlockCapabilities.energyStorage(engine, Direction.SOUTH);
+        var control = engine.machineControl(null);
+        var rf = GregTechTags.Energy.RF;
+        int rate = Math.toIntExact(engine.operatingInput());
+        helper.assertTrue(rear != null && rear.receiveEnergy(rate, true) == rate && engine.getEnergyStored(rf, null) == 0,
+                "RF rear port simulation must not charge the engine");
+        helper.assertTrue(rear.receiveEnergy(rate, false) == rate && engine.getEnergyStored(rf, null) == rate,
+                "one RF charge enters the piston");
+        var saved = NbtCompat.saveWithoutMetadata(engine, level.registryAccess());
+        helper.assertTrue(saved.getLong("piston.inputEnergy") == rate && !saved.contains("gt.machine"),
+                "flat piston keys remain the sole source of energy");
+        engine.tick();
+        helper.assertTrue(engine.getEnergyStored(rf, null) == 0 && control.running()
+                        && engine.doEnergyExtraction(GregTechTags.Energy.KU, Direction.NORTH, 1, 1, true) == 0,
+                "an unloaded shaft spends one stroke without allowing a second pull");
+        level.setBlockAndUpdate(pos, state.setValue(DirectionalBlock.FACING, Direction.EAST));
+        helper.assertTrue(!rear.canReceive() && rear.receiveEnergy(rate, false) == 0,
+                "the old world face cannot charge a rotated piston");
+        level.setBlockAndUpdate(pos, state);
+        helper.assertTrue(rear.canReceive(), "the same face opens again after rotating back");
+        NbtCompat.loadBlockEntity(engine, saved, level.registryAccess());
+        helper.assertTrue(engine.getEnergyStored(rf, null) == rate && control.setMode(4) == 4,
+                "full reload keeps installed controls and storage");
+        engine.onChunkUnloaded();
+        helper.assertTrue(!control.available() && rear.receiveEnergy(1, false) == 0,
+                "suspension closes both cached views");
+        engine.onLoad();
+        helper.assertTrue(control.available() && control.mode() == 4 && rear.canReceive(), "reattach revives the same views");
+
+        var electric = (EngineBlock) BuiltInRegistries.BLOCK.get(id("engine_electric_aluminium"));
+        level.setBlockAndUpdate(pos, electric.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.NORTH));
+        var replacement = (PistonEngineBlockEntity) level.getBlockEntity(pos);
+        var eu = GregTechTags.Energy.EU;
+        helper.assertTrue(!control.available() && rear.receiveEnergy(1, false) == 0
+                        && replacement.doEnergyInjection(rf, Direction.SOUTH, 1, 1, true) == 0
+                        && replacement.doEnergyInjection(eu, Direction.SOUTH, replacement.operatingInput(), 1, true) == 1,
+                "same-host replacement does not inherit RF access");
+        var legacy = new CompoundTag();
+        legacy.putLong("kuEnergy", 7);
+        NbtCompat.loadBlockEntity(replacement, legacy, level.registryAccess());
+        var migrated = NbtCompat.saveWithoutMetadata(replacement, level.registryAccess());
+        helper.assertTrue(migrated.getLong("kuEnergy") == 0 && migrated.getLong("piston.inputEnergy") == 7,
+                "unconverted legacy KU migrates to input exactly once");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void boilerRestoresRatedTanksAndSendsOnlyTheGauge(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var block = BuiltInRegistries.BLOCK.get(id("steam_boiler_bronze"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var boiler = (BoilerTankBlockEntity) level.getBlockEntity(pos);
+        var port = BlockCapabilities.fluidHandler(boiler, Direction.NORTH);
+        var water = FluidAmount.of(Fluids.WATER, 1);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(port != null && port.fill(water, execute) == 1 && boiler.insertHeat(80, true) == 80
+                        && boiler.storedHeat() == 0 && boiler.insertHeat(80, false) == 80,
+                "one water and 80 HU are committed exactly once");
+        boiler.tick();
+        helper.assertTrue(boiler.waterTank().isEmpty() && boiler.steamTank().getAmount() == 160 && boiler.storedHeat() == 0,
+                "one boiling step spends the water and HU");
+        var visual = NbtCompat.getUpdateTag(boiler, level.registryAccess());
+        helper.assertTrue(visual.contains("gt.boiler_visual") && !visual.contains("gt.steam"),
+                "the gauge update does not include inventory");
+        var saved = NbtCompat.saveWithoutMetadata(boiler, level.registryAccess());
+        saved.remove("gt.steam");
+        var oldWater = new CompoundTag();
+        oldWater.put("Fluid", NbtCompat.saveFluid(water, level.registryAccess()));
+        oldWater.putLong("Amount", 4500);
+        oldWater.putLong("Capacity", 10000);
+        saved.put("gt.water", oldWater);
+        NbtCompat.loadBlockEntity(boiler, saved, level.registryAccess());
+        helper.assertTrue(boiler.steamTank().isEmpty() && boiler.waterTank().getAmount() == 4500
+                        && boiler.waterTank().baseCapacity() == 4000 && port.fill(water, execute) == 0,
+                "the installed tanks reset missing contents, preserve overfill and reject additional water");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void engineBuffersKeepRotationCapacityAndDieselCreditDistinct(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var ru = GregTechTags.Energy.RU;
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var block = BuiltInRegistries.BLOCK.get(id("engine_rotation_bronze"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.SOUTH));
+        var rotation = (KineticRotationEngineBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(rotation.doEnergyInjection(ru, Direction.EAST, -24, Long.MAX_VALUE, false) == 2
+                        && rotation.storedRu() == 0
+                        && rotation.doEnergyInjection(ru, Direction.EAST, -24, Long.MAX_VALUE, true) == 2
+                        && rotation.getEnergyDemanded(ru, Direction.EAST, 24) == 0
+                        && rotation.getEnergyDemanded(ru, Direction.EAST, 16) == 1,
+                "64 RU capacity admits two whole 24 RU packets and retains room for 16 RU");
+        var saved = NbtCompat.saveWithoutMetadata(rotation, lookup);
+        helper.assertTrue(saved.getLong("rotationRuBuffer") == 48 && saved.getBoolean("rotationNegativeInput"),
+                "rotation input keeps magnitude and polarity separate");
+        saved.putLong("rotationRuBuffer", Long.MAX_VALUE);
+        NbtCompat.loadBlockEntity(rotation, saved, lookup);
+        helper.assertTrue(rotation.storedRu() == 64, "rotation input is physically bounded on reload");
+        rotation.tick();
+        helper.assertTrue(rotation.storedRu() == 0, "an idle rotation engine dissipates the full tick budget");
+
+        var dieselPos = pos.east(2);
+        var dieselBlock = BuiltInRegistries.BLOCK.get(id("engine_diesel_invar"));
+        level.setBlockAndUpdate(dieselPos, dieselBlock.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.SOUTH));
+        var diesel = (KineticDieselEngineBlockEntity) level.getBlockEntity(dieselPos);
+        long rate = diesel.spec().outputRate();
+        var credit = new CompoundTag();
+        credit.putLong("kuEnergy", 3 * rate + 7);
+        NbtCompat.loadBlockEntity(diesel, credit, lookup);
+        diesel.tick();
+        helper.assertTrue(diesel.getEnergyStored(ru, null) == 2 * rate + 7
+                        && NbtCompat.saveWithoutMetadata(diesel, lookup).getLong("kuEnergy") == 2 * rate + 7,
+                "diesel credit survives the refill target and spends one packet even without a load");
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)

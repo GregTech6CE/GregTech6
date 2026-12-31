@@ -14,12 +14,14 @@ import static net.minecraft.core.Direction.WEST;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.machine.MachineDirections;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -138,7 +140,8 @@ public final class MachineFluidOutputTests {
         var block = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "electrolyzer_galvanized_steel"));
         helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
         var machine = (BasicMachineBlockEntity) helper.getLevel().getBlockEntity(pos);
-        helper.assertTrue(machine.autoIORelativeToAbsolute(machine.faceConfig().fluidAutoOutput()) == EAST,
+        var facing = machine.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        helper.assertTrue(MachineDirections.absolute(facing, machine.faceConfig().fluidAutoOutput()) == EAST,
                 "the electrolyzer must output toward the fixture");
         return machine;
     }

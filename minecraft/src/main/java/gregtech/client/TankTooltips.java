@@ -225,7 +225,7 @@ public final class TankTooltips {
             gregtech.content.blockentity.machine.TankBlockEntity tank,
             net.minecraft.world.entity.player.Player player) {
         TankSpec spec = tank.spec();
-        var fluid = tank.getFluidTank().getFluid();
+        var fluid = tank.getFluidInTank(0);
         boolean autoOutput = tank.isAutoOutput();
         boolean someState = tank.getSoftHammerState();
 
@@ -260,8 +260,7 @@ public final class TankTooltips {
         } else {
             player.sendSystemMessage(Component.empty()
                     .append(gregtech.engine.fluid.FluidUnits.text(
-                                    "tooltip.gt6ce.ui.liters_of",
-                                    formatLargeNumber(tank.getFluidTank().getAmount()))
+                                    "tooltip.gt6ce.ui.liters_of", formatLargeNumber(fluid.amount()))
                             .withStyle(ChatFormatting.WHITE))
                     .append(fluid.displayName())
                     .append(gregtech.engine.fluid.FluidUnits.text(

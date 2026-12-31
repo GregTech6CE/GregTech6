@@ -1,7 +1,10 @@
 package gregtech.gametest;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
+import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -66,6 +69,73 @@ public final class EnergyDeviceBehaviorTests {
     }
 
     @GameTest(template = "test_empty")
+    public static void heatExchangerReservesHeatAndSpendsItAfterDelivery(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(Mc.gregtechId("heat_exchanger_dense_invar")).defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var source = (HeatExchangerBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(source.insertHeat(32, false) == 32, "the empty exchanger accepts 32 HU");
+        source.onChunkUnloaded();
+        source.tick();
+        helper.assertTrue(source.heatStored() == 32, "a suspended exchanger cannot emit");
+        source.onLoad();
+        source.tick();
+        helper.assertTrue(source.heatStored() == 0, "heat dissipates even without a receiver");
+
+        var receiver = new AddonEnergyPort(pos.above(), 1) {
+            long limit, offered, received, extracted, observed;
+            int deliveries;
+            boolean replace;
+
+            @Override
+            public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
+                helper.assertTrue(type == EnergyType.HU && side == Direction.DOWN && size == 1 && execute,
+                        "the top outlet delivers unit HU packets");
+                deliveries++;
+                offered = amount;
+                observed = source.heatStored();
+                received = Math.min(limit, amount);
+                if (replace) getLevel().setBlockAndUpdate(source.getBlockPos(), Blocks.STONE.defaultBlockState());
+                else if (received == amount) extracted = source.extractHeat(32, false);
+                return received;
+            }
+        };
+        level.setBlockAndUpdate(pos.above(), Blocks.BARREL.defaultBlockState());
+        level.setBlockEntity(receiver);
+        source.insertHeat(80, false);
+        source.tick();
+        helper.assertTrue(receiver.observed == 80, "the receiver must see 80 HU until delivery returns, got " + receiver.observed);
+        helper.assertTrue(receiver.offered == 64 && receiver.received == 0 && source.heatStored() == 16,
+                "a rejecting receiver dissipates only the rated output");
+
+        receiver.limit = 8;
+        source.insertHeat(16, false);
+        source.tick();
+        helper.assertTrue(receiver.offered == 32 && receiver.received == 8 && source.heatStored() == 0,
+                "only available HU are offered and the unaccepted 24 HU are not refunded");
+
+        receiver.limit = 64;
+        source.insertHeat(32, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 32 && receiver.extracted == 0 && source.heatStored() == 0,
+                "GT / nested extraction / remaining HU: " + receiver.received + " / " + receiver.extracted
+                        + " / " + source.heatStored());
+        source.insertHeat(80, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 64 && receiver.extracted == 16 && source.heatStored() == 0,
+                "only heat beyond the rated output remains available during delivery");
+
+        receiver.replace = true;
+        source.insertHeat(32, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 32 && source.heatStored() == 0 && level.getBlockState(pos).is(Blocks.STONE),
+                "replacing the exchanger during delivery cannot leave the spent heat on the old host");
+        helper.assertTrue(receiver.deliveries == 5, "each connected tick makes exactly one GT delivery");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
     public static void rebindingBatteryBoxReleasesItsInventory(GameTestHelper helper) {
         var node = placeNode(helper, "battery_box_lv");
         var pos = node.getBlockPos();
@@ -86,13 +156,13 @@ public final class EnergyDeviceBehaviorTests {
         var player = TestGameCompat.mockPlayer(helper);
         var control = node.machineControl(null);
         control.setMode(3);
-        node.setSpec(node.spec());
+        node.retuneDevice(node.spec());
         helper.assertTrue(NativeItemInventories.at(level, pos, null) == unsided
                         && unsided.getStackInSlot(0).is(cell.getItem()) && node.machineControl(null).mode() == 3
                         && countDrops(node, cell) == 0,
                 "binding the same box spec keeps the inventory, mode and live handler");
 
-        node.setSpec(energyBlock("battery_box_mv").spec());
+        node.retuneDevice(energyBlock("battery_box_mv").spec());
         var current = NativeItemInventories.at(level, pos, null);
         helper.assertTrue(current != null && current != unsided && current.getStackInSlot(0).isEmpty(),
                 "changing the battery box tier installs a fresh inventory");
@@ -132,7 +202,7 @@ public final class EnergyDeviceBehaviorTests {
 
     private static boolean rejectsSpec(EnergyNodeBlockEntity node, EnergyNodeSpec spec) {
         try {
-            node.setSpec(spec);
+            node.retuneDevice(spec);
             return false;
         } catch (IllegalArgumentException expected) {
             return true;
@@ -154,7 +224,7 @@ public final class EnergyDeviceBehaviorTests {
         helper.assertTrue(rear != null && rear.fill(steam, GTFluidHandler.FluidAction.SIMULATE) == 1
                         && unsided != null && unsided.fill(steam, GTFluidHandler.FluidAction.SIMULATE) == 1,
                 "both turbine inlets accept steam before rebinding");
-        node.setSpec(energyBlock("steam_turbine_steel").spec());
+        node.retuneDevice(energyBlock("steam_turbine_steel").spec());
         var current = fluidPort(node, Direction.SOUTH);
         helper.assertTrue(current != null && current.fill(steam, GTFluidHandler.FluidAction.SIMULATE) == 1,
                 "the replacement turbine exposes its own inlet");
@@ -232,27 +302,28 @@ public final class EnergyDeviceBehaviorTests {
     @GameTest(template = "test_empty")
     public static void deviceQueriesFollowTheBoundSpec(GameTestHelper helper) {
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var node = new EnergyNodeBlockEntity(pos, energyBlock("electric_cooler_lv").defaultBlockState());
+        var node = GTEnergyNodes.ENERGY_NODE.get().create(
+                pos, energyBlock("electric_cooler_lv").defaultBlockState());
         helper.assertTrue(!node.isTransformer() && !node.isOriginalMotor() && !node.isTurbine(),
                 "a plain device is none of the special node kinds");
         helper.assertTrue(node.deviceMenu() == null && node.batteryStatus() == null && node.steamStatus() == null,
                 "a plain device has no device-specific view or menu");
 
         var transformer = (EnergyNodeBlock) BuiltInRegistries.BLOCK.get(Mc.gregtechId("rotation_transformer_wood"));
-        node.setSpec(transformer.spec());
+        node.retuneDevice(transformer.spec());
         helper.assertTrue(transformer.isTransformer() && node.isRotationTransformer() && node.isInvertible(),
                 "block and entity recognize the same rotation transformer");
 
-        node.setSpec(energyBlock("steam_turbine_bronze").spec());
+        node.retuneDevice(energyBlock("steam_turbine_bronze").spec());
         helper.assertTrue(node.steamStatus() != null && node.steamStatus().capacity() > 0 && !node.isRainProof(null),
                 "a turbine exposes its steam tank");
 
-        node.setSpec(energyBlock("solar_panel_silicon").spec());
+        node.retuneDevice(energyBlock("solar_panel_silicon").spec());
         helper.assertTrue(node.steamStatus() == null && node.isRainProof(null) && node.isThunderProof(null),
                 "rebinding replaces the steam view with the solar weather rules");
 
         var motor = (EnergyNodeBlock) BuiltInRegistries.BLOCK.get(Mc.gregtechId("electric_motor_lv"));
-        node.setSpec(motor.spec());
+        node.retuneDevice(motor.spec());
         helper.assertTrue(motor.isOriginalMotor() && node.isOriginalMotor() && !node.isTransformer(),
                 "rebinding uses the current spec");
         helper.succeed();
@@ -263,7 +334,7 @@ public final class EnergyDeviceBehaviorTests {
         var block = BuiltInRegistries.BLOCK.get(Mc.gregtechId("rotation_transformer_wood"));
         var state = block.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.NORTH);
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var node = new EnergyNodeBlockEntity(pos, state);
+        var node = GTEnergyNodes.ENERGY_NODE.get().create(pos, state);
         var ru = GregTechTags.Energy.RU;
         long size = node.spec().inputRate();
         helper.assertTrue(node.doEnergyInjection(ru, Direction.NORTH, -size, 1, true) == 1,
@@ -293,7 +364,7 @@ public final class EnergyDeviceBehaviorTests {
                 .capacity(64)
                 .name("Test Conditioner")
                 .build();
-        node.setSpec(spec);
+        node.retuneDevice(spec);
 
         helper.assertTrue(node.isEnergyEmittingTo(cold, Direction.NORTH, false)
                         && node.isEnergyEmittingTo(heat, Direction.SOUTH, false)

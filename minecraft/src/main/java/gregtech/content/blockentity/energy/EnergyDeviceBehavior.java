@@ -33,7 +33,17 @@ abstract class EnergyDeviceBehavior {
     }
 
     final boolean isCurrent() {
-        return host.isCurrent(this);
+        return host.device.current() == this && host.permitsTransfer(false);
+    }
+
+    final boolean canWrite() {
+        return host.device.current() == this && host.permitsTransfer(true);
+    }
+
+    // EnergyTransfer already revalidates the host after each receiver, even on rejection.
+    // Also check the device: a callback can retune the slot without replacing the host.
+    final boolean canContinueTick() {
+        return host.device.current() == this && host.device.canMutate();
     }
 
     static EnergyDeviceBehavior create(EnergyNodeBlockEntity host, EnergyNodeSpec spec) {
@@ -131,11 +141,11 @@ abstract class EnergyDeviceBehavior {
     }
 
     void saveState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        tag.putLong(BUFFER_KEY, host.bufferedInput);
+        host.device.input.save(tag, BUFFER_KEY);
     }
 
     void loadState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        host.bufferedInput = tag.getLong(BUFFER_KEY);
+        host.device.input.load(tag, BUFFER_KEY);
     }
 
     void dropContents() {
@@ -184,10 +194,10 @@ abstract class EnergyDeviceBehavior {
     }
 
     int receiveRf(int amount, boolean simulate) {
-        long space = Math.max(0, capacity() - host.bufferedInput);
+        long space = host.device.input.roomFor(1, capacity());
         int accepted = (int) Math.min(amount, space);
         if (!simulate && accepted > 0) {
-            host.bufferedInput += accepted;
+            host.device.input.add(accepted);
             var level = host.getLevel();
             if (level != null) host.conversionMeter().input(level.getGameTime(), accepted);
             host.setChanged();
@@ -214,11 +224,11 @@ abstract class EnergyDeviceBehavior {
     }
 
     long inputRate() {
-        return host.effectiveInputRate();
+        return host.device.effectiveInputRate();
     }
 
     long outputRate() {
-        return host.effectiveOutputRate();
+        return host.device.effectiveOutputRate();
     }
 
     long recommendedOutput(EnergyType type, @Nullable Direction side) {
@@ -259,7 +269,7 @@ abstract class EnergyDeviceBehavior {
     }
 
     long stored() {
-        return host.bufferedInput;
+        return host.device.input.stored();
     }
 
     long capacity() {
@@ -268,7 +278,7 @@ abstract class EnergyDeviceBehavior {
 
     long energyStored(EnergyType type) {
         var spec = host.spec();
-        return spec != null && (type == spec.inType() || type == spec.outType()) ? host.bufferedInput : 0;
+        return spec != null && (type == spec.inType() || type == spec.outType()) ? host.device.input.stored() : 0;
     }
 
     long energyCapacity(EnergyType type) {

@@ -1,5 +1,7 @@
 package gregtech.content.block.machine;
 
+import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.EngineSpec;
 import gregtech.engine.machine.MachineSpec;
@@ -15,8 +17,11 @@ import net.minecraft.world.level.material.FluidState;
 
 /** Open-frame piston engines retain water around their moving shaft. */
 public final class WaterloggedEngineBlock extends EngineBlock implements SimpleWaterloggedBlock {
-    public WaterloggedEngineBlock(EngineSpec engineSpec, MachineSpec machineSpec, Properties properties) {
-        super(engineSpec, machineSpec, properties);
+    public WaterloggedEngineBlock(
+            MachineDefinition<? extends EngineSpec, ? extends EngineBaseBlockEntity> definition,
+            MachineSpec machineSpec,
+            Properties properties) {
+        super(definition, machineSpec, properties);
         registerDefaultState(defaultBlockState().setValue(GTWaterloggable.WATERLOGGED, false));
     }
 

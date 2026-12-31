@@ -31,10 +31,10 @@ public enum FluidUnitsJadeProvider implements IClientExtensionProvider<CompoundT
                         .getKey(entity.getBlockState().getBlock())
                         .getNamespace()
                         .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return null;
+        // Molds and basins report casting content via MoldJadeProvider; hide the always-empty fluid bar.
+        if (entity instanceof gregtech.content.blockentity.machine.MoldAutomation.Access) return List.of();
         var handler = gregtech.bridge.capability.BlockCapabilities.fluidHandler(entity, null);
         if (handler == null) return null;
-        // Molds and basins report casting content via MoldJadeProvider; hide the always-empty fluid bar.
-        if (handler instanceof gregtech.content.blockentity.machine.MoldAutomation) return List.of();
         var tanks = new ArrayList<CompoundTag>();
         for (int i = 0; i < handler.getTanks(); i++) {
             var fluid = handler.getFluidInTank(i);

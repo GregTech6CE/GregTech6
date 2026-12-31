@@ -11,6 +11,7 @@ import gregtech.content.block.energy.ReactorCore2x2Block;
 import gregtech.content.block.energy.RotaryConverterBlock;
 import gregtech.content.block.energy.SolarPanelBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import java.util.ArrayList;
@@ -73,7 +74,7 @@ public final class GTEnergyNodes {
         ENERGY_NODE = registrar.blockEntity(
                 gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE,
                 "energy_node",
-                () -> BlockEntityType.Builder.of(EnergyNodeBlockEntity::new, supportedBlocks())
+                () -> BlockEntityType.Builder.of(MachineDefinition.fixed(EnergyNodeBlockEntity::new), supportedBlocks())
                         .build(null));
     }
 

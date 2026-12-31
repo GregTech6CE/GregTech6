@@ -1,83 +1,52 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.energy.ZpmDischargerBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.ControlPanel;
+import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.EnergyView;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 11170/11171: one artifact, QU buffer, one front packet per tick. */
-public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
-        implements gregtech.api.platform.machine.MachineControl.Provider, gregtech.engine.inventory.BlockContents {
+public final class ZpmDischargerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy.Output,
+                CoverDrops.Machine,
+                MachineControl.Provider,
+                gregtech.engine.inventory.BlockContents {
     public static final String INVENTORY_KEY = "gt.zpm.inventory";
 
-    private long buffer;
-    private boolean stopped;
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return INVENTORY_KEY.equals(key);
+    }
+
+    private final EnergyBuffer output;
+    private final ControlPanel panel;
     private boolean emitted;
-    private final gregtech.api.platform.machine.MachineControl switchControl =
-            gregtech.engine.machine.MachineControls.switchable(
-                    this,
-                    () -> !this.stopped,
-                    value -> {
-                        this.stopped = !value;
-                        setChanged();
-                    },
-                    () -> getBlockState().getValue(ZpmDischargerBlock.ACTIVE),
-                    () -> emitted);
-    private final gregtech.api.platform.machine.MachineControl control =
-            new gregtech.api.platform.machine.MachineControl() {
-                @Override
-                public boolean available() {
-                    return switchControl.available();
-                }
-
-                @Override
-                public boolean enabled() {
-                    return switchControl.enabled();
-                }
-
-                @Override
-                public boolean setEnabled(boolean value) {
-                    return switchControl.setEnabled(value);
-                }
-
-                @Override
-                public boolean running() {
-                    return switchControl.running();
-                }
-
-                @Override
-                public boolean active() {
-                    return switchControl.active();
-                }
-
-                @Override
-                public long progress() {
-                    return available() ? buffer : 0;
-                }
-
-                @Override
-                public long progressMax() {
-                    return available() ? ZpmEnergy.PACKET * 320 : 0;
-                }
-            };
 
     @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
-        return control;
+    public MachineControl machineControl(Direction side) {
+        connect();
+        return panel.view();
     }
 
     private int tick;
@@ -109,7 +78,20 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
     };
 
     public ZpmDischargerBlockEntity(BlockPos p, BlockState s) {
-        super(gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get(), p, s);
+        super(gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get(), p, s, StateFormat.FLAT);
+        output = EnergyBuffer.generator(
+                context,
+                ZpmEnergy.PACKET,
+                1,
+                80,
+                (size, packets, receipt) ->
+                        EnergyTransfer.emitEnergyToSide(outputType(), front(), size, packets, this, receipt));
+        panel = new ControlPanel(
+                context,
+                () -> getBlockState().getValue(ZpmDischargerBlock.ACTIVE),
+                () -> emitted,
+                new ControlPanel.Meters(output::stored, () -> ZpmEnergy.PACKET * 320));
+        exposeItems(side -> inventory);
     }
 
     public GTItemHandler inventory() {
@@ -134,12 +116,11 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
     }
 
     public boolean stopped() {
-        return stopped;
+        return panel.stopped();
     }
 
     public void toggleStopped() {
-        stopped = !stopped;
-        setChanged();
+        machineControl(null).setEnabled(panel.stopped());
     }
 
     public EnergyType outputType() {
@@ -153,88 +134,54 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
     }
 
     public long totalEnergy() {
-        return buffer + ZpmEnergy.stored(inventory.getStackInSlot(0));
+        return output.stored() + ZpmEnergy.stored(inventory.getStackInSlot(0));
     }
 
-    public void tick() {
-        if (level == null || level.isClientSide) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
         emitted = false;
         var module = inventory.getStackInSlot(0);
         boolean loaded = isLoadedModule(module);
-        if (tick++ % 20 == 0 && loaded && buffer < ZpmEnergy.PACKET * 80) {
-            long taken = gregtech.engine.energy.ZpmWorkRules.refillAmount(buffer, ZpmEnergy.stored(module));
-            if (taken > 0) {
+        if (tick++ % 20 == 0 && loaded && output.needed() > 0) {
+            long taken = gregtech.engine.energy.ZpmWorkRules.refillAmount(output.stored(), ZpmEnergy.stored(module));
+            if (output.generate(taken)) {
                 ZpmEnergy.set(module, ZpmEnergy.stored(module) - taken);
-                buffer += taken;
                 setChanged();
             }
         }
-        boolean hadOutput = buffer >= ZpmEnergy.PACKET;
-        if (!stopped && loaded && buffer >= ZpmEnergy.PACKET) {
-            long used = EnergyTransfer.emitEnergyToSide(outputType(), front(), ZpmEnergy.PACKET, 1, this);
-            if (used > 0) {
-                emitted = true;
-                buffer -= ZpmEnergy.PACKET;
-                setChanged();
-            }
-        }
-        boolean active = !stopped && loaded && buffer >= ZpmEnergy.PACKET;
+        boolean hadOutput = output.hasPacket();
+        if (panel.allows(loaded)) emitted = output.emit(level.getGameTime()) > 0;
+        if (!canMutate()) return;
+        boolean active = panel.allows(loaded) && output.hasPacket();
         var state = getBlockState();
-        if (state.getValue(ZpmDischargerBlock.ACTIVE) != active || state.getValue(ZpmDischargerBlock.LOADED) != loaded)
+        if (state.getValue(ZpmDischargerBlock.ACTIVE) != active
+                || state.getValue(ZpmDischargerBlock.LOADED) != loaded) {
             level.setBlockAndUpdate(
                     worldPosition,
                     state.setValue(ZpmDischargerBlock.ACTIVE, active).setValue(ZpmDischargerBlock.LOADED, loaded));
+            if (!context.revalidate()) return;
+        }
         if (hadOutput) MachineEnvironmentalChecks.tick(this);
     }
 
     @Override
-    public boolean isEnergyType(EnergyType t, Direction side, boolean emitting) {
-        return emitting && t == outputType();
+    public EnergyType energyType() {
+        return outputType();
     }
 
     @Override
-    public Collection<EnergyType> getEnergyTypes(Direction side) {
-        return List.of(outputType());
+    public EnergyView.Output energyStore() {
+        return output;
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(EnergyType t, Direction s, boolean theoretical) {
-        return false;
+    public boolean outputSide(@Nullable Direction side) {
+        return side == null || side == front();
     }
 
     @Override
-    public boolean isEnergyEmittingTo(EnergyType t, Direction s, boolean theoretical) {
-        return t == outputType() && (s == null || s == front()) && (theoretical || !stopped);
-    }
-
-    @Override
-    public long getEnergySizeInputRecommended(EnergyType t, Direction s) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergySizeOutputRecommended(EnergyType t, Direction s) {
-        return ZpmEnergy.PACKET;
-    }
-
-    @Override
-    public long getEnergySizeOutputMin(EnergyType t, Direction s) {
-        return ZpmEnergy.PACKET;
-    }
-
-    @Override
-    public long getEnergySizeOutputMax(EnergyType t, Direction s) {
-        return ZpmEnergy.PACKET;
-    }
-
-    @Override
-    public long getEnergyDemanded(EnergyType t, Direction s, long size) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType t, Direction s, long size) {
-        return 0;
+    public boolean outputEnabled() {
+        return !panel.stopped();
     }
 
     @Override
@@ -253,23 +200,17 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return inventory;
-    }
-
-    @Override
-    protected void saveData(CompoundTag t, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(t, lookup);
+    protected void writeMachine(CompoundTag t, @Nullable HolderLookup.Provider lookup) {
         t.put(INVENTORY_KEY, HandlerNbt.save(inventory, lookup));
-        t.putLong("gt.zpm.buffer", buffer);
-        t.putBoolean("gt.stopped", stopped);
+        output.save(t, "gt.zpm.buffer");
+        t.putBoolean("gt.stopped", panel.stopped());
     }
 
     @Override
-    protected void loadData(CompoundTag t, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(t, lookup);
-        if (t.contains(INVENTORY_KEY)) HandlerNbt.load(inventory, t.getCompound(INVENTORY_KEY), lookup);
-        buffer = gregtech.engine.energy.ZpmWorkRules.savedBuffer(t.getLong("gt.zpm.buffer"));
-        stopped = t.getBoolean("gt.stopped");
+    protected void readMachine(CompoundTag t, @Nullable HolderLookup.Provider lookup) {
+        inventory.setSize(1);
+        HandlerNbt.load(t, INVENTORY_KEY, inventory, lookup);
+        output.restore(gregtech.engine.energy.ZpmWorkRules.savedBuffer(t.getLong("gt.zpm.buffer")));
+        panel.restoreStopped(t.getBoolean("gt.stopped"));
     }
 }

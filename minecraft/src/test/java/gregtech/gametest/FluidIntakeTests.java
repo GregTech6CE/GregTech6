@@ -14,6 +14,7 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.blockentity.machine.TankTestAccess;
 import gregtech.content.cover.CoverAttachmentBehaviors;
 import gregtech.content.cover.CoverDisplayInfo;
 import gregtech.content.cover.CoverStackData;
@@ -188,8 +189,9 @@ public final class FluidIntakeTests {
         };
         var chunk = level.getChunkAt(pos);
         chunk.removeBlockEntity(pos);
+        source.seal();
         chunk.setBlockEntity(source);
-        source.getFluidTank().setFluid(water(1000));
+        TankTestAccess.stock(source).setFluid(water(1000));
         var outlet = inlet.getBlockPos().east();
         level.setBlockAndUpdate(outlet, Blocks.CAULDRON.defaultBlockState());
         var pump = new ItemStack(BuiltInRegistries.ITEM.get(Mc.id("gt6ce", "compact_electric_pump_lv")));

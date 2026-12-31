@@ -4,18 +4,21 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.PortRule;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.multiblock.LargeMachineLayouts;
-import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.machine.MachineAutoIO;
+import gregtech.engine.machine.FluidDelivery;
+import gregtech.engine.machine.ItemDelivery;
 import gregtech.engine.multiblock.tracking.*;
+import java.util.function.LongConsumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -25,6 +28,10 @@ public final class StructureOutputs {
     private StructureOutputs() {}
 
     public record Outlet(BlockPos target, Direction receiver, PortRule rule, PortRule cellRule) {
+        BlockPos source() {
+            return target.relative(receiver);
+        }
+
         boolean slot(int slot) {
             return rule.allowsSlot(slot) && cellRule.allowsSlot(slot);
         }
@@ -71,6 +78,23 @@ public final class StructureOutputs {
 
     /** A buffered outlet is explicitly declared by GT6; it does not make the wall a passive port. */
     public static Outlet resolve(TrackedMultiblock machine, StructureOutput output) {
+        var binding = bind(machine, output);
+        return binding == null ? null : binding.outlet();
+    }
+
+    /** A new casing or receiver at the same coordinates does not inherit the previous quote. */
+    private record Binding(
+            Outlet outlet,
+            @Nullable BlockEntity source,
+            @Nullable BlockEntity receiver) {
+        boolean open(TrackedMultiblock machine, StructureOutput output) {
+            if (!current(machine.trackedEntity())) return false;
+            var fresh = bind(machine, output);
+            return fresh != null && source == fresh.source && receiver == fresh.receiver && outlet.equals(fresh.outlet);
+        }
+    }
+
+    private static @Nullable Binding bind(TrackedMultiblock machine, StructureOutput output) {
         var entity = machine.trackedEntity();
         var level = entity.getLevel();
         if (entity.isRemoved() || level == null || level.isClientSide || !level.hasChunkAt(entity.getBlockPos()))
@@ -85,25 +109,26 @@ public final class StructureOutputs {
         BlockPos source = target.relative(receiver);
         if (!level.hasChunkAt(source) || !level.hasChunkAt(target)) return null;
         BlockEntity neighbor = level.getBlockEntity(target);
-        if (neighbor == entity || neighbor instanceof BoundMachinePort part && part.isBoundTo(entity.getBlockPos()))
-            return null;
+        if (neighbor == entity
+                || neighbor != null && neighbor.isRemoved()
+                || neighbor instanceof BoundMachinePort part && part.isBoundTo(entity.getBlockPos())) return null;
         var sourceEntity = level.getBlockEntity(source);
+        if (sourceEntity != null && sourceEntity.isRemoved()) return null;
         if (output.channel() == PortChannel.ITEM_OUTPUT || output.channel() == PortChannel.FLUID_OUTPUT) {
             Direction side = receiver.getOpposite();
-            if (sourceEntity instanceof MachineAutoIO.Host host && host.autoIOShutters(side)) return null;
             if (sourceEntity instanceof PanelCoverHost host && host.panels().shuttered(side)) return null;
         }
         var cell = cellAt(machine, source);
         if (output.requiresPort() && !source.equals(entity.getBlockPos())) {
             if (cell == null
                     || !cell.role().allows(output.channel())
-                    || !(level.getBlockEntity(source) instanceof MultiblockPortBlockEntity part)
+                    || !(sourceEntity instanceof MultiblockPortBlockEntity part)
                     || !part.isBoundTo(entity.getBlockPos())) return null;
         }
         var rule = cell == null ? PortRule.ALL : cell.ports().rule(output.channel());
         MachineFace from = face(front, receiver.getOpposite());
         if (!output.rule().allowsFace(from) || !rule.allowsFace(from)) return null;
-        return new Outlet(target, receiver, output.rule(), rule);
+        return new Binding(new Outlet(target, receiver, output.rule(), rule), sourceEntity, neighbor);
     }
 
     private static LargeMachineLayouts.Cell cellAt(TrackedMultiblock machine, BlockPos source) {
@@ -132,120 +157,169 @@ public final class StructureOutputs {
         return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
     }
 
-    private static GTFluidHandler coveredTank(TrackedMultiblock machine, Outlet outlet, GTFluidHandler tank) {
-        var source = machine.trackedEntity()
-                .getLevel()
-                .getBlockEntity(outlet.target().relative(outlet.receiver()));
-        return source instanceof PanelCoverHost host
-                ? ComponentCoverAccess.fluids(host, outlet.receiver().getOpposite(), tank)
-                : tank;
+    static boolean current(BlockEntity controller) {
+        if (controller instanceof MachineBlockEntity host) return host.revalidateAfterCallback();
+        var level = controller.getLevel();
+        var pos = controller.getBlockPos();
+        return level != null
+                && !controller.isRemoved()
+                && level.hasChunkAt(pos)
+                && level.getBlockEntity(pos) == controller;
     }
 
-    private static FluidAmount permitted(Outlet outlet, int tankIndex, GTFluidHandler tank, int maximum) {
-        if (maximum <= 0 || !outlet.slot(tankIndex)) return FluidAmount.EMPTY;
-        FluidAmount offered = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
-        return StructurePortHandlers.matches(outlet.rule(), offered)
-                        && StructurePortHandlers.matches(outlet.cellRule(), offered)
-                ? offered
-                : FluidAmount.EMPTY;
+    private static boolean permits(Binding binding, int slot, FluidAmount fluid) {
+        var outlet = binding.outlet();
+        return outlet.slot(slot)
+                && StructurePortHandlers.matches(outlet.rule(), fluid)
+                && StructurePortHandlers.matches(outlet.cellRule(), fluid)
+                && (!(binding.source() instanceof PanelCoverHost host)
+                        || ComponentCoverAccess.allowsFluid(
+                                host, outlet.receiver().getOpposite(), fluid, false));
     }
 
-    /** Multiple outlets can offer the same tank, but only its remaining shared allowance. */
+    /** Multiple outlets can offer one tank. Only the routed amount spends its shared allowance. */
     public static boolean offerNetwork(
-            TrackedMultiblock machine, Outlet outlet, int tankIndex, FluidTankGT tank, int maximum) {
-        var offered = permitted(outlet, tankIndex, coveredTank(machine, outlet, tank), maximum);
-        if (offered.isEmpty()) return false;
-        var owner = machine.trackedEntity();
-        return FluidNetworkSources.offer(
-                owner, owner.getLevel().getBlockEntity(outlet.target()), outlet.receiver(), tank, offered.amountInt());
+            TrackedMultiblock machine, StructureOutput output, int slot, FluidTankGT tank, int maximum) {
+        var binding = bind(machine, output);
+        return binding != null
+                && FluidNetworkSources.isTarget(binding.receiver())
+                && offerNetwork(machine, output, binding, slot, tank, maximum);
     }
 
-    /** Returns the amount already delivered; a network offer is not a transfer yet. */
+    private static boolean offerNetwork(
+            TrackedMultiblock machine,
+            StructureOutput output,
+            Binding binding,
+            int slot,
+            FluidTankGT tank,
+            int maximum) {
+        var offer = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
+        if (offer.isEmpty() || !permits(binding, slot, offer)) return false;
+        return FluidNetworkSources.offer(
+                machine.trackedEntity(),
+                binding.receiver(),
+                binding.outlet().receiver(),
+                tank,
+                offer.amountInt(),
+                offer.amountInt(),
+                () -> binding.open(machine, output) && permits(binding, slot, offer));
+    }
+
+    /**
+     * Supply the physical tank and its index in the port view. The caller must block reentrant writes
+     * through all ports and tools for this entire call and defer removal drops until settlement.
+     */
     public static int fluid(
             TrackedMultiblock machine, StructureOutput output, int tankIndex, GTFluidHandler tank, int maximum) {
+        return firstFluid(machine, output, tankIndex, new GTFluidHandler[] {tank}, maximum);
+    }
+
+    public static int firstFluid(
+            TrackedMultiblock machine, StructureOutput output, int firstSlot, GTFluidHandler[] tanks, int maximum) {
         if (output.channel() != PortChannel.FLUID_OUTPUT) throw new IllegalArgumentException("Not a fluid outlet");
-        Outlet outlet = resolve(machine, output);
-        if (outlet == null) return 0;
-        if (tank instanceof FluidTankGT physical
-                && FluidNetworkSources.isTarget(
-                        machine.trackedEntity().getLevel().getBlockEntity(outlet.target()))) {
-            offerNetwork(machine, outlet, tankIndex, physical, maximum);
-            return 0;
+        var binding = bind(machine, output);
+        if (binding == null || maximum <= 0) return 0;
+        var outlet = binding.outlet();
+        var controller = machine.trackedEntity();
+        if (FluidNetworkSources.isTarget(binding.receiver())) {
+            // Queue at most one physical tank per face. External handlers still deliver synchronously.
+            for (int index = 0; index < tanks.length; index++) {
+                if (!(tanks[index] instanceof FluidTankGT tank)) break;
+                if (offerNetwork(machine, output, binding, firstSlot + index, tank, maximum)) return 0;
+            }
         }
-        tank = coveredTank(machine, outlet, tank);
-        FluidAmount offered = permitted(outlet, tankIndex, tank, maximum);
-        if (offered.isEmpty()) return 0;
-        var target = fluids(machine, outlet);
-        if (target == null) return 0;
-        int capacity = target.fill(offered, GTFluidHandler.FluidAction.SIMULATE);
-        if (capacity <= 0) return 0;
-        FluidAmount transfer = offered.withAmount(Math.min(capacity, offered.amountInt()));
-        int accepted = target.fill(transfer, GTFluidHandler.FluidAction.EXECUTE);
-        if (accepted < 0 || accepted > transfer.amountInt())
-            throw new IllegalStateException("Invalid fluid receiver amount: " + accepted);
-        if (accepted > 0) {
-            tank.drain(transfer.withAmount(accepted), GTFluidHandler.FluidAction.EXECUTE);
-            machine.trackedEntity().setChanged();
-        }
+        int accepted = FluidDelivery.pushFirst(
+                tanks,
+                maximum,
+                () -> fluids(machine, outlet),
+                () -> binding.open(machine, output),
+                (index, offered) -> permits(binding, firstSlot + index, offered));
+        if (accepted > 0 && current(controller)) controller.setChanged();
         return accepted;
     }
 
+    /**
+     * Supply an inventory that can still debit physical slots after removal. The caller must block
+     * reentrant writes through all ports and tools and defer dropping stock until this call returns.
+     */
     public static int items(TrackedMultiblock machine, StructureOutput output, GTItemHandler source, int firstSlot) {
         if (output.channel() != PortChannel.ITEM_OUTPUT) throw new IllegalArgumentException("Not an item outlet");
-        Outlet outlet = resolve(machine, output);
-        if (outlet == null) return 0;
-        var level = machine.trackedEntity().getLevel();
-        var sourceEntity = level.getBlockEntity(outlet.target().relative(outlet.receiver()));
+        var binding = bind(machine, output);
+        if (binding == null) return 0;
+        var outlet = binding.outlet();
+        var controller = machine.trackedEntity();
+        var level = controller.getLevel();
         Direction side = outlet.receiver().getOpposite();
-        if (sourceEntity instanceof PanelCoverHost host) source = ComponentCoverAccess.items(host, side, source);
+        var gated = binding.source() instanceof PanelCoverHost host
+                ? ComponentCoverAccess.items(host, side, source)
+                : source;
+        ItemDelivery.Peer target = null;
         int moved = 0;
         for (int slot = firstSlot; slot < source.getSlots(); slot++) {
             if (!outlet.slot(slot)) continue;
-            var offer = source.extractItem(slot, Integer.MAX_VALUE, true);
+            var offer = gated.extractItem(slot, Integer.MAX_VALUE, true);
             if (!StructurePortHandlers.matches(outlet.rule(), offer)
                     || !StructurePortHandlers.matches(outlet.cellRule(), offer)) continue;
-            if (sourceEntity instanceof MachineAutoIO.Host host && !host.autoIOAllowsItemTraffic(side, offer, false))
-                continue;
+            if (!binding.open(machine, output)) break;
+            int accepted;
             if (output.dropIntoAir() && level.isEmptyBlock(outlet.target())) {
-                var extracted = source.extractItem(slot, offer.getCount(), false);
-                if (!extracted.isEmpty()) {
-                    MachineAutoIO.dropOutput(level, outlet.target(), side, extracted);
-                    moved += extracted.getCount();
+                accepted = ItemDelivery.spawn(level, outlet.target(), offer, side);
+            } else {
+                if (target == null) {
+                    target = ItemDelivery.Peer.bind(
+                            () -> level.hasChunkAt(outlet.target())
+                                    && level.getBlockEntity(outlet.target()) == binding.receiver(),
+                            () -> gregtech.bridge.capability.BlockCapabilities.itemHandler(
+                                    level, outlet.target(), outlet.receiver()));
+                    if (!current(controller) || target == null) break;
                 }
-                continue;
+                accepted = target.insertStacked(
+                        offer,
+                        () -> binding.open(machine, output)
+                                && (!(binding.source() instanceof PanelCoverHost host)
+                                        || ComponentCoverAccess.allowsItem(host, side, offer, false)));
             }
-            var result = ItemPipeTransferAdapter.transfer(offer, () -> {
-                if (resolve(machine, output) == null) return null;
-                return gregtech.bridge.capability.BlockCapabilities.itemHandler(
-                        level, outlet.target(), outlet.receiver());
-            });
-            if (result.accepted() > 0) {
-                source.extractItem(slot, result.accepted(), false);
-                moved += result.accepted();
+            if (accepted > 0) {
+                // Removal may have closed the cover, but the receiver already owns these items.
+                source.extractItem(slot, accepted, false);
+                moved += accepted;
             }
+            if (!current(controller)) break;
         }
-        if (moved > 0) machine.trackedEntity().setChanged();
+        if (moved > 0 && current(controller)) controller.setChanged();
         return moved;
     }
 
     /** Energy accounting (including deliberate GT6 dissipation) remains with the converter. */
     public static long energy(
             TrackedMultiblock machine, StructureOutput output, EnergyType type, long size, long packets) {
+        return energy(machine, output, type, size, packets, null);
+    }
+
+    public static long energy(
+            TrackedMultiblock machine,
+            StructureOutput output,
+            EnergyType type,
+            long size,
+            long packets,
+            @Nullable LongConsumer receipt) {
         if (output.channel() != PortChannel.ENERGY_OUTPUT) throw new IllegalArgumentException("Not an energy outlet");
-        Outlet outlet = resolve(machine, output);
-        if (outlet == null || packets <= 0) return 0;
+        var binding = bind(machine, output);
+        if (binding == null || packets <= 0 || binding.receiver() == null) return 0;
+        var outlet = binding.outlet();
         var entity = machine.trackedEntity();
-        var receiver = entity.getLevel().getBlockEntity(outlet.target());
-        if (receiver == null) return 0;
-        var source = outlet.target().relative(outlet.receiver());
-        if (output.requiresPort() && !source.equals(entity.getBlockPos()))
-            return StructurePortHandlers.emitEnergy(
-                    machine, source, outlet.receiver().getOpposite(), type, size, packets);
-        return Math.max(
-                0,
-                Math.min(
-                        packets,
-                        gregtech.engine.energy.EnergyTransfer.insertEnergyInto(
-                                type, outlet.receiver(), size, packets, receiver)));
+        var source = outlet.source();
+        long accepted = output.requiresPort() && !source.equals(entity.getBlockPos())
+                ? StructurePortHandlers.emitEnergy(
+                        machine, source, outlet.receiver().getOpposite(), type, size, packets)
+                : Math.max(
+                        0,
+                        Math.min(
+                                packets,
+                                gregtech.engine.energy.EnergyTransfer.insertEnergyInto(
+                                        type, outlet.receiver(), size, packets, binding.receiver())));
+        if (accepted > 0 && receipt != null) receipt.accept(accepted);
+        if (entity instanceof MachineBlockEntity host) host.revalidateAfterCallback();
+        return accepted;
     }
 }

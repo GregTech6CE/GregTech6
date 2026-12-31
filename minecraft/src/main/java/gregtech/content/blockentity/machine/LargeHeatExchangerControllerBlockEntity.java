@@ -3,84 +3,61 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
-import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.HeatExchangerData;
+import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.HeatExchangerRules;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original two-layer heat exchanger, hot-fluid recipes and eight upward heat outlets. */
-public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
-        implements MultiblockPortOwner,
+public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy.Thermal,
+                BufferedHeatHandler,
+                CoverDrops.Machine,
+                MultiblockPortOwner,
                 MultiblockToolTarget,
-                GTFluidHandler,
-                gregtech.api.machine.HeatHandler,
+                GTFluidHandler.Delegating,
                 gregtech.engine.fluid.FluidToolTarget,
                 gregtech.api.platform.machine.MachineControl.Provider,
-                gregtech.engine.multiblock.tracking.TrackedMultiblock {
+                TrackedMultiblock {
     public static final int RATE = gregtech.content.multiblock.OriginalGeneratorParameters.HEAT_EXCHANGER_RATE;
-    private long heat, activityHistory;
+    private final EnergyBuffer heat = new EnergyBuffer(context);
+    private long activityHistory;
     private boolean active, structureOkay;
     private HeatExchangerRules.Settings settings = HeatExchangerRules.DEFAULTS;
     private Recipe lastRecipe;
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    private final StructureLink structure = installStructure(this);
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
-    private final FluidTankGT hot = new FluidTankGT(settings.inputCapacity()).setOnChanged(this::setChanged);
-    private final FluidTankGT cold = new FluidTankGT().setOnChanged(this::setChanged);
-    private final GTFluidHandler input = new FluidPort(this, true, false);
-
-    private FluidTankGT tappedTank() {
-        return HeatExchangerRules.tapTank(cold.getAmount()) == 1 ? cold : hot;
-    }
-
-    private final GTFluidHandler tap = new GTFluidHandler() {
-
-        public int getTanks() {
-            return 1;
-        }
-
-        public FluidAmount getFluidInTank(int tank) {
-            return tank == 0 ? tappedTank().getFluid() : FluidAmount.EMPTY;
-        }
-
-        public int getTankCapacity(int tank) {
-            return tank == 0 ? tappedTank().getCapacity() : 0;
-        }
-
-        public boolean isFluidValid(int tank, FluidAmount fluid) {
-            return false;
-        }
-
-        public int fill(FluidAmount fluid, FluidAction action) {
-            return 0;
-        }
-
-        public FluidAmount drain(FluidAmount fluid, FluidAction action) {
-            return tappedTank().drain(fluid, action);
-        }
-
-        public FluidAmount drain(int amount, FluidAction action) {
-            return tappedTank().drain(amount, action);
-        }
-    };
+    private final MachineTanks tanks = MachineTanks.pair(
+            context,
+            settings.inputCapacity(),
+            Long.MAX_VALUE,
+            stack -> recipes() != null && recipes().containsInput(stack));
+    private final FluidTankGT hot = tanks.inputs()[0], cold = tanks.outputs()[0];
 
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
-        return isRemoved() ? null : filling ? input : tap;
+        connect();
+        return canRead() ? tanks.tool(filling) : null;
     }
 
     @Override
@@ -88,9 +65,16 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
         super.onLoad();
         // Older port saves had horizontal fronts. Original GT6 accepts only SIDE_BOTTOM.
         var facing = gregtech.content.block.machine.LargeHeatExchangerControllerBlock.FACING;
-        if (level != null && !level.isClientSide && getBlockState().getValue(facing) != Direction.DOWN)
+        if (canMutate() && getBlockState().getValue(facing) != Direction.DOWN)
             level.setBlock(worldPosition, getBlockState().setValue(facing, Direction.DOWN), 3);
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
+    }
+
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return switch (key) {
+            case "gt.output", "gt.eff", "gt.fuelmap", "gt.energy.emitted" -> true;
+            default -> false;
+        };
     }
 
     public HeatExchangerRules.Settings settings() {
@@ -101,7 +85,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public long heatStored() {
-        return heat;
+        return heat.stored();
     }
 
     @Override
@@ -110,43 +94,15 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public long temperatureK() {
-        return gregtech.content.data.GregTechConstants.DEF_ENV_TEMP;
-    }
-
-    @Override
     public long insertHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long accepted = heat < 0 ? signedHU : Math.min(signedHU, Long.MAX_VALUE - heat);
-            if (!simulate && accepted > 0) {
-                heat += accepted;
-                setChanged();
-            }
-            return accepted;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        long removed = Math.min(Math.max(0, heat), -signedHU);
-        if (!simulate && removed > 0) {
-            heat -= removed;
-            setChanged();
-        }
-        return -removed;
+        connect();
+        return heat.insert(signedHU, simulate);
     }
 
     @Override
     public long extractHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long removed = Math.min(Math.max(0, heat), signedHU);
-            if (!simulate && removed > 0) {
-                heat -= removed;
-                setChanged();
-            }
-            return removed;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        return -insertHeat(-signedHU, simulate);
+        connect();
+        return heat.extract(signedHU, simulate);
     }
 
     public long tankAmount(int index) {
@@ -169,7 +125,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
             new gregtech.api.platform.machine.MachineControl() {
 
                 public boolean available() {
-                    return !isRemoved();
+                    return !isRemoved() && (level == null || canRead());
                 }
 
                 public boolean supportsSwitch() {
@@ -207,11 +163,13 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 
     public LargeHeatExchangerControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.LARGE_HEAT_EXCHANGER.get(), pos, state);
+        super(GTBlockEntities.LARGE_HEAT_EXCHANGER.get(), pos, state, StateFormat.FLAT);
+        exposeAlreadyGuardedFluids(side -> tanks.port());
     }
 
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
@@ -233,56 +191,31 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        return updateStructureBindings(match, true);
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, ClaimPolicy.PER_CELL);
     }
 
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        updateStructureBindings(match, false);
-    }
-
-    private boolean updateStructureBindings(gregtech.engine.multiblock.tracking.PatternMatch match, boolean complete) {
-        if (level == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            // A competing owner excludes this cell, as in the legacy scan; keep other valid tool ports.
-            if (cell.role() != MultiblockLayout.Role.AIR
-                    && level.getBlockEntity(fixed.pos()) instanceof MultiblockPortBlockEntity port
-                    && port.canBind(worldPosition)) parts.put(fixed.pos(), cell.role());
-            else if (cell.role() != MultiblockLayout.Role.AIR) complete = false;
-        }
-        var claimed = gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        parts,
-                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (position, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
-        return complete && claimed;
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
     }
 
     @Override
     public void publishStructureState(boolean formed) {
         if (structureOkay != formed) {
             structureOkay = formed;
-            syncToClient();
+            syncMachineToClient();
         }
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
 
     @Override
@@ -317,74 +250,45 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
         messages.add(
                 net.minecraft.network.chat.Component.literal(MultiblockToolRules.structureMessage(previous, formed)));
         if (!formed) MultiblockTools.appendDiagnosis(this, messages);
-        if (previous && formed) {
-            messages.add(tankMessage("Input: ", hot));
-            messages.add(tankMessage("Output: ", cold));
-        }
+        if (previous && formed) TankInspection.append(hot, cold, messages::add);
         return List.copyOf(messages);
     }
 
-    private static net.minecraft.network.chat.Component tankMessage(String prefix, FluidTankGT tank) {
-        return net.minecraft.network.chat.Component.literal(prefix).append(MultiblockTools.tankContent(tank, "Empty"));
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
-    }
-
     @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, LargeHeatExchangerControllerBlockEntity machine) {
-        machine.tick();
-    }
-
-    public void tick() {
-        if (level == null || level.isClientSide) return;
-        long previousHeat = heat, previousHistory = activityHistory;
+    protected void tickServer(ServerLevel level) {
+        long previousHeat = heat.stored(), previousHistory = activityHistory;
         boolean previousActive = active;
         // The source checks/binds its shell but does not gate buffered heat or fuel on the result.
-        long perOutlet = HeatExchangerRules.perOutlet(settings.rate(), heat);
+        long perOutlet = HeatExchangerRules.perOutlet(settings.rate(), heat.stored());
         if (perOutlet > 0) {
-            heat -= perOutlet * 8;
+            if (heat.extract(perOutlet * 8, false) != perOutlet * 8) return;
             var emitted = settings.energyType();
             if (emitted != null)
-                for (var output : gregtech.content.multiblock.OriginalMultiblockOutputRules.HEAT_EXCHANGER_ENERGY)
+                for (var output : gregtech.content.multiblock.OriginalMultiblockOutputRules.HEAT_EXCHANGER_ENERGY) {
                     gregtech.engine.multiblock.StructureOutputs.energy(this, output, emitted, 1, perOutlet);
+                    if (!canMutate()) return;
+                }
             setChanged();
         }
-        if (heat < settings.bufferTarget()) {
+        if (heat.stored() < settings.bufferTarget()) {
             active = false;
             if (cold.getAmount() < settings.outputBackpressure()) burnFuel();
         }
-        if (heat < 8) heat = 0;
+        if (heat.stored() < 8) heat.restore(0);
         activityHistory = (activityHistory << 1) | (active ? 1 : 0);
-        if (previousHeat != heat || previousHistory != activityHistory || previousActive != active) setChanged();
-        gregtech.engine.multiblock.StructureOutputs.fluid(
+        if (previousHeat != heat.stored() || previousHistory != activityHistory || previousActive != active)
+            setChanged();
+        tanks.pushStructure(
                 this,
                 gregtech.content.multiblock.OriginalMultiblockOutputRules.HEAT_EXCHANGER_FLUID,
                 1,
-                cold,
                 Integer.MAX_VALUE);
     }
 
     private void burnFuel() {
-        var result =
-                gregtech.engine.fluid.HotFluidFuelCycle.charge(settings, hot, cold, heat, activityHistory, lastRecipe);
-        heat = result.heat();
+        var result = gregtech.engine.fluid.HotFluidFuelCycle.charge(
+                settings, hot, cold, heat.stored(), activityHistory, lastRecipe);
+        heat.restore(result.heat());
         lastRecipe = result.recipe();
         active = result.active();
         if (active) setChanged();
@@ -392,76 +296,36 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public GTFluidHandler portFluids(MultiblockLayout.Role role) {
-        return role == MultiblockLayout.Role.FLUID_INPUT ? input : null;
+        return role == MultiblockLayout.Role.FLUID_INPUT ? tanks.tool(true) : null;
     }
 
     @Override
     public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
-        if (role == null || tank < 0 || tank >= getTanks()) return null;
-        return new gregtech.engine.fluid.FluidPort(
-                tank == 0 ? hot : cold,
-                tank == 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
-                tank > 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT));
+        if (role == null || tank < 0 || tank >= tanks.port().declaredTanks()) return null;
+        if (tank == 0) return role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT) ? tanks.inputPort() : null;
+        return role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT) ? tanks.outputPort() : null;
     }
 
     @Override
-    public int getTanks() {
-        return 2;
+    public GTFluidHandler delegate() {
+        connect();
+        return tanks.port();
     }
 
     @Override
-    public FluidAmount getFluidInTank(int tank) {
-        return tank == 0 ? hot.getFluid() : tank == 1 ? cold.getFluid() : FluidAmount.EMPTY;
-    }
-
-    @Override
-    public int getTankCapacity(int tank) {
-        return tank == 0 ? hot.getCapacity() : tank == 1 ? cold.getCapacity() : 0;
-    }
-
-    @Override
-    public boolean isFluidValid(int tank, FluidAmount stack) {
-        return tank == 0 && recipes() != null && recipes().containsInput(stack);
-    }
-
-    @Override
-    public int fill(FluidAmount stack, FluidAction action) {
-        return isFluidValid(0, stack) ? hot.fill(stack, action) : 0;
-    }
-
-    @Override
-    public FluidAmount drain(FluidAmount stack, FluidAction action) {
-        return cold.drain(stack, action);
-    }
-
-    @Override
-    public FluidAmount drain(int amount, FluidAction action) {
-        return cold.drain(amount, action);
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return this;
+    public @Nullable EnergyType thermalEnergyType() {
+        return settings.energyType();
     }
 
     @Override
     public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
-        return emitting && type != null && type == settings.energyType();
+        return emitting && type != null && type == thermalEnergyType();
     }
 
     @Override
     public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
-        return (side == null || side == Direction.UP) && super.isEnergyEmittingTo(type, side, theoretical);
-    }
-
-    @Override
-    public Collection<EnergyType> getEnergyTypes(Direction side) {
-        return settings.energyType() == null ? List.of() : List.of(settings.energyType());
-    }
-
-    @Override
-    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
-        return 0;
+        return (side == null || side == Direction.UP)
+                && WithMachineEnergy.Thermal.super.isEnergyEmittingTo(type, side, theoretical);
     }
 
     @Override
@@ -481,51 +345,26 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public long getEnergyOffered(EnergyType type, Direction side, long size) {
-        return Math.min(settings.rate(), heat);
+        return Math.min(settings.rate(), heat.available());
     }
 
     @Override
-    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
-        return 0;
-    }
-
-    @Override
-    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyStored(EnergyType type, Direction side) {
-        return type != null && type == settings.energyType() ? heat : 0;
-    }
-
-    @Override
-    public long getEnergyCapacity(EnergyType type, Direction side) {
-        return type != null && type == settings.energyType() ? settings.bufferTarget() : 0;
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         HeatExchangerData.save(tag, settings);
-        tag.putLong("gt.energy", heat);
+        heat.save(tag, "gt.energy");
         tag.putBoolean("gt.active", active);
         tag.putLong("gt.active.data", activityHistory);
         tag.putBoolean("gt.state.str", structureOkay);
-        var inputTag = new CompoundTag();
-        var outputTag = new CompoundTag();
-        hot.writeToNBT(inputTag, lookup);
-        cold.writeToNBT(outputTag, lookup);
-        tag.put("gt.hot", inputTag);
-        tag.put("gt.cold", outputTag);
+        tanks.savePair(tag, "gt.hot", "gt.cold", lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         settings = HeatExchangerData.settings(tag);
         lastRecipe = null;
-        heat = Math.max(0, tag.getLong(tag.contains("gt.energy") ? "gt.energy" : "gt.hu"));
+        heat.load(tag, tag.contains("gt.energy") ? "gt.energy" : "gt.hu");
         active = tag.getBoolean("gt.active");
         activityHistory = tag.getLong("gt.active.data");
         structureOkay = tag.getBoolean("gt.state.str");

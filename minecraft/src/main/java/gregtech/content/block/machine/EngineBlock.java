@@ -3,12 +3,10 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
-import gregtech.content.blockentity.machine.KineticElectricEngineBlockEntity;
-import gregtech.content.blockentity.machine.KineticFluxEngineBlockEntity;
-import gregtech.content.blockentity.machine.KineticRotationEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.material.generated.WoodMaterials;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.EngineSpec;
 import gregtech.engine.machine.EngineType;
@@ -114,13 +112,16 @@ public class EngineBlock extends CoveredDirectionalBlock
 
     private final EngineType engineType;
     private final MachineSpec machineSpec;
-    private final EngineSpec engineSpec;
+    private final MachineDefinition<? extends EngineSpec, ? extends EngineBaseBlockEntity> definition;
     private Supplier<BlockEntityType<?>> beTypeSupplier;
 
-    public EngineBlock(EngineSpec engineSpec, MachineSpec machineSpec, Properties properties) {
+    public EngineBlock(
+            MachineDefinition<? extends EngineSpec, ? extends EngineBaseBlockEntity> definition,
+            MachineSpec machineSpec,
+            Properties properties) {
         super(properties);
-        this.engineSpec = engineSpec;
-        this.engineType = engineSpec.type();
+        this.definition = definition;
+        this.engineType = definition.spec().type();
         this.machineSpec = machineSpec;
         registerDefaultState(
                 defaultBlockState().setValue(FACING, Direction.DOWN).setValue(LIT, false));
@@ -135,7 +136,7 @@ public class EngineBlock extends CoveredDirectionalBlock
     }
 
     public <T extends EngineSpec> T engineSpec(Class<T> type) {
-        return type.cast(engineSpec);
+        return type.cast(definition.spec());
     }
 
     public void setBeTypeSupplier(Supplier<BlockEntityType<?>> s) {
@@ -147,11 +148,12 @@ public class EngineBlock extends CoveredDirectionalBlock
     }
 
     public int tintRgb() {
-        return engineSpec.tintRgb();
+        return definition.spec().tintRgb();
     }
 
     private boolean isWoodenRotation() {
-        return engineSpec instanceof RotationEngineSpec rotation && rotation.material() == WoodMaterials.WoodTreated;
+        return definition.spec() instanceof RotationEngineSpec rotation
+                && rotation.material() == WoodMaterials.WoodTreated;
     }
 
     @Override
@@ -182,17 +184,9 @@ public class EngineBlock extends CoveredDirectionalBlock
         }
 
         BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof KineticDieselEngineBlockEntity diesel) {
-            if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
-                if (!level.isClientSide) {
-                    var tank = diesel.exhaustTank().isEmpty() ? diesel.fuelTank() : diesel.exhaustTank();
-                    if (!tank.isEmpty()) {
-                        tank.setEmpty();
-                        GTToolHelper.damageForUse(held, 1, player);
-                    }
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
+        if (be instanceof KineticDieselEngineBlockEntity diesel && GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
+            if (!level.isClientSide && diesel.purgeFluid() > 0) GTToolHelper.damageForUse(held, 1, player);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (be instanceof EngineBaseBlockEntity engine) {
             // GT6's bipolar rotation engine has a fixed four-side RU input and
@@ -287,38 +281,16 @@ public class EngineBlock extends CoveredDirectionalBlock
         return state.getValue(LIT) ? 10 : 0;
     }
 
-    // ── Waterlogging ──────────────────────────────────────────────────────
-
-    // ── BE ────────────────────────────────────────────────────────────────
-
-    @Nullable
     @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        if (beTypeSupplier == null) return null;
-        return beTypeSupplier.get().create(pos, state);
+    public EngineBaseBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return definition.create(getBeType(), pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (BlockEntityTicker<T>)
-                switch (engineType) {
-                    case ELECTRIC ->
-                        (BlockEntityTicker<KineticElectricEngineBlockEntity>)
-                                KineticElectricEngineBlockEntity::serverTick;
-                    case FLUX ->
-                        (BlockEntityTicker<KineticFluxEngineBlockEntity>) KineticFluxEngineBlockEntity::serverTick;
-                    case STEAM ->
-                        (BlockEntityTicker<KineticSteamEngineBlockEntity>) KineticSteamEngineBlockEntity::serverTick;
-                    case ROTATION ->
-                        (BlockEntityTicker<KineticRotationEngineBlockEntity>)
-                                KineticRotationEngineBlockEntity::serverTick;
-                    case DIESEL ->
-                        (BlockEntityTicker<KineticDieselEngineBlockEntity>) KineticDieselEngineBlockEntity::serverTick;
-                };
+        return definition.serverTicker(level, type);
     }
 
     private static FaceConfig cycleFaceConfig(FaceConfig current) {

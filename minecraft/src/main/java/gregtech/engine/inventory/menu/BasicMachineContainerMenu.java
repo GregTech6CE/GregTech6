@@ -1,7 +1,6 @@
 package gregtech.engine.inventory.menu;
 
 import gregtech.bridge.fluid.FluidCompat;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.fluid.FluidAmount;
@@ -19,13 +18,14 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Container for basic machine GUI — creates slot layout from RecipeMap counts. */
 public class BasicMachineContainerMenu extends AbstractContainerMenu
         implements gregtech.engine.inventory.MultiblockMenuAccess.Host {
     // One vanilla signed-short menu field, with enough precision for sub-pixel arrow clipping.
     private static final int PROGRESS_SCALE = 30000;
-    private final BasicMachineBlockEntity blockEntity;
+    private final MachineMenuHost blockEntity;
     private final gregtech.engine.inventory.MultiblockMenuAccess menuAccess;
     private final Player viewer;
     private final String machineName;
@@ -36,19 +36,18 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
     private int potionSlot = -1;
 
     /** Server-side constructor. */
-    public BasicMachineContainerMenu(int containerId, Inventory playerInv, BasicMachineBlockEntity blockEntity) {
+    public <E extends BlockEntity & MachineMenuHost> BasicMachineContainerMenu(
+            int containerId, Inventory playerInv, E blockEntity) {
         super(GTMenuTypes.BASIC_MACHINE.get(), containerId);
         this.blockEntity = blockEntity;
         this.menuAccess = new gregtech.engine.inventory.MultiblockMenuAccess(blockEntity);
         this.viewer = playerInv.player;
-        this.machineName = blockEntity != null && blockEntity.spec() != null
-                ? blockEntity.spec().machineName()
-                : "default";
-        this.recipeMap = blockEntity != null ? blockEntity.recipeMap() : MachineRecipeMaps.DidYouKnow;
+        this.machineName = blockEntity.spec().machineName();
+        this.recipeMap = blockEntity.spec().recipeMap();
         this.progressData = new ContainerData() {
             @Override
             public int get(int key) {
-                return blockEntity != null ? (int) Math.round(blockEntity.getProgressFraction() * PROGRESS_SCALE) : 0;
+                return (int) Math.round(blockEntity.getProgressFraction() * PROGRESS_SCALE);
             }
 
             @Override
@@ -60,15 +59,13 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
             }
         };
         addDataSlots(progressData);
-        if (blockEntity != null && blockEntity.inventory() != null) {
-            addMachineSlots(blockEntity.inventory());
-            int totalMachineSlots = recipeMap.itemInputSlots
-                    + recipeMap.itemOutputSlots
-                    + recipeMap.potionInputSlots
-                    + recipeMap.fluidInputTanks
-                    + recipeMap.fluidOutputTanks;
-            addFluidSlots(new GTItemStackHandler(totalMachineSlots));
-        }
+        addMachineSlots(blockEntity.inventory());
+        int totalMachineSlots = recipeMap.itemInputSlots
+                + recipeMap.itemOutputSlots
+                + recipeMap.potionInputSlots
+                + recipeMap.fluidInputTanks
+                + recipeMap.fluidOutputTanks;
+        addFluidSlots(new GTItemStackHandler(totalMachineSlots));
         if (recipeMap == MachineRecipeMaps.Autocrafter) addProgramSlot(blockEntity.autocraftingProgram());
         addPlayerSlots(playerInv);
     }
@@ -211,7 +208,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
 
     // ── Accessors ─────────────────────────────────────────────────────────
 
-    public BasicMachineBlockEntity blockEntity() {
+    public MachineMenuHost blockEntity() {
         return blockEntity;
     }
 
@@ -253,28 +250,21 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
         if (blockEntity == null || viewer.containerMenu != this) return;
         for (Slot slot : slots) {
             if (!(slot instanceof SlotFluid sf)) continue;
-            var tank = getTank(sf);
-            if (tank == null) continue;
-            var current = tank.getFluid();
-            long capacity = sf.isInput() ? tank.capacity() : blockEntity.fluidOutputDisplayCapacity(sf.tankIndex());
-            boolean totalsChanged = sf.amount() != tank.getAmount() || sf.capacity() != capacity;
+            int tank = sf.tankIndex() + (sf.isInput() ? 0 : recipeMap.fluidInputTanks);
+            var current = blockEntity.getFluidInTank(tank);
+            long capacity = blockEntity.fluidDisplayCapacity(tank);
+            boolean totalsChanged = sf.amount() != current.amount() || sf.capacity() != capacity;
 
             if (totalsChanged || !current.equals(sf.fluid())) {
 
-                sf.setFluid(current, tank.getAmount(), capacity);
-                sendFluidUpdate(new PacketSyncFluids(containerId, slot.index, current, tank.getAmount(), capacity));
+                sf.setFluid(current, current.amount(), capacity);
+                sendFluidUpdate(new PacketSyncFluids(containerId, slot.index, current, current.amount(), capacity));
             }
         }
     }
 
     protected void sendFluidUpdate(PacketSyncFluids packet) {
         if (viewer instanceof ServerPlayer player) PacketSyncFluids.send(player, packet);
-    }
-
-    private gregtech.engine.fluid.FluidTankGT getTank(SlotFluid sf) {
-        if (blockEntity == null) return null;
-        var tanks = sf.isInput() ? blockEntity.getTanksInput() : blockEntity.getTanksOutput();
-        return sf.tankIndex() >= 0 && sf.tankIndex() < tanks.length ? tanks[sf.tankIndex()] : null;
     }
 
     // ── Shift-click ──────────────────────────────────────────────────────

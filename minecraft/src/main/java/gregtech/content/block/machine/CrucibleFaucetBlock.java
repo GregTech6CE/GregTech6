@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.CrucibleSpec;
@@ -189,19 +190,14 @@ public class CrucibleFaucetBlock extends GTHorizontalDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CrucibleFaucetBlockEntity(pos, state);
+        return GTBlockEntities.CRUCIBLE_FAUCET.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return type == GTBlockEntities.CRUCIBLE_FAUCET.get()
-                ? (lvl, pos, st, be) ->
-                        CrucibleFaucetBlockEntity.serverTick(lvl, pos, st, (CrucibleFaucetBlockEntity) be)
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.CRUCIBLE_FAUCET.get());
     }
 
     private static void announceAutoInput(

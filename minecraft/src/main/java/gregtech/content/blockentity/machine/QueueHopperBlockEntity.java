@@ -4,39 +4,32 @@ import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.QueueHopperBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
-import gregtech.engine.inventory.GTItemHandlers;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.machine.HopperSpec;
 import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
+import gregtech.engine.machine.ItemDelivery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,16 +45,15 @@ import org.jetbrains.annotations.Nullable;
  * Items cascade-shift internally toward the output end.
  * Screwdriver adjusts per-slot capacity (mMode 1-64).
  */
-public class QueueHopperBlockEntity extends CoveredBlockEntity
-        implements GTItemHandlerModifiable, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
+public class QueueHopperBlockEntity extends MachineBlockEntity
+        implements GTItemHandlerModifiable, BlockContents, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_CHECK = "gt.check";
-    private static final String NBT_ITEMS = "gt.items";
 
     private final HopperSpec spec;
     private final NonNullList<ItemStack> inventory;
     private byte mMode = 64;
-    private boolean mLock;
+    private final ItemDelivery delivery = new ItemDelivery(context);
     private byte mCheck = 3;
 
     private boolean inventoryChanged;
@@ -69,7 +61,8 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
     private byte mSuctionTimer = 20;
 
     public QueueHopperBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        exposeItems(this::itemPort);
         this.spec = specFromState(state);
         this.inventory = NonNullList.withSize(Math.max(2, spec.slotCount()), ItemStack.EMPTY);
     }
@@ -113,11 +106,8 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     // ── Server tick ──────────────────────────────────────────────────────
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, QueueHopperBlockEntity be) {
-        if (!level.isClientSide) be.tickServer();
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         int tMovedItems = 0;
         if (mCheck > 0) {
             mCheck--;
@@ -127,35 +117,25 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
             Direction facing = getFacing();
             int last = lastSlot();
 
-            // Phase 1: Output from last slot only, up to mMode items per tick
-            if (facing != Direction.UP && slotHas(last)) {
-                GTItemHandler target = findOutputTarget(facing);
-                if (target != null) {
-                    while (tMovedItems < mMode) {
-                        mLock = true;
-                        int moved = pushFromSlot(last, target, mMode - tMovedItems);
-                        mLock = false;
-                        if (moved <= 0) break;
-                        tMovedItems += moved;
-                    }
-                } else if (level.isEmptyBlock(worldPosition.relative(facing))) {
-                    tMovedItems += dropLastToWorld(facing);
-                }
-                // GT6: non-air solid block with no inventory → items stay in hopper
+            // Never retry an outlet replaced or blocked by the first pass in this same tick.
+            boolean hadOutput = slotHas(last);
+            if (hadOutput) {
+                tMovedItems += emit(facing, mMode);
+                if (!context.revalidate() || getFacing() != facing) return;
             }
 
             // Phase 2: Input — pull from above (rail → minecart, or BE, or world suction)
             if (!slotFull(0)) {
-                GTItemHandler source = findInputSource();
+                var source = delivery.neighbor(Direction.UP, true);
+                if (!context.revalidate()) return;
                 if (source != null) {
-                    tMovedItems += pullIntoSlot0(source);
+                    tMovedItems += delivery.pull(
+                            source, this, getSlotLimitFor(0) - inventory.get(0).getCount());
                 } else if (canSuckWorldItems()) {
                     suckWorldItems();
                 }
+                if (!context.revalidate() || getFacing() != facing) return;
             }
-
-            if (tMovedItems > 0) mCheck = 3;
-            else mCheck = -1;
 
             // Phase 3: Cascade shift — continuously move items toward output end
             if (inventoryChanged) {
@@ -186,28 +166,22 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
                 }
             }
 
-            // If cascade moved items into the last slot, output them in the same tick
-            if (slotHas(last) && facing != Direction.UP) {
-                GTItemHandler target = findOutputTarget(facing);
-                if (target != null) {
-                    while (tMovedItems < mMode) {
-                        mLock = true;
-                        int moved = pushFromSlot(last, target, mMode - tMovedItems);
-                        mLock = false;
-                        if (moved <= 0) break;
-                        tMovedItems += moved;
-                    }
-                } else if (level.isEmptyBlock(worldPosition.relative(facing))) {
-                    tMovedItems += dropLastToWorld(facing);
-                }
+            if (!hadOutput && slotHas(last)) {
+                tMovedItems += emit(facing, mMode);
+                if (!context.revalidate()) return;
             }
+
+            mCheck = (byte) (tMovedItems > 0 ? 3 : -1);
 
             // Phase 4: Notify adjacent ITileEntityAdjacentInventoryUpdatable neighbors
             if (tMovedItems > 0) {
                 notifyAdjacentInventoryUpdatables(facing);
             }
         }
-        if (tMovedItems > 0) setChanged();
+        if (tMovedItems > 0) {
+            if (!context.revalidate()) return;
+            setChanged();
+        }
 
         // Suction: idle check every 20t, switch to every-tick active while items present
         if (--mSuctionTimer <= 0) {
@@ -229,43 +203,10 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
         return true;
     }
 
-    /** Find output target: rail→minecart inventory, or block entity handler. */
-    @Nullable
-    private GTItemHandler findOutputTarget(Direction facing) {
-        BlockPos targetPos = worldPosition.relative(facing);
-        if (level.getBlockState(targetPos).getBlock() instanceof BaseRailBlock) {
-            for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(targetPos))) {
-                GTItemHandler h =
-                        gregtech.bridge.capability.BlockCapabilities.entityItemHandler(cart, facing.getOpposite());
-                if (h != null) return h;
-            }
-            return null;
-        }
-        BlockEntity be = level.getBlockEntity(targetPos);
-        if (be != null) return gregtech.bridge.capability.BlockCapabilities.itemHandler(be, facing.getOpposite());
-        return null;
-    }
-
-    /** Find input source above: rail→minecart, or block entity (including anvil bottom output). Returns null → use world suction. */
-    @Nullable
-    private GTItemHandler findInputSource() {
-        BlockPos abovePos = worldPosition.above();
-        if (level.getBlockState(abovePos).getBlock() instanceof BaseRailBlock) {
-            for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(abovePos))) {
-                GTItemHandler h = gregtech.bridge.capability.BlockCapabilities.entityItemHandler(cart, Direction.DOWN);
-                if (h != null) return h;
-            }
-        }
-        BlockEntity aboveBe = level.getBlockEntity(abovePos);
-        if (aboveBe != null) {
-            return gregtech.bridge.capability.BlockCapabilities.itemHandler(aboveBe, Direction.DOWN);
-        }
-        return null;
-    }
-
     private void notifyAdjacentInventoryUpdatables(Direction facing) {
         for (Direction side : Direction.values()) {
-            if (side == Direction.UP || side == facing) continue;
+            if (side == Direction.UP || side == facing || !level.hasChunkAt(worldPosition.relative(side))) continue;
+            if (!context.revalidate()) return;
             BlockEntity neighbor = level.getBlockEntity(worldPosition.relative(side));
             if (neighbor instanceof ITileEntityAdjacentInventoryUpdatable u) {
                 u.adjacentInventoryUpdated(side.getOpposite(), worldPosition);
@@ -285,24 +226,29 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     // ── Item movement ────────────────────────────────────────────────────
 
-    /** Push items from a specific slot to a target handler, limited to maxTransfer. */
-    private int pushFromSlot(int slot, GTItemHandler target, int maxTransfer) {
-        ItemStack stack = inventory.get(slot);
-        if (stack.isEmpty()) return 0;
-        int toPush = Math.min(stack.getCount(), maxTransfer);
-        ItemStack remainder = GTItemHandlers.insertItem(target, stack.copyWithCount(toPush), false);
-        int accepted = toPush - remainder.getCount();
-        if (accepted > 0) {
-            stack.shrink(accepted);
-            if (stack.isEmpty()) inventory.set(slot, ItemStack.EMPTY);
+    private int emit(Direction facing, int limit) {
+        int last = lastSlot();
+        if (limit <= 0 || !slotHas(last) || facing == Direction.UP || !level.hasChunkAt(worldPosition.relative(facing)))
+            return 0;
+        var target = delivery.neighbor(facing, true);
+        if (!context.revalidate() || getFacing() != facing) return 0;
+        if (target == null)
+            return level.isEmptyBlock(worldPosition.relative(facing)) ? dropLastToWorld(facing, limit) : 0;
+        int moved = 0;
+        while (moved < limit && slotHas(last)) {
+            int accepted = delivery.push(target, inventory.get(last), limit - moved, 0, () -> getFacing() == facing);
+            if (accepted <= 0) break;
+            moved += accepted;
+            if (!context.revalidate() || getFacing() != facing) break;
+            if (!slotHas(last)) inventory.set(last, ItemStack.EMPTY);
             inventoryChanged = true;
-            setChanged();
         }
-        return accepted;
+        return moved;
     }
 
     /** GT6: snow golem walking over collects a snowball into the last slot. */
     public void collectSnowball() {
+        if (!permitsWorldTransfer(true)) return;
         int last = lastSlot();
         if (!slotHas(last)) {
             inventory.set(last, new ItemStack(Items.SNOWBALL, 1));
@@ -310,62 +256,13 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
         }
     }
 
-    /** Pull from source handler into slot 0 only. */
-    private int dropLastToWorld(Direction facing) {
+    private int dropLastToWorld(Direction facing, int limit) {
         int last = lastSlot();
         ItemStack stack = inventory.get(last);
-        if (stack.isEmpty()) return 0;
-        int toDrop = Math.min(stack.getCount(), mMode);
-        ItemStack dropStack = stack.split(toDrop);
+        int moved = delivery.eject(stack, worldPosition.relative(facing), limit);
         if (stack.isEmpty()) inventory.set(last, ItemStack.EMPTY);
-        BlockPos targetPos = worldPosition.relative(facing);
-        spawnItemEntity(dropStack, targetPos);
-        inventoryChanged = true;
-        setChanged();
-        return toDrop;
-    }
-
-    /** Spawn an ItemEntity at the given position with zero velocity (no scatter). */
-    private void spawnItemEntity(ItemStack stack, BlockPos pos) {
-        ItemEntity entity = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
-        entity.setDeltaMovement(0, 0, 0);
-        entity.setPickUpDelay(10);
-        level.addFreshEntity(entity);
-    }
-
-    private int pullIntoSlot0(GTItemHandler source) {
-        int totalMoved = 0;
-        int limit = getSlotLimitFor(0);
-        ItemStack existing = inventory.get(0);
-        int space = existing.isEmpty()
-                ? Math.min(limit, 64)
-                : Math.min(limit, existing.getMaxStackSize()) - existing.getCount();
-        if (space <= 0) return 0;
-
-        for (int srcSlot = 0; srcSlot < source.getSlots() && space > 0; srcSlot++) {
-            ItemStack simExtract = source.extractItem(srcSlot, space, true);
-            if (simExtract.isEmpty()) continue;
-            if (!existing.isEmpty() && !StackCompat.sameItem(existing, simExtract)) continue;
-
-            // An empty slot has no item-specific limit until the source is known.
-            int itemSpace = Math.min(limit, simExtract.getMaxStackSize()) - existing.getCount();
-            int toTake = Math.min(simExtract.getCount(), Math.min(space, itemSpace));
-            if (toTake <= 0) continue;
-            ItemStack extracted = source.extractItem(srcSlot, toTake, false);
-            if (!extracted.isEmpty()) {
-                if (existing.isEmpty()) {
-                    inventory.set(0, extracted.copy());
-                    existing = inventory.get(0);
-                } else {
-                    existing.grow(extracted.getCount());
-                }
-                space = Math.min(limit, existing.getMaxStackSize()) - existing.getCount();
-                totalMoved += extracted.getCount();
-                setChanged();
-                inventoryChanged = true;
-            }
-        }
-        return totalMoved;
+        if (moved > 0) inventoryChanged = true;
+        return moved;
     }
 
     /** GT6: world suction needs no inventory tile entity above and a non-opaque block above,
@@ -414,18 +311,19 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     @Override
     public int getSlots() {
-        return invsize();
+        return permitsTransfer(false) ? invsize() : 0;
     }
 
     @NotNull
     @Override
     public ItemStack getStackInSlot(int slot) {
-        return slot >= 0 && slot < invsize() ? inventory.get(slot) : ItemStack.EMPTY;
+        return slot >= 0 && slot < invsize() && permitsTransfer(false) ? inventory.get(slot) : ItemStack.EMPTY;
     }
 
     @NotNull
     @Override
     public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+        if (!permitsTransfer(!simulate)) return stack;
         if (slot < 0 || slot >= invsize() || stack.isEmpty()) return stack;
         // Only slot 0 accepts new items (FIFO entry point)
         if (slot != 0) return stack;
@@ -462,6 +360,7 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
     }
 
     private ItemStack extractItemInternal(int slot, int amount, boolean simulate) {
+        if (delivery.sending() || !permitsTransfer(!simulate)) return ItemStack.EMPTY;
         ItemStack stack = inventory.get(slot);
         if (stack.isEmpty()) return ItemStack.EMPTY;
         int toExtract = Math.min(amount, stack.getCount());
@@ -477,7 +376,7 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     @Override
     public int getSlotLimit(int slot) {
-        return getSlotLimitFor(slot);
+        return permitsTransfer(false) ? getSlotLimitFor(slot) : 0;
     }
 
     /** GT6: mMode directly sets per-slot capacity (min 1, max 64, default 64). */
@@ -487,12 +386,12 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return true;
+        return slot == 0 && permitsTransfer(false);
     }
 
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
-        if (slot >= 0 && slot < invsize()) {
+        if (slot >= 0 && slot < invsize() && !delivery.sending() && permitsTransfer(true)) {
             inventory.set(slot, stack);
             setChanged();
             inventoryChanged = true;
@@ -510,7 +409,7 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
         @Override
         public int getSlots() {
-            return 2;
+            return permitsTransfer(false) ? 2 : 0;
         } // Only slots 0 and last are accessible
 
         @NotNull
@@ -527,18 +426,14 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
             // GT6: canInsert = slot == 0 && side != facing
             if (side == getFacing()) return stack;
             if (slot == 0) return QueueHopperBlockEntity.this.insertItem(0, stack, simulate);
-            if (slot == 1) return QueueHopperBlockEntity.this.insertItem(lastSlot(), stack, simulate);
             return stack;
         }
 
         @NotNull
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            // GT6: canExtract = last slot && (mLock || aSide != mFacing)
-            if (!mLock && side == getFacing()) return ItemStack.EMPTY;
-            if (slot == 0) return QueueHopperBlockEntity.this.extractItem(0, amount, simulate);
-            if (slot == 1) return QueueHopperBlockEntity.this.extractItemInternal(lastSlot(), amount, simulate);
-            return ItemStack.EMPTY;
+            if (side == getFacing() || slot != 1) return ItemStack.EMPTY;
+            return QueueHopperBlockEntity.this.extractItem(lastSlot(), amount, simulate);
         }
 
         @Override
@@ -548,7 +443,7 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return true;
+            return side != getFacing() && QueueHopperBlockEntity.this.isItemValid(slot, stack);
         }
     }
 
@@ -556,8 +451,7 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     private final java.util.Map<Direction, GTItemHandler> sideCaps = new java.util.EnumMap<>(Direction.class);
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return side == null ? this : sideCaps.computeIfAbsent(side, SidedHandler::new);
     }
 
@@ -565,14 +459,12 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     public void cycleMode(boolean sneak) {
         mMode = gregtech.content.transport.HopperControlRules.cycle(mMode, sneak, true);
-        setChanged();
-        syncToClient();
+        syncMachineConfigToClient();
     }
 
     public void resetMode() {
         mMode = 64;
-        setChanged();
-        syncToClient();
+        syncMachineConfigToClient();
     }
 
     public byte getMode() {
@@ -585,15 +477,12 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     // ── Inventory helpers ───────────────────────────────────────────────
 
+    @Override
     public void dropContents() {
-        if (level == null || level.isClientSide) return;
-        for (int i = 0; i < invsize(); i++) {
-            ItemStack stack = inventory.get(i);
-            if (!stack.isEmpty()) {
-                spawnItemEntity(stack, worldPosition);
-                inventory.set(i, ItemStack.EMPTY);
-            }
-        }
+        if (level == null || level.isClientSide || delivery.deferDrop(this)) return;
+        // Removal closes the public slot view before the pending delivery settles.
+        for (var stack : BlockContents.take(new GTItemStackHandler(inventory)))
+            if (!stack.isEmpty()) ItemDelivery.spawn(level, worldPosition, stack, null);
     }
 
     public void onNeighborChanged() {
@@ -603,47 +492,16 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
     // ── Sync ────────────────────────────────────────────────────────────
 
-    private void syncToClient() {
-        if (level == null || level.isClientSide || !(level instanceof ServerLevel serverLevel)) return;
-        setChanged();
-        BlockState state = getBlockState();
-        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
-        ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
-        double x = worldPosition.getX() + 0.5;
-        double y = worldPosition.getY() + 0.5;
-        double z = worldPosition.getZ() + 0.5;
-        double distSq = 64.0 * 64.0;
-        for (ServerPlayer player : serverLevel.players()) {
-            if (player.distanceToSqr(x, y, z) <= distSq) {
-                player.connection.send(packet);
-            }
-        }
-    }
-
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putByte(NBT_MODE, mMode);
         gregtech.bridge.stack.NbtCompat.saveAllItems(tag, inventory, lookup);
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection net, ClientboundBlockEntityDataPacket pkt, @Nullable HolderLookup.Provider lookup) {
-        if (pkt.getTag() != null) readUpdateTag(pkt.getTag(), lookup);
-    }
-
-    @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_MODE)) mMode = tag.getByte(NBT_MODE);
-        inventory.clear();
-        gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
+        if (tag.contains("Items")) gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 
     // ── GUI ──────────────────────────────────────────────────────────────
@@ -661,8 +519,14 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
             protected Slot createInventorySlot(GTItemHandler handler, int index, int x, int y) {
                 return new InventorySlot(handler, index, x, y) {
                     @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        // Manual sorting is not limited to the automation inlet.
+                        return !stack.isEmpty() && !delivery.sending() && permitsTransfer(false);
+                    }
+
+                    @Override
                     public boolean mayPickup(Player viewer) {
-                        return hasItem();
+                        return !delivery.sending() && hasItem();
                     }
 
                     @Override
@@ -690,12 +554,10 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
 
             @Override
             public boolean stillValid(Player viewer) {
-                return !isRemoved()
-                        && level != null
+                return !delivery.sending()
+                        && permitsWorldTransfer(true)
                         && viewer.level() == level
-                        && viewer.distanceToSqr(worldPosition.getCenter()) <= 64
-                        && level.hasChunkAt(worldPosition)
-                        && level.getBlockEntity(worldPosition) == QueueHopperBlockEntity.this;
+                        && viewer.distanceToSqr(worldPosition.getCenter()) <= 64;
             }
         };
     }
@@ -703,17 +565,14 @@ public class QueueHopperBlockEntity extends CoveredBlockEntity
     // ── NBT ─────────────────────────────────────────────────────────────
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         mMode = tag.contains(NBT_MODE) ? tag.getByte(NBT_MODE) : 64;
         mCheck = tag.contains(NBT_CHECK) ? tag.getByte(NBT_CHECK) : 3;
-        inventory.clear();
         gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putByte(NBT_MODE, mMode);
         if (mCheck != 3) tag.putByte(NBT_CHECK, mCheck);
         gregtech.bridge.stack.NbtCompat.saveAllItems(tag, inventory, lookup);

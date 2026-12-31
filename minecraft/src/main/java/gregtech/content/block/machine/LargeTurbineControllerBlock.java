@@ -1,8 +1,10 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.*;
@@ -19,13 +21,12 @@ public class LargeTurbineControllerBlock extends AxialGeneratorBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LargeTurbineControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LargeTurbineControllerBlockEntity(pos, state));
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.LARGE_TURBINE.get()) return null;
-        return (l, p, s, be) -> ((LargeTurbineControllerBlockEntity) be).tick();
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LARGE_TURBINE.get());
     }
 }

@@ -3,6 +3,7 @@ package gregtech.content.registry;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.block.energy.GearboxBlock;
 import gregtech.content.energy.GearboxCatalog.Tier;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.GearboxSpec;
 import java.util.ArrayList;
@@ -48,7 +49,7 @@ public final class GTGearboxes {
                 gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE,
                 "gearbox",
                 () -> BlockEntityType.Builder.of(
-                                gregtech.content.blockentity.energy.GearboxBlockEntity::new,
+                                MachineDefinition.fixed(gregtech.content.blockentity.energy.GearboxBlockEntity::new),
                                 allGearboxes().stream()
                                         .map(RegisteredBlock::get)
                                         .toArray(Block[]::new))

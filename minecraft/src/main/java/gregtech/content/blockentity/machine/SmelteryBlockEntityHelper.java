@@ -1,13 +1,12 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.content.data.GregTechConstants;
+import gregtech.engine.machine.ITileEntityMold;
 import gregtech.util.GTEntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,8 +15,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /** Shared utilities for smeltery block entities (GT6 {@code TileEntityBase07Paintable} helpers). */
@@ -31,10 +28,19 @@ public final class SmelteryBlockEntityHelper {
         return GregTechConstants.C + Math.round(biomeTemp * 20.0F);
     }
 
+    /** Direct pours bypass the native capability wrappers. A previous portion may have melted the target. */
+    static boolean canPourInto(ITileEntityMold mold) {
+        if (!(mold instanceof MachineBlockEntity machine)) return mold != null;
+        return machine.permitsWorldTransfer(true);
+    }
+
     /** GT6 meltdown: replace block with flowing lava, damage nearby entities with heat. */
-    public static void meltdown(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) return;
+    static void meltdown(MachineBlockEntity machine) {
+        if (!machine.canMutate()) return;
+        Level level = machine.getLevel();
+        BlockPos pos = machine.getBlockPos();
         level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
+        if (!machine.canMutate() || !machine.revalidateAfterCallback()) return;
         level.setBlock(pos, Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 4), Block.UPDATE_ALL);
         AABB area = new AABB(pos).inflate(0.5);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area)) {
@@ -49,25 +55,6 @@ public final class SmelteryBlockEntityHelper {
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
                     ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.2, 0.15, 0.2, 0.02);
-        }
-    }
-
-    /** Send block update + BE data packet to nearby players within 64-block radius. */
-    public static void syncToClient(BlockEntity be) {
-        Level level = be.getLevel();
-        if (level == null || level.isClientSide || !(level instanceof ServerLevel serverLevel)) return;
-        be.setChanged();
-        BlockState state = be.getBlockState();
-        level.sendBlockUpdated(be.getBlockPos(), state, state, Block.UPDATE_CLIENTS);
-        ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(be);
-        double x = be.getBlockPos().getX() + 0.5;
-        double y = be.getBlockPos().getY() + 0.5;
-        double z = be.getBlockPos().getZ() + 0.5;
-        double distSq = 64.0 * 64.0;
-        for (ServerPlayer player : serverLevel.players()) {
-            if (player.distanceToSqr(x, y, z) <= distSq) {
-                player.connection.send(packet);
-            }
         }
     }
 
