@@ -122,7 +122,9 @@ public final class ToolInteractions {
                 1.0F,
                 1.0F);
         if (spec.connection() == null) GTToolHelper.damageForToolClickReturn(player.getItemInHand(hand), 10000, player);
-        else GTToolHelper.damageForUse(player.getItemInHand(hand), 1, player);
+        else
+            GTToolHelper.damageForUse(
+                    player.getItemInHand(hand), 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
         return true;
     }
 

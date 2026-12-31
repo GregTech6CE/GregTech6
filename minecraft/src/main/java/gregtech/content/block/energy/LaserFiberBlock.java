@@ -31,7 +31,6 @@ public final class LaserFiberBlock extends CoveredBlock
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         return ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)
                 : InteractionResult.PASS;
@@ -136,7 +135,7 @@ public final class LaserFiberBlock extends CoveredBlock
     protected VoxelShape baseShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext entity
                 && entity.getEntity() instanceof Player player
-                && GTToolHelper.isWireCutter(player.getMainHandItem())) return Shapes.block();
+                && player.isHolding(GTToolHelper::isWireCutter)) return Shapes.block();
         var shape = Block.box(6, 6, 6, 10, 10, 10);
         for (var side : Direction.values())
             if (state.getValue(ElectricWireBlock.propFor(side)))

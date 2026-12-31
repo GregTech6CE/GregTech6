@@ -65,6 +65,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -88,6 +89,41 @@ public final class PipePlacementTests {
     private static final String BATCH = "pipe_placement";
 
     private PipePlacementTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void offhandCuttersFollowTheSelectedConnectionPreview(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var hit = new BlockHitResult(new Vec3(pos.getX() + 0.875, pos.getY() + 0.5, pos.getZ()),
+                Direction.NORTH, pos, false);
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            for (var name : List.of("logistics_wire", "laser_fiber_wire")) {
+                level.setBlockAndUpdate(pos, block(name).defaultBlockState());
+                var cutter = GTToolHelper.displayTool(GTToolType.WIRE_CUTTER);
+                player.setItemInHand(InteractionHand.OFF_HAND, cutter);
+                var state = level.getBlockState(pos);
+                var outline = state.getShape(level, pos, CollisionContext.of(player));
+                helper.assertFalse(Shapes.joinIsNotEmpty(Shapes.block(), outline, BooleanOp.NOT_SAME),
+                        "offhand cutter can target the same edge as a main-hand cutter");
+                var spec = ToolInteractions.preview(state, cutter);
+                helper.assertTrue(spec != null && ToolInteractions.canApply(spec, state, level, pos, player, cutter,
+                        Direction.EAST), "preview allows east connection on " + name);
+                helper.assertFalse(player.gameMode.useItemOn(player, level, player.getMainHandItem(),
+                        InteractionHand.MAIN_HAND, hit).consumesAction(), "empty main hand passes");
+                var damage = cutter.getDamageValue();
+                player.gameMode.useItemOn(player, level, cutter, InteractionHand.OFF_HAND, hit);
+                helper.assertTrue(spec.activeFaces(level.getBlockState(pos)) == (1 << Direction.EAST.ordinal())
+                                && cutter.getDamageValue() == damage + 1, "offhand connects and pays once on " + name);
+                player.gameMode.useItemOn(player, level, cutter, InteractionHand.OFF_HAND, hit);
+                helper.assertTrue(spec.activeFaces(level.getBlockState(pos)) == 0
+                                && cutter.getDamageValue() == damage + 2, "offhand disconnects on " + name);
+            }
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void connectorToolPreviewsReadEachRegisteredFace(GameTestHelper helper) {

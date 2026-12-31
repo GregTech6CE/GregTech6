@@ -48,22 +48,19 @@ public final class LogisticsWireBlock extends CoveredBlock
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        ItemStack tool = player.getItemInHand(hand);
+        var spec = toolInteraction(state, tool);
+        if (hand != InteractionHand.MAIN_HAND && spec == null) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire) {
             var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(wire, level, player, hand, hit);
             if (coverResult != InteractionResult.PASS) return coverResult;
         }
-        ItemStack tool = player.getItemInHand(hand);
-        if (!GTToolHelper.isWireCutter(tool)) return InteractionResult.PASS;
+        if (spec == null) return InteractionResult.PASS;
         Direction side = ToolInteractions.selectedFace(hit);
+        if (!ToolInteractions.canApply(spec, state, level, pos, player, tool, side)) return InteractionResult.FAIL;
         BooleanProperty property = propFor(side);
         boolean open = !state.getValue(property);
         BlockPos neighborPos = pos.relative(side);
-        if (!player.mayBuild()
-                || !level.mayInteract(player, pos)
-                || !level.hasChunkAt(neighborPos)
-                || !level.mayInteract(player, neighborPos)) return InteractionResult.FAIL;
-        if (open && !canOpenToolConnection(level, pos, neighborPos, side)) return InteractionResult.FAIL;
         level.setBlockAndUpdate(pos, state.setValue(property, open));
         BlockState neighborState = level.getBlockState(neighborPos);
         boolean updatedNeighbor = false;
@@ -75,7 +72,7 @@ public final class LogisticsWireBlock extends CoveredBlock
             }
         }
         if (!level.isClientSide) {
-            GTToolHelper.damageForUse(tool, 1, player);
+            GTToolHelper.damageForUse(tool, 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
             // ServerGamePacketListenerImpl.handleUseItemOn only resends pos and clicked-face;
             // push neighborPos immediately so both wire ends update in the same tick.
             if (updatedNeighbor && side != hit.getDirection() && player instanceof ServerPlayer serverPlayer)
@@ -211,7 +208,7 @@ public final class LogisticsWireBlock extends CoveredBlock
     protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof Player player
-                && GTToolHelper.isWireCutter(player.getMainHandItem())) return Shapes.block();
+                && player.isHolding(GTToolHelper::isWireCutter)) return Shapes.block();
         var shape = Block.box(5, 5, 5, 11, 11, 11);
         for (Direction side : Direction.values())
             if (state.getValue(PipeConnections.propFor(side)))
