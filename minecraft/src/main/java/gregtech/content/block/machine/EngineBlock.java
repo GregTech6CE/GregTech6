@@ -16,6 +16,7 @@ import gregtech.engine.machine.RotationEngineSpec;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MachineRotationType;
+import gregtech.engine.tool.PlungerTarget;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import java.util.EnumMap;
@@ -184,10 +185,8 @@ public class EngineBlock extends CoveredDirectionalBlock
         }
 
         BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof KineticDieselEngineBlockEntity diesel && GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
-            if (!level.isClientSide && diesel.purgeFluid() > 0) GTToolHelper.damageForUse(held, 1, player);
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
+        if (be instanceof PlungerTarget target && GTToolHelper.matchesTool(held, GTToolType.PLUNGER))
+            return target.usePlunger(player, hand, hit);
         if (be instanceof EngineBaseBlockEntity engine) {
             // GT6's bipolar rotation engine has a fixed four-side RU input and
             // two-end KU output. Its only facing tool is the wrench; cycling a

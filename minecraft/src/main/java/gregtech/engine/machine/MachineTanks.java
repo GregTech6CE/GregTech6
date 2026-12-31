@@ -345,9 +345,17 @@ public final class MachineTanks implements CompressionSensorSource {
 
     /** Process machines empty one whole tank per click, including amounts above the capability limit. */
     public long purgeProcessTank() {
-        if (layout != Layout.PROCESS_PAIR || !allowed(FluidAction.EXECUTE)) return 0;
-        var tank = outputs[0].isEmpty() ? inputs[0] : outputs[0];
-        return tank.remove(tank.getAmount());
+        return purgeProcessTank(false).amount();
+    }
+
+    /** Boilers service the feed first; heat exchangers and motors service the product first. */
+    public FluidAmount purgeProcessTank(boolean inputFirst) {
+        if (layout != Layout.PROCESS_PAIR || !allowed(FluidAction.EXECUTE)) return FluidAmount.EMPTY;
+        var tank = inputFirst ? inputs[0] : outputs[0];
+        if (tank.isEmpty()) tank = inputFirst ? outputs[0] : inputs[0];
+        // Maintenance empties the physical tank, not the metered automation outlet.
+        var content = tank.getFluid();
+        return content.withAmount(tank.remove(content.amount()));
     }
 
     private enum Access {

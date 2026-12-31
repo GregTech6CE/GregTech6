@@ -27,6 +27,7 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.AdjacentEnergyControl;
+import gregtech.engine.tool.PlungerTarget;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
@@ -36,6 +37,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -45,6 +47,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Hosts GT6 energy converters, solar panels and battery boxes. The block's specification
@@ -52,6 +55,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class EnergyNodeBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy,
+                PlungerTarget,
                 CoverDrops.Machine,
                 EnergyNodeSpecProvider,
                 AdjacentEnergyControl.Provider,
@@ -370,6 +374,16 @@ public class EnergyNodeBlockEntity extends MachineBlockEntity
     @Override
     public boolean consumesTool(ItemStack tool) {
         return PanelCoverHost.blockConsumesTool(this, tool) || device.current().toolAction(tool) != null;
+    }
+
+    @Override
+    public boolean handlesPlunger() {
+        return device.current().turbine() != null;
+    }
+
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        return useDevice(player, player.getItemInHand(hand));
     }
 
     public InteractionResult useDevice(Player player, ItemStack tool) {

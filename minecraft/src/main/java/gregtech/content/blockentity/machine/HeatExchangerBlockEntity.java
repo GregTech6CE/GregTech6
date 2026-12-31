@@ -22,9 +22,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 public final class HeatExchangerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Thermal, BufferedHeatHandler, CoverDrops.Machine, FluidToolTarget {
+        implements WithMachineEnergy.Thermal, BufferedHeatHandler, CoverDrops.Machine, FluidToolTarget, PlungerTarget {
     private final HeatExchangerRules.Settings settings;
     private final MachineTanks tanks;
     private final FluidTankGT hot, cold;
@@ -126,13 +127,18 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
         setChanged();
     }
 
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        return interact(player, hand);
+    }
+
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (level == null) return InteractionResult.PASS;
         var held = player.getItemInHand(hand);
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!level.isClientSide) {
                 connect();
-                if (tanks.purgeProcessTank() > 0) GTToolHelper.damageForUse(held, 1, player);
+                PlungerTarget.recover(level, player, hand, tanks.purgeProcessTank(false));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

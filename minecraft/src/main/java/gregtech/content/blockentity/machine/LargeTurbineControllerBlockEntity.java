@@ -1,22 +1,31 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.multiblock.PortChannel;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.content.registry.*;
+import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.MultiblockLayout;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.PlungerTarget;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 17211–17214: a steam batch drives two consecutive RU pulses; 170 L condense to 1 L. */
-public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity implements GTFluidHandler.Delegating {
+public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
+        implements GTFluidHandler.Delegating, PlungerTarget {
     private long pending;
     private int steamCounter;
     private final MachineTanks tanks = MachineTanks.singleInput(
@@ -78,14 +87,30 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         shaft.updateRotor(true, !overloaded && isConvertingThisTick());
     }
 
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide) {
+            var drained = purgeSteamOrWater();
+            if (!drained.isEmpty()) {
+                GarbageData.get(level).trash(drained);
+                GTToolHelper.damageForToolClickReturn(
+                        player.getItemInHand(hand), drained.amount(), player, ToolDamage.slot(hand));
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     /** GT6 plunger empties the input tank first, then the condensed water tank. */
     public int purgeFluid() {
-        if (level == null) return 0;
+        return purgeSteamOrWater().amountInt();
+    }
+
+    private FluidAmount purgeSteamOrWater() {
+        if (level == null) return FluidAmount.EMPTY;
         connect();
-        if (!tanks.allowed(FluidAction.EXECUTE)) return 0;
+        if (!tanks.allowed(FluidAction.EXECUTE)) return FluidAmount.EMPTY;
         var tank = steam.isEmpty() ? water : steam;
-        return tank.drain(FluidTankGT.bindInt(tank.getAmount()), FluidAction.EXECUTE)
-                .amountInt();
+        return tank.drain(FluidTankGT.bindInt(tank.getAmount()), FluidAction.EXECUTE);
     }
 
     @Override

@@ -4,12 +4,18 @@ import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.PlungerTarget;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * GT6 {@code Behavior_Plunger_Fluid} ({@code Behavior_Plunger_Fluid}) — the plunger's
@@ -62,6 +68,27 @@ public final class BehaviorPlungerFluid {
 
     private BehaviorPlungerFluid() {}
 
+    /** A machine's maintenance action is independent of what its automation ports currently expose. */
+    public static InteractionResult useOn(UseOnContext context) {
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        var player = context.getPlayer();
+        var tool = context.getItemInHand();
+        if (!GTToolHelper.matchesTool(tool, GTToolType.PLUNGER) || !level.hasChunkAt(pos))
+            return InteractionResult.PASS;
+        if (player != null && (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos)))
+            return InteractionResult.FAIL;
+        var be = level.getBlockEntity(pos);
+        if (be instanceof PlungerTarget target && target.handlesPlunger()) {
+            if (player == null) return InteractionResult.PASS;
+            var hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
+            return target.usePlunger(player, context.getHand(), hit);
+        }
+        return !level.isClientSide && be != null && drain(be, player, tool, COSTS)
+                ? InteractionResult.SUCCESS
+                : InteractionResult.PASS;
+    }
+
     /**
      * GT6 {@code Behavior_Plunger_Fluid}: clear up to {@link #DRAIN_AMOUNT} mB from the first
      * tank face of the block entity that has fluid, paying {@code costs} durability for it.
@@ -81,8 +108,11 @@ public final class BehaviorPlungerFluid {
             Level level, BlockPos pos, @Nullable Player player, ItemStack plunger, int costs) {
         if (level.isClientSide) return false;
         var be = level.getBlockEntity(pos);
-        if (be == null) return false;
+        if (be == null || be instanceof PlungerTarget target && target.handlesPlunger()) return false;
+        return drain(be, player, plunger, costs);
+    }
 
+    private static boolean drain(BlockEntity be, @Nullable Player player, ItemStack plunger, int costs) {
         for (Direction side : Direction.values()) {
             GTFluidHandler handler = BlockCapabilities.fluidHandler(be, side);
             if (handler == null) continue;
