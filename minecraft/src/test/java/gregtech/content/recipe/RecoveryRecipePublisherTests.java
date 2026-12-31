@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.DataKey;
+import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKey;
@@ -14,6 +15,8 @@ import gregtech.api.addon.material.*;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.Recipe;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,6 +35,39 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecoveryRecipePublisherTests {
     private RecoveryRecipePublisherTests() {}
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void prismarineCraftingAliasesDoNotReplaceShredderInputs(GameTestHelper helper) {
+        var material = GTMaterialRegistry.get("Prismarine");
+        var gem = GTItems.getStack(MaterialPrefix.gem, material, 1);
+        var dust = GTItems.getStack(MaterialPrefix.dust, material, 1);
+        var crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
+        var shard = new ItemStack(Items.PRISMARINE_SHARD);
+        helper.assertTrue(!gem.isEmpty() && !dust.isEmpty(), "GT prismarine gem and dust exist");
+        helper.assertTrue(CraftingMaterialForms.ingredient(gem).test(crystals), "crystals enter the gem consumer");
+        helper.assertTrue(CraftingMaterialForms.ingredient(dust).test(shard)
+                        == MaterialEquivalence.hasForgeTag(shard, "dusts/prismarine"),
+                "shards follow the loaded dust tag, not the recovery output");
+
+        var map = MachineRecipeMaps.Shredder;
+        for (var input : List.of(crystals, shard, gem)) {
+            boolean vanilla = !input.is(gem.getItem());
+            if (vanilla) {
+                var data = ItemMaterialRegistry.base(input.getItem()).orElseThrow();
+                helper.assertTrue(data.prefix() == null && data.components().size() == 1
+                                && data.material() == material && data.amount() == GTValues.U,
+                        "one unit of prismarine without a finished form: " + input);
+            }
+            var recipe = map.findRecipe(List.of(input), List.of(), false, 1, 1);
+            helper.assertTrue(recipe != null && recipe.itemInputs[0].is(input.getItem())
+                            && recipe.durationTicks == (vanilla ? 4 : 32) && recipe.energyPerTick == 16
+                            && ItemStack.matches(recipe.getOutput(0), dust),
+                    "the original item owns the grinding cost and produces one GT dust: " + input);
+        }
+        helper.assertTrue(map.findRecipe(List.of(dust), List.of(), false, 1, 1) == null,
+                "finished prismarine dust must not grind into itself");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void shredderShowsOnlyTheSelectedYieldForLogsAndBones(GameTestHelper helper) {
