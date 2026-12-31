@@ -37,7 +37,6 @@ public final class ExternalOreProcessing {
     private static volatile int oreCompositions;
     private static volatile int taggedCompositions;
     private static volatile int ambiguousTaggedItems;
-    private static volatile long boundTagGeneration = Long.MIN_VALUE;
 
     private static volatile Map<Item, FurnaceSmeltingRecipes.CookingData> cooking = Map.of();
 
@@ -62,30 +61,10 @@ public final class ExternalOreProcessing {
         cooking = Map.of();
         taggedCompositions = 0;
         ambiguousTaggedItems = 0;
-        boundTagGeneration = Long.MIN_VALUE;
     }
 
-    /** Resets tag-binding generation metadata when a publication rolls back before overlay apply. */
-    static synchronized void resetTagBinding() {
-        publishedCompositions = 0;
-        oreCompositions = 0;
-        taggedCompositions = 0;
-        ambiguousTaggedItems = 0;
-        boundTagGeneration = Long.MIN_VALUE;
-    }
-
-    /**
-     * Binds tag-derived material compositions and refreshes {@link ItemMaterialForms#aliases()} for
-     * the current tag generation. Idempotent within one tag generation so crafting recipe
-     * publication and machine recipe overlay share the exact same alias snapshot.
-     */
-    public static synchronized void bindTagForms() {
-        bindTagForms(null, null);
-    }
-
+    /** Only the scoped material build writes candidates, before constructing any recipe rows. */
     static synchronized void bindTagForms(RecipeManager manager, RegistryAccess access) {
-        var state = ItemMaterialRegistry.compositionState();
-        if (state.tagInputReady() && boundTagGeneration == state.tagGeneration()) return;
         var forms = ItemMaterialForms.nativeAliases();
         var materialData = new IdentityHashMap<Item, List<ItemComposition>>();
         for (var prefix : ExternalMaterialForms.COMPOSITION_FORMS)
@@ -114,15 +93,12 @@ public final class ExternalOreProcessing {
         taggedCompositions = bindTaggedForms(imported.forms(), materialData, manager, access);
         ItemMaterialRegistry.publishTagCandidates(materialData);
         publishedCompositions = materialData.size();
-        MaterialFormContent.publish();
-        boundTagGeneration = ItemMaterialRegistry.compositionState().tagGeneration();
     }
 
     public static synchronized int rebuild() {
         OWNED.forEach(RecipeMap::removeAll);
         OWNED.clear();
         cooking = Map.of();
-        bindTagForms();
         var forms = ItemMaterialForms.aliases();
         int added = 0;
         for (var route : ExternalOreProcessingRules.ROUTES) {

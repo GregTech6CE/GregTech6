@@ -316,12 +316,15 @@ public final class MaterialReloadTests {
         var sword = new ItemStack(Items.IRON_SWORD);
         var wrongAmount = FormIdentity.item(MaterialPrefix.dust, Materials.Glowstone);
         var wrongMaterial = FormIdentity.item(MaterialPrefix.dustSmall, Materials.Copper);
-        var checkpoint = ItemMaterialForms.beginTagGeneration();
-        try {
+        try (var generation = gregtech.engine.material.MaterialGeneration.begin()) {
             ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(
                     first, wrongAmount, second, wrongMaterial,
                     Items.IRON_SWORD, FormIdentity.item(MaterialPrefix.ingot, Materials.Iron),
                     Items.GLASS_PANE, wrongAmount, item("planks_treated"), wrongMaterial), Map.of()));
+            var otherThread = java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                    ItemMaterialForms.aliases() == aliases && ItemMaterialForms.origin(first) == null
+                            && ItemMaterialRegistry.compositionRevision() == before);
+            helper.assertTrue(otherThread.join(), "an independent reader cannot observe the in-progress material build");
             helper.assertTrue(ItemMaterialForms.origin(first) == ItemMaterialForms.Origin.TAG
                     && ItemMaterialForms.registeredForms(first).isEmpty()
                     && ItemMaterialForms.formOf(first).equals(wrongAmount)
@@ -340,12 +343,10 @@ public final class MaterialReloadTests {
             helper.assertTrue(ItemMaterialForms.formOf(sword) != null && ItemMaterialForms.usableFormOf(sword) == null
                             && MaterialEquivalence.processingForm(sword) == null,
                     "damage preserves declared identity but excludes usable recipe forms");
-        } finally {
-            ItemMaterialForms.restoreTagGeneration(checkpoint);
         }
         helper.assertTrue(ItemMaterialForms.aliases() == aliases && ItemMaterialForms.origin(first) == null
                 && ItemMaterialRegistry.compositionRevision() == before,
-                "rolling back a form generation restores aliases without mutating physical compositions");
+                "an unpublished build must not change either online index");
     }
 
     private static void await(GameTestHelper helper, int applications, int owned, int bath,
@@ -373,15 +374,17 @@ public final class MaterialReloadTests {
         var manager = server.getRecipeManager();
         var original = List.copyOf(manager.getRecipes());
         var mold = item("extruder_shape_plate");
-        var moldBeforeFailure = ItemMaterialRegistry.base(mold).orElseThrow(() -> new IllegalStateException("extruder shape composition is missing"));
-        var originalForms = ItemMaterialForms.beginTagGeneration();
+        helper.assertTrue(ItemMaterialRegistry.base(mold).isPresent(), "extruder shape composition is missing");
+        var screw = new ItemStack(item("glowtus_white"));
         try {
-            // Only the generation being restored knows this screw. A scratch batch built before
-            // recovery must not be published with the failed generation's narrower ingredient.
-            var screw = new ItemStack(item("glowtus_white"));
-            ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(screw.getItem(),
-                    FormIdentity.item(MaterialPrefix.screw, Materials.SteelGalvanized)), Map.of()));
-            var tagAliases = ItemMaterialForms.aliases();
+            // Seed a deliberately different earlier generation. Reload must not restore this alias.
+            try (var old = gregtech.engine.material.MaterialGeneration.begin()) {
+                ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(screw.getItem(),
+                        FormIdentity.item(MaterialPrefix.screw, Materials.SteelGalvanized)), Map.of()));
+                ItemMaterialRegistry.publishTagCandidates(Map.of());
+                old.publish();
+            }
+            var beforeFailure = ItemMaterialForms.revision();
             // An empty machine marker forces the overlay to fail after the crafting batch is built.
             var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/broken_marker");
             RecipeLookupCompat.replaceUnique(
@@ -391,18 +394,18 @@ public final class MaterialReloadTests {
             long failed = MachineRecipeOverlay.generation();
             MachineRecipeLifecycle.syncing(server.getPlayerList());
             helper.assertTrue(MachineRecipeOverlay.generation() == failed, "sync does not retry a failed generation");
-            helper.assertTrue(ItemMaterialForms.aliases() == tagAliases, "failed overlay restores tagged form aliases");
+            helper.assertTrue(ItemMaterialForms.revision() > beforeFailure && ItemMaterialForms.formOf(screw) == null
+                    && ItemMaterialRegistry.tagInputReady(), "failed overlay publishes this generation without the old screw alias");
             var drill = gregtech.content.tool.ElectricToolAssembly.MINING_DRILL;
             var chassis = RecipeLookupCompat.byKey(manager, drill.chassisRecipeId());
-            helper.assertTrue(chassis != null && chassis.getIngredients().stream().anyMatch(slot -> slot.test(screw)),
-                    "fallback crafting must be rebuilt with the restored aliases");
-            helper.assertTrue(ItemMaterialRegistry.base(mold).orElseThrow().equals(moldBeforeFailure),
-                    "failed overlay restores recipe-derived compositions");
+            helper.assertTrue(chassis != null && chassis.getIngredients().stream().noneMatch(slot -> slot.test(screw)),
+                    "fallback crafting must use today's aliases");
+            helper.assertTrue(ItemMaterialRegistry.base(mold).isEmpty(),
+                    "degraded overlay must discard failed rows' recipe-derived compositions");
             helper.assertTrue(MaterialPublication.current() == current, "failed overlay preserves the prior stamp");
             helper.assertTrue(MachineRecipeMaps.Bath.recipeRows.size() == MachineRecipeMaps.Bath.baselineSize(),
                     "failure restores the Bath baseline instead of a partial overlay");
         } finally {
-            ItemMaterialForms.restoreTagGeneration(originalForms);
             manager.replaceRecipes(original);
             MachineRecipeLifecycle.tags(true);
         }
@@ -421,9 +424,10 @@ public final class MaterialReloadTests {
             helper.fail("the final publication callback must run");
         } catch (IllegalStateException swapFailure) {
             helper.assertTrue(swapFailure == abort && MaterialPublication.current() == committed
-                            && ItemMaterialForms.aliases() == aliases
-                            && ItemMaterialRegistry.compositionRevision() == committed.compositionRevision(),
-                    "a failed swap after furnace publication restores both material snapshots");
+                            && ItemMaterialForms.aliases() != aliases
+                            && ItemMaterialRegistry.compositionRevision() > committed.compositionRevision()
+                            && ItemMaterialRegistry.tagInputReady() && ItemMaterialRegistry.base(mold).isEmpty(),
+                    "a failed swap after furnace publication must publish a fresh baseline");
         } finally {
             MachineRecipeLifecycle.tags(true);
         }
@@ -453,7 +457,8 @@ public final class MaterialReloadTests {
         var batch = RecipeLookupCompat.MutableBatch.fromManager(manager);
         batch.removeIf((recipeId, recipe) -> recipeId.equals(id));
         var replacement = RecipeLookupCompat.shapeless(id, "", CraftingBookCategory.MISC, output, inputs);
-        try {
+        try (var local = gregtech.engine.material.MaterialGeneration.begin()) {
+            ExternalOreProcessing.bindTagForms(manager, access);
             batch.replaceUnique(working);
             CraftingItemCompositions.rebuild(working, access);
             VanillaRecoveryRecipes.rebuildCraftingRows();
@@ -476,7 +481,6 @@ public final class MaterialReloadTests {
             }
             helper.assertTrue(recovered == GTValues.U2, "updated shredder output follows the divided material amount");
         } finally {
-            CraftingItemCompositions.rebuild(manager, access);
             VanillaRecoveryRecipes.rebuildCraftingRows();
         }
     }

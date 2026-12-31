@@ -42,12 +42,19 @@ public final class ItemMaterialForms {
 
     private static final Map<Item, List<Declaration<Binding>>> declarations = new IdentityHashMap<>();
     private static volatile FormIndex nativeIndex;
-    private static volatile FormIndex current;
-    private static volatile long revision;
+
+    static FormIndex baseline() {
+        return nativeIndex;
+    }
+
+    private static FormIndex view() {
+        return MaterialGeneration.forms(nativeIndex);
+    }
+
     private static Map<FormIdentity.Key, Item> preferred = Map.of();
 
     public static long revision() {
-        return revision;
+        return MaterialGeneration.revision();
     }
 
     public static synchronized void register(Item item, MaterialPrefix prefix, GTMaterial material) {
@@ -138,8 +145,6 @@ public final class ItemMaterialForms {
         targets.putIfAbsent(new FormIdentity.Key("plate", "Wood"), Items.OAK_PLANKS);
         preferred = Map.copyOf(targets);
         nativeIndex = index(entries, Map.of());
-        current = nativeIndex;
-        revision++;
         declarations.clear();
     }
 
@@ -191,50 +196,22 @@ public final class ItemMaterialForms {
         return new FormIndex(entries, aliases, conflicts);
     }
 
-    private static long generation;
-
-    public static final class Checkpoint {
-        private final long previousGeneration = generation;
-        private final FormIndex previous = current;
-        private boolean restored;
-
-        private Checkpoint() {}
-    }
-
-    public static synchronized Checkpoint beginTagGeneration() {
-        var checkpoint = new Checkpoint();
-        generation++;
-        current = nativeIndex;
-        revision++;
-        return checkpoint;
-    }
-
-    public static synchronized void restoreTagGeneration(Checkpoint checkpoint) {
-        if (checkpoint.restored || generation != checkpoint.previousGeneration + 1)
-            throw new IllegalStateException("Form checkpoint has already been restored or is stale");
-        checkpoint.restored = true;
-        generation = checkpoint.previousGeneration;
-        current = checkpoint.previous;
-        revision++;
-    }
-
     public static synchronized void publishTags(ItemFormTags.Import imported) {
         var entries = new IdentityHashMap<>(nativeIndex.entries());
         imported.forms().forEach((item, identity) -> {
             if (identity.material().isValid() && ItemFormTags.admitted(identity.key()))
                 entries.putIfAbsent(item, new Binding(Origin.TAG, identity, null));
         });
-        current = index(entries, imported.conflicts());
-        revision++;
+        MaterialGeneration.stageForms(index(entries, imported.conflicts()));
     }
 
     static boolean tagsPublished() {
-        var index = current;
+        var index = view();
         return index != null && index != nativeIndex;
     }
 
     public static List<FormIdentity.Key> conflicts(Item item) {
-        var index = current;
+        var index = view();
         return index == null ? List.of() : index.conflicts().getOrDefault(item, List.of());
     }
 
@@ -243,7 +220,7 @@ public final class ItemMaterialForms {
     }
 
     public static Map<FormIdentity.Key, List<Item>> aliases() {
-        return current.aliases();
+        return view().aliases();
     }
 
     private static Binding binding(Item item, FormIndex index) {
@@ -251,7 +228,7 @@ public final class ItemMaterialForms {
     }
 
     public static Origin origin(Item item) {
-        var binding = binding(item, current);
+        var binding = binding(item, view());
         return binding == null ? null : binding.origin();
     }
 
@@ -260,22 +237,22 @@ public final class ItemMaterialForms {
     }
 
     public static boolean dynamic(Item item) {
-        var binding = binding(item, current);
+        var binding = binding(item, view());
         return binding != null && binding.extractor() != null;
     }
 
     public static FormIdentity formOf(Item item) {
-        var binding = binding(item, current);
+        var binding = binding(item, view());
         return binding == null ? null : binding.base();
     }
 
     public static FormIdentity formOf(ItemStack stack) {
-        var index = current;
+        var index = view();
         return index == null ? null : index.formOf(stack);
     }
 
     public static FormIdentity usableFormOf(ItemStack stack) {
-        var index = current;
+        var index = view();
         return index == null ? null : index.usableFormOf(stack);
     }
 

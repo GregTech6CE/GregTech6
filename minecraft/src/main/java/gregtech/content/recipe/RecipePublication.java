@@ -43,9 +43,7 @@ public final class RecipePublication {
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         working.replaceRecipes(current);
-        // Always restart from the incoming table, including a retry after material rollback.
         Runnable prepare = () -> {
-            working.replaceRecipes(current);
             if (sameTable) RuntimeRecipeLifecycle.rebindFormConversions(working, access);
             else RuntimeRecipeLifecycle.contribute(working, access);
         };

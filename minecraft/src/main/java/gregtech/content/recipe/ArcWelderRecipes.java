@@ -69,9 +69,9 @@ public final class ArcWelderRecipes {
 
     private static final List<Row> SINGLE_INPUT_ROWS = buildSingleInputRows();
 
-    private record SingleKey(Item item, int circuit, GasRoute gas) {}
+    private record SingleKey(long revision, Item item, int circuit, GasRoute gas) {}
 
-    private record CasingKey(Item plateItem, Item rodItem, GasRoute gas) {}
+    private record CasingKey(long revision, Item plateItem, Item rodItem, GasRoute gas) {}
 
     /** One concrete material instance inside an aggregated deterministic viewer template. */
     public record TemplateVariant(GTMaterial material, Recipe recipe) {}
@@ -98,6 +98,14 @@ public final class ArcWelderRecipes {
         return List.copyOf(rows);
     }
 
+    static void invalidateMaterials() {
+        SINGLE_CACHE.clear();
+        CASING_CACHE.clear();
+        cachedCo2Fluid = null;
+        cachedViewerTemplates = null;
+        cachedRepresentativeRecipes = null;
+    }
+
     /**
      * Installs dynamic Arc Welder resolution, registers explicit non-dense structural wall recipes,
      * and adds calcite calcination to the HU Dryer.
@@ -105,12 +113,7 @@ public final class ArcWelderRecipes {
     public static int register() {
         if (registered) throw new IllegalStateException("Arc welder recipes registered twice");
         registered = true;
-        SINGLE_CACHE.clear();
-        CASING_CACHE.clear();
-        cachedCo2Fluid = null;
-        cachedViewerTemplates = null;
-        cachedRepresentativeRecipes = null;
-
+        invalidateMaterials();
         MachineRecipeMaps.ArcWelder.dynamicRecipes(ArcWelderRecipes::find);
         MachineRecipeMaps.ArcWelder.dynamicInputAdmission(ArcWelderRecipes::admitsItem);
         MachineRecipeMaps.ArcWelder.dynamicFluidAdmission(ArcWelderRecipes::fluidMinTankSize);
@@ -236,8 +239,9 @@ public final class ArcWelderRecipes {
         var item = input.getItem();
         // Cache only process-static identities. A new tag generation can change the same item's weld.
         if (StackData.hasAnyData(input)
+                || ItemMaterialForms.dynamic(item)
                 || ItemMaterialForms.registeredForms(item).isEmpty()) return buildSingle(input, circuit, gas);
-        var key = new SingleKey(item, circuit, gas);
+        var key = new SingleKey(ItemMaterialForms.revision(), item, circuit, gas);
         Optional<Recipe> cached = SINGLE_CACHE.get(key);
         if (cached != null) return cached.orElse(null);
         Recipe built = buildSingle(input, circuit, gas);
@@ -248,11 +252,13 @@ public final class ArcWelderRecipes {
 
     private static @Nullable Recipe resolveCasingCached(ItemStack plateItem, ItemStack rodItem, GasRoute gas) {
         if (StackData.hasAnyData(plateItem)
+                || ItemMaterialForms.dynamic(plateItem.getItem())
+                || ItemMaterialForms.dynamic(rodItem.getItem())
                 || StackData.hasAnyData(rodItem)
                 || ItemMaterialForms.registeredForms(plateItem.getItem()).isEmpty()
                 || ItemMaterialForms.registeredForms(rodItem.getItem()).isEmpty())
             return buildCasingFromItems(plateItem, rodItem, gas);
-        var key = new CasingKey(plateItem.getItem(), rodItem.getItem(), gas);
+        var key = new CasingKey(ItemMaterialForms.revision(), plateItem.getItem(), rodItem.getItem(), gas);
         Optional<Recipe> cached = CASING_CACHE.get(key);
         if (cached != null) return cached.orElse(null);
         Recipe built = buildCasingFromItems(plateItem, rodItem, gas);

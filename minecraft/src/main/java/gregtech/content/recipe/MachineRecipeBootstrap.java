@@ -109,6 +109,7 @@ public final class MachineRecipeBootstrap {
         register("VanillaRecoveryRecipes", VanillaRecoveryRecipes::register);
         register("ShredderRecyclingRecipes", ShredderRecyclingRecipes::register);
         gregtech.engine.material.ItemMaterialRegistry.validateExplicitSnapshot();
+        gregtech.engine.material.MaterialFormContent.sealBaseline();
         gregtech.engine.recipe.RecipeDiagnostics.report();
         RecipeDump.afterRegistration();
     }
