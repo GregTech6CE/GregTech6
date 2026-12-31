@@ -39,9 +39,10 @@ public final class PanelCoverInteraction {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        // Source controller forwards edge tool actions to the selected neighboring cover.
-        if (PanelCover.of(host.getCover(side)) == PanelCover.CONTROLLER && host.consumesTool(held))
-            side = ToolInteractions.selectedFace(hit);
+        // Controller forwarding is only for tools that haven't already selected a grid cell.
+        if (PanelCover.of(host.getCover(side)) == PanelCover.CONTROLLER
+                && !CoverPlacement.targetsAttachedCover(held)
+                && host.consumesTool(held)) side = ToolInteractions.selectedFace(hit);
         if (GTToolHelper.isMagnifyingGlass(held) && !host.getCover(side).isEmpty()) {
             // Generic mode/strength output currently replaces cover-specific diagnostics.
             // This consumed path has no tool-click damage charge.

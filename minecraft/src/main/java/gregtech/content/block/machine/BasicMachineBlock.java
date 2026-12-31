@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.cover.ComponentCoverInteraction;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.RecipeControllerFamily;
 import gregtech.engine.fluid.FluidAmount;
@@ -49,15 +51,17 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
         ItemStack held = player.getItemInHand(hand);
         BlockEntity be = level.getBlockEntity(pos);
+        var coverHit = CoverPlacement.coverHit(player, hand, hit);
+        Direction side = coverHit.getDirection();
 
         if (be instanceof BasicMachineBlockEntity panelHost) {
-            var result = gregtech.content.cover.PanelCoverInteraction.use(panelHost, player, hand, hit, false);
+            var result = gregtech.content.cover.PanelCoverInteraction.use(panelHost, player, hand, coverHit, false);
             if (result != InteractionResult.PASS) return result;
         }
         // Covers: attach a cover item to the clicked face; crowbar removes it.
         if (be instanceof BasicMachineBlockEntity coverBe) {
-            if (gregtech.content.cover.CoverPlacement.placing(player) && isCoverItem(held)) {
-                if (!level.isClientSide && coverBe.attachCover(hit.getDirection(), held)) {
+            if (CoverPlacement.placing(player) && isCoverItem(held)) {
+                if (!level.isClientSide && coverBe.attachCover(side, held)) {
                     if (!player.getAbilities().instabuild) held.shrink(1);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
@@ -65,7 +69,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
             if (GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.CROWBAR)) {
                 if (!level.isClientSide) {
-                    ItemStack removed = coverBe.removeCover(hit.getDirection());
+                    ItemStack removed = coverBe.removeCover(side);
                     if (!removed.isEmpty() && !player.addItem(removed)) {
                         player.drop(removed, false);
                     }
@@ -81,7 +85,6 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         // clears it (CoverFilterItem, CoverRetrieverItem). Nothing here fires when no such cover is on
         // the clicked face - the checks are all keyed on the face's cover id.
         if (be instanceof BasicMachineBlockEntity utilityBe) {
-            Direction side = hit.getDirection();
             String coverId = gregtech.content.cover.CoverItems.behavior(utilityBe.getCover(side));
 
             if (!utilityBe.consumesTool(held)
@@ -93,9 +96,11 @@ public class BasicMachineBlock extends GTFacingMachineBlock
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             if (!held.isEmpty()) {
-                if (GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.SCREWDRIVER)
-                        && utilityBe.configureFilterCover(side, FilterAction.TOGGLE_MODE)) {
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                if (GTToolHelper.isScrewdriver(held)) {
+                    var component = ComponentCoverInteraction.use(utilityBe, player, hand, coverHit);
+                    if (component != InteractionResult.PASS) return component;
+                    if (utilityBe.configureFilterCover(side, FilterAction.TOGGLE_MODE))
+                        return InteractionResult.sidedSuccess(level.isClientSide);
                 }
 
                 if (GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.SOFT_HAMMER)

@@ -1,6 +1,7 @@
 package gregtech.content.logistics;
 
 import gregtech.bridge.stack.StackData;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 logistics-cover placement and the item/fluid filter, priority, and quota controls. */
 public final class LogisticsCoverInteraction {
@@ -143,13 +145,23 @@ public final class LogisticsCoverInteraction {
     }
 
     public static InteractionResult use(
+            LogisticsCoverHost host, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+        return use(
+                host,
+                level,
+                player,
+                hand,
+                CoverPlacement.coverHit(player, hand, hit).getDirection());
+    }
+
+    public static InteractionResult use(
             LogisticsCoverHost host, Level level, Player player, InteractionHand hand, Direction face) {
         BlockEntity owner = (BlockEntity) host;
         if (!player.mayBuild() || !level.mayInteract(player, owner.getBlockPos())) return InteractionResult.FAIL;
         ItemStack held = player.getItemInHand(hand);
         LogisticsCovers covers = host.logisticsCovers();
         LogisticsCoverType heldType = LogisticsCoverType.of(held);
-        if (gregtech.content.cover.CoverPlacement.placing(player) && heldType != null) {
+        if (CoverPlacement.placing(player) && heldType != null) {
             if (!host.canLogistics(null)) return InteractionResult.FAIL;
             if (!level.isClientSide && covers.attach(face, held) && !player.getAbilities().instabuild) held.shrink(1);
             return InteractionResult.sidedSuccess(level.isClientSide);

@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverInteraction;
@@ -55,8 +56,10 @@ public class EnergyNodeBlock extends CoveredDirectionalBlock
         if (!(level.getBlockEntity(pos) instanceof EnergyNodeBlockEntity node)) {
             return InteractionResult.PASS;
         }
-        if (node.hasControlPanels() && (!node.getCover(hit.getDirection()).isEmpty() || PanelCover.of(held) != null)) {
-            var result = PanelCoverInteraction.use(node, player, hand, hit, true);
+        var coverHit = CoverPlacement.coverHit(player, hand, hit);
+        if (node.hasControlPanels()
+                && (!node.getCover(coverHit.getDirection()).isEmpty() || PanelCover.of(held) != null)) {
+            var result = PanelCoverInteraction.use(node, player, hand, coverHit, true);
             if (result.consumesAction()) return result;
         }
         if (ToolInteractions.use(state, level, pos, player, hand, hit)) {

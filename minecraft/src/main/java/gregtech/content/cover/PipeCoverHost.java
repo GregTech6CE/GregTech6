@@ -94,6 +94,7 @@ public interface PipeCoverHost extends CoverStore.Hooks {
     }
 
     default InteractionResult usePipeCover(Player player, InteractionHand hand, BlockHitResult hit) {
+        hit = CoverPlacement.coverHit(player, hand, hit);
         InteractionResult panel = PanelCoverInteraction.use(this, player, hand, hit, false);
         if (panel != InteractionResult.PASS) return panel;
         var level = coverOwner().getLevel();
@@ -113,9 +114,12 @@ public interface PipeCoverHost extends CoverStore.Hooks {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (held.isEmpty()) return InteractionResult.PASS;
-        if (GTToolHelper.matchesTool(held, GTToolType.SCREWDRIVER)
-                && configureFilterCover(side, FilterAction.TOGGLE_MODE))
-            return InteractionResult.sidedSuccess(level.isClientSide);
+        if (GTToolHelper.isScrewdriver(held)) {
+            InteractionResult component = ComponentCoverInteraction.use(this, player, hand, hit);
+            if (component != InteractionResult.PASS) return component;
+            if (configureFilterCover(side, FilterAction.TOGGLE_MODE))
+                return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (GTToolHelper.matchesTool(held, GTToolType.SOFT_HAMMER) && configureFilterCover(side, FilterAction.CLEAR))
             return InteractionResult.sidedSuccess(level.isClientSide);
         if (consumesTool(held) || !clickFilterCover(side, held)) return InteractionResult.PASS;

@@ -2,6 +2,7 @@ package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.cover.UtilityCoverInteraction;
@@ -41,6 +42,7 @@ public abstract class AutoToolBlock extends CoveredDirectionalBlock
 
     protected static InteractionResult useCoverInteraction(
             AutoToolBlockEntity tool, Player player, InteractionHand hand, BlockHitResult hit) {
+        hit = CoverPlacement.coverHit(player, hand, hit);
         InteractionResult panel = PanelCoverInteraction.use(tool, player, hand, hit, true);
         if (panel != InteractionResult.PASS) return panel;
         return UtilityCoverInteraction.use(tool, player, hand, hit);

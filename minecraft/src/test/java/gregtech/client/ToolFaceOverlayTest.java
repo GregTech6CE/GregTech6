@@ -27,11 +27,11 @@ class ToolFaceOverlayTest {
         "0.9, 0.1, SOUTH, true, 4",
         "0.9, 0.1, NORTH, false, 4"
     })
-    void crowbarHighlightsOnlyTheSelectedFace(double x, double y, Direction covered, boolean green, int cells) {
+    void highlightsOnlyTheSelectedCoverFace(double x, double y, Direction covered, boolean green, int cells) {
         var hit = new BlockHitResult(new Vec3(x, y, 0), Direction.NORTH, BlockPos.ZERO, false);
         var out = mock(VertexConsumer.class);
         try (var vertices = mockStatic(VertexCompat.class)) {
-            ToolFaceOverlay.drawCrowbarSelection(new PoseStack(), out, hit, 1 << covered.ordinal());
+            ToolFaceOverlay.drawAttachedCoverSelection(new PoseStack(), out, hit, 1 << covered.ordinal());
 
             vertices.verify(
                     () -> VertexCompat.posColorNormal(

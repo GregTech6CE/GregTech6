@@ -3,6 +3,7 @@ package gregtech.compat.jade;
 import gregtech.content.cover.*;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
+import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -13,8 +14,12 @@ final class OmniTransportInfo {
     private OmniTransportInfo() {}
 
     static void append(JadeInspection info, BlockEntity entity, BlockAccessor accessor) {
-        Direction viewed = accessor.getHitResult().getDirection();
+        var hit = accessor.getHitResult();
         var player = accessor.getPlayer();
+        var side = ToolInteractions.selectedFace(hit);
+        Direction viewed = player != null && CoverPlacement.coverGrid(entity.getLevel(), entity.getBlockPos(), player)
+                ? side
+                : hit.getDirection();
         if (gregtech.GregTechConfig.Rule.COVER_SNEAK.enabled()
                 && player != null
                 && player.mayBuild()
@@ -22,7 +27,6 @@ final class OmniTransportInfo {
                 && entity.getLevel() != null
                 && entity.getLevel().mayInteract(player, entity.getBlockPos())) {
             var held = CoverPlacement.held(player);
-            var side = gregtech.engine.tool.ToolInteractions.selectedFace(accessor.getHitResult());
             if (CoverItems.isCover(held)
                     && CoverAdmission.allowCover(entity, side, held)
                     && host.getCover(side).isEmpty()

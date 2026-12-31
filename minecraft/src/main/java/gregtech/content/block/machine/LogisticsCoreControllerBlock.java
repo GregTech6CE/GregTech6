@@ -42,8 +42,7 @@ public final class LogisticsCoreControllerBlock extends CoveredDirectionalBlock
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof LogisticsCoreControllerBlockEntity core) {
-            var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(
-                    core, level, player, hand, hit.getDirection());
+            var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(core, level, player, hand, hit);
             if (coverResult != InteractionResult.PASS) return coverResult;
             if (player.getItemInHand(hand).isEmpty()) {
                 if (!level.isClientSide) {

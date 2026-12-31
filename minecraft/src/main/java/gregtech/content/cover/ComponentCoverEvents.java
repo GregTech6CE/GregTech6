@@ -28,12 +28,9 @@ public final class ComponentCoverEvents {
         if (event.player().isSpectator()) return;
         if (!(event.level().getBlockEntity(event.pos()) instanceof PanelCoverHost host)) return;
         var held = event.player().getItemInHand(event.hand());
-        boolean crowbar = gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.CROWBAR);
-        var hit = event.hitVec();
-        if ((CoverPlacement.placing(event.player()) && CoverItems.isCover(held)) || crowbar)
-            hit = hit.withDirection(gregtech.engine.tool.ToolInteractions.selectedFace(hit));
+        var hit = CoverPlacement.coverHit(event.player(), event.hand(), event.hitVec());
         boolean recoverStoredCover = CoverAdmission.recoveryOnly(host.coverOwner())
-                && crowbar
+                && gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.CROWBAR)
                 && !host.getCover(hit.getDirection()).isEmpty();
         if (event.hand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool

@@ -50,8 +50,7 @@ public final class LogisticsWireBlock extends CoveredBlock
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire) {
-            var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(
-                    wire, level, player, hand, hit.getDirection());
+            var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(wire, level, player, hand, hit);
             if (coverResult != InteractionResult.PASS) return coverResult;
         }
         ItemStack tool = player.getItemInHand(hand);

@@ -41,7 +41,7 @@ final class ToolFaceOverlay {
         drawCellSelection(poses, out, hit, selected, valid);
     }
 
-    static void drawCrowbarSelection(PoseStack poses, VertexConsumer out, BlockHitResult hit, int attachedFaces) {
+    static void drawAttachedCoverSelection(PoseStack poses, VertexConsumer out, BlockHitResult hit, int attachedFaces) {
         Direction selected = ToolInteractions.selectedFace(hit);
         drawCellSelection(poses, out, hit, selected, GTWrenchOverlay.connected(selected, attachedFaces));
     }

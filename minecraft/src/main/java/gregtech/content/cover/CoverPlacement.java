@@ -3,10 +3,12 @@ package gregtech.content.cover;
 import gregtech.engine.tool.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 
@@ -23,16 +25,30 @@ public final class CoverPlacement {
         return !gregtech.GregTechConfig.Rule.COVER_SNEAK.enabled() || player.isShiftKeyDown();
     }
 
+    public static boolean targetsAttachedCover(ItemStack stack) {
+        return GTToolHelper.matchesTool(stack, GTToolType.CROWBAR) || GTToolHelper.isScrewdriver(stack);
+    }
+
+    /** Resolve the original hit once for cover actions only. The host's own tools keep the original hit. */
+    public static BlockHitResult coverHit(Player player, InteractionHand hand, BlockHitResult hit) {
+        var held = player.getItemInHand(hand);
+        return targetsAttachedCover(held) || placing(player) && CoverItems.isCover(held)
+                ? hit.withDirection(ToolInteractions.selectedFace(hit))
+                : hit;
+    }
+
     public static boolean coverGrid(BlockGetter level, BlockPos pos, Player player) {
         if (level == null) return false;
         ItemStack stack = held(player);
         boolean previewing = placing(player) && CoverItems.isCover(stack);
-        boolean removing = GTToolHelper.matchesTool(stack, GTToolType.CROWBAR);
-        if (!previewing && !removing) return false;
+        if (!previewing && !targetsAttachedCover(stack)) return false;
         var host = CoverWorldInteraction.existingHost(level, pos);
-        return host != null
-                // Existing covers stay reachable for crowbar removal even on hosts which no longer admit them.
-                && (previewing ? CoverAdmission.allowAnyCover(host.coverOwner()) : host.hasAttachedCovers());
+        if (host == null) return false;
+        if (previewing) return CoverAdmission.allowAnyCover(host.coverOwner());
+        // Legacy vessel and pile covers can only be removed, not configured.
+        return host.hasAttachedCovers()
+                && (!CoverAdmission.recoveryOnly(host.coverOwner())
+                        || GTToolHelper.matchesTool(stack, GTToolType.CROWBAR));
     }
 
     /**

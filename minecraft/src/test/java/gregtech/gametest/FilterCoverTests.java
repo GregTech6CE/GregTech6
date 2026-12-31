@@ -2,13 +2,16 @@ package gregtech.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
+import gregtech.content.block.misc.AutoHammerBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.HopperBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.cover.ComponentCoverEvents;
 import gregtech.content.cover.ComponentCoverFallback;
+import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverDisplayInfo;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.PanelCoverHost;
@@ -41,6 +44,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -51,6 +55,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -973,6 +978,126 @@ public final class FilterCoverTests {
         return player.gameMode.useItemOn(player, player.level(), held, InteractionHand.MAIN_HAND, hit);
     }
 
+    private static BlockHitResult northHit(BlockPos pos, double x, double y) {
+        return new BlockHitResult(Vec3.atLowerCornerOf(pos).add(x, y, 0), Direction.NORTH, pos, false);
+    }
+
+    private static boolean useScrewdriver(ServerPlayer player, BlockHitResult hit) {
+        return player.gameMode.useItemOn(
+                player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit).consumesAction();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void screwdriverSelectsTankPumpsFromTheFront(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = TestGameCompat.serverPlayer(level, "pump-grid", GameType.SURVIVAL);
+        try {
+            var tool = GTToolHelper.displayTool(GTToolType.SCREWDRIVER);
+            player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            for (var pos : List.of(place(helper, 1, 2, "drum_steel"), place(helper, 3, 2, "creative_fluid_tank"))) {
+                var tank = (PanelCoverHost) level.getBlockEntity(pos);
+                helper.assertFalse(CoverPlacement.coverGrid(level, pos, player), "a bare tank showed a cover grid");
+                for (var side : List.of(Direction.NORTH, Direction.WEST, Direction.SOUTH))
+                    helper.assertTrue(tank.attachCover(side, new ItemStack(item("compact_electric_pump_lv"))),
+                            "pump did not attach on " + side);
+                helper.assertTrue(CoverPlacement.coverGrid(level, pos, player), "missing screwdriver grid");
+                int wear = tool.getDamageValue();
+                helper.assertTrue(useScrewdriver(player, northHit(pos, .125, .5))
+                                && ComponentCoverRuntime.visual(tank.getCover(Direction.WEST)) == 1
+                                && ComponentCoverRuntime.visual(tank.getCover(Direction.NORTH)) == 0
+                                && ComponentCoverRuntime.visual(tank.getCover(Direction.SOUTH)) == 0
+                                && tool.getDamageValue() == wear + 10,
+                        "edge must toggle only the side pump and charge once");
+                helper.assertTrue(useScrewdriver(player, northHit(pos, .875, .875))
+                                && ComponentCoverRuntime.visual(tank.getCover(Direction.SOUTH)) == 1
+                                && ComponentCoverRuntime.visual(tank.getCover(Direction.NORTH)) == 0,
+                        "corner did not select the back pump");
+                helper.assertTrue(useScrewdriver(player, northHit(pos, .5, .5))
+                                && ComponentCoverRuntime.visual(tank.getCover(Direction.NORTH)) == 1,
+                        "center did not select the front pump");
+            }
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void emptyScrewdriverCellsStillOperateTheMachine(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = TestGameCompat.serverPlayer(level, "machine-grid", GameType.SURVIVAL);
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.SCREWDRIVER));
+            var pos = place(helper, 1, 2, "mixer_bronze");
+            var mixer = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(mixer.attachCover(Direction.NORTH, new ItemStack(item("item_filter")))
+                            && mixer.attachCover(Direction.WEST, new ItemStack(item("cover_controller"))),
+                    "mixer covers did not attach");
+            helper.assertTrue(useScrewdriver(player, northHit(pos, .125, .5))
+                            && inverted(mixer.getCover(Direction.WEST)),
+                    "the controller must not forward the already-selected edge a second time");
+            helper.assertTrue(useScrewdriver(player, northHit(pos, .875, .5))
+                            && !inverted(mixer.getCover(Direction.NORTH))
+                            && NbtCompat.saveWithoutMetadata(mixer, level.registryAccess())
+                                    .getCompound("gt.machine_tools").getByte("mode") == 1,
+                    "empty edge must change machine mode, not the front filter");
+
+            var hopperPos = place(helper, 3, 2, "hopper_bronze");
+            var hopper = (HopperBlockEntity) level.getBlockEntity(hopperPos);
+            byte mode = hopper.getMode();
+            helper.assertTrue(hopper.attachCover(Direction.UP, new ItemStack(item("shutter_cover")))
+                            && useScrewdriver(player, northHit(hopperPos, .5, .875))
+                            && inverted(hopper.getCover(Direction.UP)) && hopper.getMode() == mode,
+                    "the top cover must take precedence over the hopper");
+            helper.assertTrue(useScrewdriver(player, northHit(hopperPos, .5, .5)) && hopper.getMode() != mode,
+                    "empty center must still cycle hopper mode");
+
+            var hammerPos = place(helper, 5, 2, "auto_hammer_bronze");
+            var hammer = (AutoHammerBlockEntity) level.getBlockEntity(hammerPos);
+            var strike = hammer.strikeMode();
+            helper.assertTrue(!CoverPlacement.coverGrid(level, hammerPos, player)
+                            && useScrewdriver(player, northHit(hammerPos, .5, .5)) && hammer.strikeMode() != strike,
+                    "bare auto-hammer must still cycle strike mode");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void directCoverClicksUseTheSameScrewdriverGrid(GameTestHelper helper) {
+        var player = mockPlayer(helper);
+        var level = helper.getLevel();
+        var tool = GTToolHelper.displayTool(GTToolType.SCREWDRIVER);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        for (var pos : List.of(place(helper, 1, 2, "item_pipe_medium_brass"), place(helper, 3, 2, "mixer_bronze"))) {
+            var host = (PanelCoverHost) level.getBlockEntity(pos);
+            helper.assertTrue(host.attachCover(Direction.NORTH, new ItemStack(item("item_filter")))
+                            && host.attachCover(Direction.WEST, new ItemStack(item("item_filter"))),
+                    "filters did not attach");
+            helper.assertTrue(click(player, northHit(pos, .125, .5), tool)
+                            && inverted(host.getCover(Direction.WEST)) && !inverted(host.getCover(Direction.NORTH)),
+                    "direct block use toggled the wrong filter");
+            helper.assertTrue(host.attachCover(Direction.EAST, new ItemStack(item("compact_robot_arm_lv"))),
+                    "robot arm did not attach");
+            int slot = ComponentCoverRuntime.slot(host.getCover(Direction.EAST));
+            player.setShiftKeyDown(true);
+            helper.assertTrue(click(player, northHit(pos, .875, .5), tool)
+                            && ComponentCoverRuntime.slot(host.getCover(Direction.EAST)) == slot - 1,
+                    "sneaking must decrement the selected robot arm slot exactly once");
+            player.setShiftKeyDown(false);
+        }
+        var pos = place(helper, 5, 2, "logistics_wire");
+        var wire = (LogisticsWireBlockEntity) level.getBlockEntity(pos);
+        var covers = wire.logisticsCovers();
+        helper.assertTrue(covers.attach(Direction.SOUTH, new ItemStack(item("filtered_logistics_import_bus_item")))
+                        && CoverPlacement.coverGrid(level, pos, player)
+                        && click(player, northHit(pos, .875, .875), tool)
+                        && LogisticsCoverInteraction.value(covers.get(Direction.SOUTH)) == 1,
+                "the logistics-only grid must select the rear bus");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void pipeCrowbarReturnsCoverWithoutToolWear(GameTestHelper helper) {
         Player player = mockPlayer(helper);
@@ -1223,7 +1348,10 @@ public final class FilterCoverTests {
                 "the opposite face must stay unwrapped");
         var player = mockPlayer(helper);
         player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.SCREWDRIVER));
+        helper.assertFalse(CoverPlacement.coverGrid(level, pos, player), "a recovery-only cover cannot be adjusted");
         player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.CROWBAR));
+        helper.assertTrue(CoverPlacement.coverGrid(level, pos, player), "a recovery-only cover must stay removable");
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5D), face, pos, false);
         var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
         ComponentCoverEvents.use(EventBusBridge.rightClickBlock(event));
@@ -1545,15 +1673,19 @@ public final class FilterCoverTests {
 
     /** Right-clicks one block face with {@code held} through the block's own use path. */
     private static boolean click(Player player, BlockPos pos, Direction face, ItemStack held) {
-        player.setItemInHand(InteractionHand.MAIN_HAND, held);
-        var level = player.level();
         var hit = new BlockHitResult(
                 Vec3.atCenterOf(pos)
                         .add(face.getStepX() * 0.5D, face.getStepY() * 0.5D, face.getStepZ() * 0.5D),
                 face,
                 pos,
                 false);
-        BlockState state = level.getBlockState(pos);
+        return click(player, hit, held);
+    }
+
+    private static boolean click(Player player, BlockHitResult hit, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var level = player.level();
+        BlockState state = level.getBlockState(hit.getBlockPos());
         return TestGameCompat.useItemOn(state, held, level, player, InteractionHand.MAIN_HAND, hit);
     }
 
