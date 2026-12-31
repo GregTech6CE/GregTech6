@@ -1,6 +1,7 @@
 package gregtech.content.cover;
 
 import gregtech.content.registry.GTFluids;
+import gregtech.content.registry.GTGasFluid;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import net.minecraft.core.BlockPos;
@@ -91,16 +92,7 @@ public final class CoverAttachmentBehaviors {
         }
     }
 
-    /**
-     * GT6 {@code CoverDrain}. World blocks are drained differently by family:
-     *
-     * <ul>
-     *   <li>GT6 finite fluid blocks (the port's {@code GTWorldFluidBlock}s) are drained quantum by
-     *       quantum - 125 mB each, 1-8 quanta - and a partly emptied block keeps its remaining
-     *       quanta. This is also what makes flowing gas, not just a source, drainable.</li>
-     *   <li>Vanilla water and lava keep vanilla's source-block rule and one 1000 mB block.</li>
-     * </ul>
-     */
+    /** Only GT gas moves finite quanta. Ordinary flowing blocks can be replenished by a nearby source. */
     private static boolean drainFluidBlock(Level level, BlockPos machinePos, Direction side, GTFluidHandler sink) {
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
@@ -110,8 +102,19 @@ public final class CoverAttachmentBehaviors {
         FluidState fluidState = state.getFluidState();
         if (fluidState.isEmpty()) return false;
         Fluid fluid = fluidState.getType();
-        boolean gtWorldBlock = state.getBlock() instanceof gregtech.content.block.GTWorldFluidBlock;
-        if (!gtWorldBlock && !fluidState.isSource()) return false;
+        if (fluid instanceof FlowingFluid gas && gas.getSource() instanceof GTGasFluid.Source) {
+            if (side == Direction.UP) return false;
+            FluidAmount quantum = FluidAmount.of(gas.getSource(), QUANTUM_AMOUNT);
+            int left = fluidState.getAmount();
+            while (left > 0 && sink.fill(quantum, GTFluidHandler.FluidAction.SIMULATE) == QUANTUM_AMOUNT) {
+                if (sink.fill(quantum, GTFluidHandler.FluidAction.EXECUTE) != QUANTUM_AMOUNT) break;
+                left--;
+            }
+            if (left == fluidState.getAmount()) return false;
+            GTGasFluid.setQuanta(level, front, gas, left);
+            return true;
+        }
+        if (!fluidState.isSource()) return false;
         var biome = level.getBiome(front);
         int waterLevel = level.getSeaLevel();
         boolean infiniteVanilla = fluid == Fluids.WATER
@@ -119,44 +122,12 @@ public final class CoverAttachmentBehaviors {
                 && front.getY() <= waterLevel
                 && biome.is(net.minecraft.tags.BiomeTags.IS_RIVER);
         if (infiniteVanilla) return sink.fill(FluidAmount.of(fluid, 16000), GTFluidHandler.FluidAction.EXECUTE) > 0;
-        if (!gtWorldBlock) {
-            if (!drainsAt(side, fluid)) return false;
-            FluidAmount bucket = FluidAmount.of(fluid, FLUID_BLOCK_AMOUNT);
-            if (sink.fill(bucket, GTFluidHandler.FluidAction.SIMULATE) < FLUID_BLOCK_AMOUNT) return false;
-            if (sink.fill(bucket, GTFluidHandler.FluidAction.EXECUTE) != FLUID_BLOCK_AMOUNT) return false;
-            level.setBlock(front, Blocks.AIR.defaultBlockState(), 3);
-            return true;
-        }
-        if (!drainsAtGtFluid(side, fluid)) return false;
-        Fluid collected = gregtech.engine.fluid.ContainerFluidIdentity.source(fluid);
-        int quanta = Math.max(1, fluidState.getAmount());
-        int drained = 0;
-        for (int i = 0; i < quanta; i++) {
-            FluidAmount quantum = FluidAmount.of(collected, QUANTUM_AMOUNT);
-            if (sink.fill(quantum, GTFluidHandler.FluidAction.SIMULATE) < QUANTUM_AMOUNT) break;
-            if (sink.fill(quantum, GTFluidHandler.FluidAction.EXECUTE) != QUANTUM_AMOUNT) break;
-            drained++;
-        }
-        if (drained == 0) return false;
-        int left = quanta - drained;
-        if (left <= 0) {
-            level.setBlock(front, Blocks.AIR.defaultBlockState(), 3);
-        } else {
-            FlowingFluid flowing = (FlowingFluid) fluid;
-            FluidState remaining = left >= FLUID_BLOCK_AMOUNT / QUANTUM_AMOUNT
-                    ? flowing.getSource(false)
-                    : flowing.getFlowing(left, false);
-            level.setBlock(front, remaining.createLegacyBlock(), 3);
-        }
+        if (!drainsAt(side, fluid)) return false;
+        FluidAmount bucket = FluidAmount.of(fluid, FLUID_BLOCK_AMOUNT);
+        if (sink.fill(bucket, GTFluidHandler.FluidAction.SIMULATE) < FLUID_BLOCK_AMOUNT) return false;
+        if (sink.fill(bucket, GTFluidHandler.FluidAction.EXECUTE) != FLUID_BLOCK_AMOUNT) return false;
+        level.setBlock(front, Blocks.AIR.defaultBlockState(), 3);
         return true;
-    }
-
-    /** GT6 {@code BlockBaseFluid}: horizontal, or the vertical side gravity allows. */
-    private static boolean drainsAtGtFluid(Direction side, Fluid fluid) {
-        if (side.getAxis().isHorizontal()) return true;
-        return gregtech.engine.fluid.FluidHazards.isLighterThanAir(fluid)
-                ? side == Direction.DOWN
-                : side == Direction.UP;
     }
 
     /**

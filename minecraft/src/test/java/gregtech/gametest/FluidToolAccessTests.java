@@ -1,20 +1,23 @@
 package gregtech.gametest;
 
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.block.tool.FluidAttachmentBlock;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
-import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.cover.CoverAttachmentBehaviors;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.world.GarbageData;
-import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.bridge.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineInventory;
@@ -28,6 +31,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -43,6 +47,57 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class FluidToolAccessTests {
 
     private FluidToolAccessTests() {}
+
+    @GameTest(template = "test_empty", timeoutTicks = 160)
+    public static void drainCannotHarvestReplenishedOil(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("drum_steel")).defaultBlockState());
+        var drum = (TankBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(drum.attachCover(Direction.UP, new ItemStack(Mc.item(Mc.gregtechId("drain")))),
+                "drain installed on top of steel drum");
+        for (int y = 1; y <= 2; y++) {
+            for (var side : Direction.Plane.HORIZONTAL)
+                level.setBlockAndUpdate(pos.above(y).relative(side), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(pos.above(3), Blocks.STONE.defaultBlockState());
+        var oil = Mc.block(Mc.gregtechId("liquid_medium_oil")).defaultBlockState();
+        level.setBlockAndUpdate(pos.above(2), oil);
+        helper.runAtTickTime(124, () -> {
+            var column = level.getFluidState(pos.above());
+            helper.assertTrue(!column.isEmpty() && !column.isSource() && level.getFluidState(pos.above(2)).isSource(),
+                    "a source feeds the falling column");
+            helper.assertTrue(drum.getFluidInTank(0).isEmpty(), "falling oil must not fill a drum");
+            level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), oil);
+        });
+        helper.runAtTickTime(148, () -> {
+            helper.assertTrue(drum.getFluidInTank(0).amount() == 1000 && level.isEmptyBlock(pos.above()),
+                    "direct oil source is collected exactly once");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty")
+    public static void onlyFiniteGasCanBeDrainedInQuanta(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var sink = new FluidTankGT(375);
+        var water = Mc.block(Mc.gregtechId("watergeothermal")).defaultBlockState();
+        level.setBlockAndUpdate(pos.above(), water);
+        helper.assertFalse(CoverAttachmentBehaviors.tickDrain(level, pos, Direction.UP, sink, 5),
+                "no partial drain of an ordinary source");
+        helper.assertTrue(sink.isEmpty() && level.getFluidState(pos.above()).isSource(), "source retained intact");
+        level.setBlockAndUpdate(pos.below(), Mc.block(Mc.gregtechId("gas_natural_gas")).defaultBlockState());
+        helper.assertTrue(CoverAttachmentBehaviors.tickDrain(level, pos, Direction.DOWN, sink, 5)
+                        && sink.getAmount() == 375 && level.getFluidState(pos.below()).getAmount() == 5,
+                "finite gas transfers three quanta and retains five");
+        var rest = new FluidTankGT(1000);
+        helper.assertTrue(CoverAttachmentBehaviors.tickDrain(level, pos, Direction.DOWN, rest, 25)
+                        && rest.getAmount() == 625 && level.isEmptyBlock(pos.below()),
+                "the non-source gas remainder is still drainable");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty")
     public static void compositionHostDropsDoNotCarryWorkingInventory(GameTestHelper helper) {
