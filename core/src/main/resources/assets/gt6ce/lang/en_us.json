@@ -5976,6 +5976,8 @@
   "gt6ce.jade.rock_content": "Contains: %s",
   "gt6ce.jade.twig_content": "Contains: Sticks",
   "gt6ce.jade.twig_possible_contents": "Possible drops:",
+  "gt6ce.jei.turbine_fuel_table": "Generic fuel recipe above",
+  "gt6ce.jei.turbine_condensate": "Steam turbine: %s:1 condensate",
   "gt6ce.jei.catalyst": "Not consumed",
   "gt6ce.jei.ore_host_legacy": "Legacy compatibility for unsupported ore hosts; the displayed host is an example, not a verified GT6 recipe",
   "gt6ce.jei.fluid_presence": "Presence only (0 mB consumed; no amount reserved)",

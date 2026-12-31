@@ -1,7 +1,10 @@
 package gregtech.client;
 
+import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.CrucibleDisplayItems;
+import gregtech.content.registry.GTFluids;
+import gregtech.engine.energy.SteamTurbineConversion;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeCaptionVisibility;
 import gregtech.engine.recipe.RecipeMap;
@@ -20,7 +23,14 @@ public final class RecipeDisplayCaptions {
     }
 
     private record Lines(
-            boolean cost, boolean usage, boolean tier, boolean power, boolean time, boolean startup, boolean special) {
+            boolean cost,
+            boolean usage,
+            boolean tier,
+            boolean power,
+            boolean time,
+            boolean startup,
+            boolean special,
+            boolean steamTurbine) {
         int count() {
             return (cost ? 1 : 0)
                     + (usage ? 1 : 0)
@@ -28,7 +38,8 @@ public final class RecipeDisplayCaptions {
                     + (power ? 1 : 0)
                     + (time ? 1 : 0)
                     + (startup ? 1 : 0)
-                    + (special ? 1 : 0);
+                    + (special ? 1 : 0)
+                    + (steamTurbine ? 2 : 0);
         }
     }
 
@@ -44,7 +55,10 @@ public final class RecipeDisplayCaptions {
                 power.power() && !startup,
                 !map.instantRecipes && !informational,
                 startup,
-                !startup && map.hasSpecialValueLabel() && recipe.specialValue != 0);
+                !startup && map.hasSpecialValueLabel() && recipe.specialValue != 0,
+                map == FuelRecipeMaps.Turbine
+                        && recipe.fluidInputs.length == 1
+                        && recipe.fluidInputs[0].fluid() == GTFluids.stillFluid("Steam"));
     }
 
     public static java.util.List<Component> lines(RecipeMap map, Recipe recipe) {
@@ -74,6 +88,10 @@ public final class RecipeDisplayCaptions {
                     "gt6ce.jei.special_value",
                     recipe.specialValue * map.specialValueMultiplier,
                     map.specialValueSuffix.trim()));
+        if (visibility.steamTurbine()) {
+            lines.add(Component.translatable("gt6ce.jei.turbine_fuel_table"));
+            lines.add(Component.translatable("gt6ce.jei.turbine_condensate", SteamTurbineConversion.STEAM_PER_WATER));
+        }
         return java.util.List.copyOf(lines);
     }
 

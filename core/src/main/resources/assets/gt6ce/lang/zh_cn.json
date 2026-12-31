@@ -5976,6 +5976,8 @@
   "gt6ce.jade.rock_content": "含有：%s",
   "gt6ce.jade.twig_content": "含有：木棍",
   "gt6ce.jade.twig_possible_contents": "可能获得：",
+  "gt6ce.jei.turbine_fuel_table": "上图为通用燃料配方",
+  "gt6ce.jei.turbine_condensate": "蒸汽涡轮：%s 蒸汽 → 1 蒸馏水",
   "gt6ce.jei.catalyst": "不消耗",
   "gt6ce.jei.ore_host_legacy": "未对齐矿石宿主的旧版兼容配方；所示宿主仅为示例，并非已核实的 GT6 原版配方",
   "gt6ce.jei.fluid_presence": "仅需存在该流体（消耗 0 mB，不额外预留）",

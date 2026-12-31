@@ -1,16 +1,24 @@
 package gregtech.gametest;
 
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
+import gregtech.client.RecipeDisplayCaptions;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
+import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.material.Materials;
+import gregtech.content.registry.GTFluids;
 import gregtech.engine.energy.EnergyNodeSpec;
-import gregtech.bridge.platform.Mc;
+import gregtech.engine.energy.SteamTurbineConversion;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.level.block.DirectionalBlock;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -24,6 +32,40 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class EnergyNodePortRulesTests {
     private EnergyNodePortRulesTests() {}
+
+    @GameTest(template = "test_empty")
+    public static void steamTurbineCaptionDistinguishesActualCondensateFromFuelTable(GameTestHelper helper) {
+        var map = FuelRecipeMaps.Turbine;
+        var steam = GTFluids.amount("Steam", 160);
+        var row = map.findStaticRecipe(java.util.List.of(), java.util.List.of(steam), recipe -> true);
+        helper.assertTrue(row != null && row.fluidInputs[0].amount() == 160 && row.fluidOutputs[0].amount() == 1,
+                "the generic turbine fuel table remains unchanged");
+        var captions = RecipeDisplayCaptions.lines(map, row);
+        helper.assertTrue(RecipeDisplayCaptions.lineCount(map, row) == captions.size()
+                        && captions.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                                && text.getKey().equals("gt6ce.jei.turbine_condensate")
+                                && text.getArgs()[0].equals(SteamTurbineConversion.STEAM_PER_WATER)),
+                "both viewers reserve space for the machine recovery ratio");
+
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("steam_turbine_bronze")).defaultBlockState()
+                .setValue(DirectionalBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(pos.below(), Mc.block(Mc.gregtechId("drum_steel")).defaultBlockState());
+        var turbine = (EnergyNodeBlockEntity) level.getBlockEntity(pos);
+        var tank = (TankBlockEntity) level.getBlockEntity(pos.below());
+        var inlet = BlockCapabilities.fluidHandler(turbine, Direction.SOUTH);
+        for (int i = 0; i < 5; i++) {
+            helper.assertTrue(inlet.fill(steam, FluidAction.EXECUTE) == 160, "feed steam");
+            for (int tick = 0; tick < 2; tick++)
+                EnergyNodeBlockEntity.serverTick(level, pos, turbine.getBlockState(), turbine);
+        }
+        var water = tank.getFluidInTank(0);
+        helper.assertTrue(water.fluid() == GTFluids.stillFluid("DistW") && water.amount() == 4
+                        && water.amount() * SteamTurbineConversion.STEAM_PER_WATER == 800,
+                "bronze steam turbine returns 4 mB distilled water from 800 mB steam");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty")
     public static void coolerReportsPrimaryPacketSizesAndEmitsRearHeat(GameTestHelper helper) {

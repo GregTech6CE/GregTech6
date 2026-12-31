@@ -5949,6 +5949,8 @@
   "gt6ce.jade.rock_content": "含有：%s",
   "gt6ce.jade.twig_content": "含有：木の棒",
   "gt6ce.jade.twig_possible_contents": "入手可能：",
+  "gt6ce.jei.turbine_fuel_table": "上図は汎用燃料レシピ",
+  "gt6ce.jei.turbine_condensate": "蒸気タービン：蒸気 %s → 蒸留水 1",
   "gt6ce.jei.catalyst": "消費なし",
   "gt6ce.jei.ore_host_legacy": "未対応の鉱石ホスト向けレガシー互換レシピ。表示されるホストは例示であり、検証済みの GT6 レシピではありません",
   "gt6ce.jei.fluid_presence": "存在のみ必要（0 mB 消費、量の予約なし）",
