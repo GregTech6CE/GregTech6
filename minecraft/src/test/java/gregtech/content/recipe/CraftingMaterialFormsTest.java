@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.MaterialPrefixes;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialTagAliases;
 import java.util.List;
@@ -85,6 +86,7 @@ class CraftingMaterialFormsTest {
 
     @Test
     void materialEquivalenceSeparatesEquivalentGroupsFromExportOnlyBroadGroups() {
+        MaterialPrefixes.bootstrap();
         var iron = new GTMaterial(1, "Iron", "Iron", 0xFFFFFF);
 
         assertEquals("plates", MaterialEquivalence.commonGroup("plate"));
