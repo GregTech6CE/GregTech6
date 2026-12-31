@@ -48,7 +48,7 @@ public final class RecipePublication {
         // crafting form conversions are generated, so first load and /reload see the same aliases.
         var checkpoint = gregtech.engine.material.ItemMaterialRegistry.beginTagGeneration();
         try {
-            ExternalOreProcessing.bindTagForms();
+            ExternalOreProcessing.bindTagForms(working, access);
             if (!sameTable) {
                 RuntimeRecipeLifecycle.contribute(working, access);
             } else {

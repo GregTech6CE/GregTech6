@@ -47,6 +47,9 @@ import net.minecraftforge.registries.RegisterEvent;
 final class MaterialTagProbeFixture extends AbstractPackResources {
     static final String NAMESPACE = "gt6ce_tag_probe";
     static final ResourceLocation EXT_IRON_ORE = id("ext_iron_ore");
+    static final ResourceLocation EXT_IRON_BLOCK = id("ext_iron_block");
+    static final ResourceLocation EXT_IRON_INGOT = id("ext_iron_ingot");
+    static final ResourceLocation EXT_UNPACKABLE_BLOCK = id("ext_unpackable_block");
     static final ResourceLocation EXT_BAMBOO_DUST = id("ext_bamboo_dust");
     static final ResourceLocation EXT_BAMBOO_DUST_C = id("ext_bamboo_dust_c");
     static final ResourceLocation EXT_IRON_ORE_RELOAD_TOGGLE = id("ext_iron_ore_reload_toggle");
@@ -101,6 +104,9 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
         event.register(Registries.ITEM, helper -> {
             for (var itemId : new ResourceLocation[] {
                 EXT_IRON_ORE,
+                EXT_IRON_BLOCK,
+                EXT_IRON_INGOT,
+                EXT_UNPACKABLE_BLOCK,
                 EXT_IRON_ORE_RELOAD_TOGGLE,
                 EXT_BAMBOO_DUST,
                 EXT_BAMBOO_DUST_C,
@@ -204,6 +210,28 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"
                 : "[\"" + EXT_IRON_ORE + "\"]";
         put(resources, "c", tagDir + "ores/iron.json", "{\"replace\":false,\"values\":" + ironOreValues + "}");
+        put(resources, "c", tagDir + "storage_blocks/iron.json",
+                "{\"values\":[\"" + EXT_IRON_BLOCK + "\"]}");
+        put(resources, "c", tagDir + "ingots/iron.json",
+                "{\"values\":[\"" + EXT_IRON_INGOT + "\"]}");
+        put(resources, "forge", tagDir + "storage_blocks/iron.json",
+                "{\"values\":[\"" + EXT_UNPACKABLE_BLOCK + "\"]}");
+        // Change only the recipes, not the tags: 4 -> 9 units and reverse-only -> conflicting.
+        String pattern = includeReloadMembers ? "[\"xxx\",\"xxx\",\"xxx\"]" : "[\"xx\",\"xx\"]";
+        put(resources, NAMESPACE, recipeDir + "pack_iron.json", """
+                {"type":"minecraft:crafting_shaped","pattern":%s,"key":{"x":{"item":"%s"}},
+                 "result":{"%s":"%s","count":1}}
+                """.formatted(pattern, EXT_IRON_INGOT, resultKey, EXT_IRON_BLOCK));
+        put(resources, NAMESPACE, recipeDir + "unpack_iron.json", """
+                {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"%s"}],
+                 "result":{"%s":"minecraft:iron_ingot","count":9}}
+                """.formatted(EXT_UNPACKABLE_BLOCK, resultKey));
+        if (includeReloadMembers) {
+            put(resources, NAMESPACE, recipeDir + "conflicting_iron.json", """
+                    {"type":"minecraft:crafting_shaped","pattern":["xx","xx"],"key":{"x":{"item":"%s"}},
+                     "result":{"%s":"%s","count":1}}
+                    """.formatted(EXT_IRON_INGOT, resultKey, EXT_UNPACKABLE_BLOCK));
+        }
         put(resources, "c", tagDir + "long_rods/aluminum.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_ALUMINUM_LONG_ROD + "\"]}");
         put(resources, "c", tagDir + "raw_materials/coal.json",

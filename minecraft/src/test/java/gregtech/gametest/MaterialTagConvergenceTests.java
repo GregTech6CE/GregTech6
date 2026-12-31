@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import com.google.gson.JsonElement;
+import gregtech.api.material.GTValues;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
@@ -17,6 +18,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
@@ -667,6 +669,23 @@ public final class MaterialTagConvergenceTests {
         }
     }
 
+    private static void assertStorageBlock(GameTestHelper helper, ResourceLocation id, int units, String phase) {
+        var block = MaterialTagProbeFixture.stack(id);
+        var data = ItemMaterialRegistry.get(block);
+        var recipe = MachineRecipeMaps.Smelter.findRecipe(List.of(block), List.of(), false, 1, 0);
+        if (units == 0) {
+            helper.assertTrue(data.isEmpty() && recipe == null,
+                    phase + ": conflicting packing and unpacking must remove composition and recovery for " + id);
+            return;
+        }
+        helper.assertTrue(data.isPresent() && data.get().prefix() == null
+                        && data.get().material() == Materials.Iron && data.get().amount() == units * GTValues.U,
+                phase + ": expected " + units + "U of iron for " + id + ", got " + data);
+        helper.assertTrue(recipe != null && recipe.fluidOutputs.length == 1
+                        && recipe.fluidOutputs[0].amount() == units * 144,
+                phase + ": smelting " + id + " must return " + units * 144 + " mB");
+    }
+
     private static void assertReloadState(
             GameTestHelper helper,
             ItemStack extIronOre,
@@ -676,6 +695,8 @@ public final class MaterialTagConvergenceTests {
             Item denseOreRaw,
             boolean toggleExpected,
             String phase) {
+        assertStorageBlock(helper, MaterialTagProbeFixture.EXT_IRON_BLOCK, toggleExpected ? 9 : 4, phase);
+        assertStorageBlock(helper, MaterialTagProbeFixture.EXT_UNPACKABLE_BLOCK, toggleExpected ? 0 : 9, phase);
         assertSteelPlateInputs(helper, toggleExpected, phase);
         var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
         var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);

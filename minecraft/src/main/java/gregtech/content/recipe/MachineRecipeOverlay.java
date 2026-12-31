@@ -137,6 +137,8 @@ public final class MachineRecipeOverlay {
         long restoreMillis = (System.nanoTime() - started) / 1_000_000L;
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         long producersStarted = System.nanoTime();
+        // Dedicated clients start here, without the server's pre-conversion tag binding.
+        ExternalOreProcessing.bindTagForms(manager, access);
         DynamicMachineRecipeProducers.rebuild();
         logged = 0;
         var markers = markers(manager);

@@ -2,6 +2,7 @@ package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.*;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.ExternalMaterialForms;
@@ -11,10 +12,12 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Tag-bound source prefix handlers. GT registers metadata for these forms, never new owned items. */
 public final class ExternalOreProcessing {
@@ -78,6 +81,10 @@ public final class ExternalOreProcessing {
      * publication and machine recipe overlay share the exact same alias snapshot.
      */
     public static synchronized void bindTagForms() {
+        bindTagForms(null, null);
+    }
+
+    static synchronized void bindTagForms(RecipeManager manager, RegistryAccess access) {
         var state = ItemMaterialRegistry.compositionState();
         if (state.tagInputReady() && boundTagGeneration == state.tagGeneration()) return;
         var forms = ItemMaterialForms.nativeAliases();
@@ -103,7 +110,7 @@ public final class ExternalOreProcessing {
                                     List.of(source)));
             }
         oreCompositions = materialData.size();
-        taggedCompositions = bindTaggedForms(materialData);
+        taggedCompositions = bindTaggedForms(materialData, manager, access);
         ItemMaterialRegistry.publishTagCandidates(materialData);
         publishedCompositions = materialData.size();
         ItemMaterialForms.refreshTaggedAliases();
@@ -251,13 +258,15 @@ public final class ExternalOreProcessing {
     }
 
     /** Resolve every imported form together so aliases merge and conflicting tags are diagnosed once. */
-    private static int bindTaggedForms(Map<Item, List<ItemComposition>> materialData) {
+    private static int bindTaggedForms(
+            Map<Item, List<ItemComposition>> materialData, RecipeManager manager, RegistryAccess access) {
         var allowed = new HashSet<String>();
         allowed.add(ExternalMaterialForms.TAGGED_ORE_FORM);
         for (var prefix : ExternalMaterialForms.COMPOSITION_FORMS) allowed.add(prefix.getName());
         for (var prefix : ExternalMaterialForms.TAGGED_MATERIAL_FORMS) allowed.add(prefix.getName());
         int added = 0;
         int ambiguous = 0;
+        var storageBlocks = new IdentityHashMap<Item, GTMaterial>();
         for (var item : BuiltInRegistries.ITEM) {
             var id = BuiltInRegistries.ITEM.getKey(item);
             if (id == null || item == Items.AIR) continue;
@@ -296,33 +305,32 @@ public final class ExternalOreProcessing {
                         null));
             }
             var seenSpecialTags = new HashSet<String>();
+            GTMaterial storage = null;
             for (var tag : stack.getTags().map(itemTag -> itemTag.location()).toList()) {
                 String tagNamespace = tag.getNamespace(), path = tag.getPath();
                 if (!Set.of("forge", "c").contains(tagNamespace)) continue;
                 int slash = path.lastIndexOf('/');
                 if (slash < 0) continue;
                 String group = path.substring(0, slash);
-                long amount;
-                if (group.equals(ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP)) amount = 9 * GTValues.U;
-                else if (group.equals(ExternalMaterialForms.TAGGED_CABLE_GROUP)) amount = GTValues.U / 2;
-                else continue;
+                if (!group.equals(ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP)
+                        && !group.equals(ExternalMaterialForms.TAGGED_CABLE_GROUP)) continue;
                 String materialName = ItemMaterialForms.tagMaterial(tag);
                 if (materialName == null || !seenSpecialTags.add(group + "/" + materialName)) continue;
                 var material = GTMaterialRegistry.get(materialName).resolve();
                 if (!material.isValid()) continue;
-                var sourceId = "gt6ce:external-tag/" + id + "/" + group + "/" + material.getName();
-                candidates.add(new ItemCompositionCandidate(
-                        new ItemComposition(
-                                null,
-                                List.of(MaterialComponent.of(material, amount)),
-                                material,
-                                List.of(new ItemCompositionSource(
-                                        ItemCompositionSource.Kind.FORM_TAG,
-                                        sourceId,
-                                        TAGGED_COMPOSITION_SOURCE,
-                                        "",
-                                        ""))),
-                        null));
+                if (group.equals(ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP)) {
+                    storage = storage == null ? material : MaterialSentinels.INVALID;
+                    continue;
+                }
+                candidates.add(new ItemCompositionCandidate(unprefixed(item, group, material, GTValues.U / 2), null));
+            }
+            if (storage != null) {
+                if (storage.isValid() && candidates.isEmpty()) storageBlocks.put(item, storage);
+                else {
+                    ambiguous++;
+                    LogUtils.getLogger().warn("[gregtech] Ignoring ambiguous external storage block tags for {}", id);
+                }
+                continue;
             }
             if (candidates.isEmpty()) continue;
             ItemComposition resolved;
@@ -342,8 +350,30 @@ public final class ExternalOreProcessing {
             materialData.computeIfAbsent(item, ignored -> new ArrayList<>()).add(resolved);
             added++;
         }
+        // A block can be registered before its ingots or gems. Resolve against this generation's
+        // complete set of unit forms, before publishing any of the new tags.
+        if (manager != null && !storageBlocks.isEmpty()) {
+            var units = ExternalStorageBlocks.units(
+                    RecipeLookupCompat.craftingRecipes(manager), access, storageBlocks, materialData);
+            units.forEach((item, count) -> materialData.put(
+                    item,
+                    List.of(unprefixed(
+                            item,
+                            ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP,
+                            storageBlocks.get(item),
+                            count * GTValues.U))));
+            added += units.size();
+        }
         ambiguousTaggedItems = ambiguous;
         return added;
+    }
+
+    private static ItemComposition unprefixed(Item item, String group, GTMaterial material, long amount) {
+        var sourceId =
+                "gt6ce:external-tag/" + BuiltInRegistries.ITEM.getKey(item) + "/" + group + "/" + material.getName();
+        var source = new ItemCompositionSource(
+                ItemCompositionSource.Kind.FORM_TAG, sourceId, TAGGED_COMPOSITION_SOURCE, "", "");
+        return new ItemComposition(null, List.of(MaterialComponent.of(material, amount)), material, List.of(source));
     }
 
     private static RecipeMap map(String name) {
