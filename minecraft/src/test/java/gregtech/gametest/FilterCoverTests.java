@@ -668,6 +668,52 @@ public final class FilterCoverTests {
 
     // ── Filtered logistics buses ────────────────────────────────────────────────
 
+    @GameTest(template = "test_empty")
+    public static void cutterSelectsBusQuotaOrWireConnection(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 2, 2, "logistics_wire");
+        var wire = (LogisticsWireBlockEntity) level.getBlockEntity(pos);
+        var covers = wire.logisticsCovers();
+        var player = TestGameCompat.serverPlayer(level, "cutter-grid", GameType.SURVIVAL);
+        try {
+            var hand = InteractionHand.MAIN_HAND;
+            var cutter = GTToolHelper.displayTool(GTToolType.WIRE_CUTTER);
+            player.setItemInHand(hand, cutter);
+            var bus = new ItemStack(item("filtered_logistics_import_bus_item"));
+            var west = northHit(pos, .125, .5);
+            helper.assertFalse(CoverPlacement.coverGrid(level, pos, player), "a bare wire uses its connection grid");
+            helper.assertTrue(covers.attach(Direction.WEST, bus) && CoverPlacement.coverGrid(level, pos, player),
+                    "the cutter must see a side bus");
+            int wear = cutter.getDamageValue();
+            helper.assertTrue(player.gameMode.useItemOn(player, level, cutter, hand, west).consumesAction()
+                            && LogisticsCoverInteraction.targetStackSize(covers.get(Direction.WEST)) == 1
+                            && !wire.canLogistics(Direction.WEST) && cutter.getDamageValue() == wear + 1,
+                    "an edge click must adjust the side bus once, not connect its face");
+            helper.assertTrue(covers.attach(Direction.NORTH, bus)
+                            && covers.attach(Direction.SOUTH, new ItemStack(item("filtered_logistics_import_bus_fluid")))
+                            && CoverPlacement.quotaFaces(level, pos) == (1 << Direction.WEST.ordinal() | 1 << Direction.NORTH.ordinal()),
+                    "only buses with a target stack size should show quota markers");
+            player.gameMode.useItemOn(player, level, cutter, hand, west);
+            helper.assertTrue(click(player, west, cutter)
+                            && LogisticsCoverInteraction.targetStackSize(covers.get(Direction.WEST)) == 3
+                            && LogisticsCoverInteraction.targetStackSize(covers.get(Direction.NORTH)) == 0,
+                    "event and direct clicks must ignore the front bus when aiming west");
+            wear = cutter.getDamageValue();
+            player.gameMode.useItemOn(player, level, cutter, hand, northHit(pos, .875, .875));
+            helper.assertTrue(!wire.canLogistics(Direction.SOUTH) && cutter.getDamageValue() == wear,
+                    "the non-adjustable rear bus still blocks reconnection without charging the cutter");
+            var east = northHit(pos, .875, .5);
+            helper.assertTrue(player.gameMode.useItemOn(player, level, cutter, hand, east).consumesAction()
+                            && wire.canLogistics(Direction.EAST)
+                            && click(player, east, cutter) && !wire.canLogistics(Direction.EAST)
+                            && LogisticsCoverInteraction.targetStackSize(covers.get(Direction.NORTH)) == 0,
+                    "an empty edge must still open and close the wire instead of changing the front quota");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void logisticsFilteredBusesOverwriteFiltersAndIgnoreTools(GameTestHelper helper) {
         var player = mockPlayer(helper);

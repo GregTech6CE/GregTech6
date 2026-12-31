@@ -3,6 +3,8 @@ package gregtech.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.engine.block.FaceGridSlab;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -65,16 +67,24 @@ public final class SlabPlacementOverlayRenderer {
         GTRenderHelper.beginWrenchOverlayLines();
         var bufferSource = mc.renderBuffers().bufferSource();
         var consumer = bufferSource.getBuffer(RenderType.lines());
-        if (holdingCover && CoverPlacement.targetsAttachedCover(CoverPlacement.held(player))) {
-            int attachedFaces = CoverPlacement.attachedFaces(mc.level, blockPos);
-            GTRenderHelper.drawPipeWrenchOverlay(poseStack, consumer, target.getDirection(), attachedFaces, shade);
-            ToolFaceOverlay.drawAttachedCoverSelection(poseStack, consumer, target, attachedFaces);
+        var held = CoverPlacement.held(player);
+        boolean cutter = holdingCover && GTToolHelper.isWireCutter(held);
+        if (cutter || holdingCover && CoverPlacement.targetsAttachedCover(held)) {
+            int covers = cutter
+                    ? CoverPlacement.quotaFaces(mc.level, blockPos)
+                    : CoverPlacement.attachedFaces(mc.level, blockPos);
+            // A cutter adjusts a bus or operates the connector on an uncovered cell of the same wire.
+            boolean connector = cutter && interaction != null;
+            int marked = connector ? covers | interaction.activeFaces(state) : covers;
+            GTRenderHelper.drawPipeWrenchOverlay(poseStack, consumer, target.getDirection(), marked, shade);
+            if (connector && !GTWrenchOverlay.connected(ToolInteractions.selectedFace(target), covers))
+                ToolFaceOverlay.drawSelection(poseStack, consumer, target, interaction, state);
+            else ToolFaceOverlay.drawAttachedCoverSelection(poseStack, consumer, target, covers);
         } else if (holdingSlab || holdingCover) {
             GTRenderHelper.drawWrenchOverlay(poseStack, consumer, target.getDirection(), shade);
             // A cover grid stays visible on every 3x3 cell, and each cell reports whether it would
             // really take the held cover, so a mouth ring or a seam reads as refused.
-            if (holdingCover)
-                ToolFaceOverlay.drawCoverSelection(poseStack, consumer, target, mc.level, CoverPlacement.held(player));
+            if (holdingCover) ToolFaceOverlay.drawCoverSelection(poseStack, consumer, target, mc.level, held);
         } else {
             // Upstream draws the vanilla wrench grid with no connection markers.
             if (state.getBlock() instanceof gregtech.engine.tool.ToolInteractionTarget) {

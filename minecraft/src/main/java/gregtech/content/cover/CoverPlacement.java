@@ -29,10 +29,16 @@ public final class CoverPlacement {
         return GTToolHelper.matchesTool(stack, GTToolType.CROWBAR) || GTToolHelper.isScrewdriver(stack);
     }
 
+    static boolean usesCoverToolGrid(BlockGetter level, BlockPos pos, ItemStack stack) {
+        return targetsAttachedCover(stack)
+                || GTToolHelper.isWireCutter(stack)
+                        && ComponentCoverFallback.hasLogistics(CoverWorldInteraction.existingBlockEntity(level, pos));
+    }
+
     /** Resolve the original hit once for cover actions only. The host's own tools keep the original hit. */
     public static BlockHitResult coverHit(Player player, InteractionHand hand, BlockHitResult hit) {
         var held = player.getItemInHand(hand);
-        return targetsAttachedCover(held) || placing(player) && CoverItems.isCover(held)
+        return usesCoverToolGrid(player.level(), hit.getBlockPos(), held) || placing(player) && CoverItems.isCover(held)
                 ? hit.withDirection(ToolInteractions.selectedFace(hit))
                 : hit;
     }
@@ -41,7 +47,7 @@ public final class CoverPlacement {
         if (level == null) return false;
         ItemStack stack = held(player);
         boolean previewing = placing(player) && CoverItems.isCover(stack);
-        if (!previewing && !targetsAttachedCover(stack)) return false;
+        if (!previewing && !usesCoverToolGrid(level, pos, stack)) return false;
         var host = CoverWorldInteraction.existingHost(level, pos);
         if (host == null) return false;
         if (previewing) return CoverAdmission.allowAnyCover(host.coverOwner());
@@ -85,6 +91,18 @@ public final class CoverPlacement {
         return context instanceof EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof Player player
                 && ToolInteractions.describe(state, held(player)) != null;
+    }
+
+    public static int quotaFaces(BlockGetter level, BlockPos pos) {
+        if (!(CoverWorldInteraction.existingBlockEntity(level, pos)
+                instanceof gregtech.content.logistics.LogisticsCoverHost host)) return 0;
+        int faces = 0;
+        for (var side : Direction.values()) {
+            var type = gregtech.content.logistics.LogisticsCoverType.of(
+                    host.logisticsCovers().get(side));
+            if (type != null && type.targetStackSize()) faces |= 1 << side.ordinal();
+        }
+        return faces;
     }
 
     public static int attachedFaces(BlockGetter level, BlockPos pos) {
