@@ -220,8 +220,6 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                     "{\"replace\":false,\"values\":[\"#forge:dusts/bamboo\",\"" + EXT_BAMBOO_DUST_C + "\",\"" + EXT_AMBIGUOUS_DUST + "\"]}");
             put(resources, "gt6ce", tagDir + "tool_head_drill/steel.json",
                     "{\"replace\":false,\"values\":[\"" + EXT_AMBIGUOUS_DUST + "\"]}");
-            put(resources, "c", tagDir + "ingots/iron.json",
-                    "{\"replace\":false,\"values\":[\"" + EXT_AMBIGUOUS_DUST + "\",\"" + EXT_IRON_ROD + "\"]}");
         }
         String ironOreValues = includeReloadMembers
                 ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"
@@ -229,8 +227,13 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
         put(resources, "c", tagDir + "ores/iron.json", "{\"replace\":false,\"values\":" + ironOreValues + "}");
         put(resources, "c", tagDir + "storage_blocks/iron.json",
                 "{\"values\":[\"" + EXT_IRON_BLOCK + "\"]}");
-        put(resources, "c", tagDir + "ingots/iron.json",
-                "{\"values\":[\"" + EXT_IRON_INGOT + "\"]}");
+        var ingots = new JsonArray();
+        ingots.add(EXT_IRON_INGOT.toString());
+        if (includeReloadMembers) {
+            ingots.add(EXT_AMBIGUOUS_DUST.toString());
+            ingots.add(EXT_IRON_ROD.toString());
+        }
+        put(resources, "c", tagDir + "ingots/iron.json", "{\"values\":" + ingots + "}");
         put(resources, "forge", tagDir + "storage_blocks/iron.json",
                 "{\"values\":[\"" + EXT_UNPACKABLE_BLOCK + "\"]}");
         // Change only the recipes, not the tags: 4 -> 9 units and reverse-only -> conflicting.
