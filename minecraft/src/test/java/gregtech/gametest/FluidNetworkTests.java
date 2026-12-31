@@ -24,6 +24,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
+import gregtech.content.transport.pipe.fluid.FluidPipeContents;
 import gregtech.content.transport.pipe.fluid.FluidPipeTickPhases;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -110,6 +111,31 @@ public final class FluidNetworkTests {
         });
         helper.runAfterDelay(4, () -> {
             helper.assertTrue(face.fill(water(1000), EXECUTE) == 600, "new tick renews the physical allowance");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void trafficExpiresEvenWhenThePipeMissesItsTicker(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var inlet = pipe(helper, 1, MEDIUM, WEST, EAST);
+        drum(helper, inlet.getBlockPos().east());
+        helper.runAfterDelay(3, () -> {
+            fill(helper, BlockCapabilities.fluidHandler(inlet, WEST), water(100));
+            helper.assertTrue(inlet.progressValue(null) == 100 && FluidPipeContents.describe(inlet).size() == 2,
+                    "a synchronous offer immediately shows both total and channel flow");
+            // Keep the same ledger but leave this pipe out of the next level tick.
+            level.getChunkAt(inlet.getBlockPos()).removeBlockEntity(inlet.getBlockPos());
+        });
+        helper.runAfterDelay(4, () -> {
+            level.setBlockEntity(inlet);
+            var update = NbtCompat.getUpdateTag(inlet, level.registryAccess());
+            helper.assertTrue(inlet.progressValue(null) == 0 && FluidPipeContents.describe(inlet).size() == 1
+                            && update.getLong("gt.transferred") == 0,
+                    "both the counter and channel list expire without a pipe tick");
+            fill(helper, BlockCapabilities.fluidHandler(inlet, WEST), water(600));
+            helper.assertTrue(inlet.progressValue(null) == 600,
+                    "expiration does not affect the current physical allowance");
             helper.succeed();
         });
     }

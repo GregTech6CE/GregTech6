@@ -246,7 +246,9 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     FluidAmount channelFlow(int channel) {
-        return channel < channelsUsed ? FluidAmount.of(carried[channel], spent[channel]) : FluidAmount.EMPTY;
+        return channel < channelsUsed && FluidPipeTickPhases.showsTraffic(level, trafficTick)
+                ? FluidAmount.of(carried[channel], spent[channel])
+                : FluidAmount.EMPTY;
     }
 
     private long environmentTemperature() {
@@ -595,7 +597,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeUpdateTag(tag, lookup);
         writePipeState(tag, lookup);
-        tag.putLong(NBT_TRANSFERRED, transferredAmount);
+        tag.putLong(NBT_TRANSFERRED, progressValue(null));
     }
 
     @Override
@@ -613,7 +615,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     // Counter lifetime is the existing native pipe tick interval, not tank occupancy.
     @Override
     public long progressValue(BlockFace side) {
-        return transferredAmount;
+        return transferredAmount != 0 && FluidPipeTickPhases.showsTraffic(level, trafficTick) ? transferredAmount : 0;
     }
 
     @Override

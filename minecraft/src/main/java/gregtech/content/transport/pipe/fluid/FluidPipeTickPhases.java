@@ -21,6 +21,7 @@ public final class FluidPipeTickPhases {
         final List<FluidPipeBlockEntity> ready = new ArrayList<>();
         final Set<FluidPipeBlockEntity> joined = new LinkedHashSet<>();
         final FluidNetworkSources sources = new FluidNetworkSources();
+        long lastCompleted = Long.MIN_VALUE;
 
         State(Level level) {
             this.level = level;
@@ -66,6 +67,14 @@ public final class FluidPipeTickPhases {
         return stateOf(level).sources;
     }
 
+    // A chunk can participate in routing before its block entities start ticking.
+    // Keep the previous reading until the level settles, even if this pipe misses its ticker.
+    static boolean showsTraffic(Level level, long tick) {
+        if (level == null || level.isClientSide) return true;
+        State queue = STATES.get(level);
+        return queue == null || tick >= queue.lastCompleted;
+    }
+
     public static void unload(LevelAccessor level) {
         STATES.remove(level);
     }
@@ -93,6 +102,7 @@ public final class FluidPipeTickPhases {
                 if (!pipe.isRemoved()) pipe.finishNetworkTick();
             }
         } finally {
+            queue.lastCompleted = level.getGameTime();
             queue.pending.clear();
             queue.ready.clear();
             queue.sources.clear();
