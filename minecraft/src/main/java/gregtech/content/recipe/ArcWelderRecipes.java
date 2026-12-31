@@ -336,14 +336,20 @@ public final class ArcWelderRecipes {
             for (GasRoute gas : ArcWeldingRules.gasRoutes(material)) {
                 FluidAmount fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
                 if (fluid.isEmpty()) continue;
-                Recipe recipe = finishRecipe(
+                Recipe recipe = finishGas(
                         RecipeBuilder.of(ArcWeldingRules.BASE_EUT, ArcWeldingRules.wallTicks(gas))
                                 .itemInputs(plate.copy(), new ItemStack(GTTechnological.selectorTag(10)))
                                 .fluidInputs(fluid)
                                 .itemOutputs(new ItemStack(wall))
                                 .build(),
                         gas);
-                if (recipe != null && MachineRecipeMaps.ArcWelder.addRecipe(recipe) != null) added++;
+                if (recipe == null) continue;
+                var expected = new gregtech.engine.material.FormIdentity.Key("plate", material.getName());
+                recipe.withItemInputGuard(
+                        0,
+                        stack -> MaterialEquivalence.admitsProcessing(
+                                stack, expected, MaterialPrefix.plate.getMaterialWeight()));
+                if (MachineRecipeMaps.ArcWelder.addRecipe(recipe) != null) added++;
             }
         }
         return added;
@@ -722,7 +728,11 @@ public final class ArcWelderRecipes {
                         stack -> StackData.sameData(required, stack)
                                 && MaterialEquivalence.processingForm(stack) != null);
         }
-        if (gas != GasRoute.INERT) return recipe;
+        return finishGas(recipe, gas);
+    }
+
+    private static @Nullable Recipe finishGas(@Nullable Recipe recipe, GasRoute gas) {
+        if (recipe == null || gas != GasRoute.INERT) return recipe;
         var inert = RecipeInputGroups.inertShieldingGases();
         return inert == null ? recipe : inert.apply(recipe, 0);
     }

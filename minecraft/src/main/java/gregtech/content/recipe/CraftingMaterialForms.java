@@ -50,6 +50,9 @@ public final class CraftingMaterialForms {
         var requirement = new Requirement(expected, Map.of());
         var choice = requirement.resolve(aliases.getOrDefault(expected, List.of(input.getItem())));
         if (choice.items().isEmpty()) return Ingredient.EMPTY;
+        if (choice.items().stream()
+                .anyMatch(item -> ItemMaterialForms.dynamic(item) || new ItemStack(item).isDamageableItem()))
+            return new MaterialFormIngredient(expected, choice.items()).asIngredient();
         if (choice.tag() != null) return Ingredient.of(choice.tag());
         return Ingredient.of(choice.items().stream().map(ItemStack::new));
     }

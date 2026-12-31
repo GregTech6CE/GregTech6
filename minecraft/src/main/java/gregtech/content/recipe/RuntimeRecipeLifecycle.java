@@ -21,15 +21,6 @@ public final class RuntimeRecipeLifecycle {
         batch.commitDeduped(manager, access);
     }
 
-    /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
-    static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
-        CraftingTools.clearCache();
-        HandMaterialRules.invalidateCache();
-        var batch = RuntimeRecipeBatch.fromManager(manager);
-        FormConversionCraftingRecipeInjector.apply(batch, access);
-        batch.commitDeduped(manager, access);
-    }
-
     /** Runs all runtime crafting contributors in canonical order into one shared mutable batch. */
     public static void contributeAll(RuntimeRecipeBatch batch, RegistryAccess access) {
         BottleFillingRecipeInjector.add(batch.sink());

@@ -565,9 +565,8 @@ public final class SourceExtruderRecipes {
             for (String name : names) {
                 int size = FormIdentity.bareWireSize(name);
                 if (size > 0) {
-                    var wires = ItemMaterialForms.registeredItems(name, m);
-                    if (!wires.isEmpty())
-                        result.put(name, new Form(name, GTValues.U2 * size, new ItemStack(wires.get(0))));
+                    var wire = ItemMaterialForms.nativeWire(name, m);
+                    if (wire != null) result.put(name, new Form(name, GTValues.U2 * size, new ItemStack(wire)));
                     continue;
                 }
                 // Forms the source stores as a vanilla item replace any GT stack of that form.

@@ -324,6 +324,8 @@ public final class MaterialReloadTests {
             var otherThread = java.util.concurrent.CompletableFuture.supplyAsync(() ->
                     ItemMaterialForms.aliases() == aliases && ItemMaterialForms.origin(first) == null
                             && ItemMaterialRegistry.compositionRevision() == before);
+            helper.assertTrue(gregtech.engine.material.MaterialGeneration.fromStatic(() -> ItemMaterialForms.formOf(first)) == null,
+                    "generated packs never read staged tag identities");
             helper.assertTrue(otherThread.join(), "an independent reader cannot observe the in-progress material build");
             helper.assertTrue(ItemMaterialForms.origin(first) == ItemMaterialForms.Origin.TAG
                     && ItemMaterialForms.registeredForms(first).isEmpty()
@@ -339,7 +341,11 @@ public final class MaterialReloadTests {
                                 && MaterialEquivalence.processingForm(invalid) == null,
                         "both purity checks require matching amount, material and component count: " + invalid);
             }
+            var ingredient = CraftingMaterialForms.conversionIngredient(sword, ItemMaterialForms.aliases(),
+                    new FormIdentity.Key("ingot", "Iron"));
+            helper.assertTrue(ingredient.test(sword), "A pristine damageable candidate can satisfy an identity slot");
             sword.setDamageValue(1);
+            helper.assertTrue(!ingredient.test(sword), "An exact crafting slot must reject a damaged candidate at match time");
             helper.assertTrue(ItemMaterialForms.formOf(sword) != null && ItemMaterialForms.usableFormOf(sword) == null
                             && MaterialEquivalence.processingForm(sword) == null,
                     "damage preserves declared identity but excludes usable recipe forms");

@@ -21,6 +21,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialGeneration;
 import gregtech.engine.material.MaterialPublication;
+import gregtech.engine.material.PackFormOverrides;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.data.MachineRecipeMatch;
@@ -253,6 +254,7 @@ public final class MachineRecipeOverlay {
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         DynamicMachineRecipeProducers.clear();
         MaterialGeneration.clear();
+        PackFormOverrides.receive(Map.of());
         ArcWelderRecipes.invalidateMaterials();
         lastResult = Result.unchanged();
         invalidateLookups();

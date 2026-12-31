@@ -17,6 +17,7 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.SpecialOreBlocks;
 import gregtech.content.worldgen.SurfaceFloraRules;
+import gregtech.engine.addon.AddonFormRegistrar;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
@@ -54,6 +55,7 @@ public final class MaterialItemCompositions {
         PanelMaterialCompositions.register();
         TransportMaterialCompositions.register();
         registerGlowtusCompositions();
+        AddonFormRegistrar.collect();
         ItemMaterialForms.freeze();
     }
 

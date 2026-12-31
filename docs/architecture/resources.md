@@ -37,6 +37,15 @@
 - 固定生成包在标签绑定前解码。机器图样 `mat:` / `Form` 生成 `{"type":"gt6ce:material_form","prefix":"stick","material":"Iron"}` 等带形态要求的原料；显式指定的原版物品仍按物品匹配，`tag:` / `TagRef` 仍是普通标签。精确原料按当前代反查并验证实栈，网络传送服务端确认的候选；整份黏土粉的家族例外直接在声明处展开。
 - 运行期手工槽在形态绑定后按声明筛选。候选集合与标签全集相等时才复用标签，其余为显式物品列表；动态手工配方必需槽筛空时不生成该行。工作台、锚点和查看器消费同一份结果。详见[动态配方查看器](dynamic-recipe-viewers.md)。
 
+### 形态发现与迁移
+
+只有 `c:` / `forge:` 下的以下 17 个一对一组可提供形态证据，物品自身的命名空间不参与判断：
+
+- `ingots`、`nuggets`、`dusts`、`small_dusts`、`tiny_dusts`、`gems`、`plates`、`foils`；
+- `rods`、`long_rods`、`gears`、`small_gears`、`rings`、`bolts`、`screws`、`wires`、`raw_ore_chunks`。
+
+`wires` 表示单股裸线，不推断重量或布线行为。`storage_blocks` 只提示独立的工作台用量核验，不声明形态，也不默认 9 U。`ores`、`raw_materials`、`cables`、母岩分类、仅 GT 路径或汇集标签均不产生身份。仅贴普通矿石标签的第三方转换配方不再由 GT 接管；需要指定矿种、碎岩、特定加工阶段或其他精确形态时，使用[数据包覆盖](../modpack/item-forms.md)或[附属绑定](../addon/contracts.md#物品形态绑定)。
+
 ## 数据生成与打包
 
 Forge `runData` 的 `--output` 当前直接指向 `minecraft/versions/1.20.1-forge/src/main/resources/`，见 [Forge 配置](../../gradle/platform-forge.gradle)。它会写生产输入，不能把整个运行结果无审查提交，也不能当成仅读取的验证命令；运行后的审查与检查要求见 [content 包](packages/content.md)。运行工作目录 `run-data/` 本身仍被忽略。

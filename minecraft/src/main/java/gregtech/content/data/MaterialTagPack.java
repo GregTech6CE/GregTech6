@@ -54,7 +54,11 @@ public final class MaterialTagPack extends BuiltInPackResources {
     }
 
     private synchronized Map<ResourceLocation, byte[]> data() {
-        if (resources != null) return resources;
+        if (resources == null) resources = gregtech.engine.material.MaterialGeneration.fromStatic(this::generate);
+        return resources;
+    }
+
+    private Map<ResourceLocation, byte[]> generate() {
         var tags = new TreeMap<String, Set<String>>();
         var preferredItems = new HashMap<String, String>();
         RecipeInputTags.tags(
@@ -509,8 +513,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
         var index = new ResourcePrefixIndex();
         for (var id : result.keySet()) index.add(id);
         this.index = index;
-        resources = Collections.unmodifiableMap(result);
-        return resources;
+        return Collections.unmodifiableMap(result);
     }
 
     /** Publish one reversible storage form per material. GT prefix tags retain every distinct form. */

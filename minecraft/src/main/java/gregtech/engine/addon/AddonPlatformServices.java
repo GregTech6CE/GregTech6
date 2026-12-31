@@ -10,6 +10,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.MaterialForm;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -21,6 +22,7 @@ import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
@@ -29,6 +31,7 @@ import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -173,10 +176,42 @@ public final class AddonPlatformServices extends AddonPlatform {
     }
 
     @Override
+    public Optional<MaterialForm> formOf(Item item) {
+        return Optional.ofNullable(ItemMaterialForms.formOf(item)).map(FormIdentity::value);
+    }
+
+    @Override
+    public Optional<MaterialForm> formOf(ItemStack stack) {
+        return Optional.ofNullable(ItemMaterialForms.formOf(stack)).map(FormIdentity::value);
+    }
+
+    @Override
+    public Optional<MaterialForm> usableFormOf(ItemStack stack) {
+        return Optional.ofNullable(ItemMaterialForms.usableFormOf(stack)).map(FormIdentity::value);
+    }
+
+    @Override
+    public boolean isNative(Item item) {
+        return ItemMaterialForms.isNative(item);
+    }
+
+    @Override
     public GregTechMaterials.StackComposition composition(ItemStack stack) {
         var data = ItemMaterialRegistry.get(stack).orElse(null);
         if (data == null || data.components().isEmpty()) return GregTechMaterials.StackComposition.EMPTY;
-        var itemPrefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(stack.getItem());
+        var item = stack.getItem();
+        MaterialPrefix itemPrefix = null;
+        if (data.sources().stream()
+                .anyMatch(source -> source.kind() == gregtech.engine.material.ItemCompositionSource.Kind.VANILLA_JSON))
+            itemPrefix = gregtech.content.material.VanillaCompositionLoader.compositionPrefix(item);
+        else if (ItemMaterialForms.origin(item) == ItemMaterialForms.Origin.TAG
+                && data.sources().stream()
+                        .anyMatch(source ->
+                                source.kind() == gregtech.engine.material.ItemCompositionSource.Kind.FORM_TAG))
+            itemPrefix = ItemMaterialForms.processingPrefix(item);
+        else if (ItemMaterialForms.registeredOrigin(item) != ItemMaterialForms.Origin.ADDON)
+            itemPrefix = gregtech.engine.material.MaterialGeneration.fromStatic(
+                    () -> ItemMaterialForms.processingPrefix(item));
         String prefix = itemPrefix == null ? "" : itemPrefix.getName();
         var block = ItemMaterialForms.nativeBlockForm(stack.getItem());
         if (prefix.isEmpty() && block != null) prefix = block.blockPrefix().compositionName();

@@ -4,6 +4,9 @@ import gregtech.api.addon.platform.internal.AddonPlatform;
 import gregtech.api.addon.recipe.SelectorTags;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.MaterialForm;
+import java.util.Optional;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -24,7 +27,44 @@ public final class AddonItems {
     }
 
     /**
-     * Prefix name and material units GregTech already stores for this stack.
+     * Looks up the current catalog identity after form freeze, without reading a stack.
+     * @param item registered item
+     * @return the base form, or empty if unbound
+     */
+    public static Optional<MaterialForm> formOf(Item item) {
+        return AddonPlatform.get().formOf(item);
+    }
+
+    /**
+     * Reads stack-dependent roles. Damage, renaming and the explicit Empty material do not erase identity.
+     * @param stack actual input
+     * @return the intrinsic form, or empty for an empty, unbound or structurally invalid stack
+     */
+    public static Optional<MaterialForm> formOf(ItemStack stack) {
+        return AddonPlatform.get().formOf(stack);
+    }
+
+    /**
+     * Checks structural usability only; it does not prove sufficient material or safe substitution.
+     * @param stack actual input
+     * @return the usable identity; also excludes damaged stacks and explicit Empty placeholders
+     */
+    public static Optional<MaterialForm> usableFormOf(ItemStack stack) {
+        return AddonPlatform.get().usableFormOf(stack);
+    }
+
+    /**
+     * Checks the declaration's origin, not the item's namespace or capabilities.
+     * @param item registered item
+     * @return true only for GT's native form implementations
+     */
+    public static boolean isNative(Item item) {
+        return AddonPlatform.get().isNative(item);
+    }
+
+    /**
+     * Prefix projection and material units GregTech already stores for this stack.
+     * Use {@link #formOf(ItemStack)} for identity rather than inferring it from this projection.
      * An unknown stack is empty. The stack count is not multiplied in.
      */
     public static GregTechMaterials.StackComposition composition(ItemStack stack) {

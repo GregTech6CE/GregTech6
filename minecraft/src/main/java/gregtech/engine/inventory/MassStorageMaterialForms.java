@@ -73,8 +73,8 @@ public final class MassStorageMaterialForms {
         if (form == null || units <= 0) return List.of();
         List<ItemStack> drops = new ArrayList<>();
         if (form.family == Family.WIRE) {
-            var wires = ItemMaterialForms.registeredItems("wireGt01", form.material);
-            if (!wires.isEmpty()) appendPartial(drops, template, new ItemStack(wires.get(0)), units);
+            var wire = ItemMaterialForms.nativeWire("wireGt01", form.material);
+            if (wire != null) appendPartial(drops, template, new ItemStack(wire), units);
             return drops;
         }
         if (form.family == Family.VANILLA_RAW) {
@@ -183,7 +183,7 @@ public final class MassStorageMaterialForms {
             if (requested == null || form != null && form.family == requested) return form;
         }
         var key = ItemMaterialForms.usableFormOf(plain);
-        if (key == null) return null;
+        if (key == null || !key.roles().isEmpty()) return null;
         String prefix = key.name();
         if (prefix.equals("rawVanilla") || prefix.equals("blockRawVanilla") || prefix.startsWith("wireGt")) {
             var data = ItemMaterialRegistry.base(item).orElse(null);

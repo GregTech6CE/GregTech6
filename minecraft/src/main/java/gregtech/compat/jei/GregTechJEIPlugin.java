@@ -2,6 +2,7 @@ package gregtech.compat.jei;
 
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.platform.Mc;
+import gregtech.client.MachineRecipeClient;
 import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.CreativeFluidTankScreen;
 import gregtech.client.gui.MachineContainerScreen;
@@ -76,6 +77,10 @@ public final class GregTechJEIPlugin implements IModPlugin {
             runtime.getRecipesGui().showTypes(List.of(RecipeMapCategory.recipeType(map)));
             return true;
         });
+        if (!waitingForTags) applyVisibility();
+    }
+
+    private void applyVisibility() {
         var ingredients = runtime.getIngredientManager();
         var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
                 .filter(stack -> (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(stack)
@@ -100,6 +105,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
     public void onRuntimeUnavailable() {
         if (active == this) active = null;
         runtime = null;
+        waitingForTags = false;
         atlasPages.forEach(Pages::clear);
         RecipeViewerNavigation.clearJei();
     }
@@ -219,12 +225,24 @@ public final class GregTechJEIPlugin implements IModPlugin {
     private final java.util.Set<MaterialAtlas.Page> knownOrePages = new java.util.LinkedHashSet<>();
     private MaterialAtlas atlas;
 
-    /** Normal JEI reload discovers the current maps through registerRecipes. */
-    public static void overlayChanged() {}
+    private boolean waitingForTags;
+
+    /** Forge can start JEI from the recipe event before the first play-state tag packet. */
+    public static void overlayChanged() {
+        var plugin = active;
+        if (plugin == null || !plugin.waitingForTags || plugin.runtime == null) return;
+        plugin.waitingForTags = false;
+        plugin.registerMaterialRecipes(plugin.runtime.getRecipeManager()::addRecipes);
+        plugin.applyVisibility();
+    }
 
     /** Replace old machine rows when an overlay has fallen back to its baseline. */
     public static void overlayFailed() {
         var plugin = active;
+        if (plugin != null && plugin.waitingForTags) {
+            overlayChanged();
+            return;
+        }
         long generation = MachineRecipeOverlay.generation();
         if (plugin == null) return;
         Minecraft.getInstance().execute(() -> {
@@ -281,13 +299,15 @@ public final class GregTechJEIPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
+        waitingForTags = MachineRecipeClient.waitingForTags() && !LoaderHooks.isModLoaded("emi");
         machines = RecipeMachines.collectGroups();
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
         for (var family : MaterialUnitCategory.FAMILIES)
             registration.addRecipeCategories(new MaterialUnitCategory(guiHelper, family));
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
             if (!map.viewerAllowed
-                    || map.recipeRows.stream().noneMatch(recipe -> recipe.enabled && !recipe.hidden)
+                    || !waitingForTags
+                            && map.recipeRows.stream().noneMatch(recipe -> recipe.enabled && !recipe.hidden)
                             && !map.hasDynamicEnumeration()) continue;
             var category = new RecipeMapCategory(guiHelper, map, iconFor(map));
             registration.addRecipeCategories(category);
@@ -356,40 +376,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var atlasKey = new AtlasKey(build.summary(), build.catalog());
             for (var pages : atlasPages) pages.register(registration, atlasKey);
             RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);
-            var level = Minecraft.getInstance().level;
-            var recipeManager = level == null ? null : level.getRecipeManager();
-            var activeAssemblies = ToolAssemblyCatalog.build().stream()
-                    .filter(row -> gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(
-                            row, recipeManager))
-                    .toList();
-            atlas = new MaterialAtlas(activeAssemblies, machines);
-            registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
-            var unitSources = MaterialUnitSources.entries();
-            for (var family : MaterialUnitCategory.FAMILIES)
-                registration.addRecipes(
-                        MaterialUnitCategory.type(family), MaterialUnitCategory.pages(family, unitSources));
-            for (Map.Entry<RecipeMap, RecipeMapCategory> entry : categories.entrySet()) {
-                List<Recipe> recipes = new ArrayList<>();
-                entry.getKey().visitDisplayRows((row, index) -> {
-                    recipes.add(row);
-                    atlas.accept(entry.getKey(), row, index);
-                });
-                shownRows.put(entry.getKey(), List.copyOf(recipes));
-                var known = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
-                known.addAll(recipes);
-                knownRows.put(entry.getKey(), known);
-                if (!recipes.isEmpty()) {
-                    var category = entry.getValue();
-                    category.fitRecipes(recipes);
-                    category.indexRecipes(() -> registration.addRecipes(category.getRecipeType(), recipes));
-                    shown += recipes.size();
-                }
-            }
-            for (var kind : MaterialAtlas.Kind.values()) {
-                var pages = atlas.pages(kind);
-                registration.addRecipes(AtlasCategory.type(kind), pages);
-                if (kind == MaterialAtlas.Kind.ORE) knownOrePages.addAll(pages);
-            }
+            if (!waitingForTags) shown = registerMaterialRecipes(registration::addRecipes);
         } finally {
             if (Integer.getInteger("gregtech.materialScale", 0) > 0) {
                 Runtime runtime = Runtime.getRuntime();
@@ -402,6 +389,49 @@ public final class GregTechJEIPlugin implements IModPlugin {
                                 (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L);
             }
         }
+    }
+
+    @FunctionalInterface
+    private interface RecipeSink {
+        <T> void addRecipes(RecipeType<T> type, List<T> rows);
+    }
+
+    private int registerMaterialRecipes(RecipeSink registration) {
+        int shown = 0;
+        var level = Minecraft.getInstance().level;
+        var recipeManager = level == null ? null : level.getRecipeManager();
+        var activeAssemblies = ToolAssemblyCatalog.build().stream()
+                .filter(row ->
+                        gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(row, recipeManager))
+                .toList();
+        atlas = new MaterialAtlas(activeAssemblies, machines);
+        registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
+        var unitSources = MaterialUnitSources.entries();
+        for (var family : MaterialUnitCategory.FAMILIES)
+            registration.addRecipes(MaterialUnitCategory.type(family), MaterialUnitCategory.pages(family, unitSources));
+        for (Map.Entry<RecipeMap, RecipeMapCategory> entry : categories.entrySet()) {
+            List<Recipe> recipes = new ArrayList<>();
+            entry.getKey().visitDisplayRows((row, index) -> {
+                recipes.add(row);
+                atlas.accept(entry.getKey(), row, index);
+            });
+            shownRows.put(entry.getKey(), List.copyOf(recipes));
+            var known = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
+            known.addAll(recipes);
+            knownRows.put(entry.getKey(), known);
+            if (!recipes.isEmpty()) {
+                var category = entry.getValue();
+                category.fitRecipes(recipes);
+                category.indexRecipes(() -> registration.addRecipes(category.getRecipeType(), recipes));
+                shown += recipes.size();
+            }
+        }
+        for (var kind : MaterialAtlas.Kind.values()) {
+            var pages = atlas.pages(kind);
+            registration.addRecipes(AtlasCategory.type(kind), pages);
+            if (kind == MaterialAtlas.Kind.ORE) knownOrePages.addAll(pages);
+        }
+        return shown;
     }
 
     /** Prefer the machine itself; fall back to a recipe output for maps without a registered machine. */

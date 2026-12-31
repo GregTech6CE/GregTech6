@@ -174,7 +174,12 @@ public final class SharedOreCrushingRows {
             var item = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(entry.itemPath()));
             var stack = new ItemStack(item);
             var form = ItemMaterialForms.usableFormOf(stack);
-            if (form != null && form.hostId() != null && eligibleMaterial(form.material()))
+            if (ItemMaterialForms.origin(item) == ItemMaterialForms.Origin.UNIFICATION
+                    && form != null
+                    && form.name().equals("ore")
+                    && form.hostId() != null
+                    && FormConversionRules.allowsHost(form)
+                    && eligibleMaterial(form.material()))
                 out.putIfAbsent(item, new Candidate(form.material(), stack, NativeKind.FIXED_STONE));
         }
         for (GTMaterial m : materials) {

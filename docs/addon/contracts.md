@@ -30,6 +30,42 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 需要生成配方时，等平台完成绑定后再查 `GregTechMaterials.formBindings().find(iron.key())`。标签重载后应重新获取绑定集合。
 
+### 物品形态绑定
+
+`MaterialRegistrar.registerForm` 只请求生成资格。要给**已有物品**声明身份，在两端附属 JAR 的 `META-INF/services/gregtech.api.addon.platform.AddonFormContributor` 写入实现类的全限定名。每个附属只提供一个实现，宿主按 `addonId()` 排序，在并行 common setup 的工作线程上、物品注册后和形态冻结前调用。注册器只在该回调内可用，不要从 `onRecipesReady` 迟注册。代码声明非法或同级冲突导致启动失败。
+
+示例：假设 `ExampleItems.COPPER_WIRE` 和 `ExampleItems.IRON_ORE` 是附属已注册的 `Item`，`ExampleItems.readHost(stack)` 返回宿主路径，损坏时返回 `null`。
+
+```java
+import gregtech.api.addon.platform.AddonFormContributor;
+import gregtech.api.addon.platform.FormRegistrar;
+import gregtech.api.material.DataKey;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialForm;
+import java.util.Map;
+
+public final class ExampleForms implements AddonFormContributor {
+    @Override public String addonId() { return "example"; }
+
+    @Override public void register(FormRegistrar forms) {
+        forms.bind(ExampleItems.COPPER_WIRE,
+                new MaterialForm(new FormKey("wireGt01"), new MaterialKey("Copper"), Map.of()));
+        var host = new DataKey("gt6ce", "host");
+        var ore = new MaterialForm(new FormKey("ore"), new MaterialKey("Iron"),
+                Map.of(host, new MaterialForm.IdRef(new DataKey("gt6ce", "stone"))));
+        forms.bindDynamic(ExampleItems.IRON_ORE, ore, stack -> {
+            String id = ExampleItems.readHost(stack);
+            return id == null ? null : Map.of(host, new MaterialForm.IdRef(new DataKey("gt6ce", id)));
+        });
+    }
+}
+```
+
+`bindDynamic` 只允许读取声明的结构角色，不能改变形态、主材料、角色键集或值的类型。提取器收到独立栈副本，应可并发、确定性执行，不查询世界、其他绑定或物理成分。返回 `null` 或无效角色时，栈查询无结果，不回退到基型。宿主 ID 和静态数据包声明的规则一致，见[物品形态数据包](../modpack/item-forms.md)。
+
+冻结后可通过 `AddonItems.formOf(item)` 查询目录基型，通过 `AddonItems.formOf(stack)` 读取栈态身份；改名、受损或显式 Empty 不会抹掉身份。`AddonItems.usableFormOf(stack)` 还排除受损与 Empty，但不保证可消耗、等量替换或回收。`AddonItems.isNative(item)` 只看原生登记来源，附属显式绑定也不变成原生实现。物理成分仍查 `AddonItems.composition(stack)`；其前缀字段是兼容投影，不能用来推断身份。重载后重新查询，不按物品缓存动态角色。
+
 ## 机器与多方块
 
 核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[LayoutPart](../../api/common/src/main/java/gregtech/api/addon/machine/LayoutPart.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)。

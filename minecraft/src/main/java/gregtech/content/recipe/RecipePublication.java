@@ -1,11 +1,13 @@
 package gregtech.content.recipe;
 
 import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.engine.material.PackFormOverrides;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -22,7 +24,13 @@ public final class RecipePublication {
     // records a successful overlay. Logins reuse the table. The next tag generation retries the overlay.
     private static final Map<MinecraftServer, ProcessedTable> PROCESSED = new WeakHashMap<>();
 
-    private record ProcessedTable(RecipeManager manager, Set<Object> rows) {}
+    private record ProcessedTable(RecipeManager manager, Set<Object> rows, Consumer<RecipeManager> seed) {}
+
+    /** Retain the untouched loader input, including third-party rows hidden by this generation. */
+    private static Consumer<RecipeManager> originalRows(RecipeManager manager) {
+        var rows = java.util.List.copyOf(manager.getRecipes());
+        return scratch -> scratch.replaceRecipes(rows);
+    }
 
     private RecipePublication() {}
 
@@ -40,19 +48,18 @@ public final class RecipePublication {
                 && table.rows().size() == current.size()
                 && table.rows().containsAll(current);
         if (sameTable && !tagsUpdated) return;
+        PackFormOverrides.load(server.getResourceManager());
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
-        working.replaceRecipes(current);
-        Runnable prepare = () -> {
-            if (sameTable) RuntimeRecipeLifecycle.rebindFormConversions(working, access);
-            else RuntimeRecipeLifecycle.contribute(working, access);
-        };
+        var seed = sameTable ? table.seed() : originalRows(manager);
+        seed.accept(working);
+        Runnable prepare = () -> RuntimeRecipeLifecycle.contribute(working, access);
         var overlay = MachineRecipeOverlay.publishPrepared(
                 working, access, prepare, () -> manager.replaceRecipes(working.getRecipes()));
         ShapelessRecipeTooltipIndex.rebuild(manager, access);
         var snapshot = Collections.newSetFromMap(new IdentityHashMap<>());
         snapshot.addAll(manager.getRecipes());
-        PROCESSED.put(server, new ProcessedTable(manager, snapshot));
+        PROCESSED.put(server, new ProcessedTable(manager, snapshot, seed));
         // Indexes, previews and viewers read the committed generation, never a half-applied table.
         for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
         MachineRecipeLifecycle.prebuild(server);

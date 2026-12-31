@@ -159,10 +159,10 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
         }
 
         // Plain ingredients cannot distinguish a usable host from sediment or a corrupt host on the same item.
-        var transfer =
-                aliases.getOrDefault(entry.inputForm(), List.of()).stream().anyMatch(ItemMaterialForms::dynamic)
-                        ? TransferPolicy.DISPLAY_ONLY
-                        : TransferPolicy.FULL_CRAFTING_AND_PATTERN;
+        var transfer = aliases.getOrDefault(entry.inputForm(), List.of()).stream()
+                        .anyMatch(item -> ItemMaterialForms.dynamic(item) || new ItemStack(item).isDamageableItem())
+                ? TransferPolicy.DISPLAY_ONLY
+                : TransferPolicy.FULL_CRAFTING_AND_PATTERN;
 
         // EMI reserves leading '/' for synthetic recipes outside vanilla RecipeManager.
         ResourceLocation id = ToolFamilySupport.syntheticId(entry.id().getPath());

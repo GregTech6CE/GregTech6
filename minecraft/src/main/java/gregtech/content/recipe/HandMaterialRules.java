@@ -101,7 +101,8 @@ public final class HandMaterialRules {
             public boolean displayOnly() {
                 if (requirement == null) return false;
                 if (!requirement.roles().isEmpty()) return true;
-                for (Item item : candidates) if (new ItemStack(item).isDamageableItem()) return true;
+                for (Item item : candidates)
+                    if (ItemMaterialForms.dynamic(item) || new ItemStack(item).isDamageableItem()) return true;
                 return false;
             }
         }
@@ -349,6 +350,12 @@ public final class HandMaterialRules {
             if (matchShapelessSlot(slots, stacks, used, slotIdx + 1, current)) return true;
             used[i] = false;
         }
+        return false;
+    }
+
+    public static boolean acceptsInput(Entry entry, ItemStack stack) {
+        var current = snapshot();
+        for (var slot : entry.slots()) if (matchesSlot(slot, stack, current)) return true;
         return false;
     }
 

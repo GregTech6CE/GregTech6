@@ -14,6 +14,7 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.recipe.HandMaterialRules;
 import gregtech.content.recipe.HandMaterialRules.Entry;
 import gregtech.content.recipe.HandMaterialRules.SlotMatcher;
+import gregtech.engine.material.ItemMaterialForms;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -146,7 +147,12 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
         var summaries = new ArrayList<CraftingDisplaySpec>();
         var seen = new HashSet<ResourceLocation>(hits.size());
 
+        boolean checkStack = focus.isDamaged() || ItemMaterialForms.dynamic(focusItem);
         for (GroupHit hit : hits) {
+            if (checkStack) {
+                hit = recheck(hit, index, focus);
+                if (hit == null) continue;
+            }
             if (hit instanceof GroupHit.Exact exactHit) {
                 CraftingDisplaySpec spec = exactSpec(exactHit.entry(), backing, toolCache);
                 if (spec != null) {
@@ -172,6 +178,29 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
 
         exact.addAll(summaries);
         return LookupResult.exact(exact);
+    }
+
+    /** An Item narrows the focus index; a damaged or dynamic stack must still match a real slot. */
+    private static @Nullable GroupHit recheck(GroupHit hit, ViewerIndex index, ItemStack focus) {
+        if (hit instanceof GroupHit.Exact exact)
+            return HandMaterialRules.acceptsInput(exact.entry(), focus) ? hit : null;
+        String template;
+        List<Entry> entries;
+        if (hit instanceof GroupHit.FullSummary full) {
+            template = full.templateId();
+            entries = index.templateSnapshot().get(template);
+        } else {
+            var subset = (GroupHit.SubsetSummary) hit;
+            template = subset.templateId();
+            entries = subset.entries();
+        }
+        var allowed = entries.stream()
+                .filter(entry -> HandMaterialRules.acceptsInput(entry, focus))
+                .toList();
+        if (allowed.isEmpty()) return null;
+        if (allowed.size() == entries.size()) return hit;
+        if (allowed.size() == 1) return new GroupHit.Exact(allowed.get(0));
+        return new GroupHit.SubsetSummary(template, allowed);
     }
 
     private ViewerIndex viewerIndex(@Nullable RecipeManager manager) {

@@ -5,6 +5,7 @@ import gregtech.api.material.GTValues;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemMaterialRegistry;
 import java.util.IdentityHashMap;
@@ -27,7 +28,7 @@ final class ExternalStorageBlocks {
             RegistryAccess access,
             Map<Item, GTMaterial> blocks,
             Map<Item, List<ItemComposition>> tags,
-            Function<Item, MaterialPrefix> prefixOf) {
+            Function<Item, FormIdentity> formOf) {
         var counts = new IdentityHashMap<Item, Integer>();
         for (var recipe : recipes) {
             var result = recipe.getResultItem(access);
@@ -37,11 +38,11 @@ final class ExternalStorageBlocks {
             if (block != null) {
                 // An unproven way to make this block must veto even a plausible unpacking recipe.
                 int count = plain && result.getCount() == 1 && !StackData.hasAnyData(result)
-                        ? packingUnits(recipe, block, tags, prefixOf)
+                        ? packingUnits(recipe, block, tags, formOf)
                         : 0;
                 counts.merge(result.getItem(), count, ExternalStorageBlocks::agree);
             } else if (plain && recipe.getIngredients().size() == 1) {
-                var unit = unitMaterial(result.getItem(), tags, prefixOf);
+                var unit = unitMaterial(result.getItem(), tags, formOf);
                 if (unit == null || StackData.hasAnyData(result)) continue;
                 var inputs = CraftingRecipeCompat.plainCandidates(
                         recipe.getIngredients().get(0));
@@ -66,14 +67,14 @@ final class ExternalStorageBlocks {
             CraftingRecipe recipe,
             GTMaterial material,
             Map<Item, List<ItemComposition>> tags,
-            Function<Item, MaterialPrefix> prefixOf) {
+            Function<Item, FormIdentity> formOf) {
         int count = 0;
         for (var ingredient : recipe.getIngredients()) {
             var inputs = CraftingRecipeCompat.plainCandidates(ingredient);
             if (inputs == null) return 0;
             if (inputs.isEmpty()) continue;
             for (var input : inputs) {
-                if (unitMaterial(input, tags, prefixOf) != material || !consumed(input)) return 0;
+                if (unitMaterial(input, tags, formOf) != material || !consumed(input)) return 0;
             }
             count++;
         }
@@ -87,13 +88,14 @@ final class ExternalStorageBlocks {
     }
 
     private static GTMaterial unitMaterial(
-            Item item, Map<Item, List<ItemComposition>> tags, Function<Item, MaterialPrefix> prefixOf) {
+            Item item, Map<Item, List<ItemComposition>> tags, Function<Item, FormIdentity> formOf) {
         var candidates = tags.get(item);
-        var data = candidates == null
-                ? ItemMaterialRegistry.declared(item).orElse(null)
-                : candidates.size() == 1 ? candidates.get(0) : null;
+        var data = ItemMaterialRegistry.explicit(item).orElse(null);
+        if (data == null && candidates != null && candidates.size() == 1) data = candidates.get(0);
         if (data == null || data.components().size() != 1 || data.amount() != GTValues.U) return null;
-        var prefix = prefixOf.apply(item);
+        var form = formOf.apply(item);
+        if (form == null || form.material() != data.material() || !form.roles().isEmpty()) return null;
+        var prefix = form.prefix();
         return prefix == MaterialPrefix.ingot || prefix == MaterialPrefix.gem || prefix == MaterialPrefix.dust
                 ? data.material()
                 : null;

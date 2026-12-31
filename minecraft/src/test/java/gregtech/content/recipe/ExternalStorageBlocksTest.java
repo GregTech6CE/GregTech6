@@ -40,7 +40,9 @@ class ExternalStorageBlocksTest {
                         Items.QUARTZ, List.of(new ItemComposition(quartz, GTValues.U)),
                         Items.DIAMOND, List.of(new ItemComposition(other, GTValues.U)),
                         Items.SUGAR, List.of(new ItemComposition(quartz, GTValues.U / 4))),
-                item -> item == Items.SUGAR ? MaterialPrefix.dustSmall : MaterialPrefix.gem);
+                item -> gregtech.engine.material.FormIdentity.item(
+                        item == Items.SUGAR ? MaterialPrefix.dustSmall : MaterialPrefix.gem,
+                        item == Items.DIAMOND ? other : quartz));
     }
 
     private static CraftingRecipe pack(int slots, Item... options) {

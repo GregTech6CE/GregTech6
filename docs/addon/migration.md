@@ -8,7 +8,7 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.21.0**（当前） | 新增不可变 `MaterialForm`、材料及 ID 角色值。已有签名保持兼容；`formBindings` 仅列本征绑定，原版玻璃板只报告 `plate`，不把输入别名列作第二身份。 |
+| **1.21.0**（当前） | 新增不可变 `MaterialForm`、材料及 ID 角色值，以及[平台形态声明与查询](#1210-物品形态迁移)。已有签名保持兼容；`formBindings` 仅列本征绑定，原版玻璃板只报告 `plate`，不把输入别名列作第二身份。 |
 | **1.20.0** | 平台 SDK 新增版本中立不可变流体值对象 `AddonFluidStack`，替换 `AddonFluids` 与 `AddonRecipes` 中的加载器原生 `FluidStack`。`api/minecraft` 彻底移除加载器类型导入并脱离 Stonecutter 预处理。依赖旧签名的附属须同时升级公共 API 与对应平台 SDK 并重新编译，见[平台流体值对象迁移](#1200-平台流体值对象迁移) |
 | **1.19.0** | GT 机器和线缆通过 `EnergyBlock` 支持附属主动供能。移除行为机、功能部件、部件主动供能和压缩气罐。依赖已移除入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
 | **1.18.0** | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
@@ -25,6 +25,14 @@
 | **1.7.0** | 公开 `gregtech.api.addon.recipe` 机器配方文档模型与 `MachineRecipeDocumentTypes`（移出内部 `engine.recipe.data`）；材料目录新增 `forms()` 与 `formBindings()` 视图 |
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
+
+## 1.21.0 物品形态迁移
+
+新增公开入口不修改旧签名，已有附属无需仅为新方法重新编译。使用新能力时，请同时升级公共 API 和目标平台 SDK，并重新编译。主模组与客户端需使用[相同网络协议](../compatibility/save-and-version.md#3-加载器协议与配置下界)，不迁移物品 ID 或存档字段。
+
+- 以前用 `AddonItems.composition(stack).prefix()` 判断物品身份时，改查 `AddonItems.formOf(stack)` 或 `usableFormOf(stack)`；成分和剩余用量仍查原入口。
+- 原先靠宽泛标签推断精确形态的外部矿石、线缆或特定加工部件，改用[绑定 SPI](contracts.md#物品形态绑定)或[数据包](../modpack/item-forms.md)。普通标签槽无需迁移。`MaterialRegistrar.registerForm` 不为外部物品绑定身份。
+- 目录只报告本征身份；原版玻璃板以 `plate/Glass` 登记，能被特定宝石板输入接受不代表反向等价。
 
 ## 1.20.0 平台流体值对象迁移
 

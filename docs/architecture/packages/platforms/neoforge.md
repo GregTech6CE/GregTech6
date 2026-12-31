@@ -50,6 +50,6 @@ NeoForge 依次查询 provider，采用首个非空结果。仅包装 `NeoConten
 - 共享 JUnit/GameTest 见[共享门面](facade.md#自动化测试范围)。
 - [节点 GameTest](../../../../minecraft/versions/1.21.1-neoforge/src/test/java/gregtech/gametest) 覆盖物品组件、旧物品栈和方块迁移，以及结构布局同步。
 - `CoverProviderTests` 验证管道封闭覆盖板能阻止向已缓存的外部物品能力插入物品，且不影响无方向查询；还检查创造模式选取方块时，回退覆盖板留在世界存档中，不复制到物品上。
-- `StructureLayoutSyncTests` 用 NeoForge 模拟连接统计服务端发出的布局包。玩家登录时发送一次，绑定标签时不发包，重载同步时再发送一次。该测试不覆盖真实客户端收包或 Forge 的网络通道。
+- `StructureLayoutSyncTests` 用 NeoForge 模拟连接统计服务端发出的布局包。玩家登录时发送一次，绑定标签时不发包，重载同步时再发送一次。该用例还检查形态裁决是必需通道，且登录、重载时都先于原版游戏阶段的配方和标签包发送。该测试不覆盖真实客户端收包或 Forge 的网络通道。
 - 应覆盖：注册存在性、capability 方向、方块实体 tick、传输、序列化、客户端初始化隔离。
 - 门槛：参考场景通过；新增平台能力补对应 GameTest 或说明无法自动化的原因。

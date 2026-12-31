@@ -177,6 +177,11 @@ public final class RecipePublishing {
         }
 
         private Contents generate(List<Entry> entries, Set<String> namespaces, Contents fixedRows) {
+            return gregtech.engine.material.MaterialGeneration.fromStatic(
+                    () -> generateStatic(entries, namespaces, fixedRows));
+        }
+
+        private Contents generateStatic(List<Entry> entries, Set<String> namespaces, Contents fixedRows) {
             if (entries.isEmpty()) return Contents.EMPTY;
             var rows = new HashMap<ResourceLocation, Row>();
             var index = new ResourcePrefixIndex();

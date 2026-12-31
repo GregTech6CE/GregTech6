@@ -61,6 +61,16 @@ public final class ItemMaterialForms {
         declare(item, Origin.EXPLICIT, FormIdentity.item(prefix, material), null, "builtin");
     }
 
+    public static synchronized void registerAddon(
+            Item item, FormIdentity form, Function<ItemStack, FormIdentity> extractor, String source) {
+        declare(item, Origin.ADDON, form, extractor, source);
+    }
+
+    public static Origin registeredOrigin(Item item) {
+        var binding = binding(item, nativeIndex);
+        return binding == null ? null : binding.origin();
+    }
+
     private static void declare(
             Item item, Origin origin, FormIdentity form, Function<ItemStack, FormIdentity> extractor, String source) {
         if (nativeIndex != null) throw new IllegalStateException("Item form registration is closed");
@@ -83,6 +93,11 @@ public final class ItemMaterialForms {
             if (!material.isValid()) continue;
             if (definition.prefix() != null) {
                 unify(path, FormIdentity.item(definition.prefix(), material), targets);
+                continue;
+            }
+            if (path.equals("flint")) {
+                // A crafting gem, but the vanilla composition declaration has no prefix.
+                unify(path, FormIdentity.item(MaterialPrefix.gem, material), targets);
                 continue;
             }
             switch (VanillaUnificationDefinitions.oreInputKind(path)) {
@@ -131,7 +146,13 @@ public final class ItemMaterialForms {
         }
         var entries = new IdentityHashMap<Item, Binding>();
         declarations.forEach((item, declarations) -> {
-            var binding = FormResolution.resolve(declarations).binding().orElseThrow();
+            // Keep the native provenance when another contributor repeats the same declaration.
+            record Definition(FormIdentity form, Function<ItemStack, FormIdentity> extractor) {}
+            declarations.sort(
+                    Comparator.comparing(d -> d.binding().orElseThrow().origin()));
+            var binding = FormResolution.resolve(declarations, b -> new Definition(b.base(), b.extractor()))
+                    .binding()
+                    .orElseThrow();
             entries.put(item, binding);
             var form = binding.base();
             if (item instanceof BlockItem
@@ -199,8 +220,13 @@ public final class ItemMaterialForms {
     public static synchronized void publishTags(ItemFormTags.Import imported) {
         var entries = new IdentityHashMap<>(nativeIndex.entries());
         imported.forms().forEach((item, identity) -> {
-            if (identity.material().isValid() && ItemFormTags.admitted(identity.key()))
-                entries.putIfAbsent(item, new Binding(Origin.TAG, identity, null));
+            if (identity.material().isValid()) entries.putIfAbsent(item, new Binding(Origin.TAG, identity, null));
+        });
+        PackFormOverrides.current().forEach((item, decision) -> {
+            var registered = registeredOrigin(item);
+            if (registered != null && registered != Origin.UNIFICATION) return;
+            if (decision.isEmpty()) entries.remove(item);
+            else entries.put(item, new Binding(Origin.PACK, decision.get(), null));
         });
         MaterialGeneration.stageForms(index(entries, imported.conflicts()));
     }
@@ -304,6 +330,12 @@ public final class ItemMaterialForms {
                 .getOrDefault(new FormIdentity.Key(name, material.resolve().getName()), List.of());
     }
 
+    /** A declaration alone never grants native wire weight, placement or output ownership. */
+    public static Item nativeWire(String name, GTMaterial material) {
+        for (var item : registeredItems(name, material)) if (registeredOrigin(item) == Origin.NATIVE) return item;
+        return null;
+    }
+
     public static boolean hasRegisteredForm(MaterialPrefix prefix, GTMaterial material) {
         return !registeredItems(prefix.getName(), material).isEmpty();
     }
@@ -329,7 +361,9 @@ public final class ItemMaterialForms {
     public static MaterialPrefix processingPrefix(Item item) {
         var form = formOf(item);
         if (form == null) return null;
-        return form.blockPrefix() == BlockMaterialPrefix.ore ? MaterialPrefix.oreVanillastone : form.prefix();
+        return isNative(item) && form.blockPrefix() == BlockMaterialPrefix.ore
+                ? MaterialPrefix.oreVanillastone
+                : form.prefix();
     }
 
     public static boolean matches(String prefix, String material, ItemStack stack) {

@@ -99,9 +99,9 @@ public final class MachineAndHandRecipeCleanupTests {
                         .equals(MachineRecipeIngredients.resolve("il:SENSORS", steel, 1)),
                 "il:SENSORS tier 1 resolves to compact_sensor_lv");
         helper.assertTrue(
-                Map.of("item", "gt6ce:wire_01_copper")
+                Map.of("type", "gt6ce:material_form", "prefix", "wireGt01", "material", "Copper")
                         .equals(MachineRecipeIngredients.resolve("wire:1@Copper", steel, 1)),
-                "wire:1@Copper resolves directly");
+                "wire:1@Copper declares the exact single-wire component");
 
         // Missing items, forms, blocks, pipes, wires, and unknown materials fail fast (no iron_block/casing fallback).
         assertThrows(

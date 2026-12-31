@@ -7,7 +7,6 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.ExternalMaterialForms;
 import gregtech.engine.material.*;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
@@ -78,19 +77,21 @@ public final class ExternalOreProcessing {
                         "GT6 OP external ore-prefix tags",
                         "",
                         "");
-                for (var item : entry.getValue())
+                for (var item : entry.getValue()) {
+                    if (ItemMaterialForms.registeredOrigin(item) != ItemMaterialForms.Origin.NATIVE) continue;
                     materialData
                             .computeIfAbsent(item, ignored -> new ArrayList<>())
                             .add(new ItemComposition(
                                     List.of(MaterialComponent.of(material, prefix.getMaterialWeight())),
                                     material,
                                     List.of(source)));
+                }
             }
         oreCompositions = materialData.size();
         var imported = ItemFormTags.collect();
         ambiguousTaggedItems = imported.conflicts().size();
         ItemMaterialForms.publishTags(imported);
-        taggedCompositions = bindTaggedForms(imported.forms(), materialData, manager, access);
+        taggedCompositions = bindTaggedForms(imported, materialData, manager, access);
         ItemMaterialRegistry.publishTagCandidates(materialData);
         publishedCompositions = materialData.size();
     }
@@ -109,6 +110,7 @@ public final class ExternalOreProcessing {
                 if (!material.isValid()) continue;
                 var output = output(route.output(), material, route.count());
                 for (var item : entry.getValue()) {
+                    if (MaterialEquivalence.processingForm(new ItemStack(item)) == null) continue;
                     if (!ExternalOreProcessingRules.allows(material) || output.isEmpty()) continue;
                     // Prefix handlers disable optimizing; costs use the larger input/output unit amount.
                     var recipe = publishRoute(
@@ -145,6 +147,7 @@ public final class ExternalOreProcessing {
                         route.fines() ? output(MaterialPrefix.dustTiny, target, route.fineCount()) : ItemStack.EMPTY;
                 if (dust.isEmpty() || (route.fines() && fines.isEmpty())) continue;
                 for (var item : entry.getValue()) {
+                    if (MaterialEquivalence.processingForm(new ItemStack(item)) == null) continue;
                     var outputRows = new ArrayList<ItemStack>(dust.size() + (fines.isEmpty() ? 0 : 1));
                     for (var dustStack : dust) outputRows.add(dustStack.copy());
                     if (!fines.isEmpty()) outputRows.add(fines.copy());
@@ -182,11 +185,15 @@ public final class ExternalOreProcessing {
                 var output = gregtech.util.OM.ingot(target, amount);
                 if (output.isEmpty()) continue;
                 for (var item : entry.getValue()) {
+                    if (MaterialEquivalence.processingForm(new ItemStack(item)) == null) continue;
                     var map = MachineRecipeMaps.Furnace;
-                    var recipe = map.register(RecipeBuilder.of(16, 16)
-                            .optimize(true)
-                            .itemInputs(new ItemStack(item))
-                            .itemOutputs(MachineRecipeMaps.neverFurnaceOutput(output.copy())));
+                    var recipe = publishRoute(
+                            map,
+                            RecipeBuilder.of(16, 16)
+                                    .optimize(true)
+                                    .itemInputs(new ItemStack(item))
+                                    .itemOutputs(MachineRecipeMaps.neverFurnaceOutput(output.copy()))
+                                    .build());
                     if (recipe == null) continue;
                     OWNED.computeIfAbsent(map, unused -> Collections.newSetFromMap(new IdentityHashMap<>()))
                             .add(recipe);
@@ -210,6 +217,7 @@ public final class ExternalOreProcessing {
                 var output = gregtech.util.OM.ingotOrDust(preview.material(), preview.amount());
                 if (output.isEmpty()) continue;
                 for (var item : entry.getValue()) {
+                    if (MaterialEquivalence.processingForm(new ItemStack(item)) == null) continue;
                     var map = MachineRecipeMaps.CrucibleSmelting;
                     var recipe = map.register(
                             RecipeBuilder.of(0, 0)
@@ -236,29 +244,20 @@ public final class ExternalOreProcessing {
 
     /** Only quantity-stable identities produce default physical amounts. */
     private static int bindTaggedForms(
-            Map<Item, FormIdentity> forms,
+            ItemFormTags.Import imported,
             Map<Item, List<ItemComposition>> materialData,
             RecipeManager manager,
             RegistryAccess access) {
-        var storageBlocks = new IdentityHashMap<Item, GTMaterial>();
+        var storageBlocks = imported.storageBlocks();
         int added = 0;
-        for (var entry : forms.entrySet()) {
+        for (var entry : imported.forms().entrySet()) {
             var item = entry.getKey();
             var form = entry.getValue();
             var material = form.material();
-            long amount;
-            switch (form.name()) {
-                case ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP -> {
-                    storageBlocks.put(item, material);
-                    continue;
-                }
-                case ExternalMaterialForms.TAGGED_CABLE_GROUP -> amount = GTValues.U / 2;
-                case ExternalMaterialForms.TAGGED_ORE_FORM -> amount = BlockMaterialPrefix.ore.getMaterialWeight();
-                default -> {
-                    if (!ExternalMaterialForms.isCompositionForm(form.name())) continue;
-                    amount = form.prefix().getMaterialWeight();
-                }
-            }
+            if (form.prefix() == null
+                    || !form.roles().isEmpty()
+                    || !ExternalMaterialForms.isCompositionForm(form.name())) continue;
+            long amount = form.prefix().getMaterialWeight();
             materialData
                     .computeIfAbsent(item, ignored -> new ArrayList<>())
                     .add(unprefixed(item, form.name(), material, amount));
@@ -271,7 +270,7 @@ public final class ExternalOreProcessing {
                     access,
                     storageBlocks,
                     materialData,
-                    ItemMaterialForms::processingPrefix);
+                    item -> ItemMaterialForms.dynamic(item) ? null : ItemMaterialForms.formOf(item));
             units.forEach((item, count) -> materialData.put(
                     item,
                     List.of(unprefixed(
@@ -304,6 +303,13 @@ public final class ExternalOreProcessing {
     }
 
     private static Recipe publishRoute(RecipeMap map, Recipe recipe) {
+        if (recipe == null) return null;
+        var form = MaterialEquivalence.processingForm(recipe.itemInputs[0]);
+        if (form == null) return null;
+        recipe.withItemInputGuard(
+                0,
+                stack -> MaterialEquivalence.admitsProcessing(
+                        stack, form.key(), form.prefix().getMaterialWeight()));
         if (map != MachineRecipeMaps.Shredder && map != MachineRecipeMaps.Anvil) return map.addRecipe(recipe);
         return RecoveryRecipePublisher.publishIsolated(
                 map, RecoveryRecipePublisher.explicit(recipe, "external-ore/dynamic"));

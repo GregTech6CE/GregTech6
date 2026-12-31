@@ -3,18 +3,15 @@ package gregtech.content.material;
 import gregtech.content.data.MaterialPrefix;
 import java.util.List;
 
-/** Material identities admitted from external item tags. */
+/** External processing metadata, separate from the list of discoverable common tags. */
 public final class ExternalMaterialForms {
     private ExternalMaterialForms() {}
 
     public static final MaterialPrefix WASHING_INPUT = MaterialPrefix.crushed;
 
-    /** Foreign ore blocks are tags rather than a GT item prefix, but still participate in hand conversion. */
-    public static final String TAGGED_ORE_FORM = "ore";
     /** Common groups without a one-to-one {@link MaterialPrefix} item identity. */
     public static final String TAGGED_STORAGE_BLOCK_GROUP = "storage_blocks";
 
-    public static final String TAGGED_CABLE_GROUP = "cables";
     /** Explicit external metadata forms; this list never registers GT-owned items. */
     public static final List<MaterialPrefix> EXTERNAL_FORMS = List.of(
             MaterialPrefix.rawOreChunk,
@@ -52,7 +49,6 @@ public final class ExternalMaterialForms {
             MaterialPrefix.foil);
 
     public static boolean isCompositionForm(String form) {
-        if (TAGGED_ORE_FORM.equals(form)) return true;
         for (var prefix : COMPOSITION_FORMS) if (prefix.getName().equals(form)) return true;
         for (var prefix : TAGGED_MATERIAL_FORMS) if (prefix.getName().equals(form)) return true;
         return false;

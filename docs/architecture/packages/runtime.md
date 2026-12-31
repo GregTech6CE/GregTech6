@@ -33,7 +33,7 @@
 
 并行的 `commonSetup` 先绑定原版与模组物品成分，再发布材料形态、加载机器配方并派发[附属回调](../../addon/README.md#显式注册gregtechaddon)。回调返回后仍会检查输出所有权、解析结构方块并校验多方块。发射器和花盆交互由该事件的 `enqueueWork` 执行。四条延后离心配方保留在 `FMLLoadCompleteEvent.enqueueWork` 中。
 
-服务端启动、标签更新和数据包同步都通过 `RecipePublication` 发布配方。同一服务器同步未变的配方表时会复用处理结果。机器配方覆盖失败后，登录同步沿用恢复后的基线，下一次服务端标签更新再尝试覆盖。停服时 `MachineRecipeLifecycle` 主动移除该服务器的记录。
+服务端启动、标签更新和数据包同步都通过 `RecipePublication` 发布配方。仅登录同步且配方表未变时复用结果；若同一张表收到标签更新，则用保留的原始输入重建，不能以上次已删行、已加炉桥的结果作为新输入。机器配方覆盖失败后，登录同步沿用恢复后的基线，下一次服务端标签更新再尝试覆盖。停服时 `MachineRecipeLifecycle` 主动移除该服务器的记录。
 
 `SetupOnce` 之类控制的是执行次数，不是所有初始化天然可交换的证明；静态字段首次访问也可能触发加载。重构时核对材料、前缀、流体、物品、机器和配方的依赖链。
 
@@ -85,7 +85,19 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 
 **唯一受控例外**：鉴于 EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点 API（`emilyploszaj/emi#652`），参照社区通行做法（`StarT-Core`、`emi-discovery`、`Reliable-EMI`），允许在客户端保留**唯一**条件加载的 fail-safe 展示层 Mixin `EmiFocusHookMixin`，对公开类 `dev.emi.emi.api.EmiApi#pruneSources` / `pruneUses` 做非侵入式 `@Inject(at = @At("RETURN"), cancellable = true, require = 0)` 探测。该例外必须同时满足：`@Pseudo`、`remap = false`、`require = 0`、由 `GTOptimizationMixinPlugin` 在仅检测到 `emi` 模组时启用、受客户端配置开关 `compat.emi_focus_lookup`（默认 `true`）控制，并在未命中、关闭或异常时静默回退至静态摘要与既有优先级。除上述唯一焦点钩子外，**未经专项 PR 评审严禁新增任何其他 EMI/JEI 钩子、Mixin 或内部反射**。动态配方查看器的完整四层架构、中立层契约与新增家族接入清单见[动态配方查看器框架](../dynamic-recipe-viewers.md)。
 
-## 查看器的失败恢复
+## 材料形态同步与查看器刷新
+
+`OnDatapackSyncEvent` 在服务端配方发布后、原版配方同步前，通过[主通道](../../compatibility/save-and-version.md#3-加载器协议与配置下界)发送 `PacketSyncMaterialForms`。每次以完整的本代数据包裁决替换上一代：传递可读代次、是否处于降级基线、物品 ID 与绑定值或排除；零条也发包。名称及 ID 上限 256 个 ASCII 字符、每物品最多 32 个角色，最多每 48 个物品分一包。接收时检查批次偏移、总量、重复键和角色类型，所有批次到齐才应用。客户端不解析服务端数据包文件，也不传输栈提取器。
+
+远程连接按下表在客户端主线程的最后一个 `HIGHEST` 事件应用一次，先装入本代裁决再构建本地材料、配方和提示索引。服务端降级时客户端也采用安全基线。只接受当前连接的递增代次；断线清理未完成批次和远程索引，不把旧世界的代次带给新服务器。集成服客户端复用服务端静态表，不二次发布。
+
+| 场景 | 形态同步包之后的原版事件 | GT 查看器处理 |
+| --- | --- | --- |
+| Forge 登录 | 配方 → 标签 | JEI 可能先注册分类，等待标签后用公开 `IRecipeManager.addRecipes` 注册材料与机器页 |
+| NeoForge 登录 | 当前标签 → 配方 | 配置期可能跨越一次重载，远端登录在形态包后补发本代标签，配方事件才完成发布 |
+| 两端重载 | 标签 → 配方 | 在配方事件完成发布 |
+
+### 查看器的失败恢复
 
 独立客户端的机器配方 overlay 失败后，`MachineRecipeClient` 在 `HIGHEST` 优先级同步恢复到基线（早于 EMI 原生 `NORMAL` 监听器的重载触发），EMI 仅依靠原生重载流程重新枚举配方，不反射调用内部重载器；JEI 在客户端队列通过公开 `IRecipeManager` 更新已注册的机器配方集合。需要在 JEI-only、EMI-only 与双装的远程客户端分别验证失败路径。
 
@@ -102,11 +114,19 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 - 运输网络快照只在布局变化时失效，空闲电线/管道不执行 tick；外部 fill/drain、覆盖板、扳手、邻居变化和区块加载都必须接到失效或唤醒钩子。
 - 共享 Minecraft 输入遵循 Stonecutter 条件与版本资源路径；渲染、GUI、网络与 Mixin 的结论不能用单平台结果推出另一平台。
 
+### 材料与查看器人工验收
+
+两端分别用远程客户端和集成服验证。涉及查看器时区分单装 JEI、单装 EMI 与双装；实际渲染和转移不能用后端配方测试替代。
+
+1. 在公开铁杆标签中额外加入木棍。普通标签槽仍能接收；锯铁杆制螺栓的焦点反查、标签角标、轮播、工作台填格及样板转移不能包含木棍。带动态角色或耐久限制的行不可承诺无损转移。
+2. 用[形态数据包](../../modpack/item-forms.md)在同一物品上依次切换普通矿、富集矿、排除和移除声明，每步执行 `/reload`。比对服务端实际产量和查看器；仅属通用矿石标签时，第三方原配方应恢复。核对分子扫描仪的铁锭候选也能随绑定增删。
+3. 让客户端在资源包确认时等待，服务端重载后再登录；换到另一台声明不同的服务器，确认不出现前一连接的材料和配方。集成服每代只发布一次。强制机器覆盖失败后，客户端应保留本代标签、不展示失效的派生行，下一次有效重载应恢复。
+
 ## 自动化测试范围
 
 - JUnit
   - 附属声明的收集、校验与冲突；KubeJS 纯声明规则；配置解析与默认值（含 `ConfigSpecBridgeTest`）。
-  - 网络包编解码 roundtrip（含 `PacketSyncCodecTest`）；注册 ID 唯一性；GUI 模板与别名 JSON 的结构与引用检查。
+  - 网络包编解码 roundtrip（含 `PacketSyncCodecTest`、`PacketSyncMaterialFormsTest`）与 `MaterialSyncInboxTest` 的双端时序、集成服隔离和跨连接检查；注册 ID 唯一性；GUI 模板与别名 JSON 的结构与引用检查。
   - 语言键完整性（`en_us` 与 `zh_cn` 的新增、缺失、重复键）。
 - GameTest
   - 注册存在性与基础方块实体交互；Menu/Slot 的服务端侧交互与库存校验；正交机器表行映射与虚拟资源目录完整性由 `:core` 的 `MachineModelIntegrityTest` 与 `VirtualResourcesIntegrityTest` 覆盖。

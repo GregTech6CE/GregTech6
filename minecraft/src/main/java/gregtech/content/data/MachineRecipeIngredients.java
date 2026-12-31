@@ -275,11 +275,15 @@ public final class MachineRecipeIngredients {
         if (target == null || !target.isValid()) {
             throw new IllegalArgumentException("Invalid material for " + (insulated ? "cable " : "wire ") + size);
         }
-        Item item = wireItem(size, target, insulated);
-        if (item != null) {
-            ResourceLocation id = Mc.itemId(item);
-            if (id != null) return Map.of("item", id.toString());
-        }
+        String name = FormIdentity.wireName(size, insulated);
+        if (!ItemMaterialForms.registeredItems(name, target).isEmpty())
+            return Map.of(
+                    "type",
+                    MaterialFormIngredient.TYPE.id().toString(),
+                    "prefix",
+                    name,
+                    "material",
+                    target.resolve().getName());
         throw new IllegalStateException(
                 "Missing " + (insulated ? "cable" : "wire") + " ingredient: " + size + "x of " + target.getName());
     }
@@ -350,11 +354,6 @@ public final class MachineRecipeIngredients {
                     && !pipe.spec().size().restrictive()) fallback = item;
         }
         return fallback;
-    }
-
-    private static Item wireItem(int size, GTMaterial material, boolean insulated) {
-        var wires = ItemMaterialForms.registeredItems(FormIdentity.wireName(size, insulated), material);
-        return wires.isEmpty() ? null : wires.get(0);
     }
 
     private static GTMaterial material(String name) {

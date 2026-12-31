@@ -85,8 +85,8 @@ public final class GenerifierRecipeFamily {
     }
 
     private static Recipe build(ItemStack input) {
-        // These exact-item rows are process-static. Never cache a mutable tag-derived identity.
-        if (ItemMaterialForms.origin(input.getItem()) == ItemMaterialForms.Origin.TAG) return null;
+        // The source enumerates owned GT stacks only. A matching declaration is not an input row.
+        if (!ItemMaterialForms.isNative(input.getItem())) return null;
         var form = ItemMaterialForms.usableFormOf(input);
         if (form != null && form.hostId() == null) {
             var material = form.material();
@@ -170,7 +170,14 @@ public final class GenerifierRecipeFamily {
 
     private static ItemStack vanillaOutput(String formName, String materialName) {
         Item item = VANILLA_OUTPUTS.get(formName + "/" + materialName);
-        return item == null ? null : new ItemStack(item);
+        if (item == null) return null;
+        var stack = new ItemStack(item);
+        var identity = ItemMaterialForms.usableFormOf(stack);
+        return identity != null
+                        && identity.roles().isEmpty()
+                        && identity.key().equals(new gregtech.engine.material.FormIdentity.Key(formName, materialName))
+                ? stack
+                : null;
     }
 
     private static GTMaterial target(GTMaterial material) {

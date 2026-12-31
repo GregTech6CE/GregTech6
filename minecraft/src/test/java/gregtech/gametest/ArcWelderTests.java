@@ -241,6 +241,10 @@ public final class ArcWelderTests {
                 stainlessWall != null
                         && stainlessWall.itemOutputs[0].is(GTMultiblocks.TANK_WALL.get().asItem()),
                 "ArcWelder welds non-dense StainlessSteel tank wall with Argon");
+        var namedWallPlates = GTItems.getStack(MaterialPrefix.plate, stainless, 4);
+        gregtech.bridge.platform.Mc.setCustomName(namedWallPlates, net.minecraft.network.chat.Component.literal("Wall stock"));
+        helper.assertTrue(find(arc, List.of(namedWallPlates, tag10), List.of(argon)) == stainlessWall,
+                "Named plate stock selects the same static wall recipe");
         helper.assertTrue(
                 find(arc, List.of(GTItems.getStack(MaterialPrefix.plate, stainless, 4), tag10), List.of(co2)) == null,
                 "StainlessSteel tank wall must reject CO2");

@@ -21,6 +21,7 @@ public final class MaterialGeneration implements AutoCloseable {
 
     private static final AtomicLong NEXT = new AtomicLong();
     private static final ThreadLocal<MaterialGeneration> BUILD = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> STATIC_READ = new ThreadLocal<>();
     private static volatile View published;
     private static volatile View baseline;
     private final View previous;
@@ -56,7 +57,19 @@ public final class MaterialGeneration implements AutoCloseable {
         return new MaterialGeneration(baseline);
     }
 
+    /** Resource generation precedes tag binding and must not export the previous world's inputs. */
+    public static <T> T fromStatic(java.util.function.Supplier<T> operation) {
+        if (baseline == null || STATIC_READ.get() != null) return operation.get();
+        STATIC_READ.set(Boolean.TRUE);
+        try {
+            return operation.get();
+        } finally {
+            STATIC_READ.remove();
+        }
+    }
+
     private static View read() {
+        if (STATIC_READ.get() != null) return baseline;
         var build = BUILD.get();
         return build == null ? published : build.draft;
     }

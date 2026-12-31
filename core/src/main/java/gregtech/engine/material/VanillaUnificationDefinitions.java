@@ -62,7 +62,7 @@ public final class VanillaUnificationDefinitions {
                 new Entry("stick", MaterialPrefix.stick, "Wood", MaterialPrefix.stick.getMaterialWeight()),
                 new Entry("paper", MaterialPrefix.plate, "Paper", MaterialPrefix.plate.getMaterialWeight()),
                 new Entry("glass_pane", MaterialPrefix.plate, "Glass", MaterialPrefix.plate.getMaterialWeight()),
-                new Entry("flint", MaterialPrefix.gem, "Flint", GTValues.U),
+                new Entry("flint", null, "Flint", GTValues.U),
                 new Entry("sand", null, "Sand", 9L * GTValues.U),
                 new Entry("red_sand", null, "Sand", 9L * GTValues.U, List.of(new ExtraComponent("Fe2O3", GTValues.U))),
                 new Entry("glass", null, "Glass", 9L * GTValues.U),

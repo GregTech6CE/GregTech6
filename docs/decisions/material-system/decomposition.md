@@ -20,4 +20,4 @@
 ## 原生适配器与可重载生命周期
 
 - **与流体内容范围解耦**：`DecompositionRecipeLoader` 读取冻结后的分解规则并运行纯计划，按当前游戏注册表实际解析固体 `dust`（及满足 `divider` 整除时的方块粉尘 `blockDust`）与流体；若某相态绑定未启用或未注册，只对该流体候选产生清晰绑定诊断，按 `keepSolidInput` 决定固体兜底存在性，不迫使改动核心组成或分解规则契约。
-- **Overlay 所有权与重载稳定**：`DecompositionRecipeLoader` 集中登记 `OWNED` 配方集合并接入 `MachineRecipeOverlay`，在基线排除与每代重载时安全撤除旧行并重建，失败时恢复上一成功代次，确保连续资源重载不会产生残留或重复配方。
+- **Overlay 所有权与重载稳定**：`DecompositionRecipeLoader` 集中登记 `OWNED` 配方集合并接入 `MachineRecipeOverlay`，在基线排除与每代重载时安全撤除旧行并重建，失败时清理本代派生行，保留本次标签和安全基线，确保连续资源重载不会产生残留或重复配方。

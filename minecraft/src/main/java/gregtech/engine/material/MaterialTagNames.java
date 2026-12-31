@@ -175,12 +175,6 @@ public final class MaterialTagNames {
         return null;
     }
 
-    /** Reverse lookup used when reading a common tag group back into a prefix identity. */
-    public static String prefixForCommonGroup(String group) {
-        for (var entry : COMMON.entrySet()) if (entry.getValue().equals(group)) return entry.getKey();
-        return null;
-    }
-
     /** Check both common namespaces and non-colliding alternate material spellings. */
     public static boolean hasForgeTag(ItemStack candidate, String path) {
         for (var tag : tagKeys(path)) if (candidate.is(tag)) return true;
