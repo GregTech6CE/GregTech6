@@ -88,6 +88,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     private final gregtech.engine.machine.CrucibleSpec spec;
     private ThermalState thermal = new ThermalState(293, 293, 0, 100);
+    private long lastFizzTick = Long.MIN_VALUE;
 
     public SmeltingCrucibleBlockEntity(BlockPos pos, BlockState state) {
         this(
@@ -154,8 +155,15 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         syncToClient();
     }
 
-    protected void meltdown() {
+    private void playFizz() {
+        long tick = level.getGameTime();
+        if (lastFizzTick == tick) return;
+        lastFizzTick = tick;
         level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
+    }
+
+    protected void meltdown() {
+        playFizz();
         gregtech.content.blockentity.machine.SmelteryFireHelper.crucibleMeltdown(
                 level, worldPosition, hazardProfile(), getTemperature());
     }
@@ -164,7 +172,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     public void meltDownOnBreak() {
         content.clear();
         updateDisplayState();
-        level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
+        playFizz();
         gregtech.content.blockentity.machine.SmelteryFireHelper.crucibleMeltdown(
                 level, worldPosition, hazardProfile(), getTemperature(), 1.0F);
         setChanged();
@@ -499,8 +507,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             }
         }
         var phase = CrucibleProcess.process(content, thermal, spec.acidProof());
-        for (int i = 0; i < phase.fizzCount(); i++)
-            level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
+        if (phase.fizzCount() > 0) playFizz();
         for (var vapor : phase.vapors())
             gregtech.content.blockentity.machine.SmelteryFireHelper.vaporize(
                     level, worldPosition, hazardProfile(), vapor);
