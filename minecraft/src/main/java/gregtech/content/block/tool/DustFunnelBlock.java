@@ -8,6 +8,8 @@ import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.ShiftToolTarget;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -40,7 +42,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 Dust Funnel: combines dust sizes and sends the selected form downward. */
-public class DustFunnelBlock extends CoveredBlock implements EntityBlock, TooltipBlock, InteractableBlock {
+public class DustFunnelBlock extends CoveredBlock
+        implements EntityBlock, TooltipBlock, InteractableBlock, ShiftToolTarget {
 
     /** GT6 output forms in toggle order: blockDust, dust, dustSmall, dustTiny, dustDiv72. */
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 4);
@@ -61,6 +64,11 @@ public class DustFunnelBlock extends CoveredBlock implements EntityBlock, Toolti
                     Block.box(14, 0, 0, 16, 8, 2),
                     Block.box(14, 0, 14, 16, 8, 16));
         }
+    }
+
+    @Override
+    public boolean supportsShiftTool(GTToolType tool) {
+        return tool == GTToolType.MONKEY_WRENCH;
     }
 
     @Override

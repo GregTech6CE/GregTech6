@@ -9,12 +9,16 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
+import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.tool.AutoHammerControl.ReadinessMode;
+import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
@@ -98,6 +102,44 @@ public final class ToolRotationTests {
             player.setShiftKeyDown(false);
             clickTool(helper, player, pos, GTToolType.MONKEY_WRENCH, 10);
             helper.assertTrue(hammer.readinessMode() == ReadinessMode.NON_EMPTY, "normal click advances once");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tool_rotation")
+    public static void buttonGesturesAreIndependentOfScrewdriverPowerSource(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.SOUTH, 0.5), Direction.SOUTH, pos, false);
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var electric = GTElectricItems.ELECTRIC_SCREWDRIVER.get();
+        var battery = ElectricToolAssembly.SCREWDRIVER.defaultBattery();
+        try {
+            level.setBlockAndUpdate(pos.north(), Blocks.STONE.defaultBlockState());
+            for (boolean sneak : new boolean[] {false, true}) {
+                player.setShiftKeyDown(sneak);
+                for (var stack : List.of(GTToolHelper.displayTool(GTToolType.SCREWDRIVER),
+                        electric.assembledCharged(Materials.Bronze, battery), electric.assembled(Materials.Bronze, battery, 0L))) {
+                    level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("advanced_button")).defaultBlockState());
+                    var button = (AdvancedButtonBlockEntity) level.getBlockEntity(pos);
+                    var hand = InteractionHand.MAIN_HAND;
+                    player.setItemInHand(hand, stack);
+                    boolean powered = stack.is(electric);
+                    long energy = powered ? electric.getEnergyStored(stack, GregTechTags.Energy.EU) : 0;
+                    int damage = stack.getDamageValue();
+                    player.gameMode.useItemOn(player, level, stack, hand, hit);
+                    boolean usable = !powered || energy > 0;
+                    helper.assertTrue(button.maxLength() == (usable ? sneak ? 40 : 21 : 20),
+                            "wrong pulse length: " + stack + ", shift=" + sneak + ", energy=" + energy);
+                    if (powered)
+                        helper.assertTrue(electric.getEnergyStored(stack, GregTechTags.Energy.EU) == Math.max(0, energy - 1),
+                                "one powered adjustment consumes exactly one EU");
+                    else helper.assertTrue(stack.getDamageValue() == damage + 1, "one manual adjustment");
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+            }
         } finally {
             player.discard();
         }
