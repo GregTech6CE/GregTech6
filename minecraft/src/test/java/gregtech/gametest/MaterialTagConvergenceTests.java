@@ -26,6 +26,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -144,7 +145,7 @@ public final class MaterialTagConvergenceTests {
                 if (!(block instanceof MaterialBlockLike form)) continue;
                 String prefix = form.prefix().getName();
                 if (!prefix.equals("blockDust") && !prefix.equals("blockIngot") && !prefix.equals("blockGem")) continue;
-                String material = MaterialEquivalence.materialName(form.material());
+                String material = MaterialTagNames.materialName(form.material());
                 var tag = ResourceLocation.fromNamespaceAndPath(namespace, "storage_blocks/" + material);
                 if (!block.defaultBlockState().is(BlockTags.create(tag))) continue;
                 String previous = selected.putIfAbsent(material, prefix);
@@ -535,7 +536,7 @@ public final class MaterialTagConvergenceTests {
                     "external #c:silicon must not backflow into " + tag);
         }
         helper.assertTrue(
-                ItemMaterialForms.form(extSilicon) == null,
+                ItemMaterialForms.usableFormOf(extSilicon) == null,
                 "external #c:silicon must not be inferred as a GT material form");
         helper.succeed();
     }
@@ -594,7 +595,7 @@ public final class MaterialTagConvergenceTests {
             server.reloadResources(packs).join();
         }
         helper.assertFalse(MaterialTagProbeFixture.stack(external).is(tag), "marble tag override was removed");
-        helper.assertTrue(ItemMaterialForms.forms(MaterialTagProbeFixture.stack(external)).isEmpty(),
+        helper.assertTrue(ItemMaterialForms.usableFormOf(MaterialTagProbeFixture.stack(external)) == null,
                 "removed rock tags must not leave a stale form");
         helper.succeed();
     }
@@ -752,7 +753,7 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(!drill.headIngredient(gregtech.content.material.Materials.Steel).test(ambiguous)
                         && Ingredient.of(ItemTags.create(Mc.gregtechId("tool_head_drill/steel"))).test(ambiguous) == toggleExpected,
                 phase + ": only a plain tag ingredient accepts the unbound drill head");
-        helper.assertTrue(ItemMaterialForms.forms(ambiguous).isEmpty() && !RecipeInputs.matches(bamboo, ambiguous)
+        helper.assertTrue(ItemMaterialForms.usableFormOf(ambiguous) == null && !RecipeInputs.matches(bamboo, ambiguous)
                         && !paper.matchesItemInput(0, ambiguous)
                         && paper.viewerInputAlternatives(0).stream().noneMatch(s -> s.is(ambiguous.getItem())),
                 phase + ": ambiguous tags cannot bypass arbitration through a private recipe group");

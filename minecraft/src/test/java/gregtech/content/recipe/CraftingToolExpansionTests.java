@@ -86,7 +86,7 @@ public final class CraftingToolExpansionTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
     public static void craftingMaterialFormsBuildsCombinedTagAndItemIngredientWithoutJson(GameTestHelper helper) {
-        var ironForm = ItemMaterialForms.form(new ItemStack(Items.IRON_INGOT));
+        var ironForm = ItemMaterialForms.usableFormOf(new ItemStack(Items.IRON_INGOT));
         helper.assertTrue(ironForm != null, "iron ingot resolves to a material form");
 
         // Explicit item alternatives preserve OR even when that item has no form binding.

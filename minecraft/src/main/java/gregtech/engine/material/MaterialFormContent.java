@@ -18,7 +18,8 @@ public final class MaterialFormContent {
     public static synchronized void publish() {
         var bindings = new ArrayList<MaterialFormBinding>();
         for (var item : BuiltInRegistries.ITEM) {
-            for (var form : ItemMaterialForms.forms(item)) {
+            var form = ItemMaterialForms.formOf(item);
+            if (form != null && form.material().isValid()) {
                 // The delegate determines the public kind and declared name. A pane is an item
                 // plate; a named vanilla ore host alone does not declare a GT processing form.
                 if (form.prefix() != null) {

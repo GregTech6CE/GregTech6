@@ -119,8 +119,7 @@ public final class SharedOilSandRows {
                 FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
                 if (oil == null || oil.isEmpty()) continue;
                 ItemStack representative = OreBlock.withStone(candidate.input(), block.stateFor(host));
-                Recipe row = make(
-                        representative, result, oil, stack -> host.id().equals(SharedOreCrushingRows.hostId(stack)));
+                Recipe row = make(representative, result, oil, stack -> host == OreBlock.validHost(stack));
                 if (row != null) rows.add(row);
             }
             return rows;

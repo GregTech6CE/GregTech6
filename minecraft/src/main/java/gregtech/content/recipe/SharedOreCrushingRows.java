@@ -5,8 +5,6 @@ import static gregtech.content.recipe.SourceOreCrushingRules.*;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.process.MaterialProcessKeys;
-import gregtech.bridge.stack.BlockStateData;
-import gregtech.bridge.stack.StackData;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
@@ -27,8 +25,6 @@ import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -82,29 +78,6 @@ public final class SharedOreCrushingRows {
             }
         }
         return out;
-    }
-
-    static String hostId(ItemStack stack) {
-        return hostId(BlockStateData.readProperties(stack), StackData.read(stack));
-    }
-
-    /** Pure host-id extraction; ignores stale {@code broken} keys and returns {@code ""} on malformed tags. */
-    static String hostId(Map<String, String> properties, CompoundTag tag) {
-        String host = properties == null ? null : properties.get("stone");
-        if (host == null && tag != null) host = legacyHost(tag);
-        if (host == null) return "stone";
-        String retired = gregtech.content.block.stone.RetiredStoneIds.hostTarget(host);
-        return retired != null ? retired : host;
-    }
-
-    private static String legacyHost(CompoundTag tag) {
-        for (String key : List.of("BlockStateTag", "BlockEntityTag")) {
-            if (!tag.contains(key)) continue;
-            if (!tag.contains(key, Tag.TAG_COMPOUND)) return "";
-            CompoundTag part = tag.getCompound(key);
-            if (part.contains("stone")) return part.contains("stone", Tag.TAG_STRING) ? part.getString("stone") : "";
-        }
-        return null;
     }
 
     static ItemStack directForm(MaterialPrefix prefix, GTMaterial material, int count) {
@@ -200,7 +173,7 @@ public final class SharedOreCrushingRows {
                     != VanillaUnificationDefinitions.OreInputKind.ORE) continue;
             var item = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(entry.itemPath()));
             var stack = new ItemStack(item);
-            var form = ItemMaterialForms.form(stack);
+            var form = ItemMaterialForms.usableFormOf(stack);
             if (form != null && form.hostId() != null && eligibleMaterial(form.material()))
                 out.putIfAbsent(item, new Candidate(form.material(), stack, NativeKind.FIXED_STONE));
         }
@@ -253,10 +226,8 @@ public final class SharedOreCrushingRows {
                         new Request(machine, Kind.STANDARD, input, profile.hexoriumAdjusted(), gangue, capacity),
                         SharedOreCrushingRows::hasDirect);
                 if (result.status() != Status.ROW) continue;
-                var hostIds = new HashSet<String>();
-                for (OreHostStone host : hosts) hostIds.add(host.id());
                 ItemStack representative = OreBlock.withStone(candidate.input(), block.stateFor(hosts.get(0)));
-                Predicate<ItemStack> matches = stack -> hostIds.contains(hostId(stack));
+                Predicate<ItemStack> matches = stack -> hosts.contains(OreBlock.validHost(stack));
                 Recipe row = make(machine, representative, result, matches);
                 if (row == null) continue;
                 if (hosts.size() > 1) {
@@ -281,7 +252,7 @@ public final class SharedOreCrushingRows {
         // Ancient debris is hosted in netherrack but does not yield gangue.
         if (candidate.kind() == NativeKind.FIXED_STONE && !candidate.input().is(Items.ANCIENT_DEBRIS)) {
             var profile = OreHostFacts.hostProfile(
-                    ItemMaterialForms.form(candidate.input()).hostId());
+                    ItemMaterialForms.usableFormOf(candidate.input()).hostId());
             if (profile != null) gangue.addAll(gangueList(profile));
         }
         Result result =

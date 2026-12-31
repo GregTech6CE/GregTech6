@@ -251,7 +251,8 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
 
     @Nullable
     static GTMaterial formMaterial(ItemStack stack, MaterialPrefix prefix) {
-        for (var form : ItemMaterialForms.itemForms(stack)) if (form.prefix() == prefix) return form.material();
+        var form = ItemMaterialForms.itemForm(stack);
+        if (form != null && form.prefix() == prefix) return form.material();
         return null;
     }
 

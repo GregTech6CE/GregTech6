@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.stack.StackData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import java.util.*;
 import net.minecraft.world.item.Item;
@@ -69,29 +70,39 @@ final class MaterialUnitRecipeIndex {
         batches.keySet().removeIf(key -> key.rule == rule);
     }
 
-    private long revision = -1;
+    private long formRevision = -1;
+    private long compositionRevision = -1;
+
+    private void refresh() {
+        long forms = ItemMaterialForms.revision();
+        long composition = ItemMaterialRegistry.compositionRevision();
+        if (formRevision == forms && compositionRevision == composition) return;
+        batches.clear();
+        viewerSources.clear();
+        formRevision = forms;
+        compositionRevision = composition;
+    }
 
     /** Tags bind after bootstrap. Expand each shared source list only when a viewer needs it. */
     static List<ItemStack> viewerInputs(RecipeMap map, Recipe template, List<ItemStack> sources) {
         var index = MAPS.get(map);
         var rule = index == null ? null : index.byTemplate.get(template);
         if (rule == null) return sources;
+        index.refresh();
         return index.viewerSources.computeIfAbsent(sources, items -> index.withAliases(rule, items));
     }
 
     private List<ItemStack> withAliases(MaterialUnitRecipe rule, List<ItemStack> sources) {
         var aliases = ItemMaterialForms.aliases();
         var extra = new LinkedHashMap<Item, ItemStack>();
+        var members = new ArrayList<ItemStack>(sources.size());
         for (var source : sources) {
-            for (var form : MaterialEquivalence.pureForms(source)) {
-                var key = form.key();
-                addAliases(rule, aliases.getOrDefault(key, List.of()), extra);
-            }
-            var block = MaterialEquivalence.pureBlockForm(source);
-            if (block != null) addAliases(rule, aliases.getOrDefault(block.key(), List.of()), extra);
+            if (!rule.accepts(source)) continue;
+            members.add(source);
+            var form = MaterialEquivalence.substitutionForm(source);
+            if (form != null) addAliases(rule, aliases.getOrDefault(form.key(), List.of()), extra);
         }
-        if (extra.isEmpty()) return sources;
-        var members = new ArrayList<>(sources);
+        if (extra.isEmpty() && members.size() == sources.size()) return sources;
         members.addAll(extra.values());
         return List.copyOf(members);
     }
@@ -108,10 +119,8 @@ final class MaterialUnitRecipeIndex {
     private List<MaterialUnitRecipe> candidates(ItemStack stack) {
         var direct = byItem.get(stack.getItem());
         if (direct != null) return direct;
-        var form = MaterialEquivalence.pureForm(stack);
-        if (form != null) return byMaterial.getOrDefault(form.material().resolve(), List.of());
-        var block = MaterialEquivalence.pureBlockForm(stack);
-        return block == null ? List.of() : byMaterial.getOrDefault(block.material(), List.of());
+        var form = MaterialEquivalence.substitutionForm(stack);
+        return form == null ? List.of() : byMaterial.getOrDefault(form.material(), List.of());
     }
 
     private boolean accepts(ItemStack stack) {
@@ -132,7 +141,10 @@ final class MaterialUnitRecipeIndex {
 
     static void invalidateBatches(RecipeMap map) {
         var index = MAPS.get(map);
-        if (index != null) index.batches.clear();
+        if (index != null) {
+            index.batches.clear();
+            index.viewerSources.clear();
+        }
     }
 
     static boolean acceptsFluid(RecipeMap map, FluidAmount fluid) {
@@ -166,11 +178,7 @@ final class MaterialUnitRecipeIndex {
     }
 
     private Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
-        long currentRevision = gregtech.engine.material.ItemMaterialRegistry.compositionRevision();
-        if (revision != currentRevision) {
-            batches.clear();
-            revision = currentRevision;
-        }
+        refresh();
         var matcher = new RecipeInputs.Matcher(items, fluids);
         Recipe best = null;
         for (ItemStack stack : items)

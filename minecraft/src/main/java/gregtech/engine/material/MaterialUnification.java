@@ -39,7 +39,7 @@ public final class MaterialUnification {
         var target = target(stack);
         return target != null
                         && target != stack.getItem()
-                        && MaterialEquivalence.samePureMaterial(stack.getItem(), target)
+                        && MaterialEquivalence.canSubstitute(stack, new ItemStack(target))
                 ? target
                 : null;
     }
@@ -127,7 +127,6 @@ public final class MaterialUnification {
         return target != null && target != stack.getItem();
     }
 
-    /** Its item mappings are requirement keys in {@code RecipeInputs.requireKeys}; change both together. */
     public static ItemStack canonical(ItemStack stack) {
         if (stack == null || stack.isEmpty() || StackData.hasAnyData(stack) || stack.isDamaged()) return stack;
         Item target = requestedTarget(stack);
@@ -136,12 +135,10 @@ public final class MaterialUnification {
 
     public static ItemStack canonicalOutput(ItemStack output) {
         if (output.isEmpty() || StackData.hasAnyData(output) || output.isDamaged()) return output;
-        var form = ItemMaterialForms.form(output);
+        var form = ItemMaterialForms.usableFormOf(output);
         var target = form == null ? null : ItemMaterialForms.preferred(form.key());
         if (target == null || target == output.getItem()) return canonical(output);
-        if (MaterialEquivalence.pureForm(output) == null && MaterialEquivalence.pureBlockForm(output) == null)
-            return output;
-        return MaterialEquivalence.samePureMaterial(output.getItem(), target)
+        return MaterialEquivalence.canSubstitute(output, new ItemStack(target))
                 ? new ItemStack(target, output.getCount())
                 : output;
     }

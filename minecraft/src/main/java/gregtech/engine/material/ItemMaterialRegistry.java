@@ -405,6 +405,7 @@ public final class ItemMaterialRegistry {
         ELIGIBLE,
         NO_COMPOSITION,
         NO_COMPONENTS,
+        INVALID_PAYLOAD,
         STORED_CONTENTS,
         UNSUPPORTED_CONTAINER
     }
@@ -421,6 +422,7 @@ public final class ItemMaterialRegistry {
     private static RecoveryRejection recoveryRejection(ItemStack stack, @Nullable ItemComposition data) {
         if (data == null) return RecoveryRejection.NO_COMPOSITION;
         if (data.components().isEmpty()) return RecoveryRejection.NO_COMPONENTS;
+        if (ItemMaterialRuntimeFacts.hasInvalidPayload(stack)) return RecoveryRejection.INVALID_PAYLOAD;
         if (hasStoredContents(stack)) return RecoveryRejection.STORED_CONTENTS;
         if (stack.getItem() instanceof net.minecraft.world.item.BucketItem
                 && !stack.is(net.minecraft.world.item.Items.BUCKET)) return RecoveryRejection.UNSUPPORTED_CONTAINER;

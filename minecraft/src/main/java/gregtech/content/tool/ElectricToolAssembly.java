@@ -324,9 +324,11 @@ public enum ElectricToolAssembly {
 
     /** Resolves the valid tool material represented by a candidate head-part item stack. */
     public @Nullable GTMaterial matchHeadInput(ItemStack stack) {
-        for (var form : ItemMaterialForms.itemForms(stack)) {
-            if (form.prefix() == inputHeadPrefix && supportsMaterial(form.material())) return form.material();
-        }
+        var form = ItemMaterialForms.itemForm(stack);
+        if (form != null
+                && form.prefix() == inputHeadPrefix
+                && supportsMaterial(form.material())
+                && form.equals(FormIdentity.item(inputHeadPrefix, form.material()))) return form.material();
         return null;
     }
 

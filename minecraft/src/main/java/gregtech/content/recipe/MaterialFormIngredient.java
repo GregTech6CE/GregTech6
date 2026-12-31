@@ -77,7 +77,9 @@ public final class MaterialFormIngredient extends GTCustomIngredient {
     public boolean test(@Nullable ItemStack stack) {
         if (stack == null || !requirement.matches(stack)) return false;
         if (serverItems != null) return serverItems.contains(stack.getItem());
-        return ItemMaterialForms.aliases().getOrDefault(requirement.key(), List.of()).contains(stack.getItem())
+        return ItemMaterialForms.aliases()
+                        .getOrDefault(requirement.key(), List.of())
+                        .contains(stack.getItem())
                 && requirement.accepts(stack.getItem());
     }
 

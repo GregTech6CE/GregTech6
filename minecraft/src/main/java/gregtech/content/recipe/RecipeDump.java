@@ -270,9 +270,8 @@ public final class RecipeDump {
             };
         }
         if (block instanceof ElectricWireBlock || block instanceof SignalWireBlock || block instanceof FluidPipeBlock) {
-            var forms = ItemMaterialForms.registeredIdentities(block.asItem());
-            if (forms.isEmpty()) return null;
-            var form = forms.get(0);
+            var form = ItemMaterialForms.registeredForm(block.asItem());
+            if (form == null) return null;
             return new String[] {form.name(), Integer.toString(form.material().getId())};
         }
         if (block instanceof ItemPipeBlock pipe) {

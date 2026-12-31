@@ -4,6 +4,8 @@ import gregtech.content.block.stone.StoneType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.Nullable;
 
@@ -192,23 +194,31 @@ public enum OreHostStone implements StringRepresentable {
         };
     }
 
-    /** Parse an id; retired host ids decode to their replacement host, unknown ids fall back to {@link #STONE}. */
-    public static OreHostStone byId(String id) {
-        if (id == null || id.isEmpty()) {
-            return STONE;
-        }
-        OreHostStone stone = BY_ID.get(id);
-        if (stone != null) {
-            return stone;
-        }
+    /** Accept known ids and their existing retired aliases, never guess a replacement for a bad id. */
+    public static @Nullable OreHostStone find(@Nullable String id) {
+        if (id == null || id.isEmpty()) return null;
         String retired = gregtech.content.block.stone.RetiredStoneIds.hostTarget(id);
-        if (retired != null) {
-            OreHostStone replacement = BY_ID.get(retired);
-            if (replacement != null) {
-                return replacement;
+        return BY_ID.get(retired == null ? id : retired);
+    }
+
+    public static OreHostStone byId(String id) {
+        var host = find(id);
+        return host == null ? STONE : host;
+    }
+
+    /** State precedes the legacy block-entity payload. Only an absent host implies ordinary stone. */
+    public static @Nullable OreHostStone stackHost(
+            @Nullable String property, @Nullable CompoundTag tag, @Nullable CompoundTag blockEntity) {
+        if (property != null) return find(property);
+        if (tag != null) {
+            for (String key : List.of("BlockStateTag", "BlockEntityTag")) {
+                if (!tag.contains(key)) continue;
+                if (!tag.contains(key, Tag.TAG_COMPOUND)) return null;
+                CompoundTag part = tag.getCompound(key);
+                if (part.contains("stone")) return find(part.getString("stone"));
             }
         }
-        return STONE;
+        return blockEntity != null && blockEntity.contains("stone") ? find(blockEntity.getString("stone")) : STONE;
     }
 
     /** Decode retired ore backgrounds while keeping the ore block and every other state property. */

@@ -47,8 +47,8 @@ public final class MassStorageMaterialForms {
                 || candidate.isDamaged()) return 0;
         Form stored = form(template);
         if (stored == null) return 0;
-        // The stored primary fixes one family. Only the offered stack may use a secondary
-        // identity; a pane template must not bridge ordinary plates and gem plates.
+        // The stored primary fixes one family. Only the offered stack may use an input
+        // alias; a pane template must not bridge ordinary plates and gem plates.
         Form offered = form(candidate, stored.family);
         return offered != null && stored.family == offered.family && stored.material == offered.material
                 ? offered.units
@@ -111,7 +111,10 @@ public final class MassStorageMaterialForms {
         };
         long remaining = units;
         for (MaterialPrefix prefix : candidates) {
-            ItemStack candidate = GTItems.getStack(prefix, form.material);
+            // Output policy is explicit. A pane may be returned as a fraction of glass gem plates.
+            var candidate =
+                    gregtech.engine.material.MaterialUnification.vanillaFormStack(prefix.getName(), form.material);
+            if (candidate.isEmpty()) candidate = GTItems.getStack(prefix, form.material);
             remaining -= appendPartial(drops, template, candidate, remaining);
         }
         return drops;
@@ -170,12 +173,16 @@ public final class MassStorageMaterialForms {
         var item = stack.getItem();
         // Reservations deliberately ignore stack data; actual insertions reject it above.
         var plain = stack.isDamaged() || StackData.hasAnyData(stack) ? new ItemStack(item) : stack;
-        for (var identity : MaterialEquivalence.pureForms(plain)) {
+        var identity = MaterialEquivalence.pureForm(plain);
+        if (identity != null) {
+            if (requested == Family.GEM_PLATE && ItemMaterialForms.acceptsAlias(item, identity, "plateGem"))
+                return new Form(
+                        requested, identity.material(), identity.prefix().getMaterialWeight());
             var prefix = identity.prefix();
             var form = form(prefix.getName(), identity.material(), prefix.getMaterialWeight());
             if (requested == null || form != null && form.family == requested) return form;
         }
-        var key = ItemMaterialForms.form(plain);
+        var key = ItemMaterialForms.usableFormOf(plain);
         if (key == null) return null;
         String prefix = key.name();
         if (prefix.equals("rawVanilla") || prefix.equals("blockRawVanilla") || prefix.startsWith("wireGt")) {

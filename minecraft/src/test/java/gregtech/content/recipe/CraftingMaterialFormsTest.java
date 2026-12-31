@@ -10,6 +10,7 @@ import gregtech.content.data.MaterialPrefixes;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialTagAliases;
+import gregtech.engine.material.MaterialTagNames;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -64,30 +65,29 @@ class CraftingMaterialFormsTest {
         MaterialPrefixes.bootstrap();
         var iron = new GTMaterial(1, "Iron", "Iron", 0xFFFFFF);
 
-        assertEquals("plates", MaterialEquivalence.commonGroup("plate"));
-        assertEquals("plates", MaterialEquivalence.equivalentCommonGroup("plate"));
-        assertEquals("plate", MaterialEquivalence.equivalentPrefixForCommonGroup("plates"));
+        assertEquals("plates", MaterialTagNames.commonGroup("plate"));
+        assertEquals("plates", MaterialTagNames.equivalentCommonGroup("plate"));
+        assertEquals("plate", MaterialTagNames.equivalentPrefixForCommonGroup("plates"));
+        assertEquals("plates/iron", MaterialTagNames.equivalentTagPath(FormIdentity.item(MaterialPrefix.plate, iron)));
+        assertEquals("gt6ce:crafting_inputs/plates/iron", MaterialTagNames.canonicalRecipeTag("plate", "iron"));
+        assertEquals("gt6ce:crafting_inputs/rods/steel", MaterialTagNames.canonicalRecipeTag("stick", "steel"));
         assertEquals(
-                "plates/iron", MaterialEquivalence.equivalentTagPath(FormIdentity.item(MaterialPrefix.plate, iron)));
-        assertEquals("gt6ce:crafting_inputs/plates/iron", MaterialEquivalence.canonicalRecipeTag("plate", "iron"));
-        assertEquals("gt6ce:crafting_inputs/rods/steel", MaterialEquivalence.canonicalRecipeTag("stick", "steel"));
-        assertEquals(
-                "gt6ce:crafting_inputs/long_rods/steel", MaterialEquivalence.canonicalRecipeTag("stick_long", "steel"));
+                "gt6ce:crafting_inputs/long_rods/steel", MaterialTagNames.canonicalRecipeTag("stick_long", "steel"));
 
-        assertEquals("ores", MaterialEquivalence.commonGroup("ore"));
-        assertEquals("raw_materials", MaterialEquivalence.commonGroup("oreRaw"));
-        assertEquals("raw_materials/iron", MaterialEquivalence.tagPath(FormIdentity.item(MaterialPrefix.oreRaw, iron)));
-        assertNull(MaterialEquivalence.equivalentCommonGroup("ore"));
-        assertNull(MaterialEquivalence.equivalentCommonGroup("oreRaw"));
-        assertNull(MaterialEquivalence.equivalentPrefixForCommonGroup("ores"));
-        assertNull(MaterialEquivalence.equivalentPrefixForCommonGroup("raw_materials"));
-        assertNull(MaterialEquivalence.equivalentTagPath(FormIdentity.item(MaterialPrefix.oreRaw, iron)));
-        assertEquals("gt6ce:ore_raw/iron", MaterialEquivalence.canonicalRecipeTag("oreRaw", "iron"));
-        assertEquals("gt6ce:ore_raw/iron", MaterialEquivalence.canonicalRecipeTag("ore_raw", "iron"));
-        assertEquals("gt6ce:ore/iron", MaterialEquivalence.canonicalRecipeTag("ore", "iron"));
-        assertEquals("gt6ce:plate_curved/iron", MaterialEquivalence.canonicalRecipeTag("plateCurved", "iron"));
+        assertEquals("ores", MaterialTagNames.commonGroup("ore"));
+        assertEquals("raw_materials", MaterialTagNames.commonGroup("oreRaw"));
+        assertEquals("raw_materials/iron", MaterialTagNames.tagPath(FormIdentity.item(MaterialPrefix.oreRaw, iron)));
+        assertNull(MaterialTagNames.equivalentCommonGroup("ore"));
+        assertNull(MaterialTagNames.equivalentCommonGroup("oreRaw"));
+        assertNull(MaterialTagNames.equivalentPrefixForCommonGroup("ores"));
+        assertNull(MaterialTagNames.equivalentPrefixForCommonGroup("raw_materials"));
+        assertNull(MaterialTagNames.equivalentTagPath(FormIdentity.item(MaterialPrefix.oreRaw, iron)));
+        assertEquals("gt6ce:ore_raw/iron", MaterialTagNames.canonicalRecipeTag("oreRaw", "iron"));
+        assertEquals("gt6ce:ore_raw/iron", MaterialTagNames.canonicalRecipeTag("ore_raw", "iron"));
+        assertEquals("gt6ce:ore/iron", MaterialTagNames.canonicalRecipeTag("ore", "iron"));
+        assertEquals("gt6ce:plate_curved/iron", MaterialTagNames.canonicalRecipeTag("plateCurved", "iron"));
         assertEquals("itemCasing", MaterialPrefix.itemCasing.getName());
-        assertEquals("gt6ce:item_casing/iron", MaterialEquivalence.canonicalRecipeTag("casingSmall", "iron"));
+        assertEquals("gt6ce:item_casing/iron", MaterialTagNames.canonicalRecipeTag("casingSmall", "iron"));
     }
 
     @Test

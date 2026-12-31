@@ -37,6 +37,7 @@ import gregtech.content.tool.MaterialToolEnchantments;
 import gregtech.content.tool.OriginalToolFlags;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.bridge.stack.EnchantmentCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
@@ -1080,19 +1081,19 @@ public final class ElectricToolModularTests {
         var manager = level.getRecipeManager();
 
         // Canonical tag agreement across head forms, curved plates, long rods, and Aluminium chassis parts.
-        String longRodTag = MaterialEquivalence.canonicalRecipeTag(
-                MaterialPrefix.stickLong.getName(), MaterialEquivalence.materialName(Materials.SteelGalvanized));
+        String longRodTag = MaterialTagNames.canonicalRecipeTag(
+                MaterialPrefix.stickLong.getName(), MaterialTagNames.materialName(Materials.SteelGalvanized));
         helper.assertTrue(
                 "gt6ce:crafting_inputs/long_rods/steel_galvanized".equals(longRodTag),
                 "SteelGalvanized stickLong uses canonical consumer tag");
         helper.assertTrue(
-                "gt6ce:tool_head_drill/steel".equals(MaterialEquivalence.canonicalRecipeTag(
-                        MaterialPrefix.toolHeadDrill.getName(), MaterialEquivalence.materialName(Materials.Steel))),
+                "gt6ce:tool_head_drill/steel".equals(MaterialTagNames.canonicalRecipeTag(
+                        MaterialPrefix.toolHeadDrill.getName(), MaterialTagNames.materialName(Materials.Steel))),
                 "toolHeadDrill uses canonical gt6ce tag");
         helper.assertTrue(
-                "gt6ce:plate_curved/steel_galvanized".equals(MaterialEquivalence.canonicalRecipeTag(
+                "gt6ce:plate_curved/steel_galvanized".equals(MaterialTagNames.canonicalRecipeTag(
                         MaterialPrefix.plateCurved.getName(),
-                        MaterialEquivalence.materialName(Materials.SteelGalvanized))),
+                        MaterialTagNames.materialName(Materials.SteelGalvanized))),
                 "plateCurved uses canonical gt6ce tag");
 
         for (var assembly : ElectricToolAssembly.values()) {

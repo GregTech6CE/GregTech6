@@ -41,7 +41,7 @@ public final class CrucibleItemInput {
         var block = ItemMaterialForms.nativeBlockForm(item);
         if (block != null) return block.blockPrefix() == BlockMaterialPrefix.blockDust;
         // Black sands use a direct blockDust binding; a tag alias alone is not loose feed.
-        var dust = ItemMaterialForms.form(stack);
+        var dust = ItemMaterialForms.usableFormOf(stack);
         if (dust == null || dust.blockPrefix() != BlockMaterialPrefix.blockDust) return false;
         var data = ItemMaterialRegistry.base(item).orElse(null);
         if (data == null || data.components().size() != 1 || data.material() != dust.material()) return false;
@@ -58,6 +58,7 @@ public final class CrucibleItemInput {
         if (block != null
                 && block.blockPrefix() == BlockMaterialPrefix.oreSmall
                 && ItemMaterialRegistry.base(item).isEmpty()) {
+            if (ItemMaterialForms.usableFormOf(stack) == null) return result;
             result.add(CrucibleMaterialStack.of(
                     block.material(), block.blockPrefix().getMaterialWeight()));
             return result;
@@ -95,12 +96,13 @@ public final class CrucibleItemInput {
     /** Only overworld ores of the three vanilla raw metals use the GT6 crushing payload. */
     private static CrucibleMaterialStack vanillaOre(ItemStack stack) {
         if (ItemMaterialForms.origin(stack.getItem()) != ItemMaterialForms.Origin.UNIFICATION) return null;
-        var form = ItemMaterialForms.form(stack);
+        var form = ItemMaterialForms.usableFormOf(stack);
         if (form == null) return null;
         var material = form.material();
         if (material != Materials.Iron && material != Materials.Copper && material != Materials.Gold) return null;
         return switch (form.name()) {
-            case "oreVanillastone", "oreDeepslate", "rawVanilla" -> ore(material, 1);
+            case "ore" -> "stone".equals(form.hostId()) || "deepslate".equals(form.hostId()) ? ore(material, 1) : null;
+            case "rawVanilla" -> ore(material, 1);
             case "blockRawVanilla" -> ore(material, 9);
             default -> null;
         };

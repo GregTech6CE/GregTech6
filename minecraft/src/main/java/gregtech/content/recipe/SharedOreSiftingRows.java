@@ -177,7 +177,7 @@ public final class SharedOreSiftingRows {
                         DUST_ORE_TICKS,
                         POWER,
                         false,
-                        stack -> host.id().equals(SharedOreCrushingRows.hostId(stack))));
+                        stack -> host == OreBlock.validHost(stack)));
             }
         }
     }

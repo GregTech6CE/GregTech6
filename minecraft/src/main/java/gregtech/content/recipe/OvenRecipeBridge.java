@@ -4,12 +4,15 @@ import com.mojang.logging.LogUtils;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.block.OreBlock;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
@@ -184,13 +187,22 @@ public final class OvenRecipeBridge {
             recipes.add(RecipeLookupCompat.entry(
                     id,
                     RecipeLookupCompat.smelting(
-                            id, "", category, Ingredient.of(input), output.copy(), experience, 200)));
+                            id, "", category, cookingIngredient(input), output.copy(), experience, 200)));
             ADDED_TO_VANILLA.add(input);
             added++;
         }
         mirrorClayMoldBlasting(recipes);
         mirrorMaterialCooking(recipes);
         return added;
+    }
+
+    /** A native ore's host can be invalid even when the item matches the furnace row. */
+    private static Ingredient cookingIngredient(ItemStack input) {
+        if (input.getItem() instanceof BlockItem item && item.getBlock() instanceof OreBlock) {
+            var form = ItemMaterialForms.formOf(item);
+            return new MaterialFormIngredient(form.key(), List.of(item)).asIngredient();
+        }
+        return Ingredient.of(input);
     }
 
     /** Original MTE firing enables blast furnace as well as ordinary furnace (F,F,T). */
@@ -324,7 +336,7 @@ public final class OvenRecipeBridge {
                             id,
                             "",
                             CookingBookCategory.FOOD,
-                            Ingredient.of(input),
+                            cookingIngredient(input),
                             output.copy(),
                             data.experience(),
                             100)
@@ -332,7 +344,7 @@ public final class OvenRecipeBridge {
                             id,
                             "",
                             CookingBookCategory.MISC,
-                            Ingredient.of(input),
+                            cookingIngredient(input),
                             output.copy(),
                             data.experience(),
                             100);

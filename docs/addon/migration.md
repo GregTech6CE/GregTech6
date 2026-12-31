@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.20.0**（当前） | 平台 SDK 新增版本中立不可变流体值对象 `AddonFluidStack`，替换 `AddonFluids` 与 `AddonRecipes` 中的加载器原生 `FluidStack`。`api/minecraft` 彻底移除加载器类型导入并脱离 Stonecutter 预处理。依赖旧签名的附属须同时升级公共 API 与对应平台 SDK 并重新编译，见[平台流体值对象迁移](#1200-平台流体值对象迁移) |
+| **1.21.0**（当前） | 新增不可变 `MaterialForm`、材料及 ID 角色值。已有签名保持兼容；`formBindings` 仅列本征绑定，原版玻璃板只报告 `plate`，不把输入别名列作第二身份。 |
+| **1.20.0** | 平台 SDK 新增版本中立不可变流体值对象 `AddonFluidStack`，替换 `AddonFluids` 与 `AddonRecipes` 中的加载器原生 `FluidStack`。`api/minecraft` 彻底移除加载器类型导入并脱离 Stonecutter 预处理。依赖旧签名的附属须同时升级公共 API 与对应平台 SDK 并重新编译，见[平台流体值对象迁移](#1200-平台流体值对象迁移) |
 | **1.19.0** | GT 机器和线缆通过 `EnergyBlock` 支持附属主动供能。移除行为机、功能部件、部件主动供能和压缩气罐。依赖已移除入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
 | **1.18.0** | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
 | **1.17.0** | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |

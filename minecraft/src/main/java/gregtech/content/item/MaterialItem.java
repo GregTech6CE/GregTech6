@@ -22,7 +22,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Material data lives on the {@link Item} instance (registry identity), not on stack NBT.
  */
-public class MaterialItem extends Item implements gregtech.engine.material.MaterialFormItem, TooltipItem {
+public class MaterialItem extends Item
+        implements gregtech.engine.material.MaterialFormItem, gregtech.engine.material.MaterialTint, TooltipItem {
     private final MaterialPrefix prefix;
     private final GTMaterial material;
 
@@ -32,12 +33,9 @@ public class MaterialItem extends Item implements gregtech.engine.material.Mater
         this.material = material;
     }
 
-    public MaterialPrefix getPrefix() {
-        return prefix;
-    }
-
-    public GTMaterial getMaterial() {
-        return material;
+    @Override
+    public gregtech.engine.material.FormIdentity declaredForm() {
+        return gregtech.engine.material.FormIdentity.item(prefix, material);
     }
 
     public static GTMaterial getMaterial(ItemStack stack) {

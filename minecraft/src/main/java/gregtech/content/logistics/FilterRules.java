@@ -15,12 +15,12 @@ public final class FilterRules {
         return ignoreItemData ? ItemStack.isSameItem(template, candidate) : StackCompat.sameItem(template, candidate);
     }
 
-    /** A sample selects one prefix, even if it has multiple declared forms. */
+    /** A sample always selects the intrinsic form, never an input alias. */
     public static String prefix(ItemStack sample) {
         if (sample.isEmpty()) return "";
         var shape = logisticsShape(sample);
         if (!shape.isEmpty()) return shape;
-        var form = ItemMaterialForms.form(sample);
+        var form = ItemMaterialForms.usableFormOf(sample);
         return form == null
                 ? ""
                 : form.prefix() == null ? form.name() : form.prefix().getName();
@@ -30,10 +30,12 @@ public final class FilterRules {
         if (selected.isEmpty() || candidate.isEmpty()) return false;
         var shape = logisticsShape(candidate);
         if (!shape.isEmpty()) return shape.equals(selected);
-        for (var form : ItemMaterialForms.forms(candidate))
-            if (selected.equals(form.name())
-                    || form.prefix() != null && selected.equals(form.prefix().getName())) return true;
-        return false;
+        var form = ItemMaterialForms.usableFormOf(candidate);
+        return form != null
+                && (selected.equals(form.name())
+                        || form.prefix() != null
+                                && selected.equals(form.prefix().getName())
+                        || ItemMaterialForms.acceptsAlias(candidate.getItem(), form, selected));
     }
 
     private static String logisticsShape(ItemStack stack) {

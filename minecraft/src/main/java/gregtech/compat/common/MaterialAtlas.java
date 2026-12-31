@@ -77,9 +77,10 @@ public final class MaterialAtlas {
                             && map != MachineRecipeMaps.Hammer
                             && map != MachineRecipeMaps.Centrifuge)) return false;
             var input = recipe.itemInputs[0];
-            var form = ItemMaterialForms.form(input);
+            var form = ItemMaterialForms.usableFormOf(input);
             if (form == null || form.hostId() == null) return false;
-            var host = OreHostStone.byId(form.hostId());
+            var host = OreHostStone.find(form.hostId());
+            if (host == null) return false;
             var profile = gregtech.content.block.stone.OreHostFacts.hostProfile(host.id());
             String gangue = profile == null
                     ? host.smallOreDustMaterial()
@@ -330,7 +331,7 @@ public final class MaterialAtlas {
 
     public Page variantPage(Kind kind, ItemStack stack) {
         GTMaterial material;
-        var ore = ItemMaterialForms.nativeBlockForm(stack.getItem());
+        var ore = ItemMaterialForms.usableFormOf(stack);
         if (ore != null && (ore.name().equals("ore") || ore.name().equals("oreSmall"))) material = ore.material();
         else if (kind == Kind.MATERIAL) material = toolMaterial(stack);
         else return null;
@@ -639,8 +640,11 @@ public final class MaterialAtlas {
         var feed = recipe.itemInputs[0];
         var form = oreInput(feed);
         if (form == null) return;
-        if (map == MachineRecipeMaps.Sifting
-                && ItemMaterialForms.matches("oreDust", form.material().getName(), feed)) return;
+        if (map == MachineRecipeMaps.Sifting) {
+            var identity = ItemMaterialForms.usableFormOf(feed);
+            var host = identity == null ? null : OreHostStone.find(identity.hostId());
+            if (host != null && host.isSediment()) return;
+        }
         // Additional maps belong here when they actually refine an ore into a later intermediate.
         if (!ORE_MACHINES.contains(map)
                 && Arrays.stream(recipe.itemOutputs)
@@ -691,6 +695,7 @@ public final class MaterialAtlas {
         var item = stack.getItem();
         var ore = ItemMaterialForms.nativeBlockForm(item);
         if (ore != null && (ore.name().equals("ore") || ore.name().equals("oreSmall"))) {
+            if (ItemMaterialForms.usableFormOf(stack) == null) return List.of();
             var entry = entries.get(ore.material().resolve());
             return entry != null && entry.listed(Kind.ORE) ? List.of(new Page(Kind.ORE, entry)) : List.of();
         }

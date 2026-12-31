@@ -1,13 +1,14 @@
 package gregtech.content.recipe;
 
-import gregtech.api.material.GTMaterial;
+import gregtech.api.material.DataKey;
+import gregtech.api.material.form.MaterialForm.RoleValue;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTShapedCraftingRecipe;
 import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.material.MaterialUnification;
 import java.util.*;
 import java.util.function.Predicate;
@@ -29,7 +30,7 @@ public final class CraftingMaterialForms {
     /** Single-input conversions whose output depends on which slot the input occupies. */
     public static boolean positionSensitive(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        var form = ItemMaterialForms.form(stack);
+        var form = ItemMaterialForms.usableFormOf(stack);
         return form != null && POSITIONED_INPUTS.contains(form.name());
     }
 
@@ -39,7 +40,7 @@ public final class CraftingMaterialForms {
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     public static Ingredient ingredient(ItemStack input) {
-        var form = ItemMaterialForms.form(input);
+        var form = ItemMaterialForms.usableFormOf(input);
         if (form == null) return Ingredient.of(input);
         return conversionIngredient(input, ItemMaterialForms.aliases(), form.key());
     }
@@ -54,7 +55,7 @@ public final class CraftingMaterialForms {
     }
 
     /** A slot declares its intent. A tag is only a compact representation of the resolved items. */
-    record Requirement(FormIdentity.Key key, Map<String, GTMaterial> roles) {
+    record Requirement(FormIdentity.Key key, Map<DataKey, RoleValue> roles) {
         Requirement {
             roles = Map.copyOf(roles);
         }
@@ -62,7 +63,7 @@ public final class CraftingMaterialForms {
         boolean matches(ItemStack stack) {
             if (!ItemMaterialForms.matches(key, stack)) return false;
             return roles.isEmpty()
-                    || ItemMaterialForms.form(stack).roles().entrySet().containsAll(roles.entrySet());
+                    || ItemMaterialForms.usableFormOf(stack).roles().entrySet().containsAll(roles.entrySet());
         }
 
         boolean accepts(Item item) {
@@ -71,9 +72,9 @@ public final class CraftingMaterialForms {
         }
 
         Choice<Item, TagKey<Item>> resolve(List<Item> aliases) {
-            var material = MaterialEquivalence.materialName(GTMaterialRegistry.get(key.material()));
+            var material = MaterialTagNames.materialName(GTMaterialRegistry.get(key.material()));
             var tag = ItemTags.create(
-                    ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(key.prefix(), material)));
+                    ResourceLocation.parse(MaterialTagNames.canonicalRecipeTag(key.prefix(), material)));
             return resolveChoice(aliases, tag, boundTagMembers(tag), this::accepts);
         }
     }
@@ -104,8 +105,10 @@ public final class CraftingMaterialForms {
         if (items == null) return null;
         FormIdentity.Key form = null;
         for (var item : items) {
-            var candidate = ItemMaterialForms.form(new ItemStack(item));
-            if (candidate == null || (form != null && !form.equals(candidate.key()))) return null;
+            var candidate = ItemMaterialForms.usableFormOf(new ItemStack(item));
+            if (candidate == null
+                    || !FormConversionRules.allowsHost(candidate)
+                    || (form != null && !form.equals(candidate.key()))) return null;
             form = candidate.key();
         }
         return form;
@@ -128,7 +131,7 @@ public final class CraftingMaterialForms {
         if (!shapeless && !(recipe instanceof ShapedRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
         // A conversion always needs a material-form result; skip the ingredient forms when the
         // result cannot be one. Most generated tool and machine rows stop here.
-        var output = ItemMaterialForms.form(recipe.getResultItem(access));
+        var output = ItemMaterialForms.usableFormOf(recipe.getResultItem(access));
         if (output == null) return false;
         var ingredients = recipe.getIngredients();
         int occupied = 0;

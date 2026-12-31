@@ -10,9 +10,15 @@ import gregtech.content.block.OreHostStone;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.SignalWireBlock;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.material.form.FormIndex;
+import gregtech.engine.material.form.FormIndex.Binding;
+import gregtech.engine.material.form.FormResolution;
+import gregtech.engine.material.form.FormResolution.Declaration;
+import gregtech.engine.material.form.FormResolution.Priority;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.*;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -26,66 +32,41 @@ public final class ItemMaterialForms {
     private ItemMaterialForms() {}
 
     public enum Origin {
+        NATIVE,
         EXPLICIT,
+        ADDON,
         UNIFICATION,
+        PACK,
         TAG
     }
 
-    /** A single declaration may have aliases. Every projection keeps the same resolved identities. */
-    private record Binding(Origin origin, List<FormIdentity> identities, List<FormIdentity> items) {
-        static Binding of(Origin origin, List<FormIdentity> identities) {
-            var all = List.copyOf(identities);
-            var items = all.stream().filter(form -> form.prefix() != null).toList();
-            return new Binding(origin, all, items);
-        }
-
-        boolean usable() {
-            return identities.get(0).material().isValid();
-        }
-
-        FormIdentity primary() {
-            return identities.get(0);
-        }
-    }
-
-    private record Index(
-            Map<Item, Binding> entries,
-            Map<FormIdentity.Key, List<Item>> aliases,
-            Map<Item, List<FormIdentity.Key>> conflicts) {}
-
-    private static final Map<Item, Binding> declarations = new IdentityHashMap<>();
-    private static volatile Index nativeIndex;
-    private static volatile Index current;
+    private static final Map<Item, List<Declaration<Binding>>> declarations = new IdentityHashMap<>();
+    private static volatile FormIndex nativeIndex;
+    private static volatile FormIndex current;
     private static volatile long revision;
+    private static Map<FormIdentity.Key, Item> preferred = Map.of();
 
-    /** Cache invalidation token; even rollback must invalidate work done in a failed generation. */
     public static long revision() {
         return revision;
     }
 
-    private static Map<FormIdentity.Key, Item> preferred = Map.of();
-
-    /** Explicit bindings outside the material item/block catalogs (planks, pipes, food and JSON). */
     public static synchronized void register(Item item, MaterialPrefix prefix, GTMaterial material) {
-        declare(item, Origin.EXPLICIT, List.of(FormIdentity.item(prefix, material)));
+        declare(item, Origin.EXPLICIT, FormIdentity.item(prefix, material), null, "builtin");
     }
 
-    private static void declare(Item item, Origin origin, List<FormIdentity> identities) {
+    private static void declare(
+            Item item, Origin origin, FormIdentity form, Function<ItemStack, FormIdentity> extractor, String source) {
         if (nativeIndex != null) throw new IllegalStateException("Item form registration is closed");
-        if (item == Items.AIR || identities.isEmpty()) return;
-        var previous = declarations.get(item);
-        if (previous != null) {
-            if (previous.origin() == origin) {
-                if (previous.identities().equals(identities)) return;
-                throw new IllegalStateException("Conflicting " + origin + " forms for "
-                        + BuiltInRegistries.ITEM.getKey(item) + ": " + previous.identities() + " vs " + identities);
-            }
-            if (previous.origin() == Origin.EXPLICIT) return;
-        }
-        declarations.put(item, Binding.of(origin, identities));
+        if (item == Items.AIR) return;
+        var priority = origin == Origin.UNIFICATION ? Priority.UNIFICATION : Priority.EXPLICIT;
+        declarations
+                .computeIfAbsent(item, ignored -> new ArrayList<>())
+                .add(new Declaration<>(
+                        priority,
+                        source + ":" + BuiltInRegistries.ITEM.getKey(item),
+                        Optional.of(new Binding(origin, form, extractor))));
     }
 
-    /** Bind after the native registries and explicit form producers, before recipe generation. */
     public static synchronized void freeze() {
         if (nativeIndex != null) return;
         var targets = new HashMap<FormIdentity.Key, Item>();
@@ -93,79 +74,80 @@ public final class ItemMaterialForms {
             String path = definition.itemPath();
             var material = GTMaterialRegistry.get(definition.materialName()).resolve();
             if (!material.isValid()) continue;
-            var forms = new ArrayList<FormIdentity>();
             if (definition.prefix() != null) {
-                forms.add(FormIdentity.item(definition.prefix(), material));
-                for (var extra : definition.extraPrefixes()) forms.add(FormIdentity.item(extra, material));
-            } else {
-                String name = switch (VanillaUnificationDefinitions.oreInputKind(path)) {
-                    case ORE -> VanillaUnificationDefinitions.vanillaOreForm(path);
-                    case RAW_METAL -> "rawVanilla";
-                    case RAW_METAL_BLOCK -> "blockRawVanilla";
-                    default -> null;
-                };
-                if (name != null) {
-                    // Host keys on vanilla ores do not grant the corresponding GT processing prefix.
-                    var host = switch (name) {
-                        case "oreVanillastone" -> OreHostStone.STONE;
-                        case "oreDeepslate" -> OreHostStone.DEEPSLATE;
-                        case "oreNetherrack" -> OreHostStone.NETHERRACK;
-                        default -> null;
-                    };
-                    forms.add(
-                            host == null
-                                    ? FormIdentity.named(name, material, Map.of())
-                                    : FormIdentity.ore(
-                                            name,
-                                            material,
-                                            null,
-                                            host.id(),
-                                            GTMaterialRegistry.get(host.materialName())));
-                }
+                unify(path, FormIdentity.item(definition.prefix(), material), targets);
+                continue;
             }
-            unify(path, forms, targets);
+            switch (VanillaUnificationDefinitions.oreInputKind(path)) {
+                case ORE -> {
+                    String host = switch (VanillaUnificationDefinitions.vanillaOreForm(path)) {
+                        case "oreDeepslate" -> "deepslate";
+                        case "oreNetherrack" -> "netherrack";
+                        default -> "stone";
+                    };
+                    unify(path, FormIdentity.ore("ore", material, null, host), targets);
+                }
+                case RAW_METAL -> unify(path, FormIdentity.named("rawVanilla", material, Map.of()), targets);
+                case RAW_METAL_BLOCK -> unify(path, FormIdentity.named("blockRawVanilla", material, Map.of()), targets);
+                default -> {}
+            }
         }
         for (var target : VanillaUnificationDefinitions.blockTargets()) {
             var material = GTMaterialRegistry.get(target.materialName()).resolve();
             if (material.isValid())
                 unify(
                         target.itemPath(),
-                        List.of(FormIdentity.block(BlockPrefixRegistry.byName(target.blockPrefix()), material)),
+                        FormIdentity.block(BlockPrefixRegistry.byName(target.blockPrefix()), material),
                         targets);
         }
         var planks = new ArrayList<Item>();
         for (var item : BuiltInRegistries.ITEM) {
-            if (item instanceof MaterialFormItem form) register(item, form.getPrefix(), form.getMaterial());
+            if (item instanceof MaterialFormItem form) declare(item, Origin.NATIVE, form.declaredForm(), null, "item");
             if (!(item instanceof BlockItem block)) continue;
             var identity = blockIdentity(block);
-            if (identity != null) declare(item, Origin.EXPLICIT, List.of(identity));
-            var binding = declarations.get(item);
-            if (binding != null && !binding.items().isEmpty()) {
-                var form = binding.items().get(0);
-                if (form.prefix() == MaterialPrefix.plate && form.material().has(MaterialProperty.WOOD))
-                    planks.add(item);
-            }
+            if (identity == null) continue;
+            if (block.getBlock() instanceof OreBlock) {
+                var base = FormIdentity.ore(identity.name(), identity.material(), identity.blockPrefix(), "stone");
+                declare(
+                        item,
+                        Origin.NATIVE,
+                        base,
+                        stack -> {
+                            var host = OreBlock.validHost(stack);
+                            if (host == null) return null;
+                            return host == OreHostStone.STONE
+                                    ? base
+                                    : FormIdentity.ore(base.name(), base.material(), base.blockPrefix(), host.id());
+                        },
+                        "ore");
+            } else declare(item, Origin.NATIVE, identity, null, "block");
         }
+        var entries = new IdentityHashMap<Item, Binding>();
+        declarations.forEach((item, declarations) -> {
+            var binding = FormResolution.resolve(declarations).binding().orElseThrow();
+            entries.put(item, binding);
+            var form = binding.base();
+            if (item instanceof BlockItem
+                    && form.prefix() == MaterialPrefix.plate
+                    && form.material().has(MaterialProperty.WOOD)) planks.add(item);
+        });
         planks.sort(Comparator.comparing((Item item) ->
                         !BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft"))
                 .thenComparing(item -> BuiltInRegistries.ITEM.getKey(item).toString()));
-        for (var item : planks)
-            targets.putIfAbsent(declarations.get(item).primary().key(), item);
+        for (var item : planks) targets.putIfAbsent(entries.get(item).base().key(), item);
         targets.putIfAbsent(new FormIdentity.Key("plate", "Wood"), Items.OAK_PLANKS);
         preferred = Map.copyOf(targets);
-        nativeIndex = index(declarations);
+        nativeIndex = index(entries, Map.of());
         current = nativeIndex;
         revision++;
         declarations.clear();
     }
 
-    private static void unify(String path, List<FormIdentity> forms, Map<FormIdentity.Key, Item> targets) {
-        if (forms.isEmpty()) return;
+    private static void unify(String path, FormIdentity identity, Map<FormIdentity.Key, Item> targets) {
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(path));
         if (item == Items.AIR) return;
-        declare(item, Origin.UNIFICATION, forms);
-        for (var identity : forms)
-            if (!FormIdentity.STANDARD_ORES.contains(identity.name())) targets.putIfAbsent(identity.key(), item);
+        declare(item, Origin.UNIFICATION, identity, null, "vanilla");
+        if (identity.hostId() == null) targets.putIfAbsent(identity.key(), item);
     }
 
     private static FormIdentity blockIdentity(BlockItem item) {
@@ -185,32 +167,35 @@ public final class ItemMaterialForms {
         return null;
     }
 
-    /** Registry order for primary aliases, then secondary aliases (the first item is the output fallback). */
-    private static Index index(Map<Item, Binding> entries) {
+    /** Only this concrete, unmodified plate declaration has the additional input use. */
+    public static boolean acceptsAlias(Item item, FormIdentity identity, String requested) {
+        return item == Items.GLASS_PANE
+                && identity != null
+                && identity.roles().isEmpty()
+                && VanillaUnificationDefinitions.acceptsPane(
+                        identity.name(), identity.key().material(), requested);
+    }
+
+    private static FormIndex index(Map<Item, Binding> entries, Map<Item, List<FormIdentity.Key>> conflicts) {
         var aliases = new HashMap<FormIdentity.Key, List<Item>>();
-        var extras = new ArrayList<Item>();
         for (var item : BuiltInRegistries.ITEM) {
             var binding = entries.get(item);
-            if (binding == null || !binding.usable()) continue;
-            aliases.computeIfAbsent(binding.primary().key(), ignored -> new ArrayList<>())
+            if (binding == null || !binding.base().material().isValid()) continue;
+            aliases.computeIfAbsent(binding.base().key(), ignored -> new ArrayList<>())
                     .add(item);
-            if (binding.identities().size() > 1) extras.add(item);
         }
-        for (var item : extras) {
-            var keys = entries.get(item).identities();
-            for (int i = 1; i < keys.size(); i++)
-                aliases.computeIfAbsent(keys.get(i).key(), ignored -> new ArrayList<>())
-                        .add(item);
-        }
-        aliases.replaceAll((form, values) -> List.copyOf(values));
-        return new Index(Map.copyOf(entries), Map.copyOf(aliases), Map.of());
+        var pane = entries.get(Items.GLASS_PANE);
+        if (pane != null && acceptsAlias(Items.GLASS_PANE, pane.base(), "plateGem"))
+            aliases.computeIfAbsent(new FormIdentity.Key("plateGem", "Glass"), ignored -> new ArrayList<>())
+                    .add(Items.GLASS_PANE);
+        return new FormIndex(entries, aliases, conflicts);
     }
 
     private static long generation;
 
     public static final class Checkpoint {
         private final long previousGeneration = generation;
-        private final Index previous = current;
+        private final FormIndex previous = current;
         private boolean restored;
 
         private Checkpoint() {}
@@ -233,29 +218,13 @@ public final class ItemMaterialForms {
         revision++;
     }
 
-    /** Only affected reverse lists are rebuilt. Primary aliases precede secondary aliases, as in index(). */
     public static synchronized void publishTags(ItemFormTags.Import imported) {
-        var entries = new IdentityHashMap<Item, Binding>();
-        var changed = new HashMap<FormIdentity.Key, List<Item>>();
+        var entries = new IdentityHashMap<>(nativeIndex.entries());
         imported.forms().forEach((item, identity) -> {
-            if (!identity.material().isValid() || nativeIndex.entries().containsKey(item)) return;
-            var key = identity.key();
-            if (!ItemFormTags.admitted(key)) return;
-            entries.put(item, Binding.of(Origin.TAG, List.of(identity)));
-            changed.computeIfAbsent(
-                            key, form -> new ArrayList<>(nativeIndex.aliases().getOrDefault(form, List.of())))
-                    .add(item);
+            if (identity.material().isValid() && ItemFormTags.admitted(identity.key()))
+                entries.putIfAbsent(item, new Binding(Origin.TAG, identity, null));
         });
-        var aliases = new HashMap<>(nativeIndex.aliases());
-        changed.forEach((key, values) -> {
-            values.sort(Comparator.comparing((Item item) -> {
-                        var binding = nativeIndex.entries().get(item);
-                        return binding != null && !binding.primary().key().equals(key);
-                    })
-                    .thenComparingInt(BuiltInRegistries.ITEM::getId));
-            aliases.put(key, List.copyOf(values));
-        });
-        current = new Index(Map.copyOf(entries), Map.copyOf(aliases), imported.conflicts());
+        current = index(entries, imported.conflicts());
         revision++;
     }
 
@@ -277,18 +246,8 @@ public final class ItemMaterialForms {
         return current.aliases();
     }
 
-    private static Binding binding(Item item, Index index) {
-        if (index != null) {
-            var binding = nativeIndex.entries().get(item);
-            return binding != null || index == nativeIndex
-                    ? binding
-                    : index.entries().get(item);
-        }
-        synchronized (ItemMaterialForms.class) {
-            return nativeIndex == null
-                    ? declarations.get(item)
-                    : nativeIndex.entries().get(item);
-        }
+    private static Binding binding(Item item, FormIndex index) {
+        return index == null ? null : index.entries().get(item);
     }
 
     public static Origin origin(Item item) {
@@ -296,13 +255,45 @@ public final class ItemMaterialForms {
         return binding == null ? null : binding.origin();
     }
 
+    public static boolean isNative(Item item) {
+        return origin(item) == Origin.NATIVE;
+    }
+
+    public static boolean dynamic(Item item) {
+        var binding = binding(item, current);
+        return binding != null && binding.extractor() != null;
+    }
+
+    public static FormIdentity formOf(Item item) {
+        var binding = binding(item, current);
+        return binding == null ? null : binding.base();
+    }
+
+    public static FormIdentity formOf(ItemStack stack) {
+        var index = current;
+        return index == null ? null : index.formOf(stack);
+    }
+
+    public static FormIdentity usableFormOf(ItemStack stack) {
+        var index = current;
+        return index == null ? null : index.usableFormOf(stack);
+    }
+
+    private static FormIdentity usable(FormIdentity form) {
+        return form != null && form.material().isValid() ? form : null;
+    }
+
+    private static FormIdentity itemPrefix(FormIdentity form) {
+        return form != null && form.prefix() != null ? form : null;
+    }
+
     /** Registry-backed items only. An explicit non-native declaration or tag is not a native item. */
     public static FormIdentity nativeItemForm(Item item) {
         if (!(item instanceof MaterialFormItem nativeItem)) return null;
         var binding = binding(item, nativeIndex);
-        if (binding != null) return binding.primary();
+        if (binding != null) return binding.origin() == Origin.NATIVE ? binding.base() : null;
         // Model and pack construction can run before common setup seals the declarations.
-        return nativeIndex == null ? FormIdentity.item(nativeItem.getPrefix(), nativeItem.getMaterial()) : null;
+        return nativeIndex == null ? nativeItem.declaredForm() : null;
     }
 
     public static FormIdentity nativeItemForm(ItemStack stack) {
@@ -315,7 +306,7 @@ public final class ItemMaterialForms {
     public static FormIdentity nativeBlockForm(Item item) {
         if (!(item instanceof BlockItem block) || !(block.getBlock() instanceof MaterialBlockLike)) return null;
         var binding = binding(item, nativeIndex);
-        return binding != null ? binding.primary() : nativeIndex == null ? blockIdentity(block) : null;
+        return binding != null ? binding.base() : nativeIndex == null ? blockIdentity(block) : null;
     }
 
     /** Block registration and model stitching can run before the block has an item. */
@@ -340,79 +331,28 @@ public final class ItemMaterialForms {
         return !registeredItems(prefix.getName(), material).isEmpty();
     }
 
-    public static List<FormIdentity> registeredIdentities(Item item) {
+    public static FormIdentity registeredForm(Item item) {
         var binding = binding(item, nativeIndex);
-        return binding == null ? List.of() : binding.identities();
+        return binding == null ? null : binding.base();
     }
 
-    /** Declared item prefixes, including explicit Empty placeholders but never a previous generation's tags. */
     public static List<FormIdentity> registeredForms(Item item) {
-        var binding = binding(item, nativeIndex);
-        return binding == null ? List.of() : binding.items();
-    }
-
-    /** Usable catalog identities; use the stack overload for host-dependent ore variants. */
-    public static List<FormIdentity> forms(Item item) {
-        var binding = binding(item, current);
-        return binding == null || !binding.usable() ? List.of() : binding.identities();
-    }
-
-    public static List<FormIdentity> itemForms(Item item) {
-        var binding = binding(item, current);
-        if (binding == null || !binding.usable()) return List.of();
-        return binding.items();
-    }
-
-    public static List<FormIdentity> itemForms(ItemStack stack) {
-        return stack.isEmpty() || stack.isDamaged() ? List.of() : itemForms(stack.getItem());
+        var form = itemPrefix(registeredForm(item));
+        return form == null ? List.of() : List.of(form);
     }
 
     public static FormIdentity itemForm(Item item) {
-        var forms = itemForms(item);
-        return forms.isEmpty() ? null : forms.get(0);
+        return itemPrefix(usable(formOf(item)));
     }
 
     public static FormIdentity itemForm(ItemStack stack) {
-        var forms = itemForms(stack);
-        return forms.isEmpty() ? null : forms.get(0);
+        return itemPrefix(usableFormOf(stack));
     }
 
-    /** Item-level processing discriminator, not proof that a stack is a usable or pure component. */
     public static MaterialPrefix processingPrefix(Item item) {
-        var binding = binding(item, current);
-        if (binding == null) return null;
-        if (!binding.items().isEmpty()) return binding.items().get(0).prefix();
-        // Standard GT ore uses the block key "ore" and a two-unit stone-ore processing policy.
-        return binding.primary().blockPrefix() == BlockMaterialPrefix.ore ? MaterialPrefix.oreVanillastone : null;
-    }
-
-    /** Complete identities, including Empty and host rock, independent of damage and recovery amounts. */
-    public static List<FormIdentity> identities(ItemStack stack) {
-        if (stack.isEmpty()) return List.of();
-        var binding = binding(stack.getItem(), current);
-        if (binding == null) return List.of();
-        if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof OreBlock) {
-            var host = OreBlock.stoneOfStack(stack);
-            var key = host.isBedrock()
-                    ? "oreBedrock"
-                    : host.isSediment() ? "oreDust" : binding.primary().name();
-            var base = binding.primary();
-            return List.of(FormIdentity.ore(
-                    key, base.material(), base.blockPrefix(), host.id(), GTMaterialRegistry.get(host.materialName())));
-        }
-        return binding.identities();
-    }
-
-    /** Recipe and component queries retain roles, but never admit Empty or a damaged stack. */
-    public static List<FormIdentity> forms(ItemStack stack) {
-        if (stack.isEmpty() || stack.isDamaged()) return List.of();
-        var forms = identities(stack);
-        return forms.isEmpty() || !forms.get(0).material().isValid() ? List.of() : forms;
-    }
-
-    public static FormIdentity form(ItemStack stack) {
-        var forms = forms(stack);
-        return forms.isEmpty() ? null : forms.get(0);
+        var form = formOf(item);
+        if (form == null) return null;
+        return form.blockPrefix() == BlockMaterialPrefix.ore ? MaterialPrefix.oreVanillastone : form.prefix();
     }
 
     public static boolean matches(String prefix, String material, ItemStack stack) {
@@ -420,8 +360,11 @@ public final class ItemMaterialForms {
     }
 
     public static boolean matches(FormIdentity.Key key, ItemStack stack) {
-        for (var form : forms(stack)) if (form.key().equals(key)) return true;
-        return false;
+        var form = usableFormOf(stack);
+        return form != null
+                && (form.key().equals(key)
+                        || key.material().equals(form.key().material())
+                                && acceptsAlias(stack.getItem(), form, key.prefix()));
     }
 
     /** Optional source forms supplied by another mod, without manufacturing a GT item for them. */

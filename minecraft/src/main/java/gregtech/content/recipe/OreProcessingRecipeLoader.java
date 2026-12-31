@@ -65,10 +65,15 @@ public class OreProcessingRecipeLoader implements InitializationStep {
             ItemStack output = OM.ingot(target, amount);
             if (output.isEmpty()) output = OM.gem(target, amount);
             if (output.isEmpty()) return;
-            Recipe accepted = MachineRecipeMaps.Furnace.register(RecipeBuilder.of(EU_TIER, 16)
+            Recipe row = RecipeBuilder.of(EU_TIER, 16)
                     .optimize(true)
                     .itemInputs(input)
-                    .itemOutputs(MachineRecipeMaps.neverFurnaceOutput(output)));
+                    .itemOutputs(MachineRecipeMaps.neverFurnaceOutput(output))
+                    .build();
+            if (row == null) return;
+            if (item.getBlock() instanceof OreBlock)
+                row.withItemInputGuard(0, stack -> OreBlock.validHost(stack) != null);
+            Recipe accepted = MachineRecipeMaps.Furnace.addRecipe(row);
             if (accepted != null) {
                 FurnaceSmeltingRecipes.recordCooking(
                         input.getItem(),

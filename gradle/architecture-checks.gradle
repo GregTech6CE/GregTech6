@@ -332,3 +332,30 @@ project(':core') {
         dependsOn checkCorePurity
     }
 }
+
+// Composition and form snapshots may share the publication context, not each other's query APIs.
+// This supplements the admission tests; it does not infer behavior from method names or bytecode.
+def checkMaterialIndexes = tasks.register('checkMaterialIndexes') {
+    group = 'verification'
+    def roots = ['core', 'minecraft'].collect { file("${it}/src/main/java/gregtech/engine/material") }
+    def forms = roots.collect { fileTree(it) { include 'form/**/*.java', 'ItemMaterialForms.java', 'ItemFormTags.java', 'FormIdentity.java' } }
+    def compositions = roots.collect { fileTree(it) { include 'composition/**/*.java', 'ItemMaterialRegistry.java', 'ItemComposition*.java' } }
+    inputs.files(forms, compositions).withPathSensitivity(PathSensitivity.RELATIVE)
+    doLast {
+        def verify = { trees, forbidden ->
+            trees.each { tree ->
+                tree.each { source ->
+                    def text = source.getText('UTF-8')
+                    if (forbidden.matcher(text).find()) {
+                        throw new GradleException("Material index boundary violation: ${normalizeRel(rootProject.projectDir, source)}")
+                    }
+                }
+            }
+        }
+        verify(forms, ~/\b(?:ItemMaterialRegistry|ItemComposition\w*|CompositionIndex|MaterialEquivalence|MaterialUnification)\b|gregtech\.engine\.material\.composition\./)
+        verify(compositions, ~/\b(?:ItemMaterialForms|ItemFormTags|FormIdentity|FormIndex|MaterialEquivalence|MaterialUnification)\b|gregtech\.engine\.material\.form\./)
+    }
+}
+project(':core') {
+    tasks.matching { it.name == 'check' }.configureEach { dependsOn checkMaterialIndexes }
+}

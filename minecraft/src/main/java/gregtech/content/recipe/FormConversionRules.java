@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.OriginalFormConversions.Conversion;
 import gregtech.content.registry.GTBlocks;
@@ -21,7 +22,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -90,13 +90,13 @@ public final class FormConversionRules {
         for (Conversion conversion : OriginalFormConversions.FIXED) {
             all.add(new Rule(conversion, OriginalFormConversions.selector(conversion), false));
         }
-        var standardOres = new ArrayList<>(FormIdentity.STANDARD_ORES);
+        var standardOres = new ArrayList<>(OriginalFormConversions.STANDARD_ORES);
         Collections.sort(standardOres);
         for (String prefix : standardOres) {
             var conversion = new Conversion(prefix, 1, "oreRaw", 1, true);
             all.add(new Rule(conversion, OriginalFormConversions.selector(conversion), true));
         }
-        var denseOres = new ArrayList<>(FormIdentity.DENSE_ORES);
+        var denseOres = new ArrayList<>(OriginalFormConversions.DENSE_ORES);
         Collections.sort(denseOres);
         for (String prefix : denseOres) {
             var conversion = new Conversion(prefix, 1, "oreRaw", 2, true);
@@ -174,8 +174,30 @@ public final class FormConversionRules {
         return manager != null && RecipeLookupCompat.byKey(manager, RECIPE_ID) instanceof FormConversionCraftingRecipe;
     }
 
-    private static String rulePrefix(String prefix) {
-        return PrefixRegistry.sourceName(prefix);
+    /** Sediments have sifting rows, and bedrock is never an ordinary ore input. */
+    static boolean allowsHost(FormIdentity form) {
+        if (form.hostId() == null) return true;
+        var host = OreHostStone.find(form.hostId());
+        return host != null && !host.isSediment() && !host.isBedrock();
+    }
+
+    private static @Nullable FormIdentity inputForm(ItemStack stack) {
+        var form = ItemMaterialForms.usableFormOf(stack);
+        return form != null && allowsHost(form) ? form : null;
+    }
+
+    private static boolean matchesOreInput(ItemStack stack, FormIdentity.Key expected) {
+        var form = inputForm(stack);
+        return form != null && form.key().equals(expected);
+    }
+
+    /** An alias adds an input use, not another result identity or a transitive conversion. */
+    private static List<Rule> inputRules(ItemStack stack, FormIdentity form) {
+        var rules = RULES_BY_INPUT.getOrDefault(form.name(), List.of());
+        if (!ItemMaterialForms.acceptsAlias(stack.getItem(), form, "plateGem")) return rules;
+        var both = new ArrayList<>(rules);
+        both.addAll(RULES_BY_INPUT.get("plateGem"));
+        return both;
     }
 
     /** Matches a crafting grid in O(occupied) without constructing {@link Ingredient}s. */
@@ -199,21 +221,18 @@ public final class FormConversionRules {
         if (stack.isEmpty()) return ItemStack.EMPTY;
         int gridSize = grid.formGridSize();
         int firstSlot = grid.formFirstSlot();
-        var forms = ItemMaterialForms.forms(stack);
-        if (forms.isEmpty()) return ItemStack.EMPTY;
+        var form = inputForm(stack);
+        if (form == null) return ItemStack.EMPTY;
+        var rules = SINGLE_BY_INPUT.get(form.name());
+        if (rules == null) return ItemStack.EMPTY;
         var aliases = ItemMaterialForms.aliases();
-        for (var form : forms) {
-            var rules = SINGLE_BY_INPUT.get(rulePrefix(form.name()));
-            if (rules == null) continue;
-            GTMaterial material = form.material();
-            if (!material.isValid()) continue;
-            for (Rule rule : rules) {
-                if (!rule.selector().matches(gridSize, firstSlot, 1)) continue;
-                var conversion = rule.conversion();
-                if (!isAllowed(conversion.input(), conversion.output(), material.getName(), 1)) continue;
-                ItemStack output = resolveOutput(aliases, rule, material);
-                if (!output.isEmpty()) return MaterialUnification.canonicalOutput(output);
-            }
+        GTMaterial material = form.material();
+        for (Rule rule : rules) {
+            if (!rule.selector().matches(gridSize, firstSlot, 1)) continue;
+            var conversion = rule.conversion();
+            if (!isAllowed(conversion.input(), conversion.output(), material.getName(), 1)) continue;
+            ItemStack output = resolveOutput(aliases, rule, material);
+            if (!output.isEmpty()) return MaterialUnification.canonicalOutput(output);
         }
         return ItemStack.EMPTY;
     }
@@ -230,23 +249,23 @@ public final class FormConversionRules {
             }
         }
         if (firstStack.isEmpty()) return ItemStack.EMPTY;
-        var forms = ItemMaterialForms.forms(firstStack);
-        if (forms.isEmpty()) return ItemStack.EMPTY;
-        var aliases = ItemMaterialForms.aliases();
-        for (var form : forms) {
-            var byCount = BATCH_BY_INPUT_AND_COUNT.get(rulePrefix(form.name()));
-            if (byCount == null) continue;
-            Rule rule = byCount.get(occupied);
-            if (rule == null) continue;
-            GTMaterial material = form.material();
-            if (!material.isValid()) continue;
-            if (!allSlotsMatchForm(grid, firstIndex, form.key())) continue;
-            var conversion = rule.conversion();
-            if (!isAllowed(conversion.input(), conversion.output(), material.getName(), occupied)) continue;
-            ItemStack output = resolveOutput(aliases, rule, material);
-            if (!output.isEmpty()) return MaterialUnification.canonicalOutput(output);
-        }
-        return ItemStack.EMPTY;
+        var form = inputForm(firstStack);
+        if (form == null) return ItemStack.EMPTY;
+        var output = matchBatch(grid, occupied, firstIndex, form.name(), form.material());
+        if (!output.isEmpty() || !ItemMaterialForms.acceptsAlias(firstStack.getItem(), form, "plateGem")) return output;
+        return matchBatch(grid, occupied, firstIndex, "plateGem", form.material());
+    }
+
+    private static ItemStack matchBatch(
+            CraftingGridView grid, int occupied, int firstIndex, String prefix, GTMaterial material) {
+        var byCount = BATCH_BY_INPUT_AND_COUNT.get(prefix);
+        if (byCount == null) return ItemStack.EMPTY;
+        Rule rule = byCount.get(occupied);
+        if (rule == null || !allSlotsMatchForm(grid, firstIndex, new FormIdentity.Key(prefix, material.getName())))
+            return ItemStack.EMPTY;
+        var conversion = rule.conversion();
+        if (!isAllowed(conversion.input(), conversion.output(), material.getName(), occupied)) return ItemStack.EMPTY;
+        return MaterialUnification.canonicalOutput(resolveOutput(ItemMaterialForms.aliases(), rule, material));
     }
 
     private static boolean allSlotsMatchForm(CraftingGridView grid, int firstIndex, FormIdentity.Key form) {
@@ -302,114 +321,59 @@ public final class FormConversionRules {
             }
         }
         // Standard and dense ore conversions iterate bound aliases to include vanilla & external ores.
-        for (var alias : aliases.entrySet()) {
-            FormIdentity.Key form = alias.getKey();
-            var items = alias.getValue();
-            if (items.isEmpty()) continue;
-            int count = FormIdentity.STANDARD_ORES.contains(form.prefix())
-                    ? 1
-                    : FormIdentity.DENSE_ORES.contains(form.prefix()) ? 2 : 0;
-            if (count == 0) continue;
+        for (var form : aliases.keySet()) {
+            if (OriginalFormConversions.oreYield(form.prefix()) == 0) continue;
             GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
             if (!material.isValid()) continue;
-            if (!isAllowed(form.prefix(), "oreRaw", material.getName(), 1)) continue;
-            ItemStack output = GTItems.getStack(MaterialPrefix.oreRaw, material, count);
-            if (output.isEmpty()) continue;
-            var conversion = new Conversion(form.prefix(), 1, "oreRaw", count, true);
-            ResourceLocation id = conversionId(conversion, material);
-            if (!seenIds.add(id)) continue;
-            entries.add(new Entry(
-                    id,
-                    conversion,
-                    material,
-                    new FormIdentity.Key(form.prefix(), material.getName()),
-                    OriginalFormConversions.selector(conversion),
-                    new ItemStack(items.get(0)),
-                    MaterialUnification.canonicalOutput(output.copy())));
+            for (var rule : SINGLE_BY_INPUT.get(form.prefix())) {
+                Entry entry = resolveEntry(aliases, rule, material);
+                if (entry != null && seenIds.add(entry.id())) entries.add(entry);
+            }
         }
         return List.copyOf(entries);
     }
 
-    /** Fast O(rules) check for whether {@code stack} participates as an input in any active conversion. */
+    /** Fast O(rules) check for whether a stack participates as an input in any active conversion. */
     public static boolean hasInputEntry(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        var forms = ItemMaterialForms.forms(stack);
-        if (forms.isEmpty()) return false;
+        var form = inputForm(stack);
+        if (form == null) return false;
         var aliases = ItemMaterialForms.aliases();
-        for (var form : forms) {
-            var rules = RULES_BY_INPUT.get(rulePrefix(form.name()));
-            if (rules == null) continue;
-            GTMaterial material = form.material();
-            if (!material.isValid()) continue;
-            for (Rule rule : rules) {
-                var conversion = rule.conversion();
-                if (!isAllowed(conversion.input(), conversion.output(), material.getName(), conversion.inputCount()))
-                    continue;
-                if (!resolveOutput(aliases, rule, material).isEmpty()) return true;
-            }
+        for (var rule : inputRules(stack, form)) {
+            var conversion = rule.conversion();
+            if (!isAllowed(
+                    conversion.input(), conversion.output(), form.material().getName(), conversion.inputCount()))
+                continue;
+            if (!resolveOutput(aliases, rule, form.material()).isEmpty()) return true;
         }
         return false;
     }
 
-    /** Fast O(rules) check for whether {@code stack} is the canonical output of any active conversion. */
     public static boolean hasOutputEntry(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        var forms = ItemMaterialForms.forms(stack);
-        if (forms.isEmpty()) return false;
-        var aliases = ItemMaterialForms.aliases();
-        for (var form : forms) {
-            var rules = RULES_BY_OUTPUT.get(rulePrefix(form.name()));
-            if (rules == null) continue;
-            GTMaterial material = form.material();
-            if (!material.isValid()) continue;
-            for (Rule rule : rules) {
-                Entry entry = resolveEntry(aliases, rule, material);
-                if (entry != null && ItemStack.isSameItem(entry.output(), stack)) return true;
-            }
-        }
-        return false;
+        return !entriesForOutput(stack).isEmpty();
     }
 
-    /** Lazy per-focus lookup of all deterministic conversions accepting {@code stack} as input. */
+    /** Lazy per-focus lookup of all deterministic conversions accepting this input. */
     public static List<Entry> entriesForInput(ItemStack stack) {
-        if (stack.isEmpty()) return List.of();
-        var forms = ItemMaterialForms.forms(stack);
-        if (forms.isEmpty()) return List.of();
+        var form = inputForm(stack);
+        if (form == null) return List.of();
         var aliases = ItemMaterialForms.aliases();
-        var seen = new LinkedHashSet<ResourceLocation>();
         var result = new ArrayList<Entry>();
-        for (var form : forms) {
-            var rules = RULES_BY_INPUT.get(rulePrefix(form.name()));
-            if (rules == null) continue;
-            GTMaterial material = form.material();
-            if (!material.isValid()) continue;
-            for (Rule rule : rules) {
-                Entry entry = resolveEntryForStack(aliases, rule, material, stack);
-                if (entry != null && seen.add(entry.id())) result.add(entry);
-            }
+        for (Rule rule : inputRules(stack, form)) {
+            Entry entry = resolveEntry(aliases, rule, form.material());
+            if (entry != null) result.add(entry);
         }
         return result;
     }
 
-    /** Lazy per-focus lookup of all deterministic conversions producing {@code stack} as output. */
+    /** Lazy per-focus lookup of all deterministic conversions producing this output. */
     public static List<Entry> entriesForOutput(ItemStack stack) {
-        if (stack.isEmpty()) return List.of();
-        var forms = ItemMaterialForms.forms(stack);
-        if (forms.isEmpty()) return List.of();
+        var form = ItemMaterialForms.usableFormOf(stack);
+        if (form == null) return List.of();
         var aliases = ItemMaterialForms.aliases();
-        var seen = new LinkedHashSet<ResourceLocation>();
         var result = new ArrayList<Entry>();
-        for (var form : forms) {
-            var rules = RULES_BY_OUTPUT.get(rulePrefix(form.name()));
-            if (rules == null) continue;
-            GTMaterial material = form.material();
-            if (!material.isValid()) continue;
-            for (Rule rule : rules) {
-                Entry entry = resolveEntry(aliases, rule, material);
-                if (entry != null && ItemStack.isSameItem(entry.output(), stack) && seen.add(entry.id())) {
-                    result.add(entry);
-                }
-            }
+        for (Rule rule : RULES_BY_OUTPUT.getOrDefault(form.name(), List.of())) {
+            Entry entry = resolveEntry(aliases, rule, form.material());
+            if (entry != null && ItemStack.isSameItem(entry.output(), stack)) result.add(entry);
         }
         return result;
     }
@@ -420,7 +384,15 @@ public final class FormConversionRules {
     }
 
     public static Ingredient inputIngredient(Entry entry, Map<FormIdentity.Key, List<Item>> aliases) {
-        return CraftingMaterialForms.conversionIngredient(entry.representativeInput(), aliases, entry.inputForm());
+        var key = entry.inputForm();
+        if (OriginalFormConversions.oreYield(key.prefix()) != 0) {
+            var items = aliases.getOrDefault(key, List.of()).stream()
+                    .map(ItemStack::new)
+                    .filter(stack -> matchesOreInput(stack, key))
+                    .toList();
+            return items.isEmpty() ? Ingredient.EMPTY : Ingredient.of(items.stream());
+        }
+        return CraftingMaterialForms.conversionIngredient(entry.representativeInput(), aliases, key);
     }
 
     /**
@@ -464,31 +436,14 @@ public final class FormConversionRules {
                 MaterialUnification.canonicalOutput(output.copy()));
     }
 
-    private static @Nullable Entry resolveEntryForStack(
-            Map<FormIdentity.Key, List<Item>> aliases, Rule rule, GTMaterial material, ItemStack focusedInput) {
-        var conversion = rule.conversion();
-        if (!isAllowed(conversion.input(), conversion.output(), material.getName(), conversion.inputCount())) {
-            return null;
-        }
-        ItemStack output = resolveOutput(aliases, rule, material);
-        if (output.isEmpty()) return null;
-        ItemStack input = resolveInput(aliases, rule, material);
-        if (input.isEmpty()) input = focusedInput.copyWithCount(1);
-        return new Entry(
-                conversionId(conversion, material),
-                conversion,
-                material,
-                new FormIdentity.Key(conversion.input(), material.getName()),
-                rule.selector(),
-                input,
-                MaterialUnification.canonicalOutput(output.copy()));
-    }
-
     private static ItemStack resolveInput(Map<FormIdentity.Key, List<Item>> aliases, Rule rule, GTMaterial material) {
         if (rule.oreRule()) {
             var form = new FormIdentity.Key(rule.conversion().input(), material.getName());
-            var items = aliases.get(form);
-            return items == null || items.isEmpty() ? ItemStack.EMPTY : new ItemStack(items.get(0));
+            for (var item : aliases.getOrDefault(form, List.of())) {
+                var stack = new ItemStack(item);
+                if (matchesOreInput(stack, form)) return stack;
+            }
+            return ItemStack.EMPTY;
         }
         return resolveFormStack(aliases, rule.conversion().input(), material, 1);
     }

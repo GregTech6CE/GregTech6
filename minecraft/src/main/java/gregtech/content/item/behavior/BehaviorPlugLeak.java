@@ -83,9 +83,8 @@ public final class BehaviorPlugLeak {
         var item = stack.getItem();
         if (ItemMaterialForms.nativeItemForm(item) != null) return true;
         // Protect registered material blocks (including black sands), not vanilla aliases like gravel.
-        if (ItemMaterialForms.origin(item) != ItemMaterialForms.Origin.EXPLICIT) return false;
-        for (var form : ItemMaterialForms.registeredIdentities(item))
-            if (form.blockPrefix() != null || form.prefix() == MaterialPrefix.oreDense) return true;
-        return false;
+        if (!ItemMaterialForms.isNative(item)) return false;
+        var form = ItemMaterialForms.registeredForm(item);
+        return form != null && (form.blockPrefix() != null || form.prefix() == MaterialPrefix.oreDense);
     }
 }

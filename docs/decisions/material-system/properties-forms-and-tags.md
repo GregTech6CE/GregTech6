@@ -25,19 +25,18 @@
   - 在材料初始化 `READY` 后即可查询，统一反映 item、block、fluid 形态的允许规则、默认材料量及请求来源（标准表单、特定请求、`polymer`/`wire` 请求或强制规则）。
   - 引用未知加工目标形态在 `READY` 前失败；`Material.forms()` 与 `Material.hasForm(form)` 仅查询物品前缀。
 - **运行期实际绑定（`MaterialFormBinding` / `MaterialFormBindings`）**：
-  - `MaterialFormContent` 在平台注册完原生对象并完成外部 Tag 裁决后，发布各材料在游戏中实际可用的物品、方块与流体实例绑定（有类型的物品、方块前缀来自 `ItemMaterialForms.forms(item)`，而非成分裁决结果）。
+  - `MaterialFormContent` 在平台注册完原生对象并完成外部 Tag 裁决后，发布各材料在游戏中实际可用的物品、方块与流体实例绑定（有类型的物品、方块前缀来自 `ItemMaterialForms.formOf(item)`，而非成分裁决结果）。
   - 同一绑定出现 `MaterialFormKind` 冲突时拒绝发布；配方生成等消费者以实际绑定为准，不对着仅存在于定义规则中但未实际注册的前缀生成悬空配方。
 
 ## 物品形态与物理成分分离
 
 采用 [#589 方案 C](https://github.com/GregTech6CE/GregTech6/issues/589)。`ItemMaterialForms` 回答“它能当什么部件”，[成分账本](item-composition.md)回答“它实际含有什么”。两者不从对方的运行时结果推导身份。公共材料目录和附属 SPI 保持原契约，不在此处引入可变部件存档格式。
 
-- **身份与别名**：所有形态查询共用 `FormIdentity`。`identities(stack)` 按主形态、别名顺序返回完整身份，含物品或方块前缀（若有）、主材料、命名角色和矿石宿主 ID。`FormIdentity.Key` 只投影前缀名与主材料名，适用于转换规则和反查，不足以证明部件等价。玻璃板同时提供 `plate` 和 `plateGem`；电线与信号线按尺寸、绝缘状态区分 `wireGtNN` / `cableGtNN`，不因此共享电气行为。
-- **静态注册**：原生 `MaterialFormItem` 的形态由 `ItemMaterialForms.freeze()` 统一登记，`MaterialItemCompositions` 遍历这些物品时只提交重量。原版物品不从外部标签反推身份。例如，`vanilla_compositions.json` 用 `prefix` 将海晶砂粒、海晶碎片分别声明为 `gem/Prismarine`、`dust/Prismarine` 输入别名，不改变 GT 宝石和粉末的默认输出。
-- **矿石宿主**：按栈上母岩状态选择工艺键，保留原生普通矿或小矿的方块前缀。已知母岩材料放入 `host`；即使砾石和泥都没有对应材料，`hostId` 仍区分它们，不能只比 `oreDust` 键。`processingPrefix(item)` 仅投影加工规则所用前缀，原版石底矿的形态键不授予 GT 矿石的加工倍率。
-- **固定部件**：工具头、箭、子弹的主材料用量和固定副材料由 `MaterialPrefix` 声明。钢钻头的主材料与底座虽同为钢，形态仍保留 `base`，只有物理账本合并重量。空弹药可有箭杆或弹壳、发射药；不能因此把它们认作主材料。
-- **消费口径**：完整身份保留显式 `Empty` 和受损物品。装配、通化机和形态转换用 `forms(stack)` / `matches` 或物品前缀投影 `itemForm(stack)`，默认排除空材料与受损栈。只接受 GT 原生实现的装弹、覆盖板等用 `nativeItemForm(stack)` 或 `nativeBlockForm`，不把统一化或标签别名当成有原生行为的对象。需要纯材料替换、单位换算或统一化时才用 `MaterialEquivalence.pureForms` / `pureBlockForm` 联查两套事实。
-- **来源与重载**：显式声明优先于原版统一化，二者在 `freeze()` 后固定。相同来源的矛盾声明报错；有意的多形态在同一声明中列出。生成资源包通过 `registeredIdentities`、`registeredForms` 和反查 `registeredItems` 只读取静态身份，不把上次重载吸纳的外部物品再导出。`ItemFormTags` 只接受受支持的限定标签，拼写别名去重，不能以标签认证固定复合部件。外部碎岩与单股裸线可声明配方身份，但不凭此自动增加回收材料。若仍有多个候选，拒绝该物品的标签形态并通过 `conflicts(item)` 和日志保留诊断。
+- **身份与别名**：物品至多有一个 `MaterialForm(form, primary, roles)`。等值只看规范键和不可变的角色映射。内部 `FormIdentity` 缓存目录引用，`Key` 只缩小候选。玻璃板是 `plate/Glass`，只允许指定输入槽单向当作 `plateGem/Glass`；目录、模板和输出不从输入别名反推身份。
+- **矿石宿主**：普通矿、小矿和富集矿分开。母岩只用 `gt6ce:host` 的 ID 引用，未写默认 stone，非法值不能回退为可加工的石底矿。沉积和基岩的处理限制属于工艺规则。
+- **结构部件**：工具头、箭、子弹的副材料及配比由前缀声明。钢钻头即使同材仍保留底座；空弹仍有弹壳与发射药。角色不能从总量推断，线径和绝缘状态不同也不能互换。
+- **按操作查询**：`formOf` 保留 Empty 与受损身份，栈查询额外解析动态角色。`usableFormOf` 排除损坏、Empty 和无效栈态；`isNative` 仅表示原生来源。实栈加工另核验足量和允许附加数据。隐式替换要求双端无额外数据、身份相等且为标准纯量；回收只看原件和有效成分，不借首选物选择配方。
+- **声明与重载**：冻结时裁决声明，代码同级冲突报错。生成包只读静态声明，不把外部导入再导出。原版海晶砂粒与 GT 宝石虽同为 `gem/Prismarine`，回收仍区分 4 t 与 32 t。
 - **配方标签**：普通标签原料保留原始成员及 OR 语义；[GT 精确形态槽](../../architecture/resources.md#配方原料与材料标签)按当前代反查并验证形态，而不是看标签名。错贴铁杆标签的原版木棍可用于普通标签配方，不能锯出铁螺栓。整份黏土粉的家族输入在机器图样中明确声明，不把各成员的主材料改成 Clay。
 
 ## 四类标签与替代组的正交边界

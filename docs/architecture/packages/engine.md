@@ -46,7 +46,7 @@
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
 | `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：物品（`MachineItemStore`）、流体（`MachineTanks`）、储能（`EnergyBuffer`）、按面端口、配方机供能与控制；另含坩埚物品输入 |
 | `engine.machine.runtime` | 主库内部的 `DefaultMachineRuntime` 负责宿主挂接、暂停与移除、端口有效性、扁平读档期间的访问控制和变更合并。`PartContext` 供组件检查宿主及报告变化。运行时不调度组件，不拥有存档格式，不进入 SDK |
-| `engine.material` | `ItemMaterialForms` 管理部件身份、别名及标签代次；`ItemMaterialRegistry` 独立裁决物理成分；`MaterialEquivalence` 联查两者校验纯材料替换 |
+| `engine.material` | `ItemMaterialForms` / `form.FormIndex` 维护单一本征身份与定向输入用途；`ItemMaterialRegistry` 独立裁决物理成分；`MaterialEquivalence` 联查两者校验加工准入与无损替换。标签命名和发现白名单由 `MaterialTagNames` 提供 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
 | `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查，`StructureLink` 管理单个主控的绑定和条件部件引用 |
 | `engine.recipe` | 游戏配方对象、输入匹配、查询表、产出与 GUI 布局 |

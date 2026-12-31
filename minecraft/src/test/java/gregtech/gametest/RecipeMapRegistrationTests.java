@@ -19,7 +19,9 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.testcompat.TestGameCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
@@ -29,7 +31,9 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -182,6 +186,7 @@ public final class RecipeMapRegistrationTests {
                     && line.materialInputs().isEmpty(), "material registration preserves the original line");
             var batch = api.find(List.of(input), List.of(), false, 9, 9);
             helper.assertTrue(batch != null && batch.itemOutputs()[0].getCount() == 1, "material batch keeps the output");
+            assertMaterialSource(helper, host, input, Items.GOLD_INGOT, true);
         } finally {
             RecipeMap.unregister(host);
         }
@@ -189,8 +194,8 @@ public final class RecipeMapRegistrationTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void materialUnitsAcceptSecondaryGlassPaneFormWithoutDiscardingData(GameTestHelper helper) {
-        var host = map(helper, "gt.test.recipe.addon.secondary_form");
+    public static void materialUnitsAcceptGlassPaneAliasWithoutDiscardingData(GameTestHelper helper) {
+        var host = map(helper, "gt.test.recipe.addon.glass_alias");
         try {
             var api = AddonRecipes.map(host.internalName);
             var pane = stack(Items.GLASS_PANE, 1);
@@ -200,11 +205,8 @@ public final class RecipeMapRegistrationTests {
                     MaterialUnitIngredient.Rounding.EXACT_RATIO);
             helper.assertTrue(api.addMaterial(line, 0, glass) != null && api.hasItemInput(pane)
                             && api.find(List.of(pane), List.of(), false, 9, 9) != null,
-                    "a glass pane is a full plateGem even when its primary form is plate");
-            var marked = pane.copy();
-            StackData.putBoolean(marked, "marked", true);
-            helper.assertTrue(api.find(List.of(marked), List.of(), false, 9, 9) == null,
-                    "a cached plain-pane material batch cannot consume a data-bearing pane");
+                    "a plateGem input explicitly accepts the vanilla glass pane");
+            assertMaterialSource(helper, host, pane, Items.FEATHER, true);
         } finally {
             RecipeMap.unregister(host);
         }
@@ -238,16 +240,51 @@ public final class RecipeMapRegistrationTests {
                     helper.assertTrue(api.hasItemInput(block) && api.find(List.of(block), List.of(), false, 9, 9) != null
                                     && alternatives.stream().anyMatch(input -> input.is(block.getItem())),
                             "both full iron block identities are accepted and displayed: " + block);
+                    assertMaterialSource(helper, host, block, Items.GOLD_INGOT, !explicit || block.is(Items.IRON_BLOCK));
                 }
-                var marked = legacy.copy();
-                StackData.putBoolean(marked, "marked", true);
-                helper.assertTrue(api.find(List.of(marked), List.of(), false, 9, 9) == null,
-                        "a data-bearing block cannot use a cached material batch");
             } finally {
                 RecipeMap.unregister(host);
             }
         }
         helper.succeed();
+    }
+
+    private static void assertMaterialSource(
+            GameTestHelper helper, RecipeMap map, ItemStack plain, Item output, boolean direct) {
+        var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
+        anvil.getSlot(0).set(plain.copy());
+        anvil.setItemName("Lucky");
+        var named = anvil.getSlot(2).getItem().copy();
+        helper.assertTrue(named.is(plain.getItem()) && named.getHoverName().getString().equals("Lucky"),
+                "the anvil really renamed " + plain);
+        for (var input : List.of(plain, named)) {
+            var row = map.findRecipe(List.of(input), List.of(), false, 9, 9);
+            if (!direct && input == named) {
+                helper.assertTrue(!map.containsInput(input) && row == null, "implicit substitutes must be clean");
+                continue;
+            }
+            helper.assertTrue(map.containsInput(input) && row != null && row.durationTicks == 20
+                            && row.itemOutputs.length == 1 && ItemStack.matches(row.itemOutputs[0], stack(output, 1)),
+                    "admission, yield and timing for " + input);
+            var left = RecipeInputs.consume(row, List.of(input.copyWithCount(2)), List.of(), 1);
+            helper.assertTrue(left != null && ItemStack.matches(left.items().get(0), input),
+                    "consumption leaves the other material item intact");
+            helper.assertTrue(RecipeInputs.consume(row, List.of(input == plain ? named : plain), List.of(), 1) == null,
+                    "batches cannot mix blank and renamed inputs");
+        }
+        var marked = plain.copy();
+        StackData.putBoolean(marked, "marked", true);
+        var loaded = named.copy();
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(stack(Items.DIAMOND, 1), helper.getLevel().registryAccess()));
+        StackData.update(loaded, tag -> tag.put("Items", items));
+        var cached = map.findRecipe(List.of(plain), List.of(), false, 9, 9);
+        for (var rejected : List.of(marked, loaded)) {
+            helper.assertTrue(!map.containsInput(rejected)
+                            && map.findRecipe(List.of(rejected), List.of(), false, 9, 9) == null
+                            && RecipeInputs.consume(cached, List.of(rejected), List.of(), 1) == null,
+                    "admission and cached batches must not discard business data on " + rejected);
+        }
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)

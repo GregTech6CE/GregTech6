@@ -29,13 +29,13 @@ public final class ItemFormTags {
         var names = new HashMap<String, GTMaterial>();
         for (var material : GTMaterialRegistry.allMaterials()) {
             if (!material.isValid()) continue;
-            names.put(MaterialEquivalence.materialName(material), material.resolve());
+            names.put(MaterialTagNames.materialName(material), material.resolve());
             names.put(material.getName().toLowerCase(Locale.ROOT), material.resolve());
         }
         for (var material : GTMaterialRegistry.allMaterials()) {
             if (!material.isValid()) continue;
             var alternate = MaterialTagAliases.nonCollidingAlternate(
-                    MaterialEquivalence.materialName(material), names::containsKey);
+                    MaterialTagNames.materialName(material), names::containsKey);
             if (alternate != null) names.putIfAbsent(alternate, material.resolve());
         }
         return Map.copyOf(names);
@@ -56,8 +56,6 @@ public final class ItemFormTags {
                 var source = MaterialPrefix.camelToSnake(name);
                 prefixes.put(source, name);
                 prefixes.put(source.replace("_gt", "_"), name);
-            } else if (FormIdentity.STANDARD_ORES.contains(name)) {
-                prefixes.put(MaterialPrefix.camelToSnake(name), name);
             }
         }
         for (var prefix : PrefixRegistry.all()) {
@@ -91,7 +89,7 @@ public final class ItemFormTags {
                         || group.equals(ExternalMaterialForms.TAGGED_CABLE_GROUP)))
             return new FormIdentity.Key(group, material.getName());
         var name = Names.PREFIXES.get(group);
-        if (name == null) name = MaterialEquivalence.prefixForCommonGroup(group);
+        if (name == null) name = MaterialTagNames.prefixForCommonGroup(group);
         if (name == null) return null;
         if (!name.equals(ExternalMaterialForms.TAGGED_ORE_FORM) && !name.equals("wireGt01")) {
             var prefix = PrefixRegistry.byName(name);
@@ -164,10 +162,7 @@ public final class ItemFormTags {
             var material = GTMaterialRegistry.get(form.material());
             var host = form.prefix().equals(ExternalMaterialForms.TAGGED_ORE_FORM) ? oreHost(stack) : null;
             if (host != null) {
-                forms.put(
-                        item,
-                        FormIdentity.ore(
-                                form.prefix(), material, null, host.id(), GTMaterialRegistry.get(host.materialName())));
+                forms.put(item, FormIdentity.ore(form.prefix(), material, null, host.id()));
             } else {
                 forms.put(
                         item,

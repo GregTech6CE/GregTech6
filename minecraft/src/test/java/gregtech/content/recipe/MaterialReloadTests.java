@@ -129,10 +129,9 @@ public final class MaterialReloadTests {
                         || binding.id().equals("minecraft:raw_iron")),
                 "vanilla ore and raw role names do not grant GT processing prefixes");
         var glass = new MaterialKey("Glass");
-        for (String prefix : List.of("plate", "plateGem"))
-            helper.assertTrue(bindings.find(glass).contains(new MaterialFormBinding(
-                            glass, new FormKey(prefix), MaterialFormKind.ITEM, "minecraft:glass_pane", GTValues.U)),
-                    "a pane remains an item binding for " + prefix);
+        helper.assertTrue(bindings.find(glass).stream().filter(b -> b.id().equals("minecraft:glass_pane")).toList().equals(
+                List.of(new MaterialFormBinding(glass, new FormKey("plate"), MaterialFormKind.ITEM, "minecraft:glass_pane", GTValues.U))),
+                "the catalog reports only the pane's intrinsic identity");
         helper.succeed();
     }
 
@@ -150,18 +149,16 @@ public final class MaterialReloadTests {
         helper.assertTrue(GTItems.getStack(MaterialPrefix.ingot, GTMaterialRegistry.get("FishCooked")).getItem()
                 == item("cooked_fish_bar"), "cooked fish ingots use the canned food input");
         var pane = new ItemStack(Items.GLASS_PANE);
-        var aliases = List.of(
-                FormIdentity.item(MaterialPrefix.plate, Materials.Glass),
-                FormIdentity.item(MaterialPrefix.plateGem, Materials.Glass));
+        var plate = FormIdentity.item(MaterialPrefix.plate, Materials.Glass);
         helper.assertTrue(ItemMaterialForms.origin(Items.GLASS_PANE) == ItemMaterialForms.Origin.UNIFICATION
-                && ItemMaterialForms.itemForms(Items.GLASS_PANE).equals(aliases)
-                && ItemMaterialForms.forms(pane).equals(aliases)
+                && ItemMaterialForms.formOf(Items.GLASS_PANE).equals(plate)
+                && ItemMaterialForms.usableFormOf(pane).equals(plate)
                 && ItemMaterialForms.nativeItemForm(pane) == null
-                && ItemMaterialForms.hasRegisteredForm(MaterialPrefix.plateGem, Materials.Glass)
-                && MaterialEquivalence.pureForms(pane).equals(aliases), "glass panes supply both full plate forms");
+                && ItemMaterialForms.matches("plateGem", "Glass", pane)
+                && MaterialEquivalence.pureForm(pane).equals(plate), "glass panes are plates with a directional gem-plate input use");
         StackData.putInt(pane, "test", 1);
-        helper.assertTrue(ItemMaterialForms.forms(pane).size() == 2 && MaterialEquivalence.pureForms(pane).isEmpty(),
-                "stack data prevents equivalence without erasing the pane's identities");
+        helper.assertTrue(ItemMaterialForms.formOf(pane).equals(plate) && MaterialEquivalence.pureForm(pane) == null,
+                "stack data prevents equivalence without erasing the pane's identity");
 
         for (var ore : List.of(Items.REDSTONE_ORE, Items.DEEPSLATE_REDSTONE_ORE)) {
             var parts = CrucibleItemInput.parse(new ItemStack(ore));
@@ -170,45 +167,45 @@ public final class MaterialReloadTests {
                     "vanilla redstone ore hosts must not acquire the GT ore crushing multiplier");
         }
         var drill = GTItems.getStack(MaterialPrefix.toolHeadDrill, Materials.Steel);
-        helper.assertTrue(ItemMaterialForms.form(drill) == ItemMaterialForms.itemForm(drill)
-                && ItemMaterialForms.form(drill) == ItemMaterialForms.nativeItemForm(drill)
-                && ItemMaterialForms.form(drill).prefix() == MaterialPrefix.toolHeadDrill
-                && ItemMaterialForms.form(drill).material() == Materials.Steel
-                && ItemMaterialForms.form(drill).roles().equals(Map.of("base", Materials.Steel))
+        helper.assertTrue(ItemMaterialForms.usableFormOf(drill) == ItemMaterialForms.itemForm(drill)
+                && ItemMaterialForms.usableFormOf(drill) == ItemMaterialForms.nativeItemForm(drill)
+                && ItemMaterialForms.usableFormOf(drill).prefix() == MaterialPrefix.toolHeadDrill
+                && ItemMaterialForms.usableFormOf(drill).material() == Materials.Steel
+                && ItemMaterialForms.usableFormOf(drill).roles().equals(Map.of(new gregtech.api.material.DataKey("gt6ce","base"), FormIdentity.part(Materials.Steel)))
                 && ItemMaterialRegistry.get(drill).orElseThrow().components().size() == 1
                 && MaterialEquivalence.pureForm(drill) == null
                 && MaterialEquivalence.processingForm(drill) == null,
                 "a same-material drill keeps both roles even though its physical components merge");
         var emptyHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty);
-        helper.assertTrue(ItemMaterialForms.identities(emptyHead).equals(List.of(
-                        FormIdentity.item(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty)))
-                && ItemMaterialForms.identities(emptyHead).get(0).roles().isEmpty()
+        helper.assertTrue(ItemMaterialForms.formOf(emptyHead).equals(
+                        FormIdentity.item(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty))
+                && ItemMaterialForms.formOf(emptyHead).roles().isEmpty()
                 && ItemMaterialForms.nativeItemForm(emptyHead) == null
-                && ItemMaterialForms.forms(emptyHead).isEmpty() && ItemMaterialRegistry.get(emptyHead).isEmpty(),
+                && ItemMaterialForms.usableFormOf(emptyHead) == null && ItemMaterialRegistry.get(emptyHead).isEmpty(),
                 "the empty pickaxe placeholder has an identity, no base and no crafting or recovery material");
         var emptyBullet = GTItems.getStack(MaterialPrefix.bulletGtSmall, Materials.Empty);
-        helper.assertTrue(ItemMaterialForms.identities(emptyBullet).equals(List.of(
-                        FormIdentity.item(MaterialPrefix.bulletGtSmall, Materials.Empty)))
-                && ItemMaterialForms.identities(emptyBullet).get(0).roles().equals(
-                                Map.of("casing", Materials.Brass, "propellant", Materials.Gunpowder))
+        helper.assertTrue(ItemMaterialForms.formOf(emptyBullet).equals(
+                        FormIdentity.item(MaterialPrefix.bulletGtSmall, Materials.Empty))
+                && ItemMaterialForms.formOf(emptyBullet).roles().equals(
+                                Map.of(new gregtech.api.material.DataKey("gt6ce","casing"), FormIdentity.part(Materials.Brass), new gregtech.api.material.DataKey("gt6ce","propellant"), FormIdentity.part(Materials.Gunpowder)))
                 && ItemMaterialForms.nativeItemForm(emptyBullet) == null
-                && ItemMaterialForms.forms(emptyBullet).isEmpty()
+                && ItemMaterialForms.usableFormOf(emptyBullet) == null
                 && ItemMaterialRegistry.get(emptyBullet).orElseThrow().components().size() == 2,
                 "the empty bullet retains its casing and propellant but has no usable projectile form");
 
         var sandOre = OreBlock.stackFor(Materials.Iron, OreHostStone.SAND);
-        helper.assertTrue(ItemMaterialForms.identities(sandOre).equals(List.of(
-                        FormIdentity.ore("oreDust", Materials.Iron, BlockMaterialPrefix.ore, "sand", Materials.Sand)))
-                && ItemMaterialForms.matches("oreDust", Materials.Iron.getName(), sandOre),
+        helper.assertTrue(ItemMaterialForms.formOf(sandOre).equals(
+                        FormIdentity.ore("ore", Materials.Iron, BlockMaterialPrefix.ore, "sand"))
+                && ItemMaterialForms.matches("ore", Materials.Iron.getName(), sandOre),
                 "ore identity reads the stack's host state without inferring it from recovery materials");
-        var gravel = ItemMaterialForms.form(OreBlock.stackFor(Materials.Iron, OreHostStone.GRAVEL));
-        var mud = ItemMaterialForms.form(OreBlock.stackFor(Materials.Iron, OreHostStone.MUD));
+        var gravel = ItemMaterialForms.usableFormOf(OreBlock.stackFor(Materials.Iron, OreHostStone.GRAVEL));
+        var mud = ItemMaterialForms.usableFormOf(OreBlock.stackFor(Materials.Iron, OreHostStone.MUD));
         var small = (OreBlock) GTBlocks.getObject(BlockMaterialPrefix.oreSmall, Materials.Iron).get();
-        var smallMud = ItemMaterialForms.form(OreBlock.withStone(new ItemStack(small), small.stateFor(OreHostStone.MUD)));
-        helper.assertTrue(gravel.key().equals(mud.key()) && mud.key().equals(smallMud.key())
+        var smallMud = ItemMaterialForms.usableFormOf(OreBlock.withStone(new ItemStack(small), small.stateFor(OreHostStone.MUD)));
+        helper.assertTrue(gravel.key().equals(mud.key()) && !mud.key().equals(smallMud.key())
                 && "gravel".equals(gravel.hostId()) && "mud".equals(mud.hostId())
                 && !gravel.equals(mud) && !mud.equals(smallMud) && smallMud.blockPrefix() == BlockMaterialPrefix.oreSmall,
-                "a shared oreDust key must not erase the host or the ore size");
+                "an ore key must not erase the host or the ore size");
         helper.assertTrue(ItemMaterialForms.matches("wireGt01", Materials.RedAlloy.getName(), new ItemStack(item("wire_01_redalloy")))
                         && ItemMaterialForms.matches("cableGt01", Materials.RedAlloy.getName(), new ItemStack(item("cable_01_redalloy"))),
                 "bare and insulated signal wires use distinct registered forms");
@@ -327,8 +324,8 @@ public final class MaterialReloadTests {
                     Items.GLASS_PANE, wrongAmount, item("planks_treated"), wrongMaterial), Map.of()));
             helper.assertTrue(ItemMaterialForms.origin(first) == ItemMaterialForms.Origin.TAG
                     && ItemMaterialForms.registeredForms(first).isEmpty()
-                    && ItemMaterialForms.identities(new ItemStack(first)).equals(List.of(wrongAmount))
-                    && ItemMaterialForms.identities(new ItemStack(second)).equals(List.of(wrongMaterial)),
+                    && ItemMaterialForms.formOf(first).equals(wrongAmount)
+                    && ItemMaterialForms.formOf(second).equals(wrongMaterial),
                     "a tag form exists independently of explicit physical data and stays out of generated packs");
             helper.assertTrue(ItemMaterialForms.processingPrefix(Items.GLASS_PANE) == MaterialPrefix.plate
                     && ItemMaterialForms.origin(item("planks_treated")) == ItemMaterialForms.Origin.EXPLICIT
@@ -340,7 +337,7 @@ public final class MaterialReloadTests {
                         "both purity checks require matching amount, material and component count: " + invalid);
             }
             sword.setDamageValue(1);
-            helper.assertTrue(!ItemMaterialForms.identities(sword).isEmpty() && ItemMaterialForms.forms(sword).isEmpty()
+            helper.assertTrue(ItemMaterialForms.formOf(sword) != null && ItemMaterialForms.usableFormOf(sword) == null
                             && MaterialEquivalence.processingForm(sword) == null,
                     "damage preserves declared identity but excludes usable recipe forms");
         } finally {

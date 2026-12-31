@@ -116,7 +116,7 @@ public final class MaterialTooltips {
 
         if (flag.isAdvanced() && prefix != null) {
             var form = FormIdentity.item(prefix, mat);
-            String tag = gregtech.engine.material.MaterialEquivalence.tagPath(form);
+            String tag = gregtech.engine.material.MaterialTagNames.tagPath(form);
             if (tag != null)
                 tooltip.add(Component.translatable("tooltip.gt6ce.material_tag", "forge:" + tag)
                         .withStyle(ChatFormatting.DARK_GRAY));

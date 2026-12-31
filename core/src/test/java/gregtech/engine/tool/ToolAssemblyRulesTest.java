@@ -49,10 +49,10 @@ final class ToolAssemblyRulesTest {
     void gemPickaxeRequiresTheDeclaredIronBase() {
         var head = FormIdentity.item(MaterialPrefix.toolHeadPickaxeGem, Materials.Ruby);
         var stick = FormIdentity.item(MaterialPrefix.stick, GTMaterialRegistry.get("Wood"));
-        var bare = new FormIdentity(head.key(), head.material(), Map.of(), head.prefix(), null, null);
-        var wrongBase = new FormIdentity(
-                head.key(), head.material(), Map.of("base", Materials.Steel), head.prefix(), null, null);
-        assertEquals(Map.of("base", Materials.Iron.resolve()), head.roles());
+        var base = new gregtech.api.material.DataKey("gt6ce", "base");
+        var bare = head.withRoles(Map.of());
+        var wrongBase = head.withRoles(Map.of(base, FormIdentity.part(Materials.Steel)));
+        assertEquals(Map.of(base, FormIdentity.part(Materials.Iron)), head.roles());
         assertNull(ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(bare, stick)));
         assertNull(ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(wrongBase, stick)));
     }

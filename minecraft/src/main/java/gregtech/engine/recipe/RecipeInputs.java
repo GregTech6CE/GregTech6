@@ -2,6 +2,7 @@ package gregtech.engine.recipe;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.MaterialEquivalence;
 import java.util.*;
 import net.minecraft.world.item.ItemStack;
 
@@ -293,16 +294,15 @@ public final class RecipeInputs {
         return StackCompat.sameFluid(available, required);
     }
 
-    /**
-     * Keys shared by a required stack and every stack {@link #matches(ItemStack, ItemStack)}
-     * accepts for it. The recipe lookup index is only complete while these keys mirror every
-     * accepting branch of that method, of {@code MaterialEquivalence.matches}, of
-     * {@code MaterialUnification.canonical} and of the legacy colour aliases; change them together.
-     */
+    /** Raw items index direct matches; both endpoints index the same full identity for substitution. */
+    private static void itemKeys(ItemStack stack, Set<Object> out) {
+        out.add(stack.getItem());
+        var form = MaterialEquivalence.substitutionForm(stack);
+        if (form != null) out.add(form);
+    }
+
     static void requireKeys(ItemStack required, Set<Object> out) {
-        out.add(required.getItem());
-        out.add(gregtech.engine.material.MaterialUnification.canonical(required).getItem());
-        out.addAll(gregtech.engine.material.MaterialEquivalence.pureForms(required));
+        itemKeys(required, out);
         for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.matchingAlternatives(required))
             requireKeys(color, out);
     }
@@ -310,10 +310,7 @@ public final class RecipeInputs {
     /** Counterpart of {@link #requireKeys(ItemStack, Set)} for the offered stack. */
     static void offerKeys(ItemStack available, Set<Object> out) {
         if (available == null || available.isEmpty()) return;
-        out.add(available.getItem());
-        out.add(gregtech.engine.material.MaterialUnification.canonical(available)
-                .getItem());
-        out.addAll(gregtech.engine.material.MaterialEquivalence.pureForms(available));
+        itemKeys(available, out);
         var legacy = gregtech.content.block.misc.LegacyConstructionBlockItem.canonical(available);
         if (legacy != available) offerKeys(legacy, out);
     }
@@ -326,8 +323,7 @@ public final class RecipeInputs {
         if (canonical != available) return matches(required, canonical);
         var colors = gregtech.content.block.misc.LegacyConstructionBlockItem.matchingAlternatives(required);
         if (!colors.isEmpty()) return colors.stream().anyMatch(color -> matches(color, available));
-        if (!required.is(available.getItem()))
-            return gregtech.engine.material.MaterialEquivalence.matches(required, available);
+        if (!required.is(available.getItem())) return MaterialEquivalence.canSubstitute(available, required);
         if (!emptyContainerMatches(required, available)) return false;
         return !gregtech.bridge.stack.StackData.hasAnyData(required) || StackCompat.sameItem(required, available);
     }

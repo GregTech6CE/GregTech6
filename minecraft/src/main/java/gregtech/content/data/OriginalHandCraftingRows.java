@@ -10,9 +10,9 @@ import gregtech.content.recipe.GeneratedCraftingSink;
 import gregtech.content.recipe.TransportCraftingInputs;
 import gregtech.content.registry.*;
 import gregtech.engine.machine.*;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolType;
 import java.util.*;
@@ -290,7 +290,7 @@ public final class OriginalHandCraftingRows {
                 if (input.isEmpty() || output.isEmpty()) continue;
                 register(
                         recipes,
-                        "raw_tool_heads/" + raw.getRegistryName() + "/" + MaterialEquivalence.materialName(material),
+                        "raw_tool_heads/" + raw.getRegistryName() + "/" + MaterialTagNames.materialName(material),
                         new String[] {"X ", " f"},
                         Map.of('X', CraftingMaterialForms.ingredient(input), 'f', file),
                         output);
@@ -314,7 +314,7 @@ public final class OriginalHandCraftingRows {
                 if (plate.isEmpty()) continue;
                 register(
                         recipes,
-                        "buzzsaw/" + prefix.getRegistryName() + "/" + MaterialEquivalence.materialName(material),
+                        "buzzsaw/" + prefix.getRegistryName() + "/" + MaterialTagNames.materialName(material),
                         new String[] {"wPh", "P P", "fPx"},
                         Map.of(
                                 'P',
@@ -350,7 +350,7 @@ public final class OriginalHandCraftingRows {
                     || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)
                     || material.has(gregtech.api.material.MaterialProperty.WOOD)
                     || !gregtech.GregTechConfig.toolRecipeEnabled(material.getName(), true)) continue;
-            String name = MaterialEquivalence.materialName(material);
+            String name = MaterialTagNames.materialName(material);
             // CHAINSAW_LV: "WVW" / "XhX" / "WVW", steel plates and rings around the material's chain.
             var chainsawHead = GTItems.getStack(MaterialPrefix.toolHeadChainsaw, material, 1);
             var chain = GTItems.getStack(MaterialPrefix.chain, material, 1);
@@ -525,7 +525,7 @@ public final class OriginalHandCraftingRows {
                 if (input.isEmpty()) continue;
                 register(
                         recipes,
-                        "rod/" + inputForm.getName() + "/" + MaterialEquivalence.materialName(material),
+                        "rod/" + inputForm.getName() + "/" + MaterialTagNames.materialName(material),
                         new String[] {"X ", " f"},
                         Map.of('X', CraftingMaterialForms.ingredient(input), 'f', requiredTool(GTToolType.FILE)),
                         output);
@@ -557,7 +557,7 @@ public final class OriginalHandCraftingRows {
                 register(
                         recipes,
                         "machine_casing/" + casings[grade].getRegistryName() + "/"
-                                + MaterialEquivalence.materialName(material),
+                                + MaterialTagNames.materialName(material),
                         new String[] {"YXX", "XwX", "XXY"},
                         Map.of(
                                 'X',
@@ -955,7 +955,7 @@ public final class OriginalHandCraftingRows {
         String name = material.getName();
         if (name.equals("Stone")) return new ItemStack(Items.STONE);
         // the port's stone blocks are "stone_<type>_stone" (Loader_Blocks.registerStoneBlocks)
-        String type = MaterialEquivalence.materialName(material);
+        String type = MaterialTagNames.materialName(material);
         for (String candidate : new String[] {type, type.replace("_", "")}) {
             Item item = BuiltInRegistries.ITEM.get(
                     ResourceLocation.fromNamespaceAndPath("gt6ce", "stone_" + candidate + "_stone"));

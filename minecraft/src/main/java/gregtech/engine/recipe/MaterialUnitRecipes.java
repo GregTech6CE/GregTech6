@@ -3,9 +3,13 @@ package gregtech.engine.recipe;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
 
 /** Shared admission boundary for data packs and addons; a rule's allowed forms are explicit. */
@@ -39,29 +43,18 @@ public final class MaterialUnitRecipes {
                 .resolve();
         var rule = new MaterialUnitRecipe(template, slot, material, ingredient.amount(), ingredient.rounding());
         var found = new java.util.HashSet<String>();
-        for (var item : ItemMaterialRegistry.materialItems(material)) {
-            var candidate = new ItemStack(item);
-            for (var form : MaterialEquivalence.pureForms(candidate)) {
-                if (form.material() != material
-                        || !ingredient.forms().contains(form.prefix().getName())) continue;
-                long units = form.prefix().getMaterialWeight();
-                if (units <= 0 || form.prefix() == MaterialPrefix.unit) continue;
-                found.add(form.prefix().getName());
-                rule.source(
-                        candidate,
-                        units,
-                        stack -> MaterialEquivalence.pureForms(stack).contains(form),
-                        0,
-                        0);
+        for (String name : ingredient.forms()) {
+            var prefix = PrefixRegistry.byName(name);
+            var block = BlockPrefixRegistry.byName(name);
+            long units = prefix != null ? prefix.getMaterialWeight() : block == null ? 0 : block.getMaterialWeight();
+            if (units <= 0 || prefix == MaterialPrefix.unit) continue;
+            var key = new FormIdentity.Key(name, material.getName());
+            for (var item : ItemMaterialForms.aliases().getOrDefault(key, List.of())) {
+                var candidate = new ItemStack(item);
+                if (!MaterialEquivalence.admitsProcessing(candidate, key, units)) continue;
+                found.add(name);
+                rule.source(candidate, units, stack -> MaterialEquivalence.admitsProcessing(stack, key, units), 0, 0);
             }
-            var block = MaterialEquivalence.pureBlockForm(candidate);
-            if (block == null
-                    || block.material() != material
-                    || !ingredient.forms().contains(block.name())) continue;
-            long units = block.blockPrefix().getMaterialWeight();
-            if (units <= 0) continue;
-            found.add(block.name());
-            rule.source(candidate, units, stack -> block.equals(MaterialEquivalence.pureBlockForm(stack)), 0, 0);
         }
         if (!found.containsAll(ingredient.forms()))
             throw new IllegalArgumentException(

@@ -13,7 +13,7 @@ import gregtech.content.recipe.TechnologyIngredients;
 import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.material.VanillaUnificationDefinitions;
 import java.io.*;
@@ -127,8 +127,8 @@ public final class MaterialTagPack extends BuiltInPackResources {
         for (var item : Mc.items()) {
             var id = Mc.itemId(item);
             if (id == null || item == Items.AIR) continue;
-            var identities = ItemMaterialForms.registeredIdentities(item);
-            if (!identities.isEmpty()) {
+            var identity = ItemMaterialForms.registeredForm(item);
+            if (identity != null) {
                 var preferred = gregtech.engine.material.MaterialUnification.canonical(new ItemStack(item));
                 if (preferred.getItem() != item)
                     preferredItems.put(
@@ -147,6 +147,8 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 addCommon(tags, "items", "dyes/" + dye.getDyeColor().getName(), id.toString());
             if (id.getNamespace().equals("minecraft") && id.getPath().startsWith("music_disc_"))
                 add(tags, "minecraft", "items", "music_discs", id.toString());
+            if (ItemMaterialForms.acceptsAlias(item, identity, "plateGem"))
+                addFamily(tags, "gt6ce", "items", "plate_gem/glass", id.toString());
             var registered = ItemMaterialForms.registeredForms(item);
             for (var form : registered) {
                 // Clay-family dusts share crafting inputs without changing their material identity.
@@ -209,7 +211,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 // (LoaderOreDictReRegistrations: dust<Color> -> dyeMixable<Color> -> dye<Color>).
                 String dyeColor = dyeTagColor(form);
                 if (dyeColor != null) addCommon(tags, "items", "dyes/" + dyeColor, id.toString());
-                String common = MaterialEquivalence.tagPath(form);
+                String common = MaterialTagNames.tagPath(form);
                 if (common != null) addCommon(tags, "items", common, id.toString());
                 // One-way export for AE2 Inscriber (#c:silicon / #forge:silicon); never import back into GT forms.
                 if ((form.prefix() == MaterialPrefix.plate || form.prefix() == MaterialPrefix.plateGem)
@@ -223,7 +225,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                         tags,
                         "gt6ce",
                         "items",
-                        form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()),
+                        form.prefix().getRegistryName() + "/" + MaterialTagNames.materialName(form.material()),
                         id.toString());
                 String sourcePrefix = gregtech.engine.prefix.PrefixRegistry.sourceName(
                         form.prefix().getName());
@@ -233,34 +235,37 @@ public final class MaterialTagPack extends BuiltInPackResources {
                             "gt6ce",
                             "items",
                             MaterialPrefix.camelToSnake(sourcePrefix) + "/"
-                                    + MaterialEquivalence.materialName(form.material()),
+                                    + MaterialTagNames.materialName(form.material()),
                             id.toString());
             }
             if (registered.isEmpty()) {
                 // Physical-only declarations contribute a material tag, never a form inferred from their weight.
-                if (identities.isEmpty()) {
+                if (identity == null) {
                     gregtech.engine.material.ItemMaterialRegistry.declared(item)
                             .filter(data -> data.components().size() == 1)
                             .ifPresent(data -> addMaterial(byMaterial, data.material(), id.toString()));
                 }
-                for (var identity : identities) {
+                if (identity != null && identity.material().isValid()) {
                     var material = identity.material();
-                    if (!material.isValid()) continue;
                     addMaterial(byMaterial, material, id.toString());
-                    if (!id.getNamespace().equals("minecraft")) continue;
-                    String name = MaterialEquivalence.materialName(material);
-                    var blockTarget = VanillaUnificationDefinitions.blockTarget(id.getPath());
-                    if (blockTarget != null) {
-                        if (!identity.name().equals("blockSolid")) vanillaBlocks.put(material, blockTarget);
-                    } else if (FormIdentity.STANDARD_ORES.contains(identity.name())) {
-                        addCommon(tags, "items", "ores/" + name, id.toString());
-                    } else continue;
-                    addFamily(
-                            tags,
-                            "gt6ce",
-                            "items",
-                            MaterialPrefix.camelToSnake(identity.name()) + "/" + name,
-                            id.toString());
+                    if (id.getNamespace().equals("minecraft")) {
+                        String name = MaterialTagNames.materialName(material);
+                        var blockTarget = VanillaUnificationDefinitions.blockTarget(id.getPath());
+                        var export = identity.name();
+                        if (blockTarget != null && !identity.name().equals("blockSolid"))
+                            vanillaBlocks.put(material, blockTarget);
+                        if (identity.name().equals("ore")) {
+                            addCommon(tags, "items", "ores/" + name, id.toString());
+                            export = VanillaUnificationDefinitions.vanillaOreForm(id.getPath());
+                        }
+                        if (blockTarget != null || identity.name().equals("ore"))
+                            addFamily(
+                                    tags,
+                                    "gt6ce",
+                                    "items",
+                                    MaterialPrefix.camelToSnake(export) + "/" + name,
+                                    id.toString());
+                    }
                 }
             }
             if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) {
@@ -277,7 +282,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                         tool.toolType().id())) addCommon(tags, "items", "tools/" + toolKind, id.toString());
             var m = ItemMaterialForms.nativeBlockForm(item);
             if (m != null) {
-                String name = MaterialEquivalence.materialName(m.material());
+                String name = MaterialTagNames.materialName(m.material());
                 String common = switch (m.blockPrefix().getName()) {
                     case "blockRaw" -> "storage_blocks/raw_" + name;
                     case "ore" -> "ores/" + name;
@@ -303,7 +308,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
             }
 
             if (item instanceof BlockItem b && b.getBlock() instanceof gregtech.content.block.BlackSandBlock sand) {
-                String name = MaterialEquivalence.materialName(sand.material());
+                String name = MaterialTagNames.materialName(sand.material());
                 for (String kind : List.of("items", "blocks"))
                     addFamily(tags, "gt6ce", kind, "block_dust/" + name, id.toString());
                 add(tags, "minecraft", "blocks", "mineable/shovel", id.toString());
@@ -311,8 +316,8 @@ public final class MaterialTagPack extends BuiltInPackResources {
             }
             if (item instanceof BlockItem b) {
                 var block = b.getBlock();
-                if (!identities.isEmpty()) {
-                    var form = identities.get(0);
+                if (identity != null) {
+                    var form = identity;
                     if (form.name().startsWith("pipe")
                             && !form.name().startsWith("pipeRestrictive")
                             && ironMaterials.contains(form.material()))
@@ -325,7 +330,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                     if (form.name().startsWith("wireGt") || form.name().startsWith("cableGt")) {
                         var source = MaterialPrefix.camelToSnake(form.name());
                         var wireForm = source.replace("_gt", "_");
-                        var materialName = MaterialEquivalence.materialName(form.material());
+                        var materialName = MaterialTagNames.materialName(form.material());
                         addFamily(tags, "gt6ce", "items", wireForm + "/" + materialName, id.toString());
                         addFamily(tags, "gt6ce", "items", source + "/" + materialName, id.toString());
                         if (form.name().equals("wireGt01"))
@@ -338,7 +343,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 }
                 if (block instanceof gregtech.content.block.DenseOreBlock denseOre
                         && denseOre.material().isValid()) {
-                    String name = MaterialEquivalence.materialName(denseOre.material());
+                    String name = MaterialTagNames.materialName(denseOre.material());
                     // The existing block item is the GT6 oreDense form, not a new material item.
                     for (String kind : List.of("items", "blocks")) {
                         addFamily(tags, "gt6ce", kind, "ore_dense/" + name, id.toString());
@@ -361,18 +366,18 @@ public final class MaterialTagPack extends BuiltInPackResources {
         var ironScrews =
                 tags.computeIfAbsent(tagPath("gt6ce:tags/items/screws/any_iron_or_steel.json"), k -> new TreeSet<>());
         for (var material : MaterialGroups.members(MaterialGroups.Iron)) {
-            String path = "screws/" + MaterialEquivalence.materialName(material.resolve());
+            String path = "screws/" + MaterialTagNames.materialName(material.resolve());
             if (tags.containsKey(tagPath("forge:tags/items/" + path + ".json"))) ironScrews.add("#forge:" + path);
         }
         var ironDoublePlates = tags.computeIfAbsent(
                 tagPath("gt6ce:tags/items/plate_double/any_iron_or_steel.json"), k -> new TreeSet<>());
         for (var material : MaterialGroups.members(MaterialGroups.Iron)) {
-            String path = "plate_double/" + MaterialEquivalence.materialName(material.resolve());
+            String path = "plate_double/" + MaterialTagNames.materialName(material.resolve());
             if (tags.containsKey(tagPath("gt6ce:tags/items/" + path + ".json"))) ironDoublePlates.add("#gt6ce:" + path);
         }
         byMaterial.forEach((name, values) -> {
             var tag = tags.computeIfAbsent(
-                    tagPath("gt6ce:tags/items/" + MaterialEquivalence.materialTagPath(name) + ".json"),
+                    tagPath("gt6ce:tags/items/" + MaterialTagNames.materialTagPath(name) + ".json"),
                     k -> new TreeSet<>());
             tag.addAll(values);
             tag.addAll(blocksByMaterial.getOrDefault(name, Set.of()));
@@ -516,7 +521,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
         vanilla.forEach((material, target) -> {
             // Gravel and sands stand in for GT dust blocks but are not vanilla storage blocks.
             if (!target.itemPath().endsWith("_block")) return;
-            String path = "storage_blocks/" + MaterialEquivalence.materialName(material);
+            String path = "storage_blocks/" + MaterialTagNames.materialName(material);
             String id = "minecraft:" + target.itemPath();
             addCommon(tags, "items", path, id);
             addCommon(tags, "blocks", path, id);
@@ -528,7 +533,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
             if (vanilla.containsKey(material)) return;
             String id = primaryStorageBlock(material, forms);
             if (id == null) return;
-            String path = "storage_blocks/" + MaterialEquivalence.materialName(material);
+            String path = "storage_blocks/" + MaterialTagNames.materialName(material);
             addCommon(tags, "items", path, id);
             addCommon(tags, "blocks", path, id);
         });
@@ -602,10 +607,10 @@ public final class MaterialTagPack extends BuiltInPackResources {
             if (slash <= 0 || slash == common.length() - 1) continue;
             String group = common.substring(0, slash);
             String material = common.substring(slash + 1);
-            String eqPrefix = MaterialEquivalence.equivalentPrefixForCommonGroup(group);
+            String eqPrefix = MaterialTagNames.equivalentPrefixForCommonGroup(group);
             if (eqPrefix == null) continue;
             ResourceLocation consumerId = ResourceLocation.parse(
-                    tagPath("gt6ce:tags/items/" + MaterialEquivalence.craftingInputPath(common) + ".json"));
+                    tagPath("gt6ce:tags/items/" + MaterialTagNames.craftingInputPath(common) + ".json"));
             consumers.put(consumerId, craftingInputValues(group, eqPrefix, material, aliases, registeredForgeTags));
         }
         return consumers;
@@ -672,7 +677,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
     private static void addMaterial(
             Map<String, Set<String>> target, gregtech.api.material.GTMaterial material, String value) {
         if (material == null || !material.isValid()) return;
-        target.computeIfAbsent(MaterialEquivalence.materialName(material), k -> new TreeSet<>())
+        target.computeIfAbsent(MaterialTagNames.materialName(material), k -> new TreeSet<>())
                 .add(value);
     }
 

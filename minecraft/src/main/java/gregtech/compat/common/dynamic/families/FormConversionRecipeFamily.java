@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * any legacy slot-positioned {@link ToolShapelessRecipe} datapack overrides.
  *
  * <p>Because material form conversions have genuine automatic recipe-tree (BoM) value (e.g.
- * nuggets &harr; ingots &harr; blocks, dust piles, ore &rarr; raw ore), {@link #staticEmiSpecs}
+ * nuggets &harr; ingots &harr; blocks, dust piles), {@link #staticEmiSpecs}
  * preloads all exact deterministic entries with {@code allowBomTree = true} and declares
  * {@link #staticSpecsAreComplete()} so EMI preserves static BoM identity and resource-pack ID
  * filtering, while JEI queries {@link #lookup} lazily per focus.</p>
@@ -158,6 +158,12 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
             return null;
         }
 
+        // Plain ingredients cannot distinguish a usable host from sediment or a corrupt host on the same item.
+        var transfer =
+                aliases.getOrDefault(entry.inputForm(), List.of()).stream().anyMatch(ItemMaterialForms::dynamic)
+                        ? TransferPolicy.DISPLAY_ONLY
+                        : TransferPolicy.FULL_CRAFTING_AND_PATTERN;
+
         // EMI reserves leading '/' for synthetic recipes outside vanilla RecipeManager.
         ResourceLocation id = ToolFamilySupport.syntheticId(entry.id().getPath());
         if (entry.selector().variants() > 1
@@ -172,7 +178,7 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
                     grid,
                     output.copy(),
                     List.of(),
-                    TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                    transfer,
                     true,
                     true,
                     null,
@@ -190,7 +196,7 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
                 Collections.nCopies(count, inputSlot),
                 output.copy(),
                 List.of(),
-                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                transfer,
                 true,
                 true,
                 null,

@@ -4,6 +4,7 @@ import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
@@ -36,7 +37,11 @@ public final class RecipeInputGroups {
 
         private boolean acceptsAlias(ItemStack stack) {
             if (choices.values().contains(stack.getItem())) return true;
-            for (var form : MaterialEquivalence.pureForms(stack)) if (equivalents.contains(form)) return true;
+            var form = MaterialEquivalence.pureForm(stack);
+            if (form == null || !equivalents.contains(form)) return false;
+            for (var item : choices.values()) {
+                if (MaterialEquivalence.canSubstitute(stack, new ItemStack(item))) return true;
+            }
             return false;
         }
 
@@ -83,12 +88,13 @@ public final class RecipeInputGroups {
             // Mirror MaterialTagPack's preferred-item replacement for local members too.
             items.add(MaterialUnification.canonical(stack).getItem());
             if (!equivalents) continue;
-            for (var form : MaterialEquivalence.pureForms(stack)) {
+            var form = MaterialEquivalence.pureForm(stack);
+            if (form != null) {
                 forms.add(form);
                 tags.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath(
                         "gt6ce",
-                        form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()))));
-                MaterialEquivalence.addTagKeys(form, tags);
+                        form.prefix().getRegistryName() + "/" + MaterialTagNames.materialName(form.material()))));
+                MaterialTagNames.addTagKeys(form, tags);
             }
         }
         return new Items(new InputChoices<>(items, tags), representative, Set.copyOf(forms));

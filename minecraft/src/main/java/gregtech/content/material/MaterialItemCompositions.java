@@ -99,8 +99,10 @@ public final class MaterialItemCompositions {
     // ItemMaterialForms.freeze() binds native identities; WoodMaterialCompositions handles treated planks.
     private static void registerMaterialItemWeights() {
         for (var holder : GTItems.allEntries()) {
-            if (holder.isPresent() && holder.get() instanceof gregtech.engine.material.MaterialFormItem item)
-                registerWeights(holder.get(), item.getPrefix(), item.getMaterial());
+            if (holder.isPresent() && holder.get() instanceof gregtech.engine.material.MaterialFormItem item) {
+                var form = item.declaredForm();
+                registerWeights(holder.get(), form.prefix(), form.material());
+            }
         }
     }
 

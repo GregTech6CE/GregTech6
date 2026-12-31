@@ -4,13 +4,12 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.MaterialBlockItem;
 import gregtech.content.blockentity.misc.PileBlockEntity;
-import gregtech.content.item.EnergyCrystalItem;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMaterialPiles;
 import gregtech.content.registry.GTProjectiles;
 import gregtech.engine.material.ItemMaterialForms;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.MaterialTint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -56,7 +55,7 @@ public final class MaterialFluidClientRegistration {
         }
         for (var entry : GTItems.allEntries()) {
             Item raw = entry.get();
-            if (raw instanceof MaterialFormItem materialItem && !(raw instanceof EnergyCrystalItem)) {
+            if (raw instanceof MaterialTint materialItem) {
                 colors.registerRgb(materialItem.getTintColor(), raw);
             }
         }

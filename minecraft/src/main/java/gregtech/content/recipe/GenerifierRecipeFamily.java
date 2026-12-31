@@ -86,12 +86,15 @@ public final class GenerifierRecipeFamily {
     private static Recipe build(ItemStack input) {
         // These exact-item rows are process-static. Never cache a mutable tag-derived identity.
         if (ItemMaterialForms.origin(input.getItem()) == ItemMaterialForms.Origin.TAG) return null;
-        for (var form : ItemMaterialForms.forms(input)) {
+        var form = ItemMaterialForms.usableFormOf(input);
+        if (form != null && form.hostId() == null) {
             var material = form.material();
             var item = form.prefix();
-            if (GenerifyingRules.simplifiable(item)) return row(item, material);
+            if (GenerifyingRules.simplifiable(item)
+                    && gregtech.engine.material.FormIdentity.item(item, material)
+                            .equals(form)) return row(item, material);
             var block = form.blockPrefix();
-            if (GenerifyingRules.simplifiable(block)) return row(block, material);
+            if (GenerifyingRules.simplifiable(block) && form.roles().isEmpty()) return row(block, material);
         }
         return null;
     }
