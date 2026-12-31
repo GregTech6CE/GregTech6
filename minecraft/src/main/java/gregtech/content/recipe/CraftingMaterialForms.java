@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTShapedCraftingRecipe;
 import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
@@ -9,12 +10,12 @@ import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,103 +41,59 @@ public final class CraftingMaterialForms {
     public static Ingredient ingredient(ItemStack input) {
         var form = ItemMaterialForms.form(input);
         if (form == null) return Ingredient.of(input);
-        return ingredient(input, ItemMaterialForms.aliases(), form.key(), id -> true);
+        return conversionIngredient(input, ItemMaterialForms.aliases(), form.key());
     }
 
-    /** A conversion also checks the declared form in ToolShapelessRecipe, even for a broad tag. */
     public static Ingredient conversionIngredient(
             ItemStack input, Map<FormIdentity.Key, List<Item>> aliases, FormIdentity.Key expected) {
-        return ingredient(
-                input,
-                aliases,
-                expected,
-                id -> ItemMaterialForms.matches(
-                        expected.prefix(), expected.material(), new ItemStack(BuiltInRegistries.ITEM.get(id))));
+        var requirement = new Requirement(expected, Map.of());
+        var choice = requirement.resolve(aliases.getOrDefault(expected, List.of(input.getItem())));
+        if (choice.items().isEmpty()) return Ingredient.EMPTY;
+        if (choice.tag() != null) return Ingredient.of(choice.tag());
+        return Ingredient.of(choice.items().stream().map(ItemStack::new));
     }
 
-    static Ingredient ingredient(
-            ItemStack input,
-            Map<FormIdentity.Key, List<Item>> aliases,
-            FormIdentity.Key expected,
-            Predicate<ResourceLocation> accepts) {
-        var explicitIds = new ArrayList<ResourceLocation>();
-        for (var item : aliases.getOrDefault(expected, List.of(input.getItem()))) {
-            // Runtime rebinding bypasses the JSON recipe rewrite. Do not reintroduce the
-            // hidden GT copies through explicit alternatives after tags were unified.
-            var canonical = MaterialUnification.canonical(new ItemStack(item));
-            explicitIds.add(BuiltInRegistries.ITEM.getKey(canonical.getItem()));
+    /** A slot declares its intent. A tag is only a compact representation of the resolved items. */
+    record Requirement(FormIdentity.Key key, Map<String, GTMaterial> roles) {
+        Requirement {
+            roles = Map.copyOf(roles);
         }
-        String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
-        ResourceLocation canonicalTag =
-                ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(expected.prefix(), material));
-        boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
-        var choice =
-                resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers, accepts);
-        if (choice.tag() != null && choice.items().isEmpty()) {
-            return Ingredient.of(ItemTags.create(choice.tag()));
+
+        boolean matches(ItemStack stack) {
+            if (!ItemMaterialForms.matches(key, stack)) return false;
+            return roles.isEmpty()
+                    || ItemMaterialForms.form(stack).roles().entrySet().containsAll(roles.entrySet());
         }
-        if (choice.tag() != null) {
-            var values = new ArrayList<Ingredient.Value>(1 + choice.items().size());
-            values.add(new Ingredient.TagValue(ItemTags.create(choice.tag())));
-            for (var id : choice.items()) {
-                var item = BuiltInRegistries.ITEM.get(id);
-                if (item != Items.AIR) values.add(new Ingredient.ItemValue(new ItemStack(item)));
-            }
-            return Ingredient.fromValues(values.stream());
+
+        boolean accepts(Item item) {
+            var stack = new ItemStack(item);
+            return matches(stack) && !MaterialUnification.hiddenDuplicate(stack);
         }
-        var uniqueItems = new LinkedHashSet<Item>();
-        for (var id : choice.items()) {
-            var item = BuiltInRegistries.ITEM.get(id);
-            if (item != Items.AIR) uniqueItems.add(item);
+
+        Choice<Item, TagKey<Item>> resolve(List<Item> aliases) {
+            var material = MaterialEquivalence.materialName(GTMaterialRegistry.get(key.material()));
+            var tag = ItemTags.create(
+                    ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(key.prefix(), material)));
+            return resolveChoice(aliases, tag, boundTagMembers(tag), this::accepts);
         }
-        if (uniqueItems.isEmpty()) return Ingredient.EMPTY;
-        return Ingredient.of(uniqueItems.stream().map(ItemStack::new).toArray(ItemStack[]::new));
     }
 
-    /** Single authoritative tag (plus any explicit alias items not covered by that tag), or deduplicated items. */
-    record IngredientChoice(@Nullable ResourceLocation tag, List<ResourceLocation> items) {}
+    record Choice<T, K>(@Nullable K tag, List<T> items) {}
 
-    /**
-     * Resolves a material form ingredient to {@code canonicalTag} without mixing overlapping
-     * namespace tags. Any explicit alias item absent from the bound tag is preserved; when the
-     * canonical tag has no bound members (e.g., an external-only form), falls back to the
-     * deduplicated explicit alias items.
-     */
-    static IngredientChoice resolveChoice(
-            List<ResourceLocation> explicitItems,
-            ResourceLocation canonicalTag,
-            boolean tagsBound,
-            Function<ResourceLocation, Set<ResourceLocation>> tagMembers) {
-        return resolveChoice(explicitItems, canonicalTag, tagsBound, tagMembers, id -> true);
+    /** Unbound, broader and narrower tags all require an explicit list. Empty means no recipe. */
+    static <T, K> Choice<T, K> resolveChoice(List<T> aliases, K tag, Set<T> tagItems, Predicate<T> accepts) {
+        var items = new LinkedHashSet<T>();
+        for (var item : aliases) {
+            if (accepts.test(item)) items.add(item);
+        }
+        if (!items.isEmpty() && items.equals(tagItems)) return new Choice<>(tag, List.copyOf(tagItems));
+        return new Choice<>(null, List.copyOf(items));
     }
 
-    static IngredientChoice resolveChoice(
-            List<ResourceLocation> explicitItems,
-            ResourceLocation canonicalTag,
-            boolean tagsBound,
-            Function<ResourceLocation, Set<ResourceLocation>> tagMembers,
-            Predicate<ResourceLocation> accepts) {
-        if (!tagsBound) {
-            return new IngredientChoice(canonicalTag, List.of());
-        }
-        var memberSet = tagMembers.apply(canonicalTag);
-        var items = new LinkedHashSet<ResourceLocation>();
-        for (var id : memberSet) {
-            if (accepts.test(id)) items.add(id);
-        }
-        // A tag cannot express a subset. Publish only the matching members in this slot.
-        boolean keepTag = !items.isEmpty() && items.size() == memberSet.size();
-        if (keepTag) items.clear();
-        for (var id : explicitItems) {
-            if (!memberSet.contains(id) && accepts.test(id)) items.add(id);
-        }
-        return new IngredientChoice(keepTag ? canonicalTag : null, List.copyOf(items));
-    }
-
-    private static Set<ResourceLocation> boundTagMembers(ResourceLocation tagId) {
-        var members = new LinkedHashSet<ResourceLocation>();
-        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.create(tagId))) {
-            members.add(BuiltInRegistries.ITEM.getKey(holder.value()));
+    static Set<Item> boundTagMembers(TagKey<Item> tag) {
+        var members = new LinkedHashSet<Item>();
+        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
+            if (holder.value() != Items.AIR) members.add(holder.value());
         }
         return members;
     }

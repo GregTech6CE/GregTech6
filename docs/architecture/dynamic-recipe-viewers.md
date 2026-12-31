@@ -101,7 +101,7 @@
 - 后端 `CustomRecipe#getIngredients()` 为空列表，不能直接作为 EMI `getBackingRecipe()` 返回（例如引导手册也须提供含书与小石子的瞬态 `ShapelessRecipe`），否则 AE2 会编出空九格样板或误降级为处理样板。
 - 对 `DISPLAY_ONLY` 轮播页，EMI `getBackingRecipe()` 返回 `SyntheticRecipeFactory.createDisplayOnlyMarker(id)`（`canCraftInDimensions(3, 3) == false`），使 AE2 样板编码终端与合成终端在转移入口直接拒绝，而非回落到处理样板编码。
   - **AE2 上游已知提示限制**：AE2（19.2.18）的 `EmiUseCraftingRecipeHandler` / `EmiEncodePatternHandler` 对所有 `CRAFTING` 配方均渲染禁用态 `+` 按钮，且其 `AbstractRecipeHandler$Result$Error` 未重写 `getTooltip`，导致拒绝转移后悬停在禁用 `+` 上时回落显示 EMI 默认文案（“材料不足，无法填充配方”）。按钮本身处于禁用状态、无法转移或误编样板，属 AE2 上游缺陷。
-- `SyntheticRecipeFactory` 经 `RecipeLookupCompat.shaped` / `shapeless` 为确定性规格构造携带真实 `Ingredient` 与精确输出 `ItemStack` 的瞬态原版配方：`SlotSpec.Tag` 保留为 `Ingredient.of(tag)`（维持标签展示与 AE2 模糊匹配），`GridShape.Shaped#forceFullGrid` 保留完整 3×3 矩阵不做紧凑裁剪（防止位置敏感配方偏移回 `(0, 0)`）。
+- `SyntheticRecipeFactory` 经 `RecipeLookupCompat.shaped` / `shapeless` 为确定性规格构造携带真实 `Ingredient` 与精确输出 `ItemStack` 的瞬态原版配方：`SlotSpec.Tag` 仅在实时全集与规格候选一致时保留为 `Ingredient.of(tag)`（维持标签展示与 AE2 模糊匹配），子集用显式物品，不得让传输扩大后端允许的原料范围，`GridShape.Shaped#forceFullGrid` 保留完整 3×3 矩阵不做紧凑裁剪（防止位置敏感配方偏移回 `(0, 0)`）。
 - AE2 合成终端遇到客户端瞬态 ID 时会自动清空未知 `recipeId` 并按 `templateItems` 填格，实际合成仍由服务端 `RecipeManager` 命中真实后端 `CustomRecipe`。
 
 ### 3.3 `GridShape`、`CycleSpec` 与 `ViewerSubtypeSpecs`
@@ -128,7 +128,9 @@
 
 ## 4. EMI 与 JEI 薄适配层
 
-工作台标签槽在 EMI 和 JEI 中共用 `SlotSpec.Tag.displayStacks()`。优先使用配方给出的候选，未提供时按 `Ingredient` 展开并排除空标签占位物。EMI 原生标签的物品、数量和附加数据与这些候选一致时保留标签展示，顺序不限；否则显式显示候选，避免把已排除的物品重新列为可用输入。此选择不改变传给 AE2 的合成配方。
+工作台标签槽在 EMI 和 JEI 中共用 `SlotSpec.Tag.displayStacks()`。只使用本代解析的候选，必需槽为空时整条规格不生成，既不能改成空格也不能回退整张标签。EMI 原生标签的物品、数量和附加数据与这些候选一致时保留标签展示，顺序不限；否则显式显示候选，避免把已排除的物品重新列为可用输入。此选择不改变传给 AE2 的合成配方。
+
+`ViewerCandidates` 对独立物品候选按数量分组，以 `StackCompat.createTypeAndDataSet()` 比较物品与完整数据，按首次出现顺序去空去重。机器首选物展开与手工预览遵守同一约束；不同数量、组件、母岩和工具模式均保留。联动轮播只去重搜索索引和提示列表，不删除帧。
 
 ### 4.1 EMI 薄适配（`gregtech.compat.emi`）
 
@@ -196,7 +198,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
    - 实现 `lookup(FocusQuery, RecipeManager)`：同时处理 `Role.OUTPUT` 与 `Role.INPUT`；优先基于目录实际输入候选建反向索引，具体材料输入（含原版统一形态如金粒、铁粒、铁锭等）返回精确可合成规格，高频共享输入（如木棍、染料、燧石多材料配方、工具催化剂等）按配方组返回紧凑聚合摘要页，既避免展开成百上千条结果，又确保 JEI 无静态摘要时两侧原料 `U` 均可完整反查。
 3. **构造规范的 `CraftingDisplaySpec`**
    - 使用 `GridShape.toNineGrid` / `GridShape.emptyNineGrid` 构造有序 9 格输入；位置敏感配方设置 `forceFullGrid = true`；
-   - 标签槽优先使用 `SlotSpec.Tag`，避免手工展开全部候选物品破坏标签语义与 AE2 模糊匹配；
+   - 仅当整个标签与后端候选集相等时使用 `SlotSpec.Tag`，其余纯物品集合用 `SlotSpec.Candidates`；角色等无法由原版原料表达的额外栈态约束使用 `DISPLAY_ONLY`；
    - 联动轮播统一使用 `CycleSpec.CorrelatedFrames`；
    - 涉及工具损耗或容器返还时，绑定真实后端配方的 `RemainderSpec.ofBacking(recipe)` 并仅在真实返还槽位设置 `returnsRemainder = true`。
 4. **注册与子类型核对**
@@ -218,11 +220,11 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 | 电动工具模块化与 3×3 直装 | `ElectricToolRecipeFamily` | 按具体材料工具或工具头返回精确单解页（支持 `+` 与 AE2 样板编码），按无材质部件返回 `CycleSpec` 联动轮播摘要，`allowBomTree = false` |
 | 裸导线合/拆（`WireMerge` / `WireSplit`） | `WireSizeRecipeFamily` | EMI 最多预注册 2 条紧凑摘要；确定性单解（如 `2x = 1x + 1x`、单源拆分、`>1x -> N × 1x` 拆分及唯一合并样本）支持 `+` 与 AE2 样板编码，多方案/多规格展示为 `DISPLAY_ONLY` 同步轮播，`allowBomTree = false` |
 | 材料形态转换（`FormConversion`） | `FormConversionRecipeFamily` | 声明 `staticSpecsAreComplete() == true`：EMI 预注册完整确定性规格并保留 `allowBomTree = true` 静态配方树与单条 ID 资源包过滤；JEI 按焦点懒查并实体化为原版 3×3 / 无序配方 |
-| 材料手工零件与工具加工（`HandMaterial`） | `HandMaterialRecipeFamily` | 替代约 5,400 条静态 `hand_material/*` 数据包配方；EMI 仅按模板预注册约 40 条紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确 `FULL_CRAFTING_AND_PATTERN` 规格（保留单一消费者标签与实时后端工具余料），按共享工具/组件 `U` 返回锁定所查工具的紧凑摘要并绑定 `requiredStaticSummaryId` 尊重 EMI 模板过滤，`allowBomTree = false` |
+| 材料手工零件与工具加工（`HandMaterial`） | `HandMaterialRecipeFamily` | 替代约 5,400 条静态 `hand_material/*` 数据包配方；EMI 仅按模板预注册约 40 条紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确规格（可无损转移时使用 `FULL_CRAFTING_AND_PATTERN`，保留实时后端工具余料），按共享工具/组件 `U` 返回锁定所查工具的紧凑摘要并绑定 `requiredStaticSummaryId` 尊重 EMI 模板过滤，`allowBomTree = false` |
 | 装液木桶查空桶合成（`WoodenBucketLookup`） | `WoodenBucketLookupFamily` | 双端对装液木桶 `R` 暂沿用对应箍的精确空木桶合成页（因未为 9 箍 × 13 种非空装液内容展开独立灌装机机器配方；保留工具余料、`+` 填格与 AE2 空桶样板，禁用 BoM），EMI 静态兜底为 1 条紧凑摘要 |
 | 可选手工工具合并修复（`GTToolRepair`） | `ToolRepairRecipeFamily` | 服务端 `ConfiguredRecipeRules` 按 `recipes.allow_tool_merging` 控制 `gt6ce:tools/repair` 是否加载并同步到 `RecipeManager`，前端仅以同步后的 `RecipeManager` 为激活依据；保留真实输入物品（含口袋工具展开态）并直接复用 `GTToolRepairRecipe.mergePair` 产出与 R/U 相关性判定（`DISPLAY_ONLY`，禁用 `+` 与 BoM） |
 
-`HandMaterialRules` 在构建快照时通过 `Ingredient` 展开标签。工作台匹配、锚点索引和查看器的预览与反查共用这一组候选，不能用原始标签或未通过形态裁决的代表物品兜底。形态代次变化或回滚时重建快照。
+`HandMaterialRules` 在构建快照时区分普通标签与精确形态要求。橡胶板等普通槽保留作者给出的标签，铁杆等精确槽由当前形态反查和显式别名解析。工作台匹配、锚点索引、查看器的预览与反查、合成填格和样板编码共用该槽候选，不按标签名共用不同限制的结果。形态代次变化时重建快照。
 
 ### 7.2 非工作台焦点处理器（`DynamicCategoryLookup`）
 

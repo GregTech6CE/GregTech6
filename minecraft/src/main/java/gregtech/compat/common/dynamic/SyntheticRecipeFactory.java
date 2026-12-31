@@ -3,6 +3,7 @@ package gregtech.compat.common.dynamic;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -124,16 +125,11 @@ public final class SyntheticRecipeFactory {
     private static @Nullable CraftingRecipe buildShapeless(CraftingDisplaySpec spec, String group, ItemStack result) {
         var resolved = new ArrayList<Ingredient>(spec.inputs().size());
         for (SlotSpec slot : spec.inputs()) {
-            if (slot.isEmpty()) {
-                continue;
-            }
             Ingredient ingredient = toIngredient(slot);
-            if (ingredient == null) {
+            if (ingredient == null || ingredient.isEmpty()) {
                 return null;
             }
-            if (!ingredient.isEmpty()) {
-                resolved.add(ingredient);
-            }
+            resolved.add(ingredient);
         }
         if (resolved.isEmpty()) {
             return null;
@@ -148,23 +144,30 @@ public final class SyntheticRecipeFactory {
             return Ingredient.EMPTY;
         }
         if (slot instanceof SlotSpec.Exact exact) {
-            return exact.stack().isEmpty()
-                    ? Ingredient.EMPTY
-                    : Ingredient.of(exact.stack().copyWithCount(1));
+            return exact.stack().isEmpty() ? null : Ingredient.of(exact.stack().copyWithCount(1));
         }
         if (slot instanceof SlotSpec.Tag tag) {
-            return Ingredient.of(tag.tag());
+            // A lazily created backing recipe must never widen the candidates frozen for this slot.
+            if (tag.displayStacks().isEmpty()) return null;
+            var ingredient = Ingredient.of(tag.tag());
+            var remaining = StackCompat.createTypeAndDataSet();
+            remaining.addAll(tag.displayStacks());
+            for (var stack : ingredient.getItems()) {
+                if (!remaining.remove(stack)) return explicit(tag.displayStacks());
+            }
+            return remaining.isEmpty() ? ingredient : explicit(tag.displayStacks());
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
-            var stacks = new ArrayList<ItemStack>(candidates.stacks().size());
-            for (ItemStack stack : candidates.stacks()) {
-                if (!stack.isEmpty()) {
-                    stacks.add(stack.copyWithCount(1));
-                }
-            }
-            return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.toArray(ItemStack[]::new));
+            return explicit(candidates.stacks());
         }
         return null;
+    }
+
+    private static @Nullable Ingredient explicit(List<ItemStack> stacks) {
+        return stacks.isEmpty()
+                ? null
+                : Ingredient.of(
+                        stacks.stream().map(stack -> stack.copyWithCount(1)).toArray(ItemStack[]::new));
     }
 
     private static final class DisplayOnlyCraftingRecipe extends GTCustomCraftingRecipe {

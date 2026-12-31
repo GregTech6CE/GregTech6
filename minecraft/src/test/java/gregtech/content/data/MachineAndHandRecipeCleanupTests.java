@@ -67,19 +67,19 @@ public final class MachineAndHandRecipeCleanupTests {
                         .equals(MachineRecipeIngredients.resolve("mat:ingot@Brick", steel, 1)),
                 "Brick ingot resolves to minecraft:brick");
         helper.assertTrue(
-                Map.of("tag", "gt6ce:crafting_inputs/plates/steel")
+                Map.of("type", "gt6ce:material_form", "prefix", "plate", "material", "Steel")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@Steel", steel, 1)),
-                "Steel plate resolves to gt6ce:crafting_inputs/plates/steel tag");
+                "Steel plate declares an exact form independent of tag binding");
         helper.assertTrue(
-                Map.of("tag", "gt6ce:crafting_inputs/gems/diamond")
+                Map.of("type", "gt6ce:material_form", "prefix", "gem", "material", "Diamond")
                         .equals(MachineRecipeIngredients.resolve("mat:gem@Diamond", steel, 1)),
                 "Vanilla diamond is a registered gem");
         helper.assertTrue(
-                Map.of("tag", "gt6ce:crafting_inputs/gems/emerald")
+                Map.of("type", "gt6ce:material_form", "prefix", "gem", "material", "Emerald")
                         .equals(MachineRecipeIngredients.resolve("mat:gem@Emerald", steel, 1)),
                 "Other vanilla gems use the same registration path as diamond");
         helper.assertTrue(
-                Map.of("tag", "gt6ce:crafting_inputs/plates/wood_treated")
+                Map.of("type", "gt6ce:material_form", "prefix", "plate", "material", "WoodTreated")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@WoodTreated", steel, 1)),
                 "The placeable treated plank supplies a registered plate form");
         helper.assertTrue(

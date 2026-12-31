@@ -1,13 +1,11 @@
 package gregtech.compat.common.dynamic;
 
-import java.util.Arrays;
+import gregtech.compat.common.ViewerCandidates;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 
 /** Viewer-neutral description of a single crafting input slot. */
 public sealed interface SlotSpec
@@ -46,26 +44,22 @@ public sealed interface SlotSpec
         }
     }
 
-    /** Item tag slot preserving tag identity for viewers and pattern encoders. */
+    /** Full tag only. Empty previews never mean "look up the tag again". */
     record Tag(TagKey<Item> tag, List<ItemStack> previewStacks, boolean returnsRemainder) implements SlotSpec {
         public Tag {
             Objects.requireNonNull(tag, "tag");
-            previewStacks = List.copyOf(previewStacks);
+            previewStacks = ViewerCandidates.distinct(previewStacks);
         }
 
-        /** A preview already reflects form arbitration. Unspecified previews use the same ingredient as crafting. */
         public List<ItemStack> displayStacks() {
-            if (!previewStacks.isEmpty()) return previewStacks;
-            return Arrays.stream(Ingredient.of(tag).getItems())
-                    .filter(stack -> !stack.isEmpty() && !stack.is(Items.BARRIER))
-                    .toList();
+            return previewStacks;
         }
     }
 
     /** Uncorrelated set of equivalent candidate item stacks. */
     record Candidates(List<ItemStack> stacks, boolean returnsRemainder) implements SlotSpec {
         public Candidates {
-            stacks = List.copyOf(Objects.requireNonNull(stacks, "stacks"));
+            stacks = ViewerCandidates.distinct(stacks);
         }
     }
 
@@ -78,7 +72,7 @@ public sealed interface SlotSpec
             if (cycleSlotIndex < 0) {
                 throw new IllegalArgumentException("cycleSlotIndex must be >= 0, got " + cycleSlotIndex);
             }
-            indexStacks = List.copyOf(indexStacks);
+            indexStacks = ViewerCandidates.distinct(indexStacks);
         }
     }
 }

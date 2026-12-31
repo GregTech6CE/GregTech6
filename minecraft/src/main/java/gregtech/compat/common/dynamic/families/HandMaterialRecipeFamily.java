@@ -1,6 +1,7 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.compat.common.ViewerCandidates;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.DynamicRecipeFamily;
@@ -25,7 +26,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -119,11 +119,10 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             return LookupResult.EMPTY;
         }
         var toolCache = new HashMap<SlotMatcher.Tool, SlotSpec>();
-        var tagPreviewCache = new HashMap<TagKey<Item>, List<ItemStack>>();
         var specs = new ArrayList<CraftingDisplaySpec>(matches.size());
         var seen = new HashSet<ResourceLocation>(matches.size());
         for (Entry entry : matches) {
-            CraftingDisplaySpec spec = exactSpec(entry, backing, toolCache, tagPreviewCache);
+            CraftingDisplaySpec spec = exactSpec(entry, backing, toolCache);
             if (spec != null && seen.add(spec.id())) {
                 specs.add(spec);
             }
@@ -143,14 +142,13 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             return LookupResult.EMPTY;
         }
         var toolCache = new HashMap<SlotMatcher.Tool, SlotSpec>();
-        var tagPreviewCache = new HashMap<TagKey<Item>, List<ItemStack>>();
         var exact = new ArrayList<CraftingDisplaySpec>();
         var summaries = new ArrayList<CraftingDisplaySpec>();
         var seen = new HashSet<ResourceLocation>(hits.size());
 
         for (GroupHit hit : hits) {
             if (hit instanceof GroupHit.Exact exactHit) {
-                CraftingDisplaySpec spec = exactSpec(exactHit.entry(), backing, toolCache, tagPreviewCache);
+                CraftingDisplaySpec spec = exactSpec(exactHit.entry(), backing, toolCache);
                 if (spec != null) {
                     spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
                     if (seen.add(spec.id())) exact.add(spec);
@@ -163,12 +161,8 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                     if (seen.add(pinned.id())) summaries.add(pinned);
                 }
             } else if (hit instanceof GroupHit.SubsetSummary subset) {
-                CraftingDisplaySpec sub = buildSummary(
-                        subset.templateId(),
-                        subset.entries(),
-                        summaryId(subset.templateId()),
-                        toolCache,
-                        tagPreviewCache);
+                CraftingDisplaySpec sub =
+                        buildSummary(subset.templateId(), subset.entries(), summaryId(subset.templateId()), toolCache);
                 if (sub != null) {
                     sub = ToolFamilySupport.pinFocusedSlot(sub, focus);
                     if (seen.add(sub.id())) summaries.add(sub);
@@ -200,7 +194,6 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
     private static ViewerIndex buildViewerIndex(
             long generation, @Nullable RecipeManager manager, Map<String, List<Entry>> byTemplate) {
         var toolCache = new HashMap<SlotMatcher.Tool, SlotSpec>();
-        var tagPreviewCache = new HashMap<TagKey<Item>, List<ItemStack>>();
         var summaries = new LinkedHashMap<String, CraftingDisplaySpec>(byTemplate.size());
         var byInputMutable = new HashMap<Item, List<GroupHit>>();
         var entryItems = new HashSet<Item>();
@@ -210,7 +203,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             List<Entry> entries = group.getValue();
             if (entries.isEmpty()) continue;
 
-            CraftingDisplaySpec summary = buildSummary(templateId, entries, null, toolCache, tagPreviewCache);
+            CraftingDisplaySpec summary = buildSummary(templateId, entries, null, toolCache);
             if (summary != null) {
                 summaries.put(templateId, summary);
             }
@@ -219,7 +212,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             for (Entry entry : entries) {
                 entryItems.clear();
                 for (SlotMatcher slot : entry.slots()) {
-                    collectMatchingItems(slot, toolCache, tagPreviewCache, entryItems);
+                    collectMatchingItems(slot, toolCache, entryItems);
                 }
                 for (Item item : entryItems) {
                     perGroup.computeIfAbsent(item, ignored -> new ArrayList<>()).add(entry);
@@ -254,21 +247,20 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
     }
 
     private static @Nullable CraftingDisplaySpec exactSpec(
-            Entry entry,
-            CraftingRecipe backing,
-            Map<SlotMatcher.Tool, SlotSpec> toolCache,
-            Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
+            Entry entry, CraftingRecipe backing, Map<SlotMatcher.Tool, SlotSpec> toolCache) {
         if (entry.output().isEmpty()) {
             return null;
         }
         var compact = new ArrayList<SlotSpec>(entry.slots().size());
         boolean anyNonEmpty = false;
+        boolean displayOnly = false;
         for (SlotMatcher matcher : entry.slots()) {
-            SlotSpec slot = toSlotSpec(matcher, toolCache, tagPreviewCache);
+            SlotSpec slot = toSlotSpec(matcher, toolCache);
             if (slot.isEmpty() && !(matcher instanceof SlotMatcher.Empty)) {
                 return null;
             }
             if (!slot.isEmpty()) anyNonEmpty = true;
+            if (matcher instanceof SlotMatcher.Choice choice && choice.displayOnly()) displayOnly = true;
             compact.add(slot);
         }
         if (!anyNonEmpty) {
@@ -291,7 +283,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 inputs,
                 entry.output().copy(),
                 List.of(),
-                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                displayOnly ? TransferPolicy.DISPLAY_ONLY : TransferPolicy.FULL_CRAFTING_AND_PATTERN,
                 false,
                 true,
                 null,
@@ -303,8 +295,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             String templateId,
             List<Entry> entries,
             @Nullable ResourceLocation requiredSummaryId,
-            Map<SlotMatcher.Tool, SlotSpec> toolCache,
-            Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
+            Map<SlotMatcher.Tool, SlotSpec> toolCache) {
         if (entries.isEmpty()) {
             return null;
         }
@@ -328,12 +319,12 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
         var compact = new ArrayList<SlotSpec>(slotCount);
         for (int slot = 0; slot < slotCount; slot++) {
             if (cycling && varying[slot]) {
-                var indexStacks = collectIndexStacks(entries, slot, tagPreviewCache);
+                var indexStacks = collectIndexStacks(entries, slot);
                 if (indexStacks.isEmpty()) return null;
                 compact.add(new SlotSpec.Cycled(cycleIndex[slot], indexStacks, false));
             } else {
                 SlotMatcher matcher = first.slots().get(slot);
-                SlotSpec converted = toSlotSpec(matcher, toolCache, tagPreviewCache);
+                SlotSpec converted = toSlotSpec(matcher, toolCache);
                 if (converted.isEmpty() && !(matcher instanceof SlotMatcher.Empty)) {
                     return null;
                 }
@@ -343,7 +334,6 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
 
         CycleSpec cycle = null;
         var indexOutputs = new ArrayList<ItemStack>();
-        var seenOutputs = new LinkedHashSet<Item>();
         if (cycling) {
             var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>(entries.size());
             for (Entry entry : entries) {
@@ -351,7 +341,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 boolean frameValid = true;
                 for (int slot = 0; slot < slotCount; slot++) {
                     if (!varying[slot]) continue;
-                    ItemStack rep = representativeStack(entry.slots().get(slot), tagPreviewCache);
+                    ItemStack rep = representativeStack(entry.slots().get(slot));
                     if (rep.isEmpty()) {
                         frameValid = false;
                         break;
@@ -361,9 +351,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 if (!frameValid || entry.output().isEmpty()) continue;
                 ItemStack out = entry.output().copy();
                 frames.add(new CycleSpec.CorrelatedFrames.Frame(frameInputs, out));
-                if (seenOutputs.add(out.getItem())) {
-                    indexOutputs.add(out.copy());
-                }
+                indexOutputs.add(out.copy());
             }
             if (frames.isEmpty()) {
                 return null;
@@ -371,9 +359,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             cycle = new CycleSpec.CorrelatedFrames(frames);
         } else {
             for (Entry entry : entries) {
-                if (!entry.output().isEmpty() && seenOutputs.add(entry.output().getItem())) {
-                    indexOutputs.add(entry.output().copy());
-                }
+                if (!entry.output().isEmpty()) indexOutputs.add(entry.output().copy());
             }
         }
 
@@ -396,7 +382,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 shape,
                 inputs,
                 leadOutput,
-                indexOutputs,
+                ViewerCandidates.distinct(indexOutputs),
                 TransferPolicy.DISPLAY_ONLY,
                 false,
                 true,
@@ -405,19 +391,19 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 requiredSummaryId);
     }
 
-    private static SlotSpec toSlotSpec(
-            SlotMatcher matcher,
-            Map<SlotMatcher.Tool, SlotSpec> toolCache,
-            Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
+    private static SlotSpec toSlotSpec(SlotMatcher matcher, Map<SlotMatcher.Tool, SlotSpec> toolCache) {
         if (matcher instanceof SlotMatcher.Empty) {
             return SlotSpec.EMPTY;
         }
         if (matcher instanceof SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? SlotSpec.EMPTY : SlotSpec.Exact.of(new ItemStack(exact.item()));
         }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            List<ItemStack> previews = tagPreviews(tag, tagPreviewCache);
-            return previews.isEmpty() ? SlotSpec.EMPTY : new SlotSpec.Tag(tag.tag(), previews, false);
+        if (matcher instanceof SlotMatcher.Choice choice) {
+            if (choice.candidates().isEmpty()) return SlotSpec.EMPTY;
+            var previews = choice.candidates().stream().map(ItemStack::new).toList();
+            return choice.tag() == null
+                    ? new SlotSpec.Candidates(previews, false)
+                    : new SlotSpec.Tag(choice.tag(), previews, false);
         }
         if (matcher instanceof SlotMatcher.Tool tool) {
             return toolCache.computeIfAbsent(
@@ -426,65 +412,45 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
         return SlotSpec.EMPTY;
     }
 
-    private static List<ItemStack> tagPreviews(
-            SlotMatcher.Tag tag, Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
-        return tagPreviewCache.computeIfAbsent(
-                tag.tag(), key -> tag.candidates().stream().map(ItemStack::new).toList());
-    }
-
-    private static ItemStack representativeStack(
-            SlotMatcher matcher, Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
+    private static ItemStack representativeStack(SlotMatcher matcher) {
         if (matcher instanceof SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? ItemStack.EMPTY : new ItemStack(exact.item());
         }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            if (tag.representative() != null && tag.candidates().contains(tag.representative())) {
-                return new ItemStack(tag.representative());
-            }
-            List<ItemStack> previews = tagPreviews(tag, tagPreviewCache);
-            return previews.isEmpty() ? ItemStack.EMPTY : previews.get(0).copy();
+        if (matcher instanceof SlotMatcher.Choice choice && !choice.candidates().isEmpty()) {
+            var item = choice.representative();
+            return new ItemStack(
+                    item != null && choice.candidates().contains(item)
+                            ? item
+                            : choice.candidates().get(0));
         }
         return ItemStack.EMPTY;
     }
 
-    private static List<ItemStack> collectIndexStacks(
-            List<Entry> entries, int slot, Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
-        var seen = new LinkedHashSet<Item>();
-        var stacks = new ArrayList<ItemStack>();
+    private static List<ItemStack> collectIndexStacks(List<Entry> entries, int slot) {
+        var items = new LinkedHashSet<Item>();
         for (Entry entry : entries) {
             SlotMatcher matcher = entry.slots().get(slot);
             if (matcher instanceof SlotMatcher.ExactItem exact) {
-                if (exact.item() != Items.AIR && seen.add(exact.item())) {
-                    stacks.add(new ItemStack(exact.item()));
-                }
-            } else if (matcher instanceof SlotMatcher.Tag tag) {
-                for (ItemStack preview : tagPreviews(tag, tagPreviewCache)) {
-                    if (!preview.isEmpty() && seen.add(preview.getItem())) {
-                        stacks.add(preview.copy());
-                    }
-                }
+                if (exact.item() != Items.AIR) items.add(exact.item());
+            } else if (matcher instanceof SlotMatcher.Choice choice) {
+                items.addAll(choice.candidates());
             }
         }
-        return stacks;
+        return items.stream().map(ItemStack::new).toList();
     }
 
     private static void collectMatchingItems(
-            SlotMatcher matcher,
-            Map<SlotMatcher.Tool, SlotSpec> toolCache,
-            Map<TagKey<Item>, List<ItemStack>> tagPreviewCache,
-            HashSet<Item> out) {
+            SlotMatcher matcher, Map<SlotMatcher.Tool, SlotSpec> toolCache, HashSet<Item> out) {
         if (matcher instanceof SlotMatcher.ExactItem exact) {
             if (exact.item() != Items.AIR) out.add(exact.item());
             return;
         }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            for (ItemStack preview : tagPreviews(tag, tagPreviewCache)) {
-                if (!preview.isEmpty()) out.add(preview.getItem());
-            }
+        if (matcher instanceof SlotMatcher.Choice choice) {
+            out.addAll(choice.candidates());
             return;
         }
         if (matcher instanceof SlotMatcher.Tool tool) {
-            SlotSpec spec = toSlotSpec(tool, toolCache, tagPreviewCache);
+            SlotSpec spec = toSlotSpec(tool, toolCache);
             if (spec instanceof SlotSpec.Exact exact) {
                 out.add(exact.stack().getItem());
             } else if (spec instanceof SlotSpec.Candidates candidates) {

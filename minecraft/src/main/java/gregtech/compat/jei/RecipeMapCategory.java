@@ -1,6 +1,7 @@
 package gregtech.compat.jei;
 
 import gregtech.client.gui.RecipeGuiLayout;
+import gregtech.compat.common.ViewerCandidates;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.*;
@@ -113,13 +114,9 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
             boolean grouped = input && recipe.itemChoices(i) != null;
             if (input && !grouped && recipe.allowsViewerAliases(i)) {
                 var displayed = choices.isEmpty() ? java.util.List.of(items[i]) : choices;
-                var expanded = new java.util.ArrayList<ItemStack>();
-                for (var candidate : displayed) {
-                    var preferred = gregtech.engine.material.MaterialUnification.canonical(candidate);
-                    if (preferred.getItem() != candidate.getItem()) expanded.add(preferred);
-                    expanded.add(candidate);
-                }
-                choices = expanded;
+                choices = ViewerCandidates.withPreferred(displayed);
+            } else {
+                choices = ViewerCandidates.distinct(choices);
             }
             if (!choices.isEmpty()) itemSlot.addItemStacks(choices);
             else if (!grouped) itemSlot.addItemStack(items[i]);
@@ -128,7 +125,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                         ? gregtech.content.recipe.CrucibleDisplayItems.aliases(items[i])
                         : gregtech.engine.material.MaterialDisplayBinding.alternatives(items[i]);
                 if (!aliases.isEmpty())
-                    builder.addInvisibleIngredients(itemRole).addItemStacks(aliases);
+                    builder.addInvisibleIngredients(itemRole).addItemStacks(ViewerCandidates.distinct(aliases));
             }
             if (visual) {
                 var inputNote = input ? recipe.viewerInputNote(i) : "";

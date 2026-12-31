@@ -8,7 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.bridge.platform.Mc;
-import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -28,7 +29,7 @@ final class SyntheticRecipeFactoryTest {
     }
 
     @Test
-    void buildsCompactShapedAndFullGridShapedRecipesPreservingTagIngredients() {
+    void buildsCompactAndFullGridShapedRecipesWithoutReopeningAnUnboundTag() {
         var stickTag = TagKey.create(Registries.ITEM, Mc.id("forge", "rods/wooden"));
         var compactGrid = GridShape.toNineGrid(
                 2,
@@ -59,9 +60,8 @@ final class SyntheticRecipeFactoryTest {
         assertEquals(4, shaped.getIngredients().size());
         assertTrue(shaped.getIngredients().get(0).test(new ItemStack(Items.IRON_INGOT)));
         assertTrue(shaped.getIngredients().get(1).isEmpty());
-        var tagKind = CraftingRecipeCompat.inspectPlainIngredient(
-                shaped.getIngredients().get(3), id -> false);
-        assertEquals(new CraftingRecipeCompat.PlainIngredientKind.SingleTag(stickTag.location()), tagKind);
+        assertTrue(shaped.getIngredients().get(3).test(new ItemStack(Items.STICK)));
+        assertFalse(shaped.getIngredients().get(3).test(new ItemStack(Items.BARRIER)));
 
         var pinnedGrid = new ArrayList<>(Collections.nCopies(9, SlotSpec.EMPTY));
         pinnedGrid.set(4, SlotSpec.Exact.of(new ItemStack(Items.IRON_BLOCK)));
@@ -84,6 +84,54 @@ final class SyntheticRecipeFactoryTest {
         assertTrue(pinned.getIngredients().get(0).isEmpty());
         assertFalse(pinned.getIngredients().get(4).isEmpty());
         assertTrue(pinned.getIngredients().get(4).test(new ItemStack(Items.IRON_BLOCK)));
+    }
+
+    @Test
+    void independentCandidatesUseDataAndCountButDoNotCollapseLinkedFrames() {
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var pair = iron.copyWithCount(2);
+        var marked = iron.copy();
+        StackData.putString(marked, "sample", "marked");
+        var seen = StackCompat.createTypeAndDataSet();
+        assertTrue(seen.add(iron));
+        assertFalse(seen.add(pair));
+        assertTrue(seen.add(marked));
+
+        var raw = List.of(ItemStack.EMPTY, iron, marked, iron.copy(), pair, pair.copy(), marked.copy());
+        var expected = List.of(iron, marked, pair);
+        assertEquals(expected, new SlotSpec.Candidates(raw, false).stacks());
+        assertEquals(expected, new SlotSpec.Tag(net.minecraft.tags.ItemTags.PLANKS, raw, false).displayStacks());
+        assertEquals(expected, new SlotSpec.Cycled(0, raw, false).indexStacks());
+        var frames = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron), new ItemStack(Items.IRON_NUGGET)),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron.copy()), new ItemStack(Items.IRON_BLOCK))));
+        assertEquals(2, frames.frameCount());
+    }
+
+    @Test
+    void requiredSlotsWithNoRemainingCandidateRejectTheWholeBacking() {
+        var iron = SlotSpec.Exact.of(new ItemStack(Items.IRON_INGOT));
+        for (SlotSpec missing : List.of(
+                SlotSpec.Exact.of(ItemStack.EMPTY),
+                new SlotSpec.Candidates(List.of(ItemStack.EMPTY), false),
+                new SlotSpec.Tag(net.minecraft.tags.ItemTags.PLANKS, List.of(), false))) {
+            for (boolean shaped : List.of(true, false)) {
+                var inputs = List.of(iron, missing);
+                var spec = new CraftingDisplaySpec(
+                        Mc.gregtechId("test/required"),
+                        "hand_material",
+                        shaped ? GridShape.shaped(2, 1) : GridShape.shapeless(2),
+                        shaped ? GridShape.toNineGrid(2, 1, inputs, SlotSpec.EMPTY) : inputs,
+                        new ItemStack(Items.IRON_SHOVEL),
+                        List.of(),
+                        TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                        false,
+                        true,
+                        null,
+                        null);
+                assertNull(SyntheticRecipeFactory.create(spec));
+            }
+        }
     }
 
     @Test

@@ -3,13 +3,11 @@ package gregtech.engine.material;
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.ExternalMaterialForms;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
-import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -117,37 +115,6 @@ public final class ItemFormTags {
 
     public static List<FormIdentity.Key> candidates(Collection<FormIdentity.Key> parsed) {
         return parsed.stream().filter(ItemFormTags::admitted).distinct().toList();
-    }
-
-    /** Consumer tags are queries, not additional evidence when collecting a declaration. */
-    private static FormIdentity.Key recipeForm(ResourceLocation tag) {
-        if (!tag.getNamespace().equals("gt6ce")) return null;
-        var path = tag.getPath();
-        int slash = path.lastIndexOf('/');
-        if (slash < 0) return null;
-        var material = Names.MATERIALS.get(path.substring(slash + 1));
-        if (material == null) return null;
-        String group = path.substring(0, slash);
-        String consumer = MaterialEquivalence.craftingInputPath("");
-        String prefix = group.startsWith(consumer)
-                ? MaterialEquivalence.equivalentPrefixForCommonGroup(group.substring(consumer.length()))
-                : Names.PREFIXES.get(group);
-        return prefix == null ? null : new FormIdentity.Key(prefix, material.getName());
-    }
-
-    static Predicate<ItemStack> recipeFilter(ResourceLocation tag) {
-        var key = recipeForm(tag);
-        if (key == null) return null;
-        // MaterialTagPack deliberately publishes this family as a single full-dust crafting input.
-        if (key.prefix().equals("dust") && key.material().equals("Clay")) {
-            var clay = MaterialGroups.members(MaterialGroups.Clay);
-            return stack -> {
-                for (var form : ItemMaterialForms.forms(stack))
-                    if (form.prefix() == MaterialPrefix.dust && clay.contains(form.material())) return true;
-                return false;
-            };
-        }
-        return stack -> ItemMaterialForms.matches(key, stack);
     }
 
     /** Host tags qualify an accepted ore; they never declare an ore by themselves. */

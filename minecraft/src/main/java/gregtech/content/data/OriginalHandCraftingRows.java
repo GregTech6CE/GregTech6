@@ -3,6 +3,7 @@ package gregtech.content.data;
 import gregtech.api.machine.*;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingMaterialForms;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.FormConversionSelector;
 import gregtech.content.recipe.GeneratedCraftingSink;
@@ -200,7 +201,7 @@ public final class OriginalHandCraftingRows {
                     new String[] {"wPP", "hPP"},
                     Map.of(
                             'P',
-                            gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
+                            CraftingMaterialForms.ingredient(plate),
                             'w',
                             Ingredient.of(ItemTags.create(ResourceLocation.parse("forge:tools/wrench"))),
                             'h',
@@ -291,7 +292,7 @@ public final class OriginalHandCraftingRows {
                         recipes,
                         "raw_tool_heads/" + raw.getRegistryName() + "/" + MaterialEquivalence.materialName(material),
                         new String[] {"X ", " f"},
-                        Map.of('X', gregtech.content.recipe.CraftingMaterialForms.ingredient(input), 'f', file),
+                        Map.of('X', CraftingMaterialForms.ingredient(input), 'f', file),
                         output);
             }
         }
@@ -317,7 +318,7 @@ public final class OriginalHandCraftingRows {
                         new String[] {"wPh", "P P", "fPx"},
                         Map.of(
                                 'P',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
+                                CraftingMaterialForms.ingredient(plate),
                                 'w',
                                 requiredTool(GTToolType.WRENCH),
                                 'h',
@@ -364,7 +365,7 @@ public final class OriginalHandCraftingRows {
                                 'V',
                                 steelRings,
                                 'X',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(chain),
+                                CraftingMaterialForms.ingredient(chain),
                                 'h',
                                 hammer),
                         chainsawHead);
@@ -379,13 +380,7 @@ public final class OriginalHandCraftingRows {
                         recipes,
                         "tool_head/drill/" + platePrefix.getRegistryName() + "/" + name,
                         new String[] {"PVP", "PVP", "VhV"},
-                        Map.of(
-                                'P',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
-                                'V',
-                                steelCurvedPlates,
-                                'h',
-                                hammer),
+                        Map.of('P', CraftingMaterialForms.ingredient(plate), 'V', steelCurvedPlates, 'h', hammer),
                         drillHead);
             }
         }
@@ -513,7 +508,7 @@ public final class OriginalHandCraftingRows {
         var stack = GTItems.getStack(prefix, gregtech.engine.material.GTMaterialRegistry.get(material));
         if (stack.isEmpty())
             throw new IllegalStateException("Missing energy-device form: " + prefix.getName() + "/" + material);
-        return gregtech.content.recipe.CraftingMaterialForms.ingredient(stack);
+        return CraftingMaterialForms.ingredient(stack);
     }
 
     /** GT6 Loader_Recipes_Handlers: an ingot or billet and a file produce one rod. */
@@ -532,11 +527,7 @@ public final class OriginalHandCraftingRows {
                         recipes,
                         "rod/" + inputForm.getName() + "/" + MaterialEquivalence.materialName(material),
                         new String[] {"X ", " f"},
-                        Map.of(
-                                'X',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(input),
-                                'f',
-                                requiredTool(GTToolType.FILE)),
+                        Map.of('X', CraftingMaterialForms.ingredient(input), 'f', requiredTool(GTToolType.FILE)),
                         output);
             }
         }
@@ -570,9 +561,9 @@ public final class OriginalHandCraftingRows {
                         new String[] {"YXX", "XwX", "XXY"},
                         Map.of(
                                 'X',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
+                                CraftingMaterialForms.ingredient(plate),
                                 'Y',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(rod),
+                                CraftingMaterialForms.ingredient(rod),
                                 'w',
                                 requiredTool(GTToolType.WRENCH)),
                         output);
@@ -595,7 +586,7 @@ public final class OriginalHandCraftingRows {
                             'W',
                             Ingredient.of(ItemTags.PLANKS),
                             'P',
-                            gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
+                            CraftingMaterialForms.ingredient(plate),
                             'h',
                             requiredTool(GTToolType.HARD_HAMMER)),
                     new ItemStack(item));
@@ -1009,16 +1000,10 @@ public final class OriginalHandCraftingRows {
         return GTItems.getStack(MaterialPrefix.plate, material, 1);
     }
 
-    /** Canonical single-tag ingredient for a registered material form (avoids duplicate item+tag options). */
     static Ingredient materialTagIngredient(MaterialPrefix prefix, GTMaterial material) {
-        if (material == null
-                || !material.isValid()
-                || GTItems.getStack(prefix, material, 1).isEmpty()) {
-            return Ingredient.EMPTY;
-        }
-        ResourceLocation tagId = ResourceLocation.parse(
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material)));
-        return Ingredient.of(ItemTags.create(tagId));
+        if (material == null || !material.isValid()) return Ingredient.EMPTY;
+        var stack = GTItems.getStack(prefix, material, 1);
+        return stack.isEmpty() ? Ingredient.EMPTY : CraftingMaterialForms.ingredient(stack);
     }
 
     private static ItemStack wireItem(String family, int size) {
@@ -1538,8 +1523,7 @@ public final class OriginalHandCraftingRows {
                 var stack = GTItems.getStack(form, spec.material(), 1);
                 if (stack.isEmpty()) throw new IllegalStateException("Missing original axle material/tool");
                 Ingredient piece = (form == MaterialPrefix.stick || form == MaterialPrefix.stickLong)
-                        ? Ingredient.of(ItemTags.create(ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(
-                                form.getName(), MaterialEquivalence.materialName(spec.material())))))
+                        ? CraftingMaterialForms.ingredient(stack)
                         : Ingredient.of(stack);
                 keys.put('S', piece);
                 pattern = wood && spec.size() == 3

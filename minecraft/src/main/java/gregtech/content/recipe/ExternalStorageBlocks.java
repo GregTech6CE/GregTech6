@@ -26,7 +26,8 @@ final class ExternalStorageBlocks {
             List<CraftingRecipe> recipes,
             RegistryAccess access,
             Map<Item, GTMaterial> blocks,
-            Map<Item, List<ItemComposition>> tags, Function<Item, MaterialPrefix> prefixOf) {
+            Map<Item, List<ItemComposition>> tags,
+            Function<Item, MaterialPrefix> prefixOf) {
         var counts = new IdentityHashMap<Item, Integer>();
         for (var recipe : recipes) {
             var result = recipe.getResultItem(access);
@@ -61,7 +62,11 @@ final class ExternalStorageBlocks {
         return previous == next ? previous : 0;
     }
 
-    private static int packingUnits(CraftingRecipe recipe, GTMaterial material, Map<Item, List<ItemComposition>> tags, Function<Item, MaterialPrefix> prefixOf) {
+    private static int packingUnits(
+            CraftingRecipe recipe,
+            GTMaterial material,
+            Map<Item, List<ItemComposition>> tags,
+            Function<Item, MaterialPrefix> prefixOf) {
         int count = 0;
         for (var ingredient : recipe.getIngredients()) {
             var inputs = CraftingRecipeCompat.plainCandidates(ingredient);
@@ -81,7 +86,8 @@ final class ExternalStorageBlocks {
                 && stack.getCraftingRemainingItem().isEmpty();
     }
 
-    private static GTMaterial unitMaterial(Item item, Map<Item, List<ItemComposition>> tags, Function<Item, MaterialPrefix> prefixOf) {
+    private static GTMaterial unitMaterial(
+            Item item, Map<Item, List<ItemComposition>> tags, Function<Item, MaterialPrefix> prefixOf) {
         var candidates = tags.get(item);
         var data = candidates == null
                 ? ItemMaterialRegistry.declared(item).orElse(null)

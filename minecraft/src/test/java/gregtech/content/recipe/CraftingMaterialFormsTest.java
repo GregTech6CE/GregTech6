@@ -23,66 +23,40 @@ class CraftingMaterialFormsTest {
     }
 
     @Test
-    void picksCanonicalTagWhenTagsAreBound() {
-        var gtPlate = id("gt6ce:plate_steel");
-        var consumerTag = id("gt6ce:crafting_inputs/plates/steel");
+    void usesATagOnlyForTheEntireResolvedSet() {
+        var rod = id("gt6ce:stick_iron");
+        var external = id("othermod:iron_rod");
+        var tag = id("gt6ce:crafting_inputs/rods/iron");
+        var aliases = List.of(rod, external, external);
 
-        var choice = CraftingMaterialForms.resolveChoice(
-                List.of(gtPlate), consumerTag, true, tag -> tag.equals(consumerTag) ? Set.of(gtPlate) : Set.of());
+        var full = CraftingMaterialForms.resolveChoice(aliases, tag, Set.of(rod, external), item -> true);
+        assertEquals(tag, full.tag());
+        assertEquals(2, full.items().size());
 
-        assertEquals(consumerTag, choice.tag());
-        assertTrue(choice.items().isEmpty());
+        for (var members :
+                List.of(Set.<ResourceLocation>of(), Set.of(rod), Set.of(rod, external, id("minecraft:stick")))) {
+            var choice = CraftingMaterialForms.resolveChoice(aliases, tag, members, item -> true);
+            assertNull(choice.tag());
+            assertEquals(List.of(rod, external), choice.items());
+        }
     }
 
     @Test
-    void keepsCanonicalTagWhenTagsAreNotBoundYet() {
-        var gtPlate = id("gt6ce:plate_steel");
-        var consumerTag = id("gt6ce:crafting_inputs/plates/steel");
-
-        var choice = CraftingMaterialForms.resolveChoice(List.of(gtPlate), consumerTag, false, tag -> Set.of());
-
-        assertEquals(consumerTag, choice.tag());
-        assertTrue(choice.items().isEmpty());
-    }
-
-    @Test
-    void keepsExplicitItemNotCoveredByCanonicalTag() {
-        var gtOre = id("gt6ce:ore_iron");
-        var externalOre = id("othermod:iron_ore");
-        var gtOreTag = id("gt6ce:ore/iron");
-
-        var choice = CraftingMaterialForms.resolveChoice(
-                List.of(gtOre, externalOre, externalOre),
-                gtOreTag,
-                true,
-                tag -> tag.equals(gtOreTag) ? Set.of(gtOre) : Set.of());
-
-        assertEquals(gtOreTag, choice.tag());
-        assertEquals(List.of(externalOre), choice.items());
-    }
-
-    @Test
-    void fallsBackToDeduplicatedExplicitItemsWhenCanonicalTagHasNoBoundMembers() {
-        var customItem = id("othermod:unique_form");
-
-        var choice = CraftingMaterialForms.resolveChoice(
-                List.of(customItem, customItem), id("gt6ce:crafting_inputs/plates/unique"), true, tag -> Set.of());
-
-        assertNull(choice.tag());
-        assertEquals(List.of(customItem), choice.items());
-    }
-
-    @Test
-    void restrictedConversionKeepsValidTagMembersAndUncoveredAliasesWithoutWideningTheSlot() {
+    void restrictionsOnTheSameTagAreIndependentAndEmptyIsNotABlankSlot() {
         var clay = id("gt6ce:dust_clay");
         var red = id("gt6ce:dust_clayred");
-        var alias = id("other:clay_powder");
-        var broad = id("gt6ce:crafting_inputs/dusts/clay");
-        var choice = CraftingMaterialForms.resolveChoice(
-                List.of(red, clay, alias, alias), broad, true, tag -> Set.of(clay, red), item -> !red.equals(item));
+        var tag = id("gt6ce:crafting_inputs/dusts/clay");
+        var aliases = List.of(clay, red);
+        var members = Set.of(clay, red);
 
-        assertNull(choice.tag());
-        assertEquals(List.of(clay, alias), choice.items());
+        for (var expected : aliases) {
+            var choice = CraftingMaterialForms.resolveChoice(aliases, tag, members, expected::equals);
+            assertNull(choice.tag());
+            assertEquals(List.of(expected), choice.items());
+        }
+        var empty = CraftingMaterialForms.resolveChoice(aliases, tag, members, item -> false);
+        assertNull(empty.tag());
+        assertTrue(empty.items().isEmpty());
     }
 
     @Test

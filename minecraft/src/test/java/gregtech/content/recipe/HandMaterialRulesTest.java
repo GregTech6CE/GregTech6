@@ -21,6 +21,28 @@ final class HandMaterialRulesTest {
     }
 
     @Test
+    void emptyRequiredCandidateListSuppressesTheWholeRule() {
+        var rows = new LinkedHashMap<String, HandMaterialRules.Entry>();
+        var choice = new HandMaterialRules.SlotMatcher.Choice(null, Items.IRON_INGOT, List.of(), null);
+        HandMaterialRules.putEntry(
+                rows,
+                new HandMaterialRules.Entry(
+                        Mc.gregtechId("hand_material/craft/test/iron"),
+                        "craft/test/iron",
+                        "craft/test",
+                        new GTMaterial(1, "Iron", "Iron", 0xFFFFFF),
+                        true,
+                        2,
+                        1,
+                        List.of(new HandMaterialRules.SlotMatcher.ExactItem(Items.STICK), choice),
+                        2,
+                        0,
+                        false,
+                        new ItemStack(Items.IRON_NUGGET)));
+        assertEquals(0, rows.size());
+    }
+
+    @Test
     void putEntryRejectsDuplicateRulePathsAtWriteTime() {
         var rows = new LinkedHashMap<String, HandMaterialRules.Entry>();
         var iron = new GTMaterial(1, "Iron", "Iron", 0xFFFFFF);

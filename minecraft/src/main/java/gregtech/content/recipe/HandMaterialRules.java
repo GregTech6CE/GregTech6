@@ -13,10 +13,10 @@ import gregtech.content.item.behavior.BehaviorLighter;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -72,24 +72,37 @@ public final class HandMaterialRules {
 
     /** Declarative slot matcher shared between backend crafting matching and viewer specs. */
     public sealed interface SlotMatcher
-            permits SlotMatcher.Empty, SlotMatcher.ExactItem, SlotMatcher.Tag, SlotMatcher.Tool {
+            permits SlotMatcher.Empty, SlotMatcher.ExactItem, SlotMatcher.Choice, SlotMatcher.Tool {
         Empty EMPTY = new Empty();
 
         record Empty() implements SlotMatcher {}
 
         record ExactItem(Item item) implements SlotMatcher {}
 
-        /** Expand through the same form arbitration as a vanilla ingredient, not raw tag membership. */
-        record Tag(TagKey<Item> tag, @Nullable Item representative, List<Item> candidates) implements SlotMatcher {
-            public Tag(TagKey<Item> tag, @Nullable Item representative) {
-                this(
-                        tag,
-                        representative,
-                        Arrays.stream(Ingredient.of(tag).getItems())
-                                .filter(stack -> !stack.isEmpty() && !stack.is(Items.BARRIER))
-                                .map(ItemStack::getItem)
-                                .distinct()
-                                .toList());
+        /** A null requirement denotes an ordinary tag slot, not an inferred form constraint. */
+        record Choice(
+                @Nullable TagKey<Item> tag,
+                @Nullable Item representative,
+                List<Item> candidates,
+                @Nullable CraftingMaterialForms.Requirement requirement)
+                implements SlotMatcher {
+            public Choice {
+                candidates = List.copyOf(candidates);
+            }
+
+            static Choice tagged(TagKey<Item> tag) {
+                return new Choice(tag, null, List.copyOf(CraftingMaterialForms.boundTagMembers(tag)), null);
+            }
+
+            boolean matches(ItemStack stack) {
+                return candidates.contains(stack.getItem()) && (requirement == null || requirement.matches(stack));
+            }
+
+            public boolean displayOnly() {
+                if (requirement == null) return false;
+                if (!requirement.roles().isEmpty()) return true;
+                for (Item item : candidates) if (new ItemStack(item).isDamageableItem()) return true;
+                return false;
             }
         }
 
@@ -343,9 +356,7 @@ public final class HandMaterialRules {
         if (matcher instanceof SlotMatcher.ExactItem exact) {
             return stack.is(exact.item());
         }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            return tag.candidates().contains(stack.getItem());
-        }
+        if (matcher instanceof SlotMatcher.Choice choice) return choice.matches(stack);
         if (matcher instanceof SlotMatcher.Tool tool) {
             Ingredient ingredient = current.toolIngredients().get(tool);
             if (ingredient == null) ingredient = resolveToolIngredient(tool);
@@ -469,7 +480,7 @@ public final class HandMaterialRules {
         if (anchor instanceof SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? List.of() : List.of(exact.item());
         }
-        if (anchor instanceof SlotMatcher.Tag tag) return tag.candidates();
+        if (anchor instanceof SlotMatcher.Choice choice) return choice.candidates();
         return List.of();
     }
 
@@ -878,7 +889,7 @@ public final class HandMaterialRules {
                     List.of(
                             flawedSlot,
                             flawedSlot,
-                            new SlotMatcher.Tag(ANY_IRON_RAW_PICKAXE_HEAD, null),
+                            SlotMatcher.Choice.tagged(ANY_IRON_RAW_PICKAXE_HEAD),
                             FILE,
                             HAMMER,
                             SAW),
@@ -892,7 +903,7 @@ public final class HandMaterialRules {
                     List.of(
                             flawedSlot,
                             flawedSlot,
-                            new SlotMatcher.Tag(ANY_IRON_PICKAXE_HEAD, null),
+                            SlotMatcher.Choice.tagged(ANY_IRON_PICKAXE_HEAD),
                             FILE,
                             HAMMER,
                             SAW),
@@ -918,7 +929,7 @@ public final class HandMaterialRules {
             wires.computeIfAbsent(wire.spec().id(), ignored -> new HashMap<>())
                     .put(wire.spec().size(), wire);
         }
-        var rubberSlot = new SlotMatcher.Tag(ANY_RUBBER_PLATE, null);
+        var rubberSlot = SlotMatcher.Choice.tagged(ANY_RUBBER_PLATE);
         for (var entry : GTWires.allCables()) {
             ElectricWireBlock cable = entry.get();
             int size = cable.spec().size();
@@ -940,7 +951,7 @@ public final class HandMaterialRules {
     }
 
     private static void signalWires(Map<String, Entry> rows) {
-        var rubberSlot = new SlotMatcher.Tag(ANY_RUBBER_PLATE, null);
+        var rubberSlot = SlotMatcher.Choice.tagged(ANY_RUBBER_PLATE);
         for (var entry : GTSignalWires.all()) {
             var wire = entry.get();
             if (wire.insulated()) continue;
@@ -1041,7 +1052,7 @@ public final class HandMaterialRules {
                 "rocks",
                 material,
                 List.of("XX", "XX"),
-                Map.of('X', form("rock_gt", material, rock)),
+                Map.of('X', form("rockGt", material, rock)),
                 'X',
                 output);
     }
@@ -1065,10 +1076,11 @@ public final class HandMaterialRules {
         return new SlotMatcher.ExactItem(stack.getItem());
     }
 
-    private static SlotMatcher.Tag form(String prefix, GTMaterial material, ItemStack representative) {
-        ResourceLocation tagId = ResourceLocation.parse(
-                MaterialEquivalence.canonicalRecipeTag(prefix, MaterialEquivalence.materialName(material)));
-        return new SlotMatcher.Tag(ItemTags.create(tagId), representative.getItem());
+    private static SlotMatcher.Choice form(String prefix, GTMaterial material, ItemStack representative) {
+        var key = new FormIdentity.Key(prefix, material.resolve().getName());
+        var requirement = new CraftingMaterialForms.Requirement(key, Map.of());
+        var choice = requirement.resolve(ItemMaterialForms.aliases().getOrDefault(key, List.of()));
+        return new SlotMatcher.Choice(choice.tag(), representative.getItem(), choice.items(), requirement);
     }
 
     private static void putShaped(
@@ -1154,6 +1166,9 @@ public final class HandMaterialRules {
     }
 
     static void putEntry(Map<String, Entry> rows, Entry entry) {
+        for (SlotMatcher slot : entry.slots()) {
+            if (slot instanceof SlotMatcher.Choice choice && choice.candidates().isEmpty()) return;
+        }
         Entry previous = rows.putIfAbsent(entry.path(), entry);
         if (previous != null) {
             throw new IllegalStateException("Duplicate hand_material rule path: " + entry.path());

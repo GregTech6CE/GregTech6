@@ -16,6 +16,7 @@ import gregtech.content.recipe.GTToolRepairRecipe;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.recipe.HandMaterialCraftingRecipe;
 import gregtech.content.recipe.MachineDatapackRecipe;
+import gregtech.content.recipe.MaterialFormIngredient;
 import gregtech.content.recipe.QuarterFluidCraftingIngredient;
 import gregtech.content.recipe.SpikeConversionRecipe;
 import gregtech.content.recipe.TapeRepackRecipe;
@@ -47,6 +48,7 @@ public final class GTRecipeSerializers {
                 CreosoteAxleRecipe.ContainerIngredient.TYPE,
                 FiniteBottleFillingRecipe.ContainerIngredient.TYPE,
                 BlockTagCraftingIngredient.TYPE,
+                MaterialFormIngredient.TYPE,
                 QuarterFluidCraftingIngredient.TYPE,
                 CraftingToolIngredient.TYPE);
 

@@ -16,6 +16,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.behavior.AxeColumnHarvest;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingMaterialForms;
 import gregtech.content.recipe.HandMaterialRules;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
 import gregtech.content.registry.GTFluids;
@@ -265,13 +266,13 @@ public final class MaterialTagConvergenceTests {
 
         // Export-only broad groups stay narrow for GT recipes while still exporting to #forge: for external mods.
         helper.assertTrue(
-                Map.of("tag", "gt6ce:crafting_inputs/plates/iron")
+                Map.of("type", "gt6ce:material_form", "prefix", "plate", "material", "Iron")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@Iron", Materials.Iron, 1)),
-                "Iron plate machine ingredient resolves to consumer tag");
+                "Iron plate machine ingredient declares its own exact form");
         helper.assertTrue(
-                Map.of("tag", "gt6ce:ore_raw/iron")
+                Map.of("type", "gt6ce:material_form", "prefix", "oreRaw", "material", "Iron")
                         .equals(MachineRecipeIngredients.resolve("mat:oreRaw@Iron", Materials.Iron, 1)),
-                "Iron oreRaw machine ingredient stays on narrow gt6ce:ore_raw/iron tag");
+                "Iron oreRaw machine ingredient stays on the narrow oreRaw form");
         var gtOreRawIron = ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "ore_raw/iron"));
         var forgeRawIron = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "raw_materials/iron"));
         helper.assertTrue(stack("ore_raw_iron").is(gtOreRawIron), "GT ore_raw_iron is in gt6ce:ore_raw/iron");
@@ -749,8 +750,8 @@ public final class MaterialTagConvergenceTests {
                 phase + ": the current generation diagnoses the conflicting simple forms only");
         var drill = gregtech.content.tool.ElectricToolAssembly.MINING_DRILL;
         helper.assertTrue(!drill.headIngredient(gregtech.content.material.Materials.Steel).test(ambiguous)
-                        && !Ingredient.of(ItemTags.create(Mc.gregtechId("tool_head_drill/steel"))).test(ambiguous),
-                phase + ": display ingredients may not import a drill head solely by tag");
+                        && Ingredient.of(ItemTags.create(Mc.gregtechId("tool_head_drill/steel"))).test(ambiguous) == toggleExpected,
+                phase + ": only a plain tag ingredient accepts the unbound drill head");
         helper.assertTrue(ItemMaterialForms.forms(ambiguous).isEmpty() && !RecipeInputs.matches(bamboo, ambiguous)
                         && !paper.matchesItemInput(0, ambiguous)
                         && paper.viewerInputAlternatives(0).stream().noneMatch(s -> s.is(ambiguous.getItem())),
@@ -821,14 +822,11 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(specs.size() == 1 && ItemStack.matches(specs.get(0).output(), bolts),
                 phase + ": the dynamic viewer exposes the iron bolt recipe");
         var spec = specs.get(0);
-        var fallback = new SlotSpec.Tag(consumer, List.of(), false).displayStacks();
-        helper.assertTrue(spec.inputs().stream().anyMatch(s -> s instanceof SlotSpec.Tag tag
-                        && tag.tag().equals(consumer)
-                        && tag.displayStacks().stream().map(ItemStack::getItem).toList()
-                                .equals(fallback.stream().map(ItemStack::getItem).toList())
-                        && tag.previewStacks().stream().anyMatch(candidate -> candidate.is(rod.getItem())) == !conflict
-                        && tag.previewStacks().stream().noneMatch(candidate -> candidate.is(Items.STICK))),
-                phase + ": rod previews exclude false and ambiguous members of the consumer tag");
+        helper.assertTrue(spec.inputs().stream().anyMatch(s -> s instanceof SlotSpec.Candidates candidates
+                        && candidates.stacks().stream().anyMatch(candidate -> candidate.is(item("stick_iron")))
+                        && candidates.stacks().stream().anyMatch(candidate -> candidate.is(rod.getItem())) == !conflict
+                        && candidates.stacks().stream().noneMatch(candidate -> candidate.is(Items.STICK))),
+                phase + ": the strict subset is an explicit candidate list, not the raw rod tag");
         helper.assertTrue(family.lookup(FocusQuery.inputItem(rod), manager).specs().stream()
                         .anyMatch(s -> s.id().equals(spec.id())) == !conflict
                         && family.lookup(FocusQuery.inputItem(wooden), manager).specs().stream()
@@ -837,19 +835,23 @@ public final class MaterialTagConvergenceTests {
         var display = SyntheticRecipeFactory.create(spec);
         helper.assertTrue(display != null, phase + ": synthesized the iron bolt recipe for transfer");
         var slot = display.getIngredients().get(3);
-        helper.assertTrue(wooden.is(consumer) && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:rods/iron"))).test(wooden)
+        helper.assertTrue(wooden.is(consumer) && Ingredient.of(consumer).test(wooden)
+                        && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:rods/iron"))).test(wooden)
                         && ItemMaterialForms.matches("stick", "Wood", wooden)
                         && !slot.test(wooden)
                         && !TestRecipeCompat.matches(recipe, grid(2, 2, saw.copy(), ItemStack.EMPTY, ItemStack.EMPTY, wooden), level),
                 phase + ": an incorrect iron tag must not turn a vanilla wooden stick into iron bolts");
         var gemPlate = ItemTags.create(Mc.gregtechId("plate_gem/glass"));
-        helper.assertTrue(wooden.is(gemPlate) && !Ingredient.of(gemPlate).test(wooden)
-                        && Ingredient.of(gemPlate).test(new ItemStack(Items.GLASS_PANE)),
-                phase + ": non-importable prefix tags must preserve real aliases but reject unrelated items");
+        var exactPlate = CraftingMaterialForms.conversionIngredient(
+                new ItemStack(Items.GLASS_PANE), ItemMaterialForms.aliases(),
+                new gregtech.engine.material.FormIdentity.Key("plateGem", "Glass"));
+        helper.assertTrue(wooden.is(gemPlate) && Ingredient.of(gemPlate).test(wooden)
+                        && !exactPlate.test(wooden) && exactPlate.test(new ItemStack(Items.GLASS_PANE)),
+                phase + ": GT's exact gem plate slot preserves real aliases but not unrelated tag members");
         helper.assertTrue(slot.test(GTItems.getStack(MaterialPrefix.stick, Materials.Iron))
                         && java.util.Arrays.stream(slot.getItems()).anyMatch(s -> s.is(rod.getItem())) == !conflict
-                        && Ingredient.of(direct).test(rod) == !conflict,
-                phase + ": direct form and consumer ingredients filter only the ambiguous candidate");
+                        && Ingredient.of(direct).test(rod) && Ingredient.of(consumer).test(rod),
+                phase + ": ordinary tag ingredients do not arbitrate material-form conflicts");
         var union = Ingredient.fromValues(java.util.stream.Stream.of(
                 new Ingredient.TagValue(consumer), new Ingredient.ItemValue(rod)));
         helper.assertTrue(union.test(rod)
@@ -859,9 +861,8 @@ public final class MaterialTagConvergenceTests {
                 new Ingredient.ItemValue(new ItemStack(Items.APPLE)), new Ingredient.TagValue(ItemTags.PLANKS),
                 new Ingredient.TagValue(consumer), new Ingredient.TagValue(gemPlate)));
         helper.assertTrue(mixed.test(new ItemStack(Items.APPLE)) && mixed.test(new ItemStack(Items.OAK_PLANKS))
-                        && mixed.test(rod) == !conflict && mixed.test(new ItemStack(Items.GLASS_PANE))
-                        && !mixed.test(wooden),
-                phase + ": earlier ordinary branches survive, while each restricted tag is arbitrated independently");
+                        && mixed.test(rod) && mixed.test(new ItemStack(Items.GLASS_PANE)) && mixed.test(wooden),
+                phase + ": all branches of vanilla ingredient unions preserve their own membership");
     }
 
     private static void assertSteelPlateInputs(GameTestHelper helper, boolean toggleExpected, String phase) {

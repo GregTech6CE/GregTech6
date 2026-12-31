@@ -259,7 +259,11 @@ public final class ExternalOreProcessing {
     }
 
     /** Only quantity-stable identities produce default physical amounts. */
-    private static int bindTaggedForms(Map<Item, FormIdentity> forms, Map<Item, List<ItemComposition>> materialData, RecipeManager manager, RegistryAccess access) {
+    private static int bindTaggedForms(
+            Map<Item, FormIdentity> forms,
+            Map<Item, List<ItemComposition>> materialData,
+            RecipeManager manager,
+            RegistryAccess access) {
         var storageBlocks = new IdentityHashMap<Item, GTMaterial>();
         int added = 0;
         for (var entry : forms.entrySet()) {
@@ -279,15 +283,26 @@ public final class ExternalOreProcessing {
                     amount = form.prefix().getMaterialWeight();
                 }
             }
-            materialData.computeIfAbsent(item, ignored -> new ArrayList<>()).add(unprefixed(item, form.name(), material, amount));
+            materialData
+                    .computeIfAbsent(item, ignored -> new ArrayList<>())
+                    .add(unprefixed(item, form.name(), material, amount));
             added++;
         }
         // Storage tags alone do not establish quantity. Resolve against this generation's unit forms.
         if (manager != null && !storageBlocks.isEmpty()) {
             var units = ExternalStorageBlocks.units(
-                    RecipeLookupCompat.craftingRecipes(manager), access, storageBlocks, materialData, ItemMaterialForms::processingPrefix);
-            units.forEach((item, count) -> materialData.put(item, List.of(unprefixed(item,
-                    ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP, storageBlocks.get(item), count * GTValues.U))));
+                    RecipeLookupCompat.craftingRecipes(manager),
+                    access,
+                    storageBlocks,
+                    materialData,
+                    ItemMaterialForms::processingPrefix);
+            units.forEach((item, count) -> materialData.put(
+                    item,
+                    List.of(unprefixed(
+                            item,
+                            ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP,
+                            storageBlocks.get(item),
+                            count * GTValues.U))));
             added += units.size();
         }
         return added;

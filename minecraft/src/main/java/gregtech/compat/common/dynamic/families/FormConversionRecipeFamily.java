@@ -205,6 +205,7 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
         boolean anyNonEmpty = false;
         for (int i = 0; i < 9; i++) {
             SlotSpec slot = ToolFamilySupport.slotFromIngredient(legacy.layout().get(i), false);
+            if (slot.isEmpty() && legacy.layout().get(i) != Ingredient.EMPTY) return null;
             grid.set(i, slot);
             if (!slot.isEmpty()) anyNonEmpty = true;
         }

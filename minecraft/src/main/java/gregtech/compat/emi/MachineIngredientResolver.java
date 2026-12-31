@@ -3,6 +3,7 @@ package gregtech.compat.emi;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.compat.common.ViewerCandidates;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.MaterialDisplayBinding;
 import gregtech.engine.recipe.Recipe;
@@ -39,7 +40,7 @@ final class MachineIngredientResolver {
         var group = recipe.fluidChoices(index);
         if (group != null) {
             aliases = fluidGroupAliases.computeIfAbsent(new FluidGroupKey(group, fluid.amount()), ignored -> {
-                var choices = new java.util.LinkedHashSet<EmiStack>();
+                var choices = new ArrayList<EmiStack>();
                 for (var member : recipe.viewerFluidInputAlternatives(index)) choices.addAll(fluidAliases(member));
                 return List.copyOf(choices);
             });
@@ -49,7 +50,7 @@ final class MachineIngredientResolver {
 
     private List<EmiStack> fluidAliases(FluidAmount fluid) {
         return fluidAliases.computeIfAbsent(fluid, ignored -> {
-            var choices = new java.util.LinkedHashSet<EmiStack>();
+            var choices = new ArrayList<EmiStack>();
             choices.add(EmiBridge.fluidStack(fluid));
             for (var container : gregtech.engine.fluid.FluidContainerDisplayBinding.containers(fluid))
                 choices.add(EmiStack.of(container));
@@ -66,15 +67,15 @@ final class MachineIngredientResolver {
                 var all = new ArrayList<EmiStack>();
                 all.add(EmiStack.of(stack.copyWithCount(1)));
                 all.addAll(candidates.of(members));
-                return List.copyOf(all);
+                return EmiSlots.distinct(all);
             });
             return new MaterialUnitEmiIngredient(
                     EmiStack.of(stack.copyWithCount(1)), aliases, unit, unitPages.get(inputs));
         }
-        if (recipe.itemTag(index) != null)
+        if (recipe.itemTag(index) != null && !recipe.hasItemInputGuard(index))
             return EmiIngredient.of(recipe.itemTag(index), recipe.itemInputs[index].getCount());
         var choices = recipe.viewerInputAlternatives(index);
-        if (recipe.hasItemAlternatives(index)) {
+        if (recipe.itemChoices(index) != null) {
             if (choices.isEmpty()) return EmiStack.EMPTY;
             if (choices.size() == 1) return EmiStack.of(choices.get(0));
             // Group members are fresh stacks. Normalize before sharing so only the slot owns its count.
@@ -84,15 +85,8 @@ final class MachineIngredientResolver {
         }
         if (choices.isEmpty() && !recipe.allowsViewerAliases(index)) return EmiStack.of(recipe.itemInputs[index]);
         if (choices.isEmpty()) return ingredient(recipe.itemInputs[index]);
-        var expanded = new ArrayList<ItemStack>();
-        for (var stack : choices) {
-            if (recipe.allowsViewerAliases(index)) {
-                var preferred = gregtech.engine.material.MaterialUnification.canonical(stack);
-                if (preferred.getItem() != stack.getItem()) expanded.add(preferred.copyWithCount(1));
-            }
-            expanded.add(stack.copyWithCount(1));
-        }
-        return EmiSlots.candidates(candidates.of(expanded), recipe.itemInputs[index].getCount());
+        var expanded = recipe.allowsViewerAliases(index) ? ViewerCandidates.withPreferred(choices) : choices;
+        return EmiSlots.candidates(candidates.of(expanded), 1);
     }
 
     EmiIngredient ingredient(ItemStack stack) {
@@ -111,6 +105,6 @@ final class MachineIngredientResolver {
         if (unified) alternatives.add(EmiStack.of(preferred.copyWithCount(1)));
         alternatives.add(EmiStack.of(stack.copyWithCount(1)));
         for (var alias : aliases) alternatives.add(EmiStack.of(alias.copyWithCount(1)));
-        return new MachineEmiIngredient(alternatives, stack.getCount());
+        return EmiSlots.candidates(alternatives, stack.getCount());
     }
 }

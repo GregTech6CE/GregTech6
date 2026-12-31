@@ -5,11 +5,11 @@ import gregtech.bridge.platform.Mc;
 import gregtech.content.data.BasicMachineCraftingRecipes.*;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.ElectricalCraftingRules;
+import gregtech.content.recipe.MaterialFormIngredient;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -58,7 +58,7 @@ public final class MachineRecipeIngredients {
 
     /**
      * Resolve one spec into an ingredient JSON value: either
-     * {@code {"item": id}}, {@code {"tag": id}} or an array of those (OR).
+     * {@code {"item": id}}, {@code {"tag": id}}, a typed ingredient or an array of alternatives (OR).
      *
      * @param spec     spec string from the generated table
      * @param material casing material of the machine (GT6's {@code aMat})
@@ -201,6 +201,9 @@ public final class MachineRecipeIngredients {
         if (target == null || !target.isValid()) {
             throw new IllegalArgumentException("Invalid material for prefix " + prefix.getName());
         }
+        // The original full-dust clay rows accept the family, not small dusts or arbitrary tag members.
+        if (prefix == MaterialPrefix.dust && target.getName().equals("Clay"))
+            return groupIngredient(prefix, MaterialGroups.Clay, target);
         var ingredient = findMaterialIngredient(prefix, target);
         if (ingredient == null) {
             throw new IllegalStateException(
@@ -236,8 +239,9 @@ public final class MachineRecipeIngredients {
             return Map.of("item", "minecraft:brick");
         }
         return Map.of(
-                "tag",
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(target)));
+                "type", MaterialFormIngredient.TYPE.id().toString(),
+                "prefix", prefix.getName(),
+                "material", target.resolve().getName());
     }
 
     private static Object pipeIngredient(String sizeName, GTMaterial target) {
@@ -383,6 +387,9 @@ public final class MachineRecipeIngredients {
     /** Convenience for tests: whether an ingredient object accepts the given stack. */
     public static boolean accepts(Object ingredient, ItemStack stack) {
         if (ingredient instanceof Map<?, ?> map) {
+            if (MaterialFormIngredient.TYPE.id().toString().equals(map.get("type"))) {
+                return ItemMaterialForms.matches((String) map.get("prefix"), (String) map.get("material"), stack);
+            }
             Object item = map.get("item");
             if (item != null) {
                 return stack.is(Mc.item(ResourceLocation.parse(item.toString())));

@@ -23,6 +23,15 @@ import net.minecraftforge.fluids.FluidUtil;
 public final class StackCompat {
     private StackCompat() {}
 
+    /** Insertion-ordered item/data identity. Counts are deliberately not part of this set's key. */
+    public static java.util.Set<ItemStack> createTypeAndDataSet() {
+//? if >=1.21.1 {
+        /*return net.minecraft.world.item.ItemStackLinkedSet.createTypeAndComponentsSet();
+*///?} else {
+        return net.minecraft.world.item.ItemStackLinkedSet.createTypeAndTagSet();
+//?}
+    }
+
     /** Same item and same data: the pair a recipe output may merge into. */
     public static boolean sameItem(ItemStack first, ItemStack second) {
 //? if >=1.21.1 {
