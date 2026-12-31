@@ -7,6 +7,7 @@ import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
@@ -15,6 +16,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,9 +36,9 @@ public final class RecoveryRecipePublisherTests {
     private RecoveryRecipePublisherTests() {}
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void shredderShowsOnlyTheSelectedYieldForLogsAndBones(GameTestHelper helper) {
+    public static void shredderUsesExplicitYieldsRegardlessOfRegistrationOrder(GameTestHelper helper) {
         var map = MachineRecipeMaps.Shredder;
-        for (var item : List.of(Items.OAK_LOG, Items.BONE)) {
+        for (var item : List.of(Items.OAK_LOG, Items.BONE, Items.WHEAT)) {
             var input = new ItemStack(item);
             var actual = map.findRecipe(List.of(input), List.of(), false, map.itemInputSlots, map.itemOutputSlots);
             var visible = new java.util.ArrayList<Recipe>();
@@ -44,8 +46,78 @@ public final class RecoveryRecipePublisherTests {
                 if (row.itemInputs.length == 1 && row.itemInputs[0].is(item) && row.fluidInputs.length == 0)
                     visible.add(row);
             });
-            helper.assertTrue(actual != null && actual.itemOutputs[0].getCount() == (item == Items.BONE ? 4 : 6)
+            int expected = item == Items.WHEAT ? 1 : item == Items.BONE ? 4 : 6;
+            helper.assertTrue(actual != null && actual.itemOutputs[0].getCount() == expected
                             && visible.equals(List.of(actual)), "only the executable yield is shown for " + item);
+            if (item == Items.WHEAT) {
+                helper.assertTrue(actual.itemOutputs.length == 2
+                                && actual.itemOutputs[0].is(Mc.item(Mc.gregtechId("dust_wheat")))
+                                && actual.itemOutputs[1].is(Mc.item(Mc.gregtechId("grass_2")))
+                                && actual.itemOutputs[1].getCount() == 1 && actual.getOutputChance(1) == 10000,
+                        "a later dedicated wheat row owns the guaranteed grass byproduct");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void dedicatedRockAndPurifiedOreRecipesOwnTheirInputs(GameTestHelper helper) {
+        for (String stone : List.of("andesite", "diorite", "granite")) {
+            for (var prefix : List.of("", "polished_")) {
+                var input = new ItemStack(Mc.item(Mc.parseId("minecraft:" + prefix + stone)));
+                var row = soleOwner(helper, MachineRecipeMaps.Shredder, input);
+                helper.assertTrue(row.itemOutputs.length == 1
+                                && row.itemOutputs[0].is(Mc.item(Mc.gregtechId("block_dust_" + stone))),
+                        "shredding preserves the type of " + input);
+            }
+        }
+        for (var rock : List.of("stone", "basalt", "blackstone")) {
+            var module = new ItemStack(Mc.item(Mc.gregtechId(rock + "_generator_module")));
+            var row = soleOwner(helper, MachineRecipeMaps.Shredder, module);
+            helper.assertTrue(row.isCatalystInput(0) && row.itemOutputs[0].is(Mc.item(Mc.gregtechId("dust_" + rock))),
+                    "a generator produces dust without recycling the module: " + rock);
+        }
+        for (var rule : SourceOreSiftingRules.specialRows()) {
+            var material = GTMaterialRegistry.get(rule.input());
+            var input = SharedOreWashingRows.directForm(rule.size().input(), material, rule.inputCount());
+            if (input.isEmpty()) continue;
+            var row = soleOwner(helper, MachineRecipeMaps.Sifting, input);
+            helper.assertTrue(row.getOutputChance(0) == rule.chances().get(0),
+                    "dedicated sifting, not the generic graded gem roll: " + input);
+        }
+        helper.succeed();
+    }
+
+    private static Recipe soleOwner(GameTestHelper helper, gregtech.engine.recipe.RecipeMap map, ItemStack input) {
+        var registered = map.recipesByInputItem.getOrDefault(input.getItem(), List.of()).stream()
+                .filter(row -> row.enabled && !row.fakeRecipe && !RecoveryRecipePublisher.generic(row)
+                        && row.fluidInputs.length == 0
+                        && row.itemInputs.length == 1 && ItemStack.matches(input, row.itemInputs[0]))
+                .toList();
+        var selected = map.findStaticRecipe(List.of(input), List.of(), row -> true);
+        helper.assertTrue(selected != null && registered.equals(List.of(selected)),
+                "expected one dedicated registered owner, not only one visible page: " + input);
+        return selected;
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void visibleSingleInputsAgreeWithMachineYields(GameTestHelper helper) {
+        for (var map : List.of(MachineRecipeMaps.Shredder, MachineRecipeMaps.Centrifuge, MachineRecipeMaps.Sifting)) {
+            map.visitDisplayRows((row, index) -> {
+                if (row.fakeRecipe || row.hasGroupedInputs() || row.itemInputs.length + row.fluidInputs.length != 1)
+                    return;
+                var selected = map.findRecipe(Arrays.asList(row.itemInputs), Arrays.asList(row.fluidInputs),
+                        false, map.itemInputSlots, map.itemOutputSlots);
+                if (selected == null || selected == row || selected.hasGroupedInputs()
+                        || !Arrays.equals(row.fluidInputs, selected.fluidInputs)
+                        || row.itemInputs.length != selected.itemInputs.length
+                        || row.itemInputs.length == 1 && !ItemStack.matches(row.itemInputs[0], selected.itemInputs[0]))
+                    return;
+                helper.assertTrue(RecoveryRecipePublisher.sameOutputs(row, selected)
+                                && Arrays.equals(row.fluidOutputs, selected.fluidOutputs),
+                        map.internalName + " page " + index + " differs from execution for "
+                                + Arrays.toString(row.itemInputs) + Arrays.toString(row.fluidInputs));
+            });
         }
         helper.succeed();
     }

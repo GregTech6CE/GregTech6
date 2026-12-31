@@ -130,7 +130,9 @@ public final class VanillaRecoveryRecipes {
                         plan.duration(),
                         16,
                         0)
-                .withMaterialRecovery();
+                .withMaterialRecovery()
+                // Composition is a fallback, even when the dedicated recipe registers later.
+                .withPriority(-1);
         if (crafting) {
             // Mold shapes are catalysts in production recipes but are consumed during recycling.
             recipe.explicitCatalystsOnly = true;

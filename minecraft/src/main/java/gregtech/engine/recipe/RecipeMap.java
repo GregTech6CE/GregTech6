@@ -1,9 +1,7 @@
 package gregtech.engine.recipe;
 
 import com.mojang.logging.LogUtils;
-import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.RecipeMapSpec;
-import gregtech.content.recipe.RecoveryRecipePublisher;
 import gregtech.engine.fluid.FluidAmount;
 import java.util.*;
 import java.util.function.Predicate;
@@ -194,7 +192,7 @@ public class RecipeMap {
         int index = 0;
         int count = 0;
         for (var row : allRecipes()) {
-            if (row.enabled && !row.hidden && !shadowedRecovery(row)) {
+            if (row.enabled && !row.hidden && !supersededSingleInput(row)) {
                 visitor.accept(row, index);
                 count++;
             }
@@ -203,17 +201,39 @@ public class RecipeMap {
         return count;
     }
 
-    /** A generic Shredder fallback remains executable if the explicit owner is removed on reload. */
-    private boolean shadowedRecovery(Recipe row) {
-        if (!RecoveryRecipePublisher.generic(row)
-                || this != MachineRecipeMaps.Shredder
-                || row.itemInputs.length != 1
-                || row.fluidInputs.length != 0
-                || row.hasGroupedInputs()) return false;
-        var input = row.itemInputs[0];
-        if (recipesByInputItem.getOrDefault(input.getItem(), List.of()).size() < 2) return false;
-        var selected = findStaticRecipe(List.of(input), List.of(), candidate -> true);
-        return selected != null && !RecoveryRecipePublisher.generic(selected);
+    /**
+     * Registration preserves cost and chance variants, but neither duration nor odds select a
+     * machine recipe. For a concrete single input, ask the actual matcher which row runs. A
+     * guarded, grouped or differently powered winner is not evidence that the other row cannot run.
+     */
+    private boolean supersededSingleInput(Recipe row) {
+        if (row.fakeRecipe || row.hasGroupedInputs() || row.itemInputs.length + row.fluidInputs.length != 1)
+            return false;
+        Collection<Recipe> pool;
+        if (row.itemInputs.length == 1) {
+            if (empty(row.itemInputs[0]) || row.materialInputDisplay(0) != null) return false;
+            pool = recipesByInputItem.get(row.itemInputs[0].getItem());
+        } else {
+            if (row.fluidInputs[0] == null || row.fluidInputs[0].isEmpty()) return false;
+            pool = recipesByInputFluid.get(fluidKey(row.fluidInputs[0]));
+        }
+        if (pool == null || pool.size() < 2 || !pool.contains(row)) return false;
+        var winner = findStaticRecipe(Arrays.asList(row.itemInputs), Arrays.asList(row.fluidInputs), candidate -> true);
+        if (winner == null
+                || winner == row
+                || winner.hasGroupedInputs()
+                || winner.hasRuntimeResolver()
+                || winner.hasItemInputGuards()
+                || winner.hasSameItemInputPredicates()
+                || !RecipeCollisionIndex.sameMachineRequirements(winner, row)
+                || winner.itemInputs.length != row.itemInputs.length
+                || !Arrays.equals(winner.fluidInputs, row.fluidInputs)) return false;
+        // Keeping a catalyst changes consumption, not which row the first operation selects.
+        if (row.itemInputs.length == 0) return true;
+        return ItemStack.matches(winner.itemInputs[0], row.itemInputs[0])
+                && (!winner.exactItemInputs || row.exactItemInputs)
+                && (!winner.requiresEmptyContainerInputs || row.requiresEmptyContainerInputs)
+                && (!winner.materialRecovery || row.materialRecovery);
     }
 
     /** Whether this map computes rows from input NBT (reported by the start-up log line). */

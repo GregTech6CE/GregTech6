@@ -186,18 +186,23 @@ final class RecipeCollisionIndex {
      * conditions are identical are duplicates, which is the case the collision check rejects.
      */
     static boolean conditionsEqual(Recipe a, Recipe b) {
-        return a.specialValue == b.specialValue
+        return sameMachineRequirements(a, b)
                 && a.priority == b.priority
-                && a.energyPerTick == b.energyPerTick
                 && a.durationTicks == b.durationTicks
-                && a.needsEmptyOutput == b.needsEmptyOutput
                 && a.exactItemInputs == b.exactItemInputs
                 && a.explicitCatalystsOnly == b.explicitCatalystsOnly
                 && a.requiresEmptyContainerInputs == b.requiresEmptyContainerInputs
                 && a.materialRecovery == b.materialRecovery
-                && Arrays.equals(a.outputChances, b.outputChances)
                 && Arrays.equals(a.explicitCatalystInputs(), b.explicitCatalystInputs())
                 && Arrays.equals(a.explicitCatalystFluidInputs(), b.explicitCatalystFluidInputs())
+                && Arrays.equals(a.outputChances, b.outputChances);
+    }
+
+    /** Distinguish selectable machine requirements from costs and results of a selected row. */
+    static boolean sameMachineRequirements(Recipe a, Recipe b) {
+        return a.specialValue == b.specialValue
+                && a.energyPerTick == b.energyPerTick
+                && a.needsEmptyOutput == b.needsEmptyOutput
                 && Arrays.equals(a.explicitPresenceFluidInputs(), b.explicitPresenceFluidInputs());
     }
 

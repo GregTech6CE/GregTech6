@@ -56,9 +56,17 @@ public final class SharedOreSiftingRows {
         var planned = definitions(SharedOreWashingRows.liveMaterials());
         clearOwned();
         try {
+            // Fixed purified rows are planned first. A graded gem roll is only a fallback
+            // for the same form and size, not an alternative selected by its output chances.
+            var fixed = new ArrayList<ItemStack>();
             for (var definition : planned) {
+                if (!definition.special()
+                        && definition.inputPredicate() == null
+                        && fixed.stream().anyMatch(input -> ItemStack.matches(input, definition.input()))) continue;
                 var row = definition.admit();
-                if (row != null) OWNED.add(row);
+                if (row == null) continue;
+                OWNED.add(row);
+                if (definition.special()) fixed.add(definition.input());
             }
         } catch (RuntimeException | Error failure) {
             clear();
