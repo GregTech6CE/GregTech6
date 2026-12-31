@@ -198,8 +198,6 @@ public final class MultiblockTools {
             }
         };
         // BlockItem preserves native item data, placement checks/updates and consumes only after success.
-        if (!item.place(context).consumesAction() || !level.getBlockState(pos).is(expected)) return false;
-        level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 1, 1);
-        return true;
+        return item.place(context).consumesAction() && level.getBlockState(pos).is(expected);
     }
 }
