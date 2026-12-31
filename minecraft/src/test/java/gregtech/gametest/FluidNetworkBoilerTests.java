@@ -14,7 +14,9 @@ import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeTickPhases;
 import gregtech.engine.energy.BoilerRules;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.tracking.StructurePlan;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -85,6 +87,25 @@ public final class FluidNetworkBoilerTests {
         });
     }
 
+    @GameTest(template = "test_empty", batch = "network_fluid_pipes")
+    public static void detachedLargeBoilerRejectsSteamDrains(GameTestHelper helper) {
+        var state = GTMultiblocks.findPart(17202).get().defaultBlockState();
+        var boiler = new OriginalLargeBoilerControllerBlockEntity(BlockPos.ZERO, state);
+        long capacity = boiler.variant().steamCapacity();
+        primeSteam(helper, boiler, capacity);
+        helper.assertTrue(boiler.getLevel() == null && boiler.steamAmount() == capacity, "full detached boiler");
+        var steam = GTFluids.amount("Steam", 1);
+        var port = boiler.portFluids(MultiblockLayout.Role.FLUID_OUTPUT);
+        for (var outlet : List.of(boiler.directFluidHandler(), port)) {
+            for (var action : List.of(SIMULATE, EXECUTE)) {
+                helper.assertTrue(outlet.drain(1, action).isEmpty() && outlet.drain(steam, action).isEmpty(),
+                        "both drain overloads must reject an unattached controller before checking its allowance");
+            }
+        }
+        helper.assertTrue(boiler.steamAmount() == capacity, "neither outlet may consume steam");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = "network_fluid_pipes", timeoutTicks = 100)
     public static void largeBoilerDrainsRespectHalfPressureAndOnlyCommitOnWithdrawal(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -96,7 +117,7 @@ public final class FluidNetworkBoilerTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(boiler.isStructureOk(), "the titanium boiler must form"))
                 .thenExecute(() -> {
-                    primeSteam(boiler, capacity / 2 + 17);
+                    primeSteam(helper, boiler, capacity / 2 + 17);
                     var top = BlockCapabilities.fluidHandler(level, pos.west().above(2), Direction.UP);
                     var front = BlockCapabilities.fluidHandler(level, pos.above(), Direction.EAST);
                     var controller = BlockCapabilities.fluidHandler(boiler, Direction.EAST);
@@ -119,7 +140,7 @@ public final class FluidNetworkBoilerTests {
                     helper.assertTrue(top.drain(1, EXECUTE).isEmpty() && controller.drain(request, EXECUTE).isEmpty(),
                             "a fresh tick must not make the reserve drainable");
                     long threshold = capacity / 4 * 3;
-                    primeSteam(boiler, threshold);
+                    primeSteam(helper, boiler, threshold);
                     var water = GTFluids.amount("Water", 1);
                     helper.assertTrue(controller.drain(water, EXECUTE).isEmpty()
                                     && controller.drain(Integer.MAX_VALUE, SIMULATE).amount() == rated
@@ -156,7 +177,7 @@ public final class FluidNetworkBoilerTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(boiler.isStructureOk(), "the titanium boiler must form"))
                 .thenExecute(() -> {
-                    primeSteam(boiler, initial);
+                    primeSteam(helper, boiler, initial);
                     var controller = BlockCapabilities.fluidHandler(boiler, Direction.EAST);
                     var top = BlockCapabilities.fluidHandler(level, pos.west().above(2), Direction.UP);
                     int fromTop = rated - 300 - 73;
@@ -223,8 +244,8 @@ public final class FluidNetworkBoilerTests {
     }
 
     /** Use the normal storage codec to start at a known pressure without thousands of warm-up ticks. */
-    private static void primeSteam(OriginalLargeBoilerControllerBlockEntity boiler, long amount) {
-        var lookup = boiler.getLevel().registryAccess();
+    private static void primeSteam(GameTestHelper helper, OriginalLargeBoilerControllerBlockEntity boiler, long amount) {
+        var lookup = helper.getLevel().registryAccess();
         var saved = NbtCompat.saveWithoutMetadata(boiler, lookup);
         var tank = new FluidTankGT(boiler.variant().steamCapacity());
         tank.setFluid(GTFluids.amount("Steam", amount));
