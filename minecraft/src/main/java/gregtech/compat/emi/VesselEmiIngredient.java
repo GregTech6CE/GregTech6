@@ -35,7 +35,7 @@ final class VesselEmiIngredient extends MachineEmiIngredient {
 
     @Override
     public VesselEmiIngredient copy() {
-        var copy = new VesselEmiIngredient(getEmiStacks(), getAmount(), clock());
+        var copy = new VesselEmiIngredient(alternatives, getAmount(), clock());
         copy.setChance(getChance());
         return copy;
     }

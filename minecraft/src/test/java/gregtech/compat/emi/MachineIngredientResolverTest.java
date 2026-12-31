@@ -12,9 +12,11 @@ import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,6 +33,11 @@ final class MachineIngredientResolverTest {
     @BeforeAll
     static void bootstrap() {
         UnifiedCraftingEmiAdapterTest.initBootstrap();
+    }
+
+    @Test
+    void inventoryTreeAndCyclingSlotMatchMachineItemDemand() {
+        WithEmi.checkItemDemand();
     }
 
     @Test
@@ -55,6 +62,50 @@ final class MachineIngredientResolverTest {
             if (grouped) recipe.withFluidChoices(0, new InputChoices<>(Set.of(Fluids.WATER, Fluids.LAVA), Set.of()));
             if (presence) recipe.withPresenceFluidInputs(0);
             return new MachineEmiRecipe(null, map, recipe, null, RESOLVER);
+        }
+
+        static void checkItemDemand() {
+            try (var ignored = mockStatic(EmiApi.class)) {
+                for (int count : new int[] {4, 2, 8, 24, 1}) {
+                    for (boolean grouped : new boolean[] {false, true}) {
+                        var items = new ItemStack[] {new ItemStack(Items.IRON_INGOT, count)};
+                        var recipe = new Recipe(items, null, null, null, null, 20, 16, 0);
+                        if (grouped)
+                            recipe.withItemChoices(
+                                    0, new InputChoices<>(Set.of(Items.IRON_INGOT, Items.GOLD_INGOT), Set.of()));
+                        var page = new MachineEmiRecipe(null, MachineRecipeMaps.Mixer, recipe, null, RESOLVER);
+                        var ingredient = page.getInputs().get(0);
+                        assertEquals(count, ingredient.getAmount());
+                        assertEquals(grouped ? 2 : 1, ingredient.getEmiStacks().size());
+                        for (var member : recipe.itemInputMembers(0)) {
+                            assertTrue(ingredient.getEmiStacks().stream()
+                                    .anyMatch(candidate ->
+                                            candidate.getKey() == member.getItem() && candidate.getAmount() == count));
+                            for (int offered : new int[] {1, count - 1, count, 2 * count - 1, 2 * count})
+                                checkInventory(recipe, page, member.copyWithCount(offered));
+                        }
+                        if (ingredient instanceof MachineEmiIngredient cycling) {
+                            assertEquals(count, cycling.decorated().getAmount());
+                            var copy = (MachineEmiIngredient) cycling.copy();
+                            assertEquals(count, copy.getEmiStacks().get(0).getAmount());
+                            copy.setAmount(count + 1);
+                            assertEquals(count + 1, copy.decorated().getAmount());
+                            for (var candidate : copy.getEmiStacks()) assertEquals(count + 1, candidate.getAmount());
+                            for (var candidate : cycling.getEmiStacks()) assertEquals(count, candidate.getAmount());
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void checkInventory(Recipe recipe, MachineEmiRecipe page, ItemStack offered) {
+            var matcher = new RecipeInputs.Matcher(List.of(offered), List.of());
+            var inventory = new EmiPlayerInventory(List.of(EmiStack.of(offered)));
+            for (int runs : new int[] {1, 2}) {
+                boolean expected = offered.getCount() >= runs * recipe.itemInputs[0].getCount();
+                assertEquals(expected, matcher.matches(recipe, runs));
+                assertEquals(expected, inventory.canCraft(page, runs));
+            }
         }
 
         static void checkInventory() {

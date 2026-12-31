@@ -35,11 +35,12 @@ final class EmiSlots {
         if (nonEmpty.isEmpty()) {
             return EmiStack.EMPTY;
         }
-        if (nonEmpty.size() == 1) {
-            EmiStack single = nonEmpty.get(0);
-            return single.copy().setAmount(single.getAmount() * amount);
-        }
+        if (nonEmpty.size() == 1) return counted(nonEmpty.get(0), amount);
         return new MachineEmiIngredient(nonEmpty, amount);
+    }
+
+    static EmiStack counted(EmiStack stack, long amount) {
+        return stack.copy().setAmount(stack.getAmount() * amount);
     }
 
     /** Converts non-empty {@link ItemStack}s into a single {@link EmiStack} or {@link MachineEmiIngredient}. */
