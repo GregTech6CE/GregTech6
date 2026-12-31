@@ -235,8 +235,9 @@ public final class FluidNetworkTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void residualHeatPersistsWhileTheEmptyPipeCools(GameTestHelper helper) {
+    public static void residualHeatCoolsInMemoryOnly(GameTestHelper helper) {
         var pipe = pipe(helper, 2, MEDIUM, WEST, EAST);
+        long ambient = pipe.temperatureK(null);
         var steam = GTFluids.amount("Steam", 300);
         var source = creativeTank(helper, pipe.getBlockPos().west(), steam);
         creativeTank(helper, pipe.getBlockPos().east(), steam);
@@ -252,9 +253,8 @@ public final class FluidNetworkTests {
             saved.merge(NbtCompat.saveWithoutMetadata(pipe, lookup));
             helper.assertTrue(pipe.temperatureK(null) == 372 && pipe.isIdle() && pipe.progressValue(null) == 0,
                     "the first empty tick clears flow and sleeps even while the wall is hot");
-            helper.assertTrue(saved.getLong("gt.temperature") == 373
-                            && saved.getLong("gt.temperature_tick") == helper.getLevel().getGameTime() - 1,
-                    "the save retains the last flow, not a cooling snapshot");
+            helper.assertTrue(!saved.contains("gt.temperature") && !saved.contains("gt.temperature_tick"),
+                    "saving a hot pipe must not persist its thermal history");
             var update = NbtCompat.getUpdateTag(pipe, lookup);
             helper.assertTrue(!update.contains("gt.temperature") && !update.contains("gt.temperature_tick"),
                     "wall temperature is not part of the client update");
@@ -263,8 +263,9 @@ public final class FluidNetworkTests {
             var restored = new FluidPipeBlockEntity(pipe.getBlockPos(), pipe.getBlockState());
             NbtCompat.loadBlockEntity(restored, saved, lookup);
             restored.setLevel(helper.getLevel());
-            helper.assertTrue(pipe.isIdle() && pipe.temperatureK(null) == 365 && restored.temperatureK(null) == 365,
-                    "sleeping and reloaded pipes both count the eight elapsed world ticks");
+            helper.assertTrue(pipe.isIdle() && pipe.temperatureK(null) == 365,
+                    "a sleeping pipe still cools for the eight elapsed world ticks");
+            helper.assertTrue(restored.temperatureK(null) == ambient, "a reloaded pipe starts at ambient temperature");
             helper.succeed();
         });
     }
@@ -303,6 +304,7 @@ public final class FluidNetworkTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void oldPipeInventoryIsIgnoredOnLoad(GameTestHelper helper) {
         var pipe = pipe(helper, 1, MEDIUM, EAST);
+        long ambient = pipe.temperatureK(null);
         var lookup = helper.getLevel().registryAccess();
         helper.runAfterDelay(3, () -> {
             var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
@@ -315,6 +317,10 @@ public final class FluidNetworkTests {
             saved.putLong("gt.transferred", 1200);
             saved.putLong("gt.temperature", 4000);
             NbtCompat.loadBlockEntity(pipe, saved, lookup);
+            helper.assertTrue(pipe.temperatureK(null) == ambient, "ignore legacy pipe temperature");
+            saved.putLong("gt.temperature_tick", helper.getLevel().getGameTime());
+            NbtCompat.loadBlockEntity(pipe, saved, lookup);
+            helper.assertTrue(pipe.temperatureK(null) == ambient, "ignore timestamped pipe temperature too");
 
             helper.assertTrue(amount(pipe) == 0 && pipe.getTankCapacity(0) == 0 && pipe.progressValue(null) == 0
                             && pipe.gibblValue(null) == 0 && pipe.gibblMaximum(null) == 0
@@ -322,8 +328,10 @@ public final class FluidNetworkTests {
                     "a saved pipe tank must not become readable, drainable or visible to sensors");
             var rewritten = NbtCompat.saveWithoutMetadata(pipe, lookup);
             var update = NbtCompat.getUpdateTag(pipe, lookup);
-            helper.assertTrue(rewritten.getLong("gt.temperature_tick") == helper.getLevel().getGameTime(),
-                    "a legacy wall temperature starts cooling at load time");
+            helper.assertTrue(!rewritten.contains("gt.temperature") && !rewritten.contains("gt.temperature_tick"),
+                    "legacy wall temperature must not be written back");
+            helper.assertTrue(!update.contains("gt.temperature") && !update.contains("gt.temperature_tick"),
+                    "legacy wall temperature must not reach the client");
             helper.assertTrue(!rewritten.contains("gt.tank.0") && !rewritten.contains("gt.last_received0")
                             && !rewritten.contains("gt.transferred") && !update.contains("gt.tank.0"),
                     "neither saves nor client updates should retain old pipe inventory");
@@ -332,8 +340,8 @@ public final class FluidNetworkTests {
         });
         helper.runAfterDelay(5, () -> {
             var sink = (TankBlockEntity) helper.getLevel().getBlockEntity(pipe.getBlockPos().east());
-            helper.assertTrue(!pipe.isRemoved() && pipe.temperatureK(null) == 3998,
-                    "residual heat alone must not destroy an empty pipe");
+            helper.assertTrue(!pipe.isRemoved() && pipe.temperatureK(null) == ambient,
+                    "discarded legacy heat must not reappear or destroy the empty pipe after it ticks");
             helper.assertTrue(amount(sink) == 0, "connecting a consumer must not resurrect discarded fluid");
             helper.assertTrue(pipe.fill(water(1000), EXECUTE) == 600 && amount(sink) == 600 && amount(pipe) == 0,
                     "only the new offer can reach the consumer, at the pipe's normal rate");

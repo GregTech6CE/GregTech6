@@ -34,12 +34,6 @@
 - 内容：`<=v1.0.10` 单槽模具数据向多腔模具列表迁移。
 - 意见：最多兼容至 `v1.1`。待下一正式版发布后至少保留一个小版本迁移窗口。
 
-### 流体管旧管壁温度
-
-- 范围：`FluidPipeBlockEntity` 的 `gt.temperature` 与 `gt.temperature_tick`。
-- 内容：旧管道只有温度而没有时间戳时，以加载时的世界刻为起点继续向环境温度靠近。旧管内库存不迁移，升级前须[排空管道](../decisions/parity/fluid-distribution.md)。
-- 意见：最多兼容至 `v1.1`。届时只移除无时间戳的读取分支，保留正常的温度与世界刻存档。
-
 ### 容器、管道、流体泉与锅炉超限及旧元数据兜底
 
 - 范围：`FluidTankGT.setCapacityPreservingContents`、`DrawerQuadBlockEntity`（`LegacyOverflow`）、`FluidSpringBlockEntity`、`ItemPipeBlockEntity.splitLegacyStacks`、`ProcessingToolBlockEntity`、`BulkStorageState`、`DungeonPortalBlockEntity`、`KineticDieselEngineBlockEntity`、`OriginalLargeBoilerControllerBlockEntity`
