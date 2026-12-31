@@ -10,7 +10,6 @@ import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.FurnaceFuelHelper;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -330,30 +329,15 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
         if (!FurnaceFuelHelper.burnOne(held, spec.efficiency()).isPresent()) {
             return InteractionResult.PASS;
         }
-        ItemStack fuel = inventory.getStackInSlot(FUEL_SLOT);
-        if (fuel.isEmpty()) {
-            ItemStack inserted = GTItemHandlers.insertItem(inventory, held.copy(), false);
-            if (inserted.getCount() < held.getCount()) {
-                if (!player.isCreative()) {
-                    held.setCount(inserted.getCount());
-                }
-                return InteractionResult.CONSUME;
-            }
-            return InteractionResult.PASS;
+        ItemStack remainder = inventory.insertItem(FUEL_SLOT, held.copy(), false);
+        if (remainder.getCount() == held.getCount()) {
+            // A full fuel stack must not fall through to using a second lava bucket on the world.
+            return StackCompat.sameItem(inventory.getStackInSlot(FUEL_SLOT), held)
+                    ? InteractionResult.CONSUME
+                    : InteractionResult.PASS;
         }
-        if (StackCompat.sameItem(fuel, held)) {
-            int space = SLOT_LIMIT - fuel.getCount();
-            if (space > 0) {
-                int moved = Math.min(space, held.getCount());
-                fuel.grow(moved);
-                if (!player.isCreative()) {
-                    held.shrink(moved);
-                }
-                setChanged();
-                return InteractionResult.CONSUME;
-            }
-        }
-        return InteractionResult.PASS;
+        if (!player.isCreative()) held.setCount(remainder.getCount());
+        return InteractionResult.CONSUME;
     }
 
     private InteractionResult extractFromFront(Player player, InteractionHand hand) {
@@ -369,8 +353,7 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
         }
         ItemStack fuel = inventory.getStackInSlot(FUEL_SLOT);
         if (!burning && !fuel.isEmpty()) {
-            player.setItemInHand(hand, fuel.copy());
-            inventory.setStackInSlot(FUEL_SLOT, ItemStack.EMPTY);
+            player.setItemInHand(hand, inventory.extractItem(FUEL_SLOT, fuel.getMaxStackSize(), false));
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
