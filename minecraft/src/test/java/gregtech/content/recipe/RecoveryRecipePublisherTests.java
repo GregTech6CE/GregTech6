@@ -33,6 +33,23 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class RecoveryRecipePublisherTests {
     private RecoveryRecipePublisherTests() {}
 
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void shredderShowsOnlyTheSelectedYieldForLogsAndBones(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Shredder;
+        for (var item : List.of(Items.OAK_LOG, Items.BONE)) {
+            var input = new ItemStack(item);
+            var actual = map.findRecipe(List.of(input), List.of(), false, map.itemInputSlots, map.itemOutputSlots);
+            var visible = new java.util.ArrayList<Recipe>();
+            map.visitDisplayRows((row, index) -> {
+                if (row.itemInputs.length == 1 && row.itemInputs[0].is(item) && row.fluidInputs.length == 0)
+                    visible.add(row);
+            });
+            helper.assertTrue(actual != null && actual.itemOutputs[0].getCount() == (item == Items.BONE ? 4 : 6)
+                            && visible.equals(List.of(actual)), "only the executable yield is shown for " + item);
+        }
+        helper.succeed();
+    }
+
     public static final class ExistingFormAddon implements AddonMaterialContributor {
         private static final String WOOD = "BathProbeWood";
         public static final String ALIAS_METAL = "Aluminum";

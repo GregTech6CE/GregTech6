@@ -1,7 +1,9 @@
 package gregtech.engine.recipe;
 
 import com.mojang.logging.LogUtils;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.recipe.RecoveryRecipePublisher;
 import gregtech.engine.fluid.FluidAmount;
 import java.util.*;
 import java.util.function.Predicate;
@@ -192,13 +194,26 @@ public class RecipeMap {
         int index = 0;
         int count = 0;
         for (var row : allRecipes()) {
-            if (row.enabled && !row.hidden) {
+            if (row.enabled && !row.hidden && !shadowedRecovery(row)) {
                 visitor.accept(row, index);
                 count++;
             }
             index++;
         }
         return count;
+    }
+
+    /** A generic Shredder fallback remains executable if the explicit owner is removed on reload. */
+    private boolean shadowedRecovery(Recipe row) {
+        if (!RecoveryRecipePublisher.generic(row)
+                || this != MachineRecipeMaps.Shredder
+                || row.itemInputs.length != 1
+                || row.fluidInputs.length != 0
+                || row.hasGroupedInputs()) return false;
+        var input = row.itemInputs[0];
+        if (recipesByInputItem.getOrDefault(input.getItem(), List.of()).size() < 2) return false;
+        var selected = findStaticRecipe(List.of(input), List.of(), candidate -> true);
+        return selected != null && !RecoveryRecipePublisher.generic(selected);
     }
 
     /** Whether this map computes rows from input NBT (reported by the start-up log line). */
