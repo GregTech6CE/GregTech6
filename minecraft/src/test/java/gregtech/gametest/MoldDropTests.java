@@ -20,6 +20,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.testcompat.TestGameCompat;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +28,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -424,7 +427,7 @@ public final class MoldDropTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH)
-    public static void hotCastingPickupDependsOnPincers(GameTestHelper helper) {
+    public static void hotCastingsCanBeMeasuredBeforePickup(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var hand = InteractionHand.MAIN_HAND;
@@ -432,7 +435,13 @@ public final class MoldDropTests {
         var bronze = GTMaterialRegistry.get("Bronze");
         for (boolean basin : new boolean[] {false, true}) {
             for (boolean pincers : new boolean[] {false, true}) {
-                var player = TestGameCompat.serverPlayer(level, "casting", GameType.SURVIVAL);
+                var readings = new ArrayList<Long>();
+                var player = TestGameCompat.serverPlayer(level, "casting", GameType.SURVIVAL, packet -> {
+                    if (packet instanceof ClientboundSystemChatPacket chat
+                            && chat.content().getContents() instanceof TranslatableContents text
+                            && text.getKey().equals("jade.gt6ce.crucible.temperature"))
+                        readings.add(((Number) text.getArgs()[0]).longValue());
+                });
                 try {
                     // Let the survival player's initial damage immunity expire.
                     for (int tick = 0; tick < 65; tick++) player.tick();
@@ -453,6 +462,15 @@ public final class MoldDropTests {
                                 "hot mold holds a casting that automation cannot take");
                     }
                     var product = Mc.item(Mc.gregtechId(basin ? "block_solid_bronze" : "bolt_bronze"));
+                    player.setItemInHand(hand, new ItemStack(Mc.item(Mc.gregtechId("quicksilver_thermometer"))));
+                    for (boolean sneak : new boolean[] {false, true}) {
+                        player.setShiftKeyDown(sneak);
+                        player.gameMode.useItemOn(player, level, player.getMainHandItem(), hand, hit);
+                    }
+                    helper.assertTrue(readings.equals(List.of(900L, 900L)) && player.getHealth() == 20
+                                    && player.getInventory().countItem(product) == 0,
+                            "both thermometer clicks report the temperature without pickup or burns: " + readings);
+                    player.setShiftKeyDown(false);
                     player.setItemInHand(hand, pincers ? GTToolHelper.displayTool(GTToolType.PINCERS) : ItemStack.EMPTY);
                     player.gameMode.useItemOn(player, level, player.getMainHandItem(), hand, hit);
                     helper.assertTrue(player.getInventory().countItem(product) == 1
