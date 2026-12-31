@@ -798,6 +798,26 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void balancingCancelsTheSquareCirculationBeforeDeliveryAndReplay() {
+        var flow = square();
+        for (int turn = 0; turn < 2; turn++) {
+            flow.reset(turn);
+            flow.pipe(0, 10, 10, OPEN);
+            flow.pipe(1, 10, 4, OPEN);
+            flow.pipe(2, 10, 1, OPEN);
+            flow.pipe(3, 10, 0, OPEN);
+            flow.request(port(0, UP), 2);
+            flow.request(port(2, UP), 2);
+            flow.request(port(3, UP), 8);
+            // Balancing leaves a loop through all four segments. Only net paths
+            // may spend bandwidth, regardless of which supplier commits first.
+            assertArrayEquals(new long[] {2, 0, 2, 8}, receiveUp(flow, 4));
+            assertDrawn(flow, 7, 4, 1, 0);
+            assertUsed(flow, 7, 4, 6, 8);
+        }
+    }
+
+    @Test
     void aThinFirstRouteCannotHideAWiderRouteToADiscreteOutlet() {
         var flow = square();
         flow.reset();

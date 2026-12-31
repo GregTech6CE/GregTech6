@@ -373,7 +373,7 @@ public final class FluidNetworkFlow {
         for (int i = 0; i < supply.length; i++) {
             capacity[segment[i]] = Math.min(capacity[segment[i]], remaining(i));
         }
-        for (int s = 0; s < segments; s++) graph.add(2 * s, 2 * s + 1, capacity[s]);
+        graph.addSegments(segments, capacity);
         for (int k = 0; k < boundaryStart[segments]; k++) {
             int port = boundary[k];
             int from = port / SIDES;

@@ -12,6 +12,7 @@ final class FluidFlowGraph {
     private final int[] head, next, to;
     private final long[] residual;
     private int size;
+    private int split, segmentVertices;
 
     // FIFO push/relabel. Start with distant suppliers to gather a line in one sweep,
     // then advance competing fronts together instead of splitting off long detours.
@@ -45,6 +46,14 @@ final class FluidFlowGraph {
         link(a, b, limit);
         link(b, a, 0);
         return edge;
+    }
+
+    // Each segment has an even input and the following odd output. Their split
+    // arcs are consecutive, so split + vertex addresses that vertex's half.
+    void addSegments(int segments, long[] capacity) {
+        split = size;
+        segmentVertices = 2 * segments;
+        for (int s = 0; s < segments; s++) add(2 * s, 2 * s + 1, capacity[s]);
     }
 
     private void link(int a, int b, long capacity) {
@@ -93,7 +102,7 @@ final class FluidFlowGraph {
             if (++read == queue.length) read = 0;
             work += discharge(v, false);
             // Recompute exact distances after a full graph's worth of local searches.
-            if (work > size) {
+            if (work > size && read != write) {
                 work = relabel();
             }
         }
@@ -102,8 +111,9 @@ final class FluidFlowGraph {
 
     private int discharge(int v, boolean downhill) {
         int work = 0;
-        while (excess[v] > 0) {
-            int e = current[v];
+        long remaining = excess[v];
+        int e = current[v], h = height[v];
+        while (remaining > 0) {
             if (e < 0) {
                 if (downhill) {
                     enqueue(v);
@@ -111,27 +121,32 @@ final class FluidFlowGraph {
                 }
                 int best = Integer.MAX_VALUE;
                 for (int a = head[v]; a >= 0; a = next[a]) {
-                    if (residual[a] > 0 && height[to[a]] < best) {
-                        best = height[to[a]];
-                        current[v] = a;
+                    // Test both without a separate branch for each saturated arc.
+                    int neighbor = height[to[a]];
+                    if ((residual[a] > 0) & (neighbor < best)) {
+                        best = neighbor;
+                        e = a;
                     }
                 }
-                height[v] = best + 1;
+                h = best + 1;
+                height[v] = h;
                 continue;
             }
             work++;
             int w = to[e];
-            if (residual[e] == 0 || height[v] != height[w] + 1) {
-                current[v] = next[e];
+            if (residual[e] == 0 || h != height[w] + 1) {
+                e = next[e];
                 continue;
             }
-            long amount = Math.min(excess[v], residual[e]);
+            long amount = Math.min(remaining, residual[e]);
             residual[e] -= amount;
             residual[e ^ 1] += amount;
-            excess[v] -= amount;
+            remaining -= amount;
             if (!downhill && w < source && excess[w] == 0) enqueue(w);
             excess[w] += amount;
         }
+        current[v] = e;
+        excess[v] = remaining;
         return work;
     }
 
@@ -143,13 +158,12 @@ final class FluidFlowGraph {
 
     private int relabel() {
         int work = 0;
-        Arrays.fill(height, -1);
+        Arrays.fill(height, 2 * head.length);
         height[sink] = 0;
         height[source] = head.length;
         // Only excess that cannot reach the sink may return to the source.
         int count = distances(sink, 0);
         count = distances(source, count);
-        for (int i = 0; i < source; i++) if (height[i] == -1) height[i] = 2 * head.length;
         read = write = 0;
         System.arraycopy(head, 0, current, 0, head.length);
         // With fixed heights every push goes to a vertex later in this sweep.
@@ -166,9 +180,12 @@ final class FluidFlowGraph {
         order[count++] = start;
         for (int i = begin; i < count; i++) {
             int v = order[i];
-            for (int e = head[v]; e >= 0; e = next[e]) {
+            // An unused output has no flow to undo on any outgoing link. Its only
+            // possible predecessor is its own input, at the tail of the adjacency list.
+            int first = (v & 1) != 0 && v < segmentVertices && residual[split + v] == 0 ? split + v : head[v];
+            for (int e = first; e >= 0; e = next[e]) {
                 int w = to[e];
-                if (height[w] == -1 && residual[e ^ 1] > 0) {
+                if (height[w] == 2 * head.length && residual[e ^ 1] > 0) {
                     height[w] = height[v] + 1;
                     order[count++] = w;
                 }
@@ -203,11 +220,13 @@ final class FluidFlowGraph {
     void removeCycles() {
         if (acyclic) return;
         Arrays.fill(height, -1);
-        System.arraycopy(head, 0, current, 0, head.length);
-        for (int root = 0; root < source; root++) {
-            if (height[root] != -1) continue;
+        // With the terminals detached, the only forward arc from an input is
+        // its split. Visit each pair once, following links from its output.
+        for (int root = 0; root < segmentVertices; root += 2) {
+            if (flow(split + root) == 0 || height[root] != -1) continue;
             int top = 0;
             queue[0] = root;
+            current[root] = head[root + 1];
             height[root] = top;
             while (top >= 0) {
                 int v = queue[top];
@@ -223,13 +242,16 @@ final class FluidFlowGraph {
                 } else if (height[w] == -1) {
                     height[w] = ++top;
                     queue[top] = w;
+                    current[w] = head[w + 1];
                 } else {
                     int first = height[w];
+                    // Each split carries at least the flow on its selected outgoing link.
                     long amount = flow(e);
                     for (int i = first; i < top; i++) amount = Math.min(amount, flow(current[queue[i]]));
                     for (int i = top; i >= first; i--) {
                         int arc = current[queue[i]];
                         consume(arc, amount);
+                        consume(split + queue[i], amount);
                         if (flow(arc) == 0) {
                             while (top > i) height[queue[top--]] = -1;
                         }
