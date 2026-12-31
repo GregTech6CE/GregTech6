@@ -1,13 +1,18 @@
 package gregtech.gametest;
 
 import gregtech.api.addon.platform.AddonRecipes;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.tool.MaterialAnvilBlock;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.content.registry.GTMultiblocks;
+import gregtech.content.world.GarbageData;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
@@ -24,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +37,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
@@ -45,6 +52,51 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ToolRotationTests {
     private ToolRotationTests() {}
+
+    private static void clickTool(GameTestHelper helper, ServerPlayer player, BlockPos pos, GTToolType type, int wear) {
+        var stack = GTToolHelper.displayTool(type);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.SOUTH, 0.5), Direction.SOUTH, pos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        int before = stack.getDamageValue();
+        var result = player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(result.consumesAction() && stack.getDamageValue() - before == wear,
+                type + " should act once and cost " + wear + ", result=" + result + ", damage=" + stack.getDamageValue());
+    }
+
+    @GameTest(template = "test_empty", batch = "tool_rotation")
+    public static void plungerRecoversMachineOutputBeforeInput(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("canner_galvanized_steel")).defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var input = machine.getTanksInput()[0];
+        var output = machine.getTanksOutput()[0];
+        var water = FluidAmount.of(Fluids.WATER, 250);
+        input.fill(water, FluidAction.EXECUTE);
+        output.fill(water, FluidAction.EXECUTE);
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var pool = GarbageData.get(level);
+        long before = waterIn(pool);
+        try {
+            clickTool(helper, player, pos, GTToolType.PLUNGER, 3);
+            helper.assertTrue(output.isEmpty() && input.getAmount() == 250 && waterIn(pool) == before + 250,
+                    "drainable output goes to garbage first");
+            clickTool(helper, player, pos, GTToolType.PLUNGER, 3);
+            helper.assertTrue(input.isEmpty() && waterIn(pool) == before + 500, "input recovered on second click");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    private static long waterIn(GarbageData pool) {
+        long total = 0;
+        for (int i = 0; i < pool.fluidCount(); i++) {
+            var fluid = pool.viewFluid(i);
+            if (fluid.fluid() == Fluids.WATER) total += fluid.amount();
+        }
+        return total;
+    }
 
     private static MaterialAnvilBlockEntity placeAnvil(GameTestHelper helper, BlockPos pos) {
         var steel = GTMaterialRegistry.get("Steel");

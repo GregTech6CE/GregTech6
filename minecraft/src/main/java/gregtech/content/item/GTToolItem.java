@@ -8,6 +8,7 @@ import gregtech.bridge.tool.ShearableCompat;
 import gregtech.bridge.tool.ToolAttributeCompat;
 import gregtech.bridge.tool.ToolDamage;
 import gregtech.client.GTToolTooltips;
+import gregtech.content.blockentity.machine.RecipePanels;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.item.behavior.AxeColumnHarvest;
 import gregtech.content.item.behavior.ManualToolUse;
@@ -114,6 +115,14 @@ public class GTToolItem extends GTItem implements TooltipItem {
         if (canTill(stack)) return ManualToolUse.till(context);
         if (GTToolHelper.getType(stack) == GTToolType.SCISSORS && GTToolHelper.isUsable(stack))
             return ManualToolUse.cutTripwire(context);
+        // Recipe machines recover purged fluid and charge by volume, including externally drainable outputs.
+        if (toolType == GTToolType.PLUNGER
+                && context.getPlayer() != null
+                && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof RecipePanels machine) {
+            var hit = new BlockHitResult(
+                    context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
+            return machine.useMachineTool(context.getPlayer(), context.getHand(), hit);
+        }
         // GT6's TOOL_plunger and TOOL_igniter clicks are onItemUseFirst behaviours as well, so
         // they run before Block#use (Behavior_Plunger_Fluid, Behavior_FlintAndTinder).
         if (!context.getLevel().isClientSide()) {
