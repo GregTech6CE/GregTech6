@@ -176,6 +176,45 @@ public final class HopperOutputTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void queueHopperUsesOneOutputBudgetForAirAndContainers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (boolean air : new boolean[] {false, true}) {
+            var pos = at(helper, air ? 3 : 1, 2, 1);
+            var outlet = pos.below();
+            level.setBlockAndUpdate(outlet, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(id("queue_hopper_lead")).defaultBlockState()
+                    .setValue(DirectionalBlock.FACING, Direction.DOWN));
+            var hopper = (QueueHopperBlockEntity) level.getBlockEntity(pos);
+            hopper.cycleMode(false);
+            int last = hopper.getSlots() - 1;
+            for (var item : java.util.List.of(Items.DIAMOND, Items.EMERALD)) {
+                helper.assertTrue(hopper.insertItem(0, new ItemStack(item), false).isEmpty(), "input accepted");
+                for (int tick = 0; tick < 4; tick++) hopper.tick();
+            }
+            helper.assertTrue(hopper.getMode() == 1 && hopper.getStackInSlot(last).is(Items.DIAMOND)
+                            && hopper.getStackInSlot(last - 1).is(Items.EMERALD), "two items waiting at blocked outlet");
+            // Let the three-tick cooldown from the last cascade elapse while the outlet is blocked.
+            for (int tick = 0; tick < 3; tick++) hopper.tick();
+            level.setBlockAndUpdate(outlet, (air ? Blocks.AIR : Blocks.BARREL).defaultBlockState());
+            hopper.onNeighborChanged();
+            hopper.tick();
+            helper.assertTrue(hopper.getStackInSlot(last).is(Items.EMERALD)
+                            && hopper.getStackInSlot(last - 1).isEmpty(), "one FIFO item remains, air=" + air);
+            if (air) {
+                var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(outlet).inflate(0.2));
+                helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().is(Items.DIAMOND)
+                                && drops.get(0).getItem().getCount() == 1, "only the diamond drops");
+            } else {
+                var barrel = (Container) level.getBlockEntity(outlet);
+                helper.assertTrue(barrel.getItem(0).is(Items.DIAMOND) && barrel.getItem(0).getCount() == 1
+                                && barrel.getItem(1).isEmpty(), "only the diamond enters the barrel");
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 130)
     public static void queueHopperDrainsAfterOutletReopens(GameTestHelper helper) {
         var level = helper.getLevel();
