@@ -66,19 +66,16 @@ public final class FormConversionJeiTests {
 
         helper.assertFalse(hasUses.getAsBoolean(), "an ordinary sword has no form conversions");
         long published;
-        var checkpoint = ItemMaterialForms.beginTagGeneration();
-        try {
+        try (var generation = gregtech.engine.material.MaterialGeneration.begin()) {
             long before = registry.lookupStateVersion();
             ItemMaterialForms.publishTags(new ItemFormTags.Import(
                     Map.of(Items.IRON_SWORD, FormIdentity.item(MaterialPrefix.dust, Materials.Iron)), Map.of()));
             published = registry.lookupStateVersion();
             helper.assertTrue(published != before && hasUses.getAsBoolean(),
                     "the same focus must pick up a newly published iron dust alias");
-        } finally {
-            ItemMaterialForms.restoreTagGeneration(checkpoint);
         }
         helper.assertTrue(registry.lookupStateVersion() != published && !hasUses.getAsBoolean(),
-                "rollback must remove the temporary alias from the same lookup");
+                "leaving an unpublished build must remove the temporary alias from the same lookup");
         helper.succeed();
     }
 

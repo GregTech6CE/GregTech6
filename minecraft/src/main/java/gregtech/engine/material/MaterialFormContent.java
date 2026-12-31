@@ -15,7 +15,19 @@ import net.minecraft.world.item.BlockItem;
 public final class MaterialFormContent {
     private MaterialFormContent() {}
 
-    public static synchronized void publish() {
+    public static void publish() {
+        var startup = build();
+        MaterialViews.bindContent(() -> startup);
+    }
+
+    public static void sealBaseline() {
+        MaterialGeneration.initialize(
+                ItemMaterialForms.baseline(),
+                ItemMaterialRegistry.baseline(),
+                MaterialViews.catalog().formBindings());
+    }
+
+    static gregtech.api.material.form.MaterialFormBindings build() {
         var bindings = new ArrayList<MaterialFormBinding>();
         for (var item : BuiltInRegistries.ITEM) {
             var form = ItemMaterialForms.formOf(item);
@@ -64,6 +76,6 @@ public final class MaterialFormContent {
                     BuiltInRegistries.FLUID.getKey(fluid).toString(),
                     0));
         }
-        MaterialViews.publishContent(List.copyOf(bindings));
+        return MaterialViews.buildContent(bindings);
     }
 }

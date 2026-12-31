@@ -19,6 +19,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialGeneration;
 import gregtech.engine.material.MaterialPublication;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -54,12 +55,12 @@ public final class MachineRecipeOverlay {
     private static int logged;
     private static int applications;
     private static boolean overlayDumped;
-    private static Result lastResult = Result.unchanged();
+    private static volatile Result lastResult = Result.unchanged();
     private static volatile MaterialPublication.Stamp lastPublication = MaterialPublication.current();
     private static FurnaceChanges furnaceOverlay = FurnaceChanges.EMPTY;
     private static FurnaceChanges furnaceMirror = FurnaceChanges.EMPTY;
     /** Bumped for every applied overlay; queued index builds compare it so an old pass cannot publish. */
-    private static long generation;
+    private static volatile long generation;
 
     private MachineRecipeOverlay() {}
 
@@ -105,61 +106,59 @@ public final class MachineRecipeOverlay {
     }
 
     public static Result apply(RecipeManager manager, RegistryAccess access) {
-        return applyPrepared(manager, access, MaterialTagGeneration.begin());
+        return build(manager, access, () -> {}, () -> {}, false, false);
     }
 
-    /** Client publication shares the server rollback boundary but does not replace the recipe manager. */
     public static Result publishClient(RecipeManager manager, RegistryAccess access) {
-        return publishPrepared(manager, access, () -> {}, () -> {});
+        return publishClient(manager, access, false);
     }
 
-    /** Keep both material checkpoints alive until the furnace bridge and final recipe swap succeed. */
+    public static Result publishClient(RecipeManager manager, RegistryAccess access, boolean degraded) {
+        return build(manager, access, () -> {}, () -> {}, true, degraded);
+    }
+
     static Result publishPrepared(
             RecipeManager manager, RegistryAccess access, Runnable prepareRecipes, Runnable publishRecipes) {
-        var checkpoint = MaterialTagGeneration.begin();
-        try {
-            ExternalOreProcessing.bindTagForms(manager, access);
-            prepareRecipes.run();
-        } catch (RuntimeException failure) {
-            ExternalOreProcessing.resetTagBinding();
-            checkpoint.restore();
-            throw failure;
-        }
-        var overlay = applyPrepared(manager, access, checkpoint);
-        try {
-            // A recovered machine baseline can coexist with generated crafting, but only if the
-            // latter was built from the restored form aliases, not the aborted generation.
-            if (overlay.failed()) prepareRecipes.run();
-            publishFurnace(manager, access);
-            publishRecipes.run();
-            if (!overlay.failed() && !overlay.skipped()) MaterialPublication.commit(lastPublication);
-            return overlay;
-        } catch (RuntimeException failure) {
-            if (!overlay.failed()) {
-                recover(checkpoint);
-                lastResult = new Result(0, 0, 0, 0, baselineRows(), false, true);
-            }
-            throw failure;
-        }
+        return build(manager, access, prepareRecipes, publishRecipes, true, false);
     }
 
-    /**
-     * Applies the overlay inside an already-opened tag generation (used by {@link RecipePublication}
-     * so tag-derived material aliases are ready before crafting form conversions are generated).
-     */
-    private static Result applyPrepared(
-            RecipeManager manager, RegistryAccess access, MaterialTagGeneration checkpoint) {
-        long current = ++generation;
-        try {
-            return applyGeneration(manager, access, current);
-        } catch (RuntimeException failure) {
-            // A half-applied overlay would leave some maps restored and others still carrying the
-            // previous world's rows. Restore every map and drop the tag-owned producers instead of
-            // publishing a partial generation.
-            LOGGER.error(
-                    "[gregtech] Machine recipe overlay generation {} failed; restoring the baseline", current, failure);
-            recover(checkpoint);
-            lastResult = new Result(0, 0, 0, 0, baselineRows(), false, true);
+    /** The loader has already bound the incoming tags. Never recover a previous world's bindings. */
+    private static synchronized Result build(
+            RecipeManager manager,
+            RegistryAccess access,
+            Runnable prepareRecipes,
+            Runnable publishRecipes,
+            boolean bridge,
+            boolean degraded) {
+        try (var materials = MaterialGeneration.begin()) {
+            long current = ++generation;
+            ArcWelderRecipes.invalidateMaterials();
+            try {
+                ensureBaseline();
+                ExternalOreProcessing.bindTagForms(manager, access);
+                prepareRecipes.run();
+                if (degraded) recover(materials);
+                else {
+                    try {
+                        applyGeneration(manager, access, current);
+                    } catch (RuntimeException failure) {
+                        LOGGER.error(
+                                "[gregtech] Machine overlay {} failed; keeping current tags and baseline only",
+                                current,
+                                failure);
+                        recover(materials);
+                    }
+                }
+                if (bridge && !lastResult.failed()) publishFurnace(manager, access);
+                publishRecipes.run();
+            } catch (RuntimeException failure) {
+                // Even a failed final manager swap must invalidate the old tag-derived caches.
+                recover(materials);
+                materials.publish();
+                throw failure;
+            }
+            materials.publish();
+            if (bridge && !lastResult.failed()) MaterialPublication.commit(lastPublication);
             return lastResult;
         }
     }
@@ -172,8 +171,6 @@ public final class MachineRecipeOverlay {
         long restoreMillis = (System.nanoTime() - started) / 1_000_000L;
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         long producersStarted = System.nanoTime();
-        // Dedicated clients start here, without the server's pre-conversion tag binding.
-        ExternalOreProcessing.bindTagForms(manager, access);
         DynamicMachineRecipeProducers.rebuild();
         logged = 0;
         var markers = markers(manager);
@@ -221,25 +218,16 @@ public final class MachineRecipeOverlay {
     }
 
     /** Drops every overlay-owned row and returns the maps to their captured baseline. */
-    private static void recover(MaterialTagGeneration checkpoint) {
-        try {
-            clearFurnace();
-            restoreBaselines();
-            gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
-            DynamicMachineRecipeProducers.recover();
-            invalidateLookups();
-        } catch (RuntimeException secondary) {
-            LOGGER.error("[gregtech] Machine recipe overlay recovery failed", secondary);
-        } finally {
-            if (checkpoint != null) {
-                try {
-                    checkpoint.restore();
-                    lastPublication = MaterialPublication.current();
-                } catch (RuntimeException restoreFailure) {
-                    LOGGER.error("[gregtech] Machine recipe overlay material recovery failed", restoreFailure);
-                }
-            }
-        }
+    private static void recover(MaterialGeneration materials) {
+        materials.degrade();
+        ArcWelderRecipes.invalidateMaterials();
+        lastPublication = MaterialPublication.current();
+        lastResult = new Result(0, 0, 0, 0, baselineRows(), false, true);
+        clearFurnace();
+        restoreBaselines();
+        gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
+        DynamicMachineRecipeProducers.recover();
+        invalidateLookups();
     }
 
     public static int applications() {
@@ -254,14 +242,18 @@ public final class MachineRecipeOverlay {
         return lastPublication;
     }
 
-    static void clear() {
+    public static void clearClient() {
+        clear();
+    }
+
+    static synchronized void clear() {
         ++generation;
         clearFurnace();
         restoreBaselines();
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         DynamicMachineRecipeProducers.clear();
-        MaterialTagGeneration.begin();
-        gregtech.engine.material.MaterialFormContent.publish();
+        MaterialGeneration.clear();
+        ArcWelderRecipes.invalidateMaterials();
         lastResult = Result.unchanged();
         invalidateLookups();
     }

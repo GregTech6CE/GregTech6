@@ -36,12 +36,11 @@ public final class MaterialViews {
             String owner, String displayName, Set<MaterialKey> materials, Set<MaterialGroupKey> includedGroups) {}
 
     private static MaterialCatalog published;
-    private static long contentRevision;
-    private static volatile MaterialFormBindings formBindings = new MaterialFormBindings() {
-        public Set<MaterialFormBinding> find(MaterialKey material) {
-            return Set.of();
-        }
-    };
+    private static volatile java.util.function.Supplier<MaterialFormBindings> formBindings = () -> material -> Set.of();
+
+    public static void bindContent(java.util.function.Supplier<MaterialFormBindings> views) {
+        formBindings = Objects.requireNonNull(views);
+    }
 
     static void publish() {
         var builders = new LinkedHashMap<MaterialKey, MaterialMetadata.Builder>();
@@ -351,7 +350,7 @@ public final class MaterialViews {
             }
 
             public MaterialFormBindings formBindings() {
-                return formBindings;
+                return formBindings.get();
             }
 
             public List<SpecialProcessMethod> specialProcesses() {
@@ -460,7 +459,7 @@ public final class MaterialViews {
     }
 
     /** Publishes registered native forms after the platform registry has finished binding content. */
-    public static synchronized void publishContent(List<MaterialFormBinding> bindings) {
+    public static MaterialFormBindings buildContent(List<MaterialFormBinding> bindings) {
         if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.READY || published == null)
             throw new IllegalStateException("Material definitions must be READY before content bindings");
         var byMaterial = new LinkedHashMap<MaterialKey, Set<MaterialFormBinding>>();
@@ -480,15 +479,10 @@ public final class MaterialViews {
         }
         var immutable = new LinkedHashMap<MaterialKey, Set<MaterialFormBinding>>();
         byMaterial.forEach((material, values) -> immutable.put(material, Set.copyOf(values)));
-        formBindings = new MaterialFormBindings() {
+        return new MaterialFormBindings() {
             public Set<MaterialFormBinding> find(MaterialKey material) {
                 return immutable.getOrDefault(java.util.Objects.requireNonNull(material), Set.of());
             }
         };
-        contentRevision++;
-    }
-
-    public static synchronized long contentRevision() {
-        return contentRevision;
     }
 }

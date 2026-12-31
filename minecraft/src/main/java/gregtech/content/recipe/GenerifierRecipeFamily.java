@@ -40,7 +40,9 @@ public final class GenerifierRecipeFamily {
      * One row per distinct material item, which is the port's identity for a (form, material) pair.
      * An empty result is cached too: slot admission asks about every item a player or hopper offers.
      */
-    private static final Map<Item, java.util.Optional<Recipe>> RESOLVED = new ConcurrentHashMap<>();
+    private record Rows(long revision, Map<Item, java.util.Optional<Recipe>> items) {}
+
+    private static volatile Rows resolvedRows = new Rows(-1, Map.of());
 
     /** The storage and casing blocks the source generifies on this map. */
     private static final List<BlockMaterialPrefix> BLOCK_FORMS = List.of(
@@ -72,15 +74,14 @@ public final class GenerifierRecipeFamily {
             if (input != null || stack.isDamaged()) return null;
             input = stack;
         }
-        return input == null ? null : rowFor(input.getItem());
-    }
-
-    private static Recipe rowFor(Item item) {
-        var cached = RESOLVED.get(item);
-        if (cached != null) return cached.orElse(null);
-        var resolved = java.util.Optional.ofNullable(build(new ItemStack(item)));
-        var previous = RESOLVED.putIfAbsent(item, resolved);
-        return (previous == null ? resolved : previous).orElse(null);
+        if (input == null) return null;
+        if (ItemMaterialForms.dynamic(input.getItem())) return build(input);
+        var rows = resolvedRows;
+        long revision = ItemMaterialForms.revision();
+        if (rows.revision() != revision) resolvedRows = rows = new Rows(revision, new ConcurrentHashMap<>());
+        return rows.items()
+                .computeIfAbsent(input.getItem(), item -> java.util.Optional.ofNullable(build(new ItemStack(item))))
+                .orElse(null);
     }
 
     private static Recipe build(ItemStack input) {

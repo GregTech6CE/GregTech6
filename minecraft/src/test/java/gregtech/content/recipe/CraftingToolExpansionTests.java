@@ -264,14 +264,11 @@ public final class CraftingToolExpansionTests {
         var beforeTag = CraftingTools.expand(hammerTag);
         var beforeItem = CraftingTools.expand(hammerItem);
 
-        var checkpoint = ItemMaterialRegistry.beginTagGeneration();
-        try {
+        try (var generation = gregtech.engine.material.MaterialGeneration.begin()) {
             var duringTag = CraftingTools.expand(hammerTag);
             var duringItem = CraftingTools.expand(hammerItem);
             helper.assertTrue(duringTag != beforeTag, "forge tool tag cache must invalidate on new tag generation");
             helper.assertTrue(duringItem != beforeItem, "single tool item cache must invalidate on new tag generation");
-        } finally {
-            ItemMaterialRegistry.restoreTagGeneration(checkpoint);
         }
 
         var beforeClearTag = CraftingTools.expand(hammerTag);
