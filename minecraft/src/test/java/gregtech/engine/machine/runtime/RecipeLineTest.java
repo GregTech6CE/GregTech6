@@ -146,20 +146,21 @@ class RecipeLineTest {
     }
 
     @Test
-    void primarySourceStoppingItsReceiverInterruptsTheWholeStepNotJustThePayment() {
+    void primarySourceStoppingItsReceiverInterruptsWorkButCreditsTheReceipt() {
         when(primary.doEnergyExtraction(EU, SOUTH, 16, 1, true))
                 .thenAnswer(call -> stopAndDeliver())
-                .thenReturn(1L);
+                .thenReturn(0L);
         runtime.serverTick(level, server -> line.step(server, true, true));
         assertFalse(control.view().enabled());
         assertFalse(activity.running());
-        assertEquals(0, energy.stored());
+        assertEquals(16, energy.stored());
         assertEquals(8, line.processor().progress());
         verifyNoInteractions(auxiliary, autoIO);
 
         control.view().setEnabled(true);
         runtime.serverTick(level, server -> line.step(server, true, true));
         assertEquals(24, line.processor().progress());
+        assertEquals(0, energy.stored());
         verify(autoIO).run();
     }
 

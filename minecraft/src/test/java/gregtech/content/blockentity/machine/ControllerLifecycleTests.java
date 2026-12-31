@@ -65,7 +65,7 @@ public final class ControllerLifecycleTests {
     }
 
     @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 100)
-    public static void declaredFluidSourceCannotRefundThroughAReboundWall(GameTestHelper helper) {
+    public static void declaredFluidSourceSettlesOnceEvenWhenItsWallRebinds(GameTestHelper helper) {
         var level = helper.getLevel();
         var firstPos = helper.absolutePos(new BlockPos(1, 1, 1));
         var secondPos = firstPos.south(2);
@@ -110,14 +110,12 @@ public final class ControllerLifecycleTests {
                                 "Draining the first controller must rebind the wall");
                         helper.assertTrue(first.getFluidInTank(0).isEmpty() && second.getFluidInTank(0).isEmpty()
                                         && water.equals(receiver.getFluidInTank(0))
-                                        && water.equals(receiver.autoIOInventory().tanks().heldInput(0))
-                                        && receiver.autoIOInventory().inputFluids().get(0).isEmpty(),
-                                "The receipt must occupy the original tank without feeding the recipe or either controller");
+                                        && water.equals(receiver.autoIOInventory().inputFluids().get(0)),
+                                "Rotation must not undo a receipt or redirect it through the rebound wall");
                         level.setBlockAndUpdate(target, state);
                         receiver.autoIO.inputFluidsAt(source, Direction.UP);
-                        helper.assertTrue(water.equals(receiver.getFluidInTank(0))
-                                        && water.equals(receiver.autoIOInventory().inputFluids().get(0)),
-                                "Restoring the route must release exactly the original receipt");
+                        helper.assertTrue(water.equals(receiver.autoIOInventory().inputFluids().get(0)),
+                                "Restoring the route must not deliver the same receipt twice");
                         var probe = water.withAmount(1);
                         helper.assertTrue(cached.fill(probe, FluidAction.EXECUTE) == 1
                                         && probe.equals(second.getFluidInTank(0)),

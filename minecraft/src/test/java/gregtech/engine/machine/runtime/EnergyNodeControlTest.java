@@ -1,7 +1,11 @@
 package gregtech.engine.machine.runtime;
 
+import static gregtech.api.energy.EnergyType.CU;
 import static gregtech.api.energy.EnergyType.EU;
+import static gregtech.api.energy.EnergyType.HU;
+import static gregtech.api.energy.EnergyType.MU;
 import static gregtech.api.energy.EnergyType.RF;
+import static net.minecraft.core.Direction.EAST;
 import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.core.Direction.SOUTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,12 +15,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gregtech.api.mod.ModData;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import gregtech.engine.energy.EnergyNodeSpec.Kind;
@@ -39,6 +45,11 @@ class EnergyNodeControlTest {
         Node(BlockState state) {
             super(null, BlockPos.ZERO, state);
             seal();
+        }
+
+        void unload() {
+            onChunkUnloaded();
+            level = null;
         }
 
 //? if >=1.21.1 {
@@ -109,6 +120,39 @@ class EnergyNodeControlTest {
         control.setEnabled(true);
         assertFalse(control.enabled());
         assertFalse(control.available());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DeviceType.class, names = {"MAGNET", "COOLER"})
+    void eachOutputIsMeteredEvenWhenItsReceiverUnloadsTheConverter(DeviceType type) {
+        for (boolean unloadAtFront : new boolean[] {true, false}) {
+            var level = MachineRuntimeTest.serverLevel(mock(BlockEntity.class));
+            var node = node(level, type);
+            boolean magnet = type == DeviceType.MAGNET;
+            when(node.spec().outType()).thenReturn(magnet ? MU : CU);
+            var front = mock(BasicMachineBlockEntity.class);
+            var rear = mock(BasicMachineBlockEntity.class);
+            when(level.hasChunkAt(BlockPos.ZERO.north())).thenReturn(true);
+            when(level.hasChunkAt(BlockPos.ZERO.south())).thenReturn(true);
+            when(level.getBlockEntity(BlockPos.ZERO.north())).thenReturn(front);
+            when(level.getBlockEntity(BlockPos.ZERO.south())).thenReturn(rear);
+            long size = magnet ? 8 : 1;
+            long packets = magnet ? 1 : 8;
+            when(front.doEnergyInjection(magnet ? MU : CU, SOUTH, size, packets, true)).thenAnswer(call -> {
+                if (unloadAtFront) node.unload();
+                return packets;
+            });
+            when(rear.doEnergyInjection(magnet ? MU : HU, NORTH, magnet ? -size : size, packets, true))
+                    .thenAnswer(call -> {
+                        node.unload();
+                        return packets;
+                    });
+            assertEquals(1, node.doEnergyInjection(EU, EAST, 32, 1, true));
+            node.tick();
+            if (unloadAtFront) verifyNoInteractions(rear);
+            assertEquals(magnet && !unloadAtFront ? 16 : 8, node.conversionMeter().output(1));
+            assertEquals(!magnet && !unloadAtFront ? 8 : 0, node.conversionMeter().auxiliaryOutput(1));
+        }
     }
 
     @ParameterizedTest

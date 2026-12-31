@@ -196,6 +196,28 @@ class StructureOutputSettlementTest {
     }
 
     @Test
+    void processPlungerWaitsForTheReceiptThenEmptiesOneWholeTankOutputFirst() {
+        var storage = MachineTanks.pair(context, 1000, Long.MAX_VALUE, fluid -> true);
+        long amount = 3_000_000_000L;
+        storage.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, amount));
+        storage.inputs()[0].setFluid(FluidAmount.of(Fluids.LAVA, 500));
+        when(sink.fill(any(), eq(EXECUTE))).thenAnswer(call -> {
+            assertEquals(0, storage.purgeProcessTank());
+            return 125;
+        });
+        storage.pushOutput(sink);
+        assertEquals(amount - 125, storage.outputs()[0].getAmount());
+        when(context.revalidate()).thenReturn(false);
+        assertEquals(0, storage.purgeProcessTank());
+        when(context.revalidate()).thenReturn(true);
+        assertEquals(amount - 125, storage.purgeProcessTank());
+        assertTrue(storage.outputs()[0].isEmpty());
+        assertEquals(500, storage.inputs()[0].getAmount());
+        assertEquals(500, storage.purgeProcessTank());
+        assertEquals(0, storage.purgeProcessTank());
+    }
+
+    @Test
     void aStaleDirectExhaustCannotOfferItsContents() {
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
         when(context.revalidate()).thenReturn(false);

@@ -40,8 +40,10 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity implem
         satisfied = drained.satisfied();
         if (!changed && satisfiedStateSynced) return;
         satisfiedStateSynced = true;
-        if (state.getValue(AddonEnergyPartBlock.SATISFIED) != satisfied)
+        if (state.getValue(AddonEnergyPartBlock.SATISFIED) != satisfied) {
             level.setBlock(worldPosition, state.setValue(AddonEnergyPartBlock.SATISFIED, satisfied), 3);
+            if (!context.revalidate()) return;
+        }
         if (changed) setChanged();
     }
 

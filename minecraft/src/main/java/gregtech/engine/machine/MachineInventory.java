@@ -147,9 +147,7 @@ public final class MachineInventory implements GTFluidHandler.Delegating {
     }
 
     public List<FluidAmount> inputFluids() {
-        var result = new ArrayList<FluidAmount>(tanksInput().length);
-        for (int i = 0; i < tanksInput().length; i++) result.add(tanks.availableInput(i));
-        return result;
+        return tankFluids(tanksInput());
     }
 
     public List<FluidAmount> outputTankFluids() {

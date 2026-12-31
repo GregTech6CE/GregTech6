@@ -4,10 +4,12 @@ import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.IEnergyBlock;
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -84,6 +86,23 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
 
     private <T> T forwardEnergy(Direction side, T absent, BiFunction<EnergyBlock, Direction, T> operation) {
         return forwardEnergy(side, absent, false, operation);
+    }
+
+    /** Keep the remote endpoint and the cycle guard for both halves of a machine pull. */
+    public final long pullEnergy(EnergyType type, Direction side, long size, LongSupplier demand) {
+        if (!GregTechTags.Energy.isKnown(type) || !permitsTransfer(true) || !supportsEnergy()) return 0;
+        record Source(EnergyBlock block, Direction face) {}
+        return forward(
+                side,
+                (entity, face) -> entity instanceof EnergyBlock source ? new Source(source, face) : null,
+                0L,
+                true,
+                (source, open) -> EnergyTransfer.pull(
+                        source.block(),
+                        type,
+                        source.face(),
+                        size,
+                        () -> open.getAsBoolean() && supportsEnergy() ? demand.getAsLong() : 0));
     }
 
     private <T> T forwardEnergy(

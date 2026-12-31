@@ -159,6 +159,12 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         return exhaustTank;
     }
 
+    public long purgeFluid() {
+        if (level == null) return 0;
+        connect();
+        return tanks.purgeProcessTank();
+    }
+
     public boolean isStopped() {
         return stopped;
     }

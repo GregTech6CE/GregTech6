@@ -36,12 +36,8 @@ public final class MachineTanks implements CompressionSensorSource {
     private final long inputCapacity;
     private final long outputCapacity;
     private final Predicate<FluidAmount> accepts;
-    private final Runnable onChanged;
     private final GTFluidHandler port, funnel, tap;
     private boolean transferring;
-    // Part of the real input volume, not a second fluid store. Allocated only after a failed refund.
-    private long[] held;
-    private static final String HELD = "Held";
 
     // Recipe stores are internal to MachinePorts. Direct process views enforce the host guard here.
     @Nullable
@@ -114,7 +110,6 @@ public final class MachineTanks implements CompressionSensorSource {
         this.inputCapacity = inputCapacity;
         this.outputCapacity = outputCapacity;
         this.accepts = accepts;
-        this.onChanged = onChanged;
         this.context = context;
         port = new View(Access.MACHINE);
         funnel = layout == Layout.PROCESS_PAIR ? new FluidPort(port, true, false) : new View(Access.FILL_TOOL);
@@ -183,21 +178,11 @@ public final class MachineTanks implements CompressionSensorSource {
 
     public void save(CompoundTag tag, String inputPrefix, String outputPrefix, @Nullable HolderLookup.Provider lookup) {
         saveTanks(tag, inputPrefix, inputs, lookup);
-        if (held != null) {
-            for (int i = 0; i < inputs.length; i++)
-                if (held[i] > 0) tag.getCompound(inputPrefix + i).putLong(HELD, held[i]);
-        }
         saveTanks(tag, outputPrefix, outputs, lookup);
     }
 
     public void load(CompoundTag tag, String inputPrefix, String outputPrefix, @Nullable HolderLookup.Provider lookup) {
         loadTanks(tag, inputPrefix, inputs, lookup);
-        held = null;
-        for (int i = 0; i < inputs.length; i++) {
-            long amount = Math.min(
-                    inputs[i].getAmount(), tag.getCompound(inputPrefix + i).getLong(HELD));
-            if (amount > 0) hold(i, amount);
-        }
         loadTanks(tag, outputPrefix, outputs, lookup);
         restoreConfiguredCapacities();
     }
@@ -346,84 +331,23 @@ public final class MachineTanks implements CompressionSensorSource {
         return null;
     }
 
-    /** One physical input is pinned under the same lock used by pipes, tools and automatic output. */
-    record Input(int slot, FluidTankGT.Fill plan) {}
-
+    /** The transfer lock pins the selected physical tank until the source returns its receipt. */
     @Nullable
-    Input reserveInput(FluidAmount candidate) {
+    FluidTankGT.Fill reserveInput(FluidAmount candidate) {
         if (!transferring) throw new IllegalStateException("Input reservation outside transfer");
         var tank = inputTankFor(candidate);
-        if (tank == null) return null;
-        for (int slot = 0; slot < inputs.length; slot++) {
-            if (inputs[slot] != tank) continue;
-            if (held != null && held[slot] > 0) return null;
-            var plan = tank.planFill(candidate);
-            return plan == null ? null : new Input(slot, plan);
-        }
-        return null;
+        return tank == null ? null : tank.planFill(candidate);
     }
 
-    boolean acceptsReceipt(Input input, FluidAmount fluid) {
-        return (inputs[input.slot].contains(fluid) || accepts.test(fluid)) && input.plan.valid();
-    }
-
-    private void hold(int slot, long amount) {
-        if (held == null) held = new long[inputs.length];
-        held[slot] = amount;
-    }
-
-    void settle(Input input, int amount, boolean authorized) {
-        if (!authorized) hold(input.slot, amount);
-        if (input.plan.commit(amount) != amount) {
-            if (!authorized) held[input.slot] = 0;
-            throw new IllegalStateException("Reserved machine tank changed during delivery");
-        }
-    }
-
-    public FluidAmount heldInput(int slot) {
-        return held == null || held[slot] == 0
-                ? FluidAmount.EMPTY
-                : inputs[slot].getFluid().withAmount(held[slot]);
-    }
-
-    FluidAmount availableInput(int slot) {
-        var fluid = inputs[slot].getFluid();
-        return held == null ? fluid : fluid.minus(held[slot]);
-    }
-
-    boolean releaseInput(Predicate<FluidAmount> permitted) {
-        if (held == null) return false;
-        for (int slot = 0; slot < inputs.length; slot++) {
-            var receipt = heldInput(slot);
-            if (!receipt.isEmpty() && accepts.test(receipt) && permitted.test(receipt)) {
-                held[slot] = 0;
-                onChanged.run();
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** A trapped input can be cleared without first destroying unrelated products. */
     public FluidAmount purge(int limit) {
-        if (limit <= 0 || !allowed(FluidAction.EXECUTE)) return FluidAmount.EMPTY;
-        if (held != null) {
-            for (int slot = 0; slot < inputs.length; slot++) {
-                if (held[slot] <= 0) continue;
-                int amount = (int) Math.min(limit, held[slot]);
-                return drainInput(slot, amount);
-            }
-        }
         return tap.drain(limit, FluidAction.EXECUTE);
     }
 
-    // Debit the restricted portion before onChanged can observe or refill an emptied input.
-    private FluidAmount drainInput(int slot, int limit) {
-        var tank = inputs[slot];
-        var quote = tank.drain(limit, FluidAction.SIMULATE);
-        if (quote.isEmpty()) return FluidAmount.EMPTY;
-        held[slot] = Math.max(0, held[slot] - quote.amount());
-        return tank.drain(quote, FluidAction.EXECUTE);
+    /** Process machines empty one whole tank per click, including amounts above the capability limit. */
+    public long purgeProcessTank() {
+        if (layout != Layout.PROCESS_PAIR || !allowed(FluidAction.EXECUTE)) return 0;
+        var tank = outputs[0].isEmpty() ? inputs[0] : outputs[0];
+        return tank.remove(tank.getAmount());
     }
 
     private enum Access {
@@ -539,14 +463,6 @@ public final class MachineTanks implements CompressionSensorSource {
             for (int i = firstDrainable(), end = getTanks(); i < end; i++) {
                 var source = tank(i);
                 if (source == null) break;
-                if (held != null
-                        && action.execute()
-                        && access == Access.DRAIN_TOOL
-                        && i >= outputs.length
-                        && held[i - outputs.length] > 0) {
-                    if (resource != null && !source.contains(resource)) continue;
-                    return drainInput(i - outputs.length, maximum);
-                }
                 var drained = resource == null ? source.drain(maximum, action) : source.drain(resource, action);
                 if (!drained.isEmpty()) return drained;
             }

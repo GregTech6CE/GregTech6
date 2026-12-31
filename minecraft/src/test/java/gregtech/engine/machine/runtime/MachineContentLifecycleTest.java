@@ -18,27 +18,40 @@ import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.block.machine.BoilerTankBlock;
 import gregtech.content.block.misc.AdvancedCraftingTableBlock;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.blockentity.EnergyRelayBlockEntity;
+import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.engine.energy.GTEnergyStorage;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.util.GTItemDrops;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -73,6 +86,54 @@ class MachineContentLifecycleTest {
         machine.setLevel(level);
         machine.onLoad();
         return level;
+    }
+
+    @Test
+    void boilerPlungerWaitsForSteamDeliveryAndCannotEmptyASuspendedTank() {
+        var state = mock(BlockState.class);
+        var block = mock(BoilerTankBlock.class);
+        when(state.getBlock()).thenReturn(block);
+        when(block.spec()).thenReturn(new BoilerSpec("test", null, false, 8, 1, "Test"));
+        var above = mock(BlockEntity.class);
+        when(above.getBlockPos()).thenReturn(BlockPos.ZERO.above());
+        var receiver = mock(GTFluidHandler.class);
+        @SuppressWarnings("unchecked")
+        AdjacentCapabilityCache<GTFluidHandler> cache = mock(AdjacentCapabilityCache.class);
+        when(cache.get(above, Direction.DOWN)).thenReturn(receiver);
+        BoilerTankBlockEntity boiler;
+        try (var caches = mockStatic(AdjacentCapabilityCache.class)) {
+            caches.when(() -> AdjacentCapabilityCache.fluids(any())).thenReturn(cache);
+            boiler = new BoilerTankBlockEntity(validType(), BlockPos.ZERO, state);
+        }
+        var level = attach(boiler);
+        when(level.hasChunkAt(BlockPos.ZERO.above())).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO.above())).thenReturn(above);
+        long half = boiler.steamTank().capacity() / 2;
+        boiler.steamTank().setFluid(FluidAmount.of(Fluids.WATER, half + 8));
+        boiler.waterTank().setFluid(FluidAmount.of(Fluids.WATER, 500));
+        var player = mock(Player.class);
+        var plunger = new ItemStack(Items.STICK);
+        when(player.getItemInHand(InteractionHand.MAIN_HAND)).thenReturn(plunger);
+        Supplier<InteractionResult> use = () -> boiler.onBlockActivated(state, player, InteractionHand.MAIN_HAND, null);
+        try (var tools = mockStatic(GTToolHelper.class)) {
+            tools.when(() -> GTToolHelper.matchesTool(plunger, GTToolType.PLUNGER))
+                    .thenReturn(true);
+            when(receiver.fill(any(), any(), any())).thenCallRealMethod();
+            when(receiver.fill(any(), any())).thenAnswer(call -> {
+                assertEquals(InteractionResult.PASS, use.get());
+                return 8;
+            });
+            boiler.tick();
+            assertEquals(half, boiler.steamTank().getAmount());
+            boiler.onChunkUnloaded();
+            assertEquals(InteractionResult.PASS, use.get());
+            assertEquals(half, boiler.steamTank().getAmount());
+            boiler.onLoad();
+            assertEquals(InteractionResult.CONSUME, use.get());
+            tools.verify(() -> GTToolHelper.damageForToolClickReturn(plunger, 100L, player));
+            assertTrue(boiler.steamTank().isEmpty());
+            assertEquals(500, boiler.waterTank().getAmount());
+        }
     }
 
     @Test

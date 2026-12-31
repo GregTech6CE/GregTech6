@@ -131,14 +131,12 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
     }
 
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (level == null) return InteractionResult.PASS;
         var held = player.getItemInHand(hand);
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!level.isClientSide) {
-                var tank = cold.isEmpty() ? hot : cold;
-                if (!tank.isEmpty()) {
-                    tank.setEmpty();
-                    GTToolHelper.damageForUse(held, 1, player);
-                }
+                connect();
+                if (tanks.purgeProcessTank() > 0) GTToolHelper.damageForUse(held, 1, player);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

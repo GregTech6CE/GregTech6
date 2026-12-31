@@ -560,10 +560,10 @@ class MachineAutoIOTest {
         verify(fluids, never()).fill(any(), eq(EXECUTE));
 
         runtime.serverTick(level, l -> io.inputFluids(EAST));
-        verify(fluids).fill(water, EXECUTE);
-        assertEquals(water.withAmount(1000), tanks.inputs()[0].getFluid());
-        assertEquals(water, new MachineInventory(items, tanks).inputFluids().get(0));
-        assertEquals(water, tanks.heldInput(0));
+        verify(fluids, never()).fill(any(), eq(EXECUTE));
+        assertEquals(
+                water.withAmount(1000),
+                new MachineInventory(items, tanks).inputFluids().get(0));
         formed = true;
         runtime.serverTick(level, l -> io.inputFluids(EAST));
         verify(fluids, times(2)).drain(water, EXECUTE);
@@ -581,36 +581,29 @@ class MachineAutoIOTest {
     }
 
     @Test
-    void partialRefundSurvivesUnloadAndReloadWithTheOriginalFluidData() {
+    void committedInputSurvivesReloadWithoutWaitingForTheRouteToReopen() {
         var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         var water = taggedWater("feed");
-        when(fluids.fill(water, EXECUTE)).thenReturn(125);
         drainDuring(water, () -> formed = false);
         var inventory = new MachineInventory(items, tanks);
-        assertEquals(water.withAmount(375), inventory.getFluidInTank(0));
-        assertTrue(inventory.inputFluids().get(0).isEmpty());
+        assertEquals(water, inventory.inputFluids().get(0));
         runtime.suspend();
         var saved = new CompoundTag();
         inventory.save(saved, lookup);
-        assertEquals(375, saved.getCompound("gt.tanks_input0").getLong("Held"));
         inventory.load(new CompoundTag(), lookup);
-        assertTrue(tanks.heldInput(0).isEmpty());
+        assertTrue(tanks.inputs()[0].isEmpty());
         inventory.load(saved, lookup);
         runtime.attach();
         io.inputFluids(EAST);
-        assertEquals(water.withAmount(375), tanks.heldInput(0));
-        assertTrue(inventory.inputFluids().get(0).isEmpty());
-        formed = true;
-        io.inputFluids(EAST);
-        assertEquals(water.withAmount(375), inventory.inputFluids().get(0));
-        assertTrue(tanks.heldInput(0).isEmpty());
+        assertEquals(water, inventory.getFluidInTank(0));
+        assertEquals(water, inventory.inputFluids().get(0));
         verify(fluids).drain(water, EXECUTE);
-        verify(fluids).fill(water, EXECUTE);
+        verify(fluids, never()).fill(any(), eq(EXECUTE));
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void losingTheHostStillRefundsTheSourceWithoutWritingToTheWorld(boolean removed) {
+    void suspensionKeepsTheReceiptButPermanentRemovalRefundsTheOriginalSource(boolean removed) {
         var water = FluidAmount.of(Fluids.WATER, 500);
         try (var garbage = mockStatic(GarbageData.class)) {
             when(fluids.fill(water, EXECUTE)).thenReturn(125);
@@ -621,55 +614,47 @@ class MachineAutoIOTest {
                 } else runtime.suspend();
             });
             verify(fluids).drain(water, EXECUTE);
-            verify(fluids).fill(water, EXECUTE);
-            var expected = removed ? FluidAmount.EMPTY : water.minus(125);
-            assertEquals(expected, tanks.inputs()[0].getFluid());
-            assertEquals(expected, tanks.heldInput(0));
+            verify(fluids, times(removed ? 1 : 0)).fill(water, EXECUTE);
+            assertEquals(removed ? FluidAmount.EMPTY : water, tanks.inputs()[0].getFluid());
             garbage.verifyNoInteractions();
         }
     }
 
     @Test
-    void aHeldInputOwnsTheRealSlotAndCanBePurgedBeforeUnrelatedProducts() {
+    void plungerDrainsOneOutputBeforeTouchingAnInputFromAnInterruptedPull() {
         var water = taggedWater("reserved");
-        var lava = FluidAmount.of(Fluids.LAVA, 300);
-        var input = new MachineTanks(1, 1, 1000, 1000, fluid -> !fluid.sameFluid(water) || facing == NORTH, () -> {});
+        var lava = FluidAmount.of(Fluids.LAVA, 1300);
+        var input = new MachineTanks(1, 1, 1000, 2000, fluid -> !fluid.sameFluid(water) || facing == NORTH, () -> {});
         var inventory = new MachineInventory(items, input);
         configureIO(new MachinePorts(
                 runtime.context(), inventory, FaceConfig.ALL_SIDES, () -> facing, stack -> true, () -> formed, null));
-        drainDuring(water, () -> formed = false);
-        facing = Direction.SOUTH;
-        formed = true;
+        drainDuring(water, () -> facing = Direction.SOUTH);
         input.outputs()[0].setFluid(lava);
         drainDuring(lava, () -> formed = false);
-        verify(fluids, never()).drain(lava, EXECUTE);
-        assertEquals(water, inventory.getFluidInTank(0));
-        assertTrue(inventory.inputFluids().get(0).isEmpty());
+        verify(fluids).drain(any(FluidAmount.class), eq(EXECUTE));
+        assertEquals(lava.withAmount(1000), input.purge(1000));
+        assertEquals(lava.minus(1000), input.purge(1000));
+        assertEquals(water, inventory.inputFluids().get(0));
         assertEquals(water.withAmount(125), input.purge(125));
-        assertEquals(water.minus(125), input.heldInput(0));
         assertEquals(water.minus(125), input.purge(1000));
-        assertEquals(lava, input.outputs()[0].getFluid());
-        assertTrue(input.heldInput(0).isEmpty());
-        io.inputFluids(EAST);
-        assertEquals(lava, input.heldInput(0));
-        verify(fluids).drain(lava, EXECUTE);
+        assertTrue(input.inputs()[0].isEmpty());
+        assertTrue(input.outputs()[0].isEmpty());
     }
 
     @Test
-    void drainingHeldFluidDoesNotRestrictARefillFromTheChangeListener() {
+    void drainingAnInputPreservesTheRefillFromTheChangeListener() {
         var water = taggedWater("feed");
         var lava = FluidAmount.of(Fluids.LAVA, 300);
         drainDuring(water, () -> formed = false);
         var input = tanks.inputs()[0];
         input.setPreventDraining(true);
         assertTrue(tanks.purge(1000).isEmpty());
-        assertEquals(water, tanks.heldInput(0));
+        assertEquals(water, input.getFluid());
         input.setPreventDraining(false);
         input.setOnChanged(() -> {
             if (input.isEmpty()) input.fill(lava, EXECUTE);
         });
         assertEquals(water, tanks.tool(false).drain(1000, EXECUTE));
-        assertTrue(tanks.heldInput(0).isEmpty());
         assertEquals(lava, input.getFluid());
     }
 
@@ -729,20 +714,34 @@ class MachineAutoIOTest {
     }
 
     @Test
-    void aReplacementDuringTheRefundCannotLeaveAPendingReceiptOnTheOldHost() {
+    void changingTheReservedTankDuringExtractionRefundsWithoutOverwritingItsNewContents() {
         var water = FluidAmount.of(Fluids.WATER, 500);
+        var lava = FluidAmount.of(Fluids.LAVA, 125);
         when(fluids.fill(water, EXECUTE)).thenAnswer(call -> {
             when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(neighbor);
             return 125;
         });
-        drainDuring(water, () -> formed = false);
+        drainDuring(water, () -> tanks.inputs()[0].setFluid(lava));
         verify(fluids).fill(water, EXECUTE);
-        assertTrue(tanks.heldInput(0).isEmpty());
-        assertTrue(tanks.inputs()[0].isEmpty());
+        assertEquals(lava, tanks.inputs()[0].getFluid());
+        assertTrue(runtime.removed());
     }
 
     @Test
-    void malformedReceiptsAreOfferedBackButNeverBecomePendingInputs() {
+    void failedNotificationDoesNotRefundACommittedFluidInput() {
+        var water = taggedWater("feed");
+        tanks.inputs()[0].setOnChanged(() -> {
+            throw new IllegalStateException("notification");
+        });
+        assertThrows(IllegalStateException.class, () -> drainDuring(water, () -> formed = false));
+        verify(fluids, never()).fill(any(), eq(EXECUTE));
+        assertEquals(water, tanks.inputs()[0].getFluid());
+        tanks.inputs()[0].setOnChanged(() -> {});
+        assertEquals(water, tanks.purge(1000));
+    }
+
+    @Test
+    void malformedReceiptsAreOfferedBackButNeverBecomeInputs() {
         var water = FluidAmount.of(Fluids.WATER, 500);
         var excess = water.withAmount(501);
         var lava = FluidAmount.of(Fluids.LAVA, 500);
@@ -755,7 +754,6 @@ class MachineAutoIOTest {
             verify(fluids).fill(excess, EXECUTE);
             verify(fluids).fill(lava, EXECUTE);
             assertTrue(tanks.inputs()[0].isEmpty());
-            assertTrue(tanks.heldInput(0).isEmpty());
             garbage.verifyNoInteractions();
         }
     }
@@ -768,22 +766,16 @@ class MachineAutoIOTest {
         formed = true;
         assertEquals(500, ports.fluidCapability(UP).fill(water.withAmount(1000), EXECUTE));
         assertEquals(1000, tanks.inputs()[0].getAmount());
-        // Opening the route first releases the original receipt without another extraction.
-        io.inputFluids(EAST);
-        assertTrue(tanks.heldInput(0).isEmpty());
         drainDuring(lava, () -> formed = false);
-        assertEquals(lava, tanks.heldInput(1));
-        formed = true;
-        io.inputFluids(EAST);
-        assertEquals(lava, tanks.inputs()[1].getFluid());
-        assertTrue(tanks.heldInput(1).isEmpty());
+        assertEquals(List.of(water.withAmount(1000), lava), new MachineInventory(items, tanks).inputFluids());
+        verify(fluids, never()).fill(any(), eq(EXECUTE));
         verify(fluids).drain(water, EXECUTE);
         verify(fluids).drain(lava, EXECUTE);
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void refundNeverCreditsARetiredHandlerOrItsReplacement(boolean declared) {
+    void committedFluidNeverReturnsToARetiredHandlerOrItsReplacement(boolean declared) {
         var water = FluidAmount.of(Fluids.WATER, 500);
         var retired = new FluidTankGT(1000);
         var replacement = new FluidTankGT(1000);
@@ -802,7 +794,7 @@ class MachineAutoIOTest {
         }
         assertTrue(retired.isEmpty());
         assertTrue(replacement.isEmpty());
-        assertEquals(water, tanks.heldInput(0));
+        assertEquals(water, tanks.inputs()[0].getFluid());
         formed = true;
         io.inputFluids(EAST);
         assertEquals(water, tanks.inputs()[0].getFluid());
@@ -921,7 +913,6 @@ class MachineAutoIOTest {
         assertEquals(route == RefundRoute.SAME ? water : FluidAmount.EMPTY, first.getFluid());
         assertTrue(second.isEmpty());
         assertTrue(tanks.inputs()[0].isEmpty());
-        assertTrue(tanks.heldInput(0).isEmpty());
     }
 
     @ParameterizedTest
@@ -961,7 +952,7 @@ class MachineAutoIOTest {
 
     @ParameterizedTest
     @CsvSource({"false, false", "true, false", "false, true", "true, true"})
-    void fluidRefundRequiresTheOriginalControllerBehindThePort(boolean declared, boolean rebind) {
+    void aStructureChangeDuringDrainDoesNotUndoTheCommittedInput(boolean declared, boolean rebind) {
         var port = new SourcePort();
         var water = taggedWater("feed");
         var first = new FluidTankGT(1000);
@@ -988,13 +979,9 @@ class MachineAutoIOTest {
             io.inputFluids(EAST);
         }
         assertTrue(second.isEmpty());
-        assertEquals(rebind ? FluidAmount.EMPTY : water, first.getFluid());
-        assertEquals(rebind ? water : FluidAmount.EMPTY, tanks.heldInput(0));
-        if (rebind) {
-            formed = true;
-            io.inputFluids(EAST);
-            assertEquals(water, tanks.inputs()[0].getFluid());
-        }
+        assertTrue(first.isEmpty());
+        assertEquals(water, tanks.inputs()[0].getFluid());
+        assertEquals(water, new MachineInventory(items, tanks).inputFluids().get(0));
     }
 
     @Test
@@ -1113,27 +1100,27 @@ class MachineAutoIOTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void changingRouteDuringDrainDefersTheReceiptUntilAuthorized(boolean rotate) {
+    void changingRouteDuringDrainKeepsOnlyTheCommittedReceipt(boolean rotate) {
         var water = FluidAmount.of(Fluids.WATER, 500);
         routeInputs(FaceConfig.builder()
                 .fluidIn(FaceConfig.LEFT)
                 .fluidAutoIn(FaceConfig.LEFT)
                 .build());
-        when(fluids.getTanks()).thenReturn(1);
+        var lava = FluidAmount.of(Fluids.LAVA, 250);
+        when(fluids.getTanks()).thenReturn(2);
         when(fluids.getFluidInTank(0)).thenReturn(water);
+        when(fluids.getFluidInTank(1)).thenReturn(lava);
         when(fluids.drain(water, EXECUTE)).thenAnswer(call -> {
             if (rotate) facing = Direction.SOUTH;
             else enabled.remove(Transfer.FLUID_INPUT);
             return water;
         });
-        var routes = io.adjacent();
-        io.run(routes);
-        assertEquals(water, tanks.heldInput(0));
-        assertTrue(new MachineInventory(items, tanks).inputFluids().get(0).isEmpty());
-        enabled.add(Transfer.FLUID_INPUT);
-        io.run(routes);
-        assertEquals(water, tanks.inputs()[0].getFluid());
+        io.run(io.adjacent());
+        assertEquals(water, new MachineInventory(items, tanks).inputFluids().get(0));
+        assertTrue(tanks.inputs()[1].isEmpty());
         verify(fluids).drain(water, EXECUTE);
+        verify(fluids, never()).drain(eq(lava), any());
+        verify(fluids, never()).fill(any(), eq(EXECUTE));
     }
 
     @Test

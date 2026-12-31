@@ -60,14 +60,13 @@ final class MagnetNode extends OriginalConverterNode {
 
     @Override
     long emit(long packetSize, long offeredPackets) {
-        long positivePackets =
-                EnergyTransfer.emitEnergyToSide(host.spec().outType(), host.facing(), packetSize, offeredPackets, host);
+        var receipt = outputReceipt(packetSize);
+        long positivePackets = EnergyTransfer.emitEnergyToSide(
+                host.spec().outType(), host.facing(), packetSize, offeredPackets, host, receipt);
         if (!canContinueTick()) return positivePackets;
         long negativePackets = EnergyTransfer.emitEnergyToSide(
-                host.spec().outType(), host.facing().getOpposite(), -packetSize, offeredPackets, host);
-        long acceptedPackets = positivePackets + negativePackets;
-        host.conversionMeter().output(host.getLevel().getGameTime(), packetSize, acceptedPackets);
-        return acceptedPackets;
+                host.spec().outType(), host.facing().getOpposite(), -packetSize, offeredPackets, host, receipt);
+        return positivePackets + negativePackets;
     }
 
     @Override

@@ -12,6 +12,7 @@ import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
@@ -305,41 +306,32 @@ public final class MachineAutoIO {
                 && ports.context.revalidate();
     }
 
-    /** The real slot was reserved before extraction. Never credit a replacement or a second store. */
+    /** Revalidate ownership, not admission: a closed route or suspension cannot undo the source debit. */
     private boolean settleInput(
-            MachineTanks.Input input,
-            FluidAmount requested,
-            FluidAmount drained,
-            Supplier<GTFluidHandler> original,
-            @Nullable Direction front,
-            Direction side) {
-        boolean expected = drained.sameFluid(requested) && drained.amount() <= requested.amount();
-        boolean authorized = false;
-        int returned = 0;
+            FluidTankGT.Fill input, FluidAmount quote, FluidAmount drained, Supplier<GTFluidHandler> original) {
+        boolean accepted = false;
         try {
-            if (expected
-                    && ports.context.canMutate()
-                    && inventory.tanks().acceptsReceipt(input, drained)
-                    && permitsInput(front, side, drained)) {
-                authorized = true;
-                return true;
-            }
-            var source = original.get();
-            if (source != null) {
-                int refunded = source.fill(drained, EXECUTE);
-                if (refunded < 0 || refunded > drained.amount())
-                    throw new IllegalStateException("Invalid fluid refund amount: " + refunded);
-                returned = refunded;
-            }
-            return false;
+            ports.context.revalidate();
         } finally {
-            try {
-                if (!authorized) ports.context.revalidate();
-            } finally {
-                // A suspended host still owns an outstanding receipt. A demolished machine does not.
-                if (expected && returned < drained.amount() && !dropPending && !ports.context.removed())
-                    inventory.tanks().settle(input, drained.amountInt() - returned, authorized);
-            }
+            // Invalidation listeners may throw after suspending or retiring the original host.
+            if (!dropPending
+                    && !ports.context.removed()
+                    && drained.sameFluid(quote)
+                    && drained.amount() <= quote.amount()) accepted = input.commit(drained.amountInt()) > 0;
+            if (!accepted) refundInput(original, drained);
+        }
+        return accepted;
+    }
+
+    private void refundInput(Supplier<GTFluidHandler> original, FluidAmount drained) {
+        try {
+            var source = original.get();
+            if (source == null) return;
+            int refunded = source.fill(drained, EXECUTE);
+            if (refunded < 0 || refunded > drained.amount())
+                throw new IllegalStateException("Invalid fluid refund amount: " + refunded);
+        } finally {
+            ports.context.revalidate();
         }
     }
 
@@ -353,7 +345,7 @@ public final class MachineAutoIO {
             var front = declared ? ports.absolute(FaceConfig.FRONT) : null;
             if (!routeOpen(Transfer.FLUID_INPUT, front, side)) return;
             var storage = inventory.tanks();
-            if (storage.releaseInput(fluid -> permitsInput(front, side, fluid)) || !storage.hasInputSpace()) return;
+            if (!storage.hasInputSpace()) return;
             var entity = peer(declared ? position : owner.getBlockPos().relative(side));
             if (entity == null) return;
             var source = fluidSource(entity, face, declared);
@@ -370,19 +362,18 @@ public final class MachineAutoIO {
                 if (input == null) continue;
                 var current = original.get();
                 if (current == null || !ports.context.revalidate()) return;
-                var request = candidate.withAmount(input.plan().amount());
+                var request = candidate.withAmount(input.amount());
                 var quote = current.drain(request, SIMULATE);
                 current = original.get();
                 if (current == null || !ports.context.revalidate()) return;
                 if (quote.isEmpty() || !quote.sameFluid(request) || quote.amount() > request.amount()) continue;
-                if (!permitsInput(front, side, quote) || !input.plan().valid()) return;
+                if (!permitsInput(front, side, quote) || !input.valid()) return;
                 var drained = current.drain(quote, EXECUTE);
-                if (drained.isEmpty()) {
-                    if (!ports.context.revalidate() || original.get() == null) return;
-                    continue;
-                }
-                if (!settleInput(input, quote, drained, original, front, side)) return;
-                if (!ports.canTransfer() || original.get() == null) return;
+                if (!drained.isEmpty() && !settleInput(input, quote, drained, original)) return;
+                if (!ports.context.revalidate()
+                        || !ports.canTransfer()
+                        || !routeOpen(Transfer.FLUID_INPUT, front, side)
+                        || original.get() == null) return;
             }
         } finally {
             ports.endTransfer();

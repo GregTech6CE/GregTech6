@@ -238,6 +238,67 @@ public final class MultiblockDeclarationTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void largeBoilerReservesHalfItsSteamAtEveryOutlet(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(3, 1, 2));
+        var controller = GTMultiblocks.findPart(17204).get();
+        level.setBlockAndUpdate(origin,
+                controller.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+        var boiler = (OriginalLargeBoilerControllerBlockEntity) level.getBlockEntity(origin);
+        for (var cell : StructurePlan.minimum(StructurePlan.compile(boiler))) {
+            level.setBlockAndUpdate(origin.offset(cell.offset()), cell.specification().block().defaultBlockState());
+        }
+        var receiver = origin.above().east();
+        var turbine = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "steam_turbine_steel"));
+        level.setBlockAndUpdate(receiver, turbine.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(boiler.isStructureOk(), "Large boiler did not form"))
+                .thenExecute(() -> {
+                    var lookup = level.registryAccess();
+                    var steam = GTFluids.amount("Steam", 1000);
+                    long reserve = boiler.variant().steamCapacity() / 2;
+                    var saved = NbtCompat.saveWithoutMetadata(boiler, lookup);
+                    var tank = saved.getCompound("gt.steam");
+                    tank.put("Fluid", NbtCompat.saveFluid(steam.withAmount(1), lookup));
+                    tank.putLong("Amount", reserve + 500);
+                    NbtCompat.loadBlockEntity(boiler, saved, lookup);
+                    var main = BlockCapabilities.fluidHandler(boiler, Direction.EAST);
+                    var wall = BlockCapabilities.fluidHandler(level, origin.above(), Direction.EAST);
+                    helper.assertTrue(main != null && wall != null, "Missing boiler steam outlet");
+                    helper.assertTrue(main.drain(Integer.MAX_VALUE, FluidAction.SIMULATE).amount() == 500
+                                    && wall.drain(steam, FluidAction.SIMULATE).amount() == 500
+                                    && main.drain(FluidAmount.of(Fluids.WATER, 1), FluidAction.EXECUTE).isEmpty()
+                                    && boiler.steamAmount() == reserve + 500, "Incorrect steam quote or fluid filter");
+                    helper.assertTrue(main.drain(125, FluidAction.EXECUTE).amount() == 125
+                                    && wall.drain(steam, FluidAction.EXECUTE).amount() == 375
+                                    && boiler.steamAmount() == reserve
+                                    && main.drain(steam, FluidAction.EXECUTE).isEmpty()
+                                    && wall.drain(1, FluidAction.EXECUTE).isEmpty(),
+                            "Passive drains spent the reserve");
+                    NbtCompat.loadBlockEntity(boiler, saved, lookup);
+                    var inlet = BlockCapabilities.fluidHandler(level, receiver, Direction.WEST);
+                    helper.assertTrue(inlet != null && inlet.fill(steam.withAmount(500), FluidAction.SIMULATE) == 500,
+                            "The turbine must accept the available steam from its rear");
+                    boiler.tick();
+                    helper.assertTrue(inlet.getFluidAmountLong(0) == 500 && boiler.steamAmount() == reserve,
+                            "Active output did not preserve half pressure");
+                    tank.putLong("Amount", reserve - 1);
+                    NbtCompat.loadBlockEntity(boiler, saved, lookup);
+                    helper.assertTrue(main.drain(1, FluidAction.SIMULATE).isEmpty()
+                                    && wall.drain(steam, FluidAction.EXECUTE).isEmpty(),
+                            "Low pressure allowed extraction");
+                    tank.putLong("Amount", reserve + 500);
+                    NbtCompat.loadBlockEntity(boiler, saved, lookup);
+                    level.setBlockAndUpdate(origin.west().above(), Blocks.DIRT.defaultBlockState());
+                    helper.assertTrue(!boiler.isStructureOk() && main.drain(1, FluidAction.EXECUTE).isEmpty()
+                                    && wall.drain(steam, FluidAction.EXECUTE).isEmpty(),
+                            "Broken boiler still exposed steam");
+                    level.removeBlock(origin, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void steamTurbineMetersOnlyAcceptedSteamFromBothInlets(GameTestHelper helper) {
         var turbine = (LargeTurbineControllerBlockEntity) buildShaftHousing(helper, 17211, 1);
         var level = helper.getLevel();

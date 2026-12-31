@@ -1,6 +1,7 @@
 package gregtech.engine.machine.runtime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -92,9 +93,18 @@ class HopperStateTest {
         inventory.setStackInSlot(output, stack.copy());
         assertEquals(1, inventory.extractItem(output, 1, true).getCount());
         hopper.onChunkUnloaded();
+        assertEquals(0, inventory.getSlots());
+        assertEquals(0, inventory.getSlotLimit(0));
+        assertFalse(inventory.isItemValid(0, stack));
+        assertTrue(inventory.getStackInSlot(output).isEmpty());
         assertEquals(3, inventory.insertItem(0, stack.copy(), false).getCount());
         assertTrue(inventory.extractItem(output, 1, false).isEmpty());
+        inventory.setStackInSlot(output, ItemStack.EMPTY);
+        hopper.onLoad();
         assertEquals(3, inventory.getStackInSlot(output).getCount());
+        hopper.replaced();
+        assertEquals(0, inventory.getSlots());
+        assertTrue(inventory.getStackInSlot(output).isEmpty());
     }
 
     @ParameterizedTest

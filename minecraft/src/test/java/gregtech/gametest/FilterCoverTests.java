@@ -442,7 +442,7 @@ public final class FilterCoverTests {
     // ── Fluid filter ────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void cannerRetriesSavedInputOnlyWhenItsFilterAllowsIt(GameTestHelper helper) {
+    public static void cannerFilterOnlyGatesNewInputsAfterReload(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
         var pos = place(helper, 2, 2, "canner_galvanized_steel");
@@ -450,20 +450,22 @@ public final class FilterCoverTests {
         var water = FluidAmount.of(Fluids.WATER, 375);
         machine.getTanksInput()[0].setFluid(water);
         var tag = NbtCompat.saveWithoutMetadata(machine, lookup);
-        tag.getCompound("gt.tanks_input0").putLong("Held", water.amount());
         NbtCompat.loadBlockEntity(machine, tag, lookup);
         helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))), "attach filter");
+        level.setBlockAndUpdate(pos.above(), GTTanks.DRUM_BRONZE.get().defaultBlockState());
+        var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
+        helper.assertTrue(source.fill(water, FluidAction.EXECUTE) == 375, "prime source");
         tickCanner(machine);
         var inventory = machine.autoIOInventory();
-        helper.assertTrue(water.equals(machine.getFluidInTank(0))
-                        && inventory.inputFluids().get(0).isEmpty(),
-                "Closed input must account for the receipt in the real tank without feeding recipes");
+        helper.assertTrue(water.equals(machine.getFluidInTank(0)) && water.equals(inventory.inputFluids().get(0))
+                        && water.equals(source.getFluidInTank(0)),
+                "A closed filter must not hide existing input from recipes or admit a new transfer");
         machine.clickFilterCover(Direction.UP, new ItemStack(Items.WATER_BUCKET));
         tickCanner(machine);
         tickCanner(machine);
-        helper.assertTrue(water.equals(inventory.inputFluids().get(0))
-                        && !NbtCompat.saveWithoutMetadata(machine, lookup).getCompound("gt.tanks_input0").contains("Held"),
-                "Reopening the filter must release the saved receipt exactly once without a source");
+        helper.assertTrue(water.withAmount(750).equals(inventory.inputFluids().get(0))
+                        && source.getFluidInTank(0).isEmpty(),
+                "Reopening the filter should add only the new transfer");
         helper.succeed();
     }
 

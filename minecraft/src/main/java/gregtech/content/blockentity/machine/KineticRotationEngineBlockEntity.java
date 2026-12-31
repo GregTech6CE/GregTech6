@@ -40,6 +40,7 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
     private boolean emitted;
     private boolean stopped;
     private final EnergyBuffer ruBuffer;
+    private boolean pulling;
     private boolean negativeInput;
     private int conversionTicks;
     // GT6's startup/idle overcharge protection is transient, not stored in NBT.
@@ -147,7 +148,7 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.RU
-                && (theoretical || !stopped)
+                && (theoretical || !stopped && !pulling)
                 && (side == null || side.getAxis() != facing().getAxis());
     }
 
@@ -187,13 +188,15 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
             return amount;
         }
         long accepted = Math.min(amount, ruBuffer.roomFor(magnitude));
-        if (execute && accepted > 0) {
-            ruBuffer.add(accepted * magnitude);
-            if (level != null) conversionMeter.input(level.getGameTime(), accepted * magnitude);
-            negativeInput = size < 0;
-            setChanged();
-        }
+        if (execute && accepted > 0) receiveRu(size, accepted, level == null ? null : level.getGameTime());
         return accepted;
+    }
+
+    private void receiveRu(long size, long packets, @Nullable Long tick) {
+        ruBuffer.add(packets * Math.abs(size));
+        if (tick != null) conversionMeter.input(tick, size, packets);
+        negativeInput = size < 0;
+        if (canMutate()) setChanged();
     }
 
     @Override
@@ -238,9 +241,22 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
         for (Direction side : Direction.values()) {
             if (!canMutate() || ruBuffer.roomFor(size) == 0) return;
             if (!isEnergyAcceptingFrom(type, side, false)) continue;
-            long extracted =
-                    EnergyTransfer.pullFromSide(context, type, side, size, () -> getEnergyDemanded(type, side, size));
-            if (extracted > 0) doInject(type, side, size, extracted, true);
+            long tick = level.getGameTime();
+            try {
+                EnergyTransfer.pullFromSide(
+                        context,
+                        type,
+                        side,
+                        size,
+                        () -> {
+                            long demand = getEnergyDemanded(type, side, size);
+                            pulling = demand > 0;
+                            return demand;
+                        },
+                        packets -> receiveRu(size, packets, tick));
+            } finally {
+                pulling = false;
+            }
         }
     }
 

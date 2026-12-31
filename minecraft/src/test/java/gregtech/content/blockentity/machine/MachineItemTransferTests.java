@@ -125,6 +125,9 @@ public final class MachineItemTransferTests {
         int[] taken = { -1 };
         barrel.onWrite = () -> {
             taken[0] = port.extractItem(slot, 64, false).getCount();
+            if (machine instanceof HopperBlockEntity hopper) hopper.setStackInSlot(0, ItemStack.EMPTY);
+            if (machine instanceof QueueHopperBlockEntity queue)
+                queue.setStackInSlot(queue.getSlots() - 1, ItemStack.EMPTY);
             level.removeBlock(pos, false);
         };
         tick(machine);

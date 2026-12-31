@@ -266,6 +266,11 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
 
     // ── Tool interactions ────────────────────────────────────────────────────
 
+    private boolean canServiceTanks() {
+        connect();
+        return tanks.allowed(GTFluidHandler.FluidAction.EXECUTE);
+    }
+
     public InteractionResult onBlockActivated(
             BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level == null || level.isClientSide) return InteractionResult.SUCCESS;
@@ -278,16 +283,17 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
         // Source BoilerTank: a clean tank is inert; scale removal returns its actual amount.
         if (GTToolHelper.matchesTool(held, GTToolType.CHISEL)) {
             int removed = 10000 - efficiency;
-            if (removed <= 0) return InteractionResult.PASS;
+            if (removed <= 0 || !canServiceTanks()) return InteractionResult.PASS;
             if (barometerValue() > 15) {
                 explode();
                 return InteractionResult.CONSUME;
             }
-            gregtech.util.GTEntityHelper.applyHeatDamage(player, descalingDamage());
+            float damage = descalingDamage();
             efficiency = 10000;
             steamTank.setEmpty();
             heat.restore(0);
             setChanged();
+            gregtech.util.GTEntityHelper.applyHeatDamage(player, damage);
             GTToolHelper.damageForToolClickReturn(
                     held,
                     removed,
@@ -323,6 +329,7 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
 
         // Plunger: empty tanks
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
+            if (!canServiceTanks()) return InteractionResult.PASS;
             if (!steamTank.isEmpty()) {
                 steamTank.setEmpty();
                 player.displayClientMessage(

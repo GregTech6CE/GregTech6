@@ -101,6 +101,9 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
     @Nullable
     private final EnergyBuffer auxiliaryBank;
 
+    @Nullable
+    private EnergyBuffer reservedInput;
+
     private long startup;
     private boolean boundToLine;
     private final MachineInputAverage inputAverage = new MachineInputAverage();
@@ -209,9 +212,12 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
 
     public boolean accepts(EnergyType type, @Nullable Direction side, boolean theoretical) {
         if (!supports(type)) return false;
-        if (!theoretical
-                && (owner.isRemoved() || stopped.getAsBoolean() || owner.getLevel() != null && !context.canRead()))
-            return false;
+        if (!theoretical) {
+            if (owner.isRemoved() || stopped.getAsBoolean() || owner.getLevel() != null && !context.canRead())
+                return false;
+            if (reservedInput != null && reservedInput == (auxiliary(type, side) ? auxiliaryBank : primaryBank))
+                return false;
+        }
         return side == null
                 || (primary.type() == type
                         && FaceConfig.has(primaryFaces, MachineDirections.relative(facing.get(), side)))
@@ -273,7 +279,8 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
 
     /** A structure input has its own faces and always addresses the primary bank, not the unsided route. */
     public long injectPrimary(EnergyType type, long size, long amount, boolean execute) {
-        if (type != primary.type()
+        if (reservedInput == primaryBank
+                || type != primary.type()
                 || !canInject(type, null, size, amount, execute)
                 || owner.getLevel() != null && !context.revalidate()) return 0;
         long minimum = primary.range().min();
@@ -284,6 +291,7 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
     }
 
     private long injectPacket(EnergyType type, long size, long amount, boolean execute, boolean aux) {
+        if (reservedInput == (aux ? auxiliaryBank : primaryBank)) return 0;
         long magnitude = Math.abs(size);
         if (aux && magnitude < auxiliary.min()) return 0;
         long limit = aux ? auxiliary.max() : maximum.getAsLong();
@@ -299,22 +307,20 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
         }
         long capacity = aux ? auxiliary.capacity() : limit;
         long accepted = BasicMachineEnergy.accepted(aux ? auxStored() : stored(), capacity, size, amount);
-        if (execute && accepted > 0) receive(aux, size, accepted, capacity);
+        if (execute && accepted > 0)
+            receive(aux, size, accepted, capacity, owner.getLevel().getGameTime());
         return accepted;
     }
 
-    private void receive(boolean aux, long size, long packets, long capacity) {
-        // A source can switch us off while extracting. Its receipt is final: only the persistent
-        // auxiliary bank survives a stop, and the job must wait until restart to spend it.
+    private void receive(boolean aux, long size, long packets, long capacity, long tick) {
+        // A stop or suspension during extraction blocks work, not settlement of an already paid packet.
         if (aux) {
             auxiliaryBank.creditPackets(capacity, size, packets);
-            if (!stopped.getAsBoolean()) payStartup();
+            if (context.canMutate() && !stopped.getAsBoolean() && context.revalidate()) payStartup();
         } else {
-            if (stopped.getAsBoolean()) return;
             long before = stored();
             primaryBank.creditPackets(capacity, size, packets);
-            Level level = owner.getLevel();
-            if (level != null) inputAverage.record(level.getGameTime(), stored() - before);
+            inputAverage.record(tick, stored() - before);
         }
         context.changed(Change.SAVE);
     }
@@ -346,7 +352,8 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
 
     /** True admits the next local recipe step: check the host on entry and again after polling neighbours. */
     public boolean supply(Level level, boolean timeEnergy, boolean pollNow) {
-        if (owner.getLevel() != level || !context.canMutate() || stopped.getAsBoolean()) return false;
+        if (reservedInput != null || owner.getLevel() != level || !context.canMutate() || stopped.getAsBoolean())
+            return false;
         if (timeEnergy) primaryBank.creditPackets(maximum.getAsLong(), 1, 1);
         if (!pollNow && level.getGameTime() % 12 != 0) return true;
         if (primaryFaces != 0) poll(primaryFaces, primary.type(), primary.inputPerTick(), maximum.getAsLong(), false);
@@ -361,11 +368,23 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
             if (stopped.getAsBoolean() || !context.canMutate()) return;
             int face = dir;
             Direction side = MachineDirections.absolute(facing.get(), face);
-            long extracted = EnergyTransfer.pullFromSide(context, type, side, size, () -> {
-                if (stopped.getAsBoolean() || MachineDirections.absolute(facing.get(), face) != side) return 0;
-                return BasicMachineEnergy.demanded(aux ? auxStored() : stored(), capacity, size);
-            });
-            if (extracted > 0) receive(aux, size, extracted, capacity);
+            long tick = owner.getLevel().getGameTime();
+            try {
+                EnergyTransfer.pullFromSide(
+                        context,
+                        type,
+                        side,
+                        size,
+                        () -> {
+                            if (stopped.getAsBoolean() || MachineDirections.absolute(facing.get(), face) != side)
+                                return 0;
+                            reservedInput = aux ? auxiliaryBank : primaryBank;
+                            return BasicMachineEnergy.demanded(reservedInput.stored(), capacity, size);
+                        },
+                        packets -> receive(aux, size, packets, capacity, tick));
+            } finally {
+                reservedInput = null;
+            }
         }
     }
 

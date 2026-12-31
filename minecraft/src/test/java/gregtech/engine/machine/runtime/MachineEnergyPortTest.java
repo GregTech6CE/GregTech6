@@ -9,6 +9,7 @@ import static net.minecraft.core.Direction.SOUTH;
 import static net.minecraft.core.Direction.WEST;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -21,6 +22,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import gregtech.content.blockentity.EnergyRelayBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
@@ -34,6 +36,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -223,6 +227,87 @@ class MachineEnergyPortTest {
     @Test
     void pollingDiscardsAnOfferIfTheInputTurnsAway() {
         assertOfferDiscarded(() -> facing = EAST);
+    }
+
+    @Test
+    void relayCannotSpendAnOfferAgainstAReplacementSource() {
+        var type = mock(BlockEntityType.class);
+        when(type.isValid(any())).thenReturn(true);
+        var north = BlockPos.ZERO.north();
+        var remote = north.north();
+        var relay = new EnergyRelayBlockEntity(type, north, mock(BlockState.class)) {
+            @Override
+            protected boolean supportsEnergy() {
+                return true;
+            }
+
+            @Override
+            protected Target target(Direction side) {
+                return new Target(remote, SOUTH);
+            }
+        };
+        var source = mock(BasicMachineBlockEntity.class);
+        var replacement = mock(BasicMachineBlockEntity.class);
+        when(level.hasChunkAt(north)).thenReturn(true);
+        when(level.getBlockEntity(north)).thenReturn(relay);
+        when(level.hasChunkAt(remote)).thenReturn(true);
+        when(level.getBlockEntity(remote)).thenReturn(source);
+        relay.seal();
+        relay.setLevel(level);
+        relay.onLoad();
+        when(source.isEnergyEmittingTo(EU, SOUTH, false)).thenReturn(true);
+        when(source.getEnergyOffered(EU, SOUTH, 16)).thenAnswer(call -> {
+            when(level.getBlockEntity(remote)).thenReturn(replacement);
+            return 1L;
+        });
+        assertTrue(port.supply(level, false, true));
+        verify(source).getEnergyOffered(EU, SOUTH, 16);
+        verify(source, never()).doEnergyExtraction(EU, SOUTH, 16, 1, true);
+        verifyNoInteractions(replacement);
+        assertEquals(0, port.stored());
+    }
+
+    @Test
+    void extractionReservesTheBankAndCreditsTheActualReceiptAcrossSuspension() {
+        var source = mock(BasicMachineBlockEntity.class);
+        when(level.hasChunkAt(BlockPos.ZERO.north())).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO.north())).thenReturn(source);
+        when(source.isEnergyEmittingTo(EU, SOUTH, false)).thenReturn(true);
+        when(source.getEnergyOffered(EU, SOUTH, 16)).thenReturn(2L);
+        when(source.doEnergyExtraction(EU, SOUTH, 16, 2, true)).thenAnswer(call -> {
+            assertEquals(0, port.demanded(EU, NORTH, 16));
+            assertEquals(0, port.inject(EU, NORTH, 16, 1, true));
+            assertEquals(0, port.injectPrimary(EU, 16, 1, true));
+            runtime.suspend();
+            return 1L;
+        });
+        assertFalse(port.supply(level, false, true));
+        var saved = new CompoundTag();
+        port.save(saved);
+        assertEquals(16, saved.getLong("gt.energy"));
+        when(level.getGameTime()).thenReturn(1L);
+        assertEquals(16 / 20.0, port.average(level));
+        runtime.attach();
+        assertEquals(1, port.inject(EU, NORTH, 16, 2, true));
+    }
+
+    @Test
+    void failedExtractionReleasesTheAuxiliaryBankWithoutPayingStartup() {
+        var source = mock(BasicMachineBlockEntity.class);
+        when(level.hasChunkAt(BlockPos.ZERO.south())).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO.south())).thenReturn(source);
+        when(source.isEnergyEmittingTo(LU, NORTH, false)).thenReturn(true);
+        when(source.getEnergyOffered(LU, NORTH, 4)).thenReturn(3L);
+        when(source.doEnergyExtraction(LU, NORTH, 4, 3, true)).thenAnswer(call -> {
+            assertEquals(0, port.inject(LU, SOUTH, 4, 1, true));
+            throw new IllegalStateException("extraction failed");
+        });
+        port.setStartup(4);
+        assertThrows(IllegalStateException.class, () -> port.supply(level, false, true));
+        assertEquals(4, port.startup());
+        assertEquals(0, port.auxStored());
+        assertEquals(1, port.inject(LU, SOUTH, 4, 1, true));
+        assertEquals(0, port.startup());
     }
 
     @Test

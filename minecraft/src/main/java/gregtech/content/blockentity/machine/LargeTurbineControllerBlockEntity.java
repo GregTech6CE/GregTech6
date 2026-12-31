@@ -80,6 +80,9 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
 
     /** GT6 plunger empties the input tank first, then the condensed water tank. */
     public int purgeFluid() {
+        if (level == null) return 0;
+        connect();
+        if (!tanks.allowed(FluidAction.EXECUTE)) return 0;
         var tank = steam.isEmpty() ? water : steam;
         return tank.drain(FluidTankGT.bindInt(tank.getAmount()), FluidAction.EXECUTE)
                 .amountInt();

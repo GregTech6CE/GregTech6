@@ -85,10 +85,8 @@ final class SteamTurbineNode implements MachineControl {
     }
 
     long purge() {
-        long removedSteam = steamTank.getAmount();
-        steamTank.remove(removedSteam);
-        host.setChanged();
-        return removedSteam;
+        if (host.getLevel() == null || !host.permitsTransfer(true) || detached) return 0;
+        return steamTank.remove(steamTank.getAmount());
     }
 
     void tick() {

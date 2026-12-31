@@ -21,7 +21,6 @@ import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
-import gregtech.engine.fluid.FluidUnits;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
@@ -607,15 +606,6 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     protected void appendMachineInspection(List<Component> messages) {
         tools.appendInspection(messages, faceConfig);
-        for (int slot = 0; slot < tanksInput().length; slot++) {
-            var held = inventory.tanks().heldInput(slot);
-            if (!held.isEmpty())
-                messages.add(Component.translatable(
-                        "message.gt6ce.machine.held_input",
-                        slot + 1,
-                        held.displayName(),
-                        FluidUnits.exact(held.amount())));
-        }
     }
 
     public MachineInventory autoIOInventory() {

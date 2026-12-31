@@ -9,6 +9,7 @@ import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.machine.HopperSpec;
 import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
@@ -247,6 +248,7 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
 
     /** GT6: snow golem walking over collects a snowball into the last slot. */
     public void collectSnowball() {
+        if (!permitsWorldTransfer(true)) return;
         int last = lastSlot();
         if (!slotHas(last)) {
             inventory.set(last, new ItemStack(Items.SNOWBALL, 1));
@@ -309,13 +311,13 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
 
     @Override
     public int getSlots() {
-        return invsize();
+        return permitsTransfer(false) ? invsize() : 0;
     }
 
     @NotNull
     @Override
     public ItemStack getStackInSlot(int slot) {
-        return slot >= 0 && slot < invsize() ? inventory.get(slot) : ItemStack.EMPTY;
+        return slot >= 0 && slot < invsize() && permitsTransfer(false) ? inventory.get(slot) : ItemStack.EMPTY;
     }
 
     @NotNull
@@ -351,7 +353,6 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
     @NotNull
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (!permitsTransfer(!simulate)) return ItemStack.EMPTY;
         if (slot < 0 || slot >= invsize() || amount <= 0) return ItemStack.EMPTY;
         // Only last slot allows extraction (FIFO exit point)
         if (slot != lastSlot()) return ItemStack.EMPTY;
@@ -359,7 +360,7 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
     }
 
     private ItemStack extractItemInternal(int slot, int amount, boolean simulate) {
-        if (delivery.sending()) return ItemStack.EMPTY;
+        if (delivery.sending() || !permitsTransfer(!simulate)) return ItemStack.EMPTY;
         ItemStack stack = inventory.get(slot);
         if (stack.isEmpty()) return ItemStack.EMPTY;
         int toExtract = Math.min(amount, stack.getCount());
@@ -375,7 +376,7 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
 
     @Override
     public int getSlotLimit(int slot) {
-        return getSlotLimitFor(slot);
+        return permitsTransfer(false) ? getSlotLimitFor(slot) : 0;
     }
 
     /** GT6: mMode directly sets per-slot capacity (min 1, max 64, default 64). */
@@ -385,12 +386,12 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return slot == 0;
+        return slot == 0 && permitsTransfer(false);
     }
 
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
-        if (slot >= 0 && slot < invsize()) {
+        if (slot >= 0 && slot < invsize() && !delivery.sending() && permitsTransfer(true)) {
             inventory.set(slot, stack);
             setChanged();
             inventoryChanged = true;
@@ -408,7 +409,7 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
 
         @Override
         public int getSlots() {
-            return 2;
+            return permitsTransfer(false) ? 2 : 0;
         } // Only slots 0 and last are accessible
 
         @NotNull
@@ -479,7 +480,8 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide || delivery.deferDrop(this)) return;
-        for (var stack : BlockContents.take(this))
+        // Removal closes the public slot view before the pending delivery settles.
+        for (var stack : BlockContents.take(new GTItemStackHandler(inventory)))
             if (!stack.isEmpty()) ItemDelivery.spawn(level, worldPosition, stack, null);
     }
 
@@ -519,7 +521,7 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         // Manual sorting is not limited to the automation inlet.
-                        return !stack.isEmpty() && !delivery.sending();
+                        return !stack.isEmpty() && !delivery.sending() && permitsTransfer(false);
                     }
 
                     @Override
@@ -553,12 +555,9 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
             @Override
             public boolean stillValid(Player viewer) {
                 return !delivery.sending()
-                        && !isRemoved()
-                        && level != null
+                        && permitsWorldTransfer(true)
                         && viewer.level() == level
-                        && viewer.distanceToSqr(worldPosition.getCenter()) <= 64
-                        && level.hasChunkAt(worldPosition)
-                        && level.getBlockEntity(worldPosition) == QueueHopperBlockEntity.this;
+                        && viewer.distanceToSqr(worldPosition.getCenter()) <= 64;
             }
         };
     }

@@ -184,17 +184,9 @@ public class EngineBlock extends CoveredDirectionalBlock
         }
 
         BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof KineticDieselEngineBlockEntity diesel) {
-            if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
-                if (!level.isClientSide) {
-                    var tank = diesel.exhaustTank().isEmpty() ? diesel.fuelTank() : diesel.exhaustTank();
-                    if (!tank.isEmpty()) {
-                        tank.setEmpty();
-                        GTToolHelper.damageForUse(held, 1, player);
-                    }
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
+        if (be instanceof KineticDieselEngineBlockEntity diesel && GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
+            if (!level.isClientSide && diesel.purgeFluid() > 0) GTToolHelper.damageForUse(held, 1, player);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (be instanceof EngineBaseBlockEntity engine) {
             // GT6's bipolar rotation engine has a fixed four-side RU input and

@@ -13,6 +13,7 @@ import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.machine.AdjacentEnergyControl;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.function.BiPredicate;
+import java.util.function.LongConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -212,10 +213,15 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
     }
 
     long emit(long packetSize, long offeredPackets) {
-        long acceptedPackets =
-                EnergyTransfer.emitEnergyToNetwork(host.spec().outType(), packetSize, offeredPackets, host);
-        host.conversionMeter().output(host.getLevel().getGameTime(), packetSize, acceptedPackets);
-        return acceptedPackets;
+        return EnergyTransfer.emitEnergyToNetwork(
+                host.spec().outType(), packetSize, offeredPackets, host, outputReceipt(packetSize));
+    }
+
+    /** A receiver can detach this converter before it returns the accepted packet count. */
+    final LongConsumer outputReceipt(long packetSize) {
+        long tick = host.getLevel().getGameTime();
+        var meter = host.conversionMeter();
+        return packets -> meter.output(tick, packetSize, packets);
     }
 
     @Override
