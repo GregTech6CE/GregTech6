@@ -4,8 +4,10 @@ package gregtech.engine.energy;
 
 import gregtech.GregTechConfig;
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.OriginalRotaryConverter;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -30,27 +32,32 @@ public final class MachineOverload {
         var level = machine.getLevel();
         if (level == null || level.isClientSide) return;
         var pos = machine.getBlockPos();
+        boolean exploded = false;
         if (GregTechConfig.breakByOverload()) {
             float power = type == null ? 0.1F : OriginalRotaryConverter.overloadPower(size, type);
-            explode(machine, GregTechConfig.explodeByOverload() ? power : 0.1F);
+            exploded = tryExplode(machine, GregTechConfig.explodeByOverload() ? power : 0.1F);
         }
         // GT6 maps kinetic interruption to random.break, even with both damage options disabled.
         boolean kinetic = type != null && GregTechTags.Energy.ALL_KINETIC.contains(type);
-        var sound = kinetic ? SoundEvents.ITEM_BREAK : gregtech.bridge.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE);
-        level.playSound(null, pos, sound, SoundSource.BLOCKS, 1, 1);
+        if (kinetic) level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1, 1);
+        else if (!exploded) playExplosionSound(level, pos);
         LOGGER.warn("Machine overcharged at {} with {} {}", pos, size, type == null ? "unknown energy" : type.name());
     }
 
     /** Direct source explode(), also used by the automatic hammer's deliberate overload exception. */
     public static void explode(BlockEntity machine, float power) {
+        tryExplode(machine, power);
+    }
+
+    private static boolean tryExplode(BlockEntity machine, float power) {
         var level = machine.getLevel();
         if (level == null
                 || level.isClientSide
                 || power <= 0
                 || machine.isRemoved()
-                || level.getBlockEntity(machine.getBlockPos()) != machine) return;
+                || level.getBlockEntity(machine.getBlockPos()) != machine) return false;
         var pos = machine.getBlockPos();
-        if (!level.removeBlock(pos, false)) return;
+        if (!level.removeBlock(pos, false)) return false;
         if (machine instanceof gregtech.engine.inventory.BlockContents contents) {
             contents.dropContents();
         }
@@ -63,13 +70,12 @@ public final class MachineOverload {
                     power,
                     Level.ExplosionInteraction.BLOCK);
         } else {
-            level.playSound(
-                    null,
-                    pos,
-                    gregtech.bridge.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE),
-                    SoundSource.BLOCKS,
-                    1,
-                    1);
+            playExplosionSound(level, pos);
         }
+        return true;
+    }
+
+    private static void playExplosionSound(Level level, BlockPos pos) {
+        level.playSound(null, pos, Mc.sound(SoundEvents.GENERIC_EXPLODE), SoundSource.BLOCKS, 1, 1);
     }
 }
