@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.block.BlockDrops;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * GT6 {@code BlockBaseBars}: four independent railing segments in one block.
  * The bits are north=1, south=2, west=4 and east=8, exactly as in GT6 metadata.
  */
-public class BarsBlock extends Block implements SimpleWaterloggedBlock {
+public class BarsBlock extends Block implements SimpleWaterloggedBlock, BlockDrops.Dynamic {
     public static final IntegerProperty MASK = IntegerProperty.create("mask", 0, 15);
     private static final VoxelShape[] COLLISION = new VoxelShape[16];
     private static final VoxelShape[] OUTLINE = new VoxelShape[16];
@@ -130,7 +131,12 @@ public class BarsBlock extends Block implements SimpleWaterloggedBlock {
     /** One dropped item for every segment, as GT6's connection-count drop rule. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(this, gregtech.content.block.BarsRules.dropCount(state.getValue(MASK))));
+        return super.getDrops(
+                state,
+                withBlockDrops(
+                        builder,
+                        out -> out.accept(new ItemStack(
+                                this, gregtech.content.block.BarsRules.dropCount(state.getValue(MASK))))));
     }
 
     @Override

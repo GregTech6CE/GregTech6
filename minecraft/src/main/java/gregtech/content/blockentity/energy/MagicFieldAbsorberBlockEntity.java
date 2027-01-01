@@ -7,7 +7,6 @@ import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.MagicFieldAbsorberBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.MagicFieldAbsorberRules;
 import gregtech.content.registry.GTBlockEntities;
@@ -23,7 +22,7 @@ import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class MagicFieldAbsorberBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider {
+        implements WithMachineEnergy, MachineControl.Provider {
     private final MachineControl control;
     private boolean stopped;
     private boolean check = true;

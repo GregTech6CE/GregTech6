@@ -125,21 +125,23 @@ public class BottleCrateBlockEntity extends CoveredBlockEntity {
     /** Preserve a snapshot for vanilla playerDestroy, which requests loot after onRemove. */
     public void detachInventory() {
         if (removedInventory != null) return;
-        removedInventory = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess());
+        removedInventory = HandlerNbt.save(items, level.registryAccess());
         for (int slot = 0; slot < SLOTS; slot++) items.setStackInSlot(slot, ItemStack.EMPTY);
     }
 
     public ItemStack packedStack() {
         ItemStack result = new ItemStack(getBlockState().getBlock());
-        CompoundTag data = removedInventory == null
-                ? gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess())
-                : removedInventory.copy();
-        gregtech.content.cover.ComponentCoverFallback.forItem(this, data);
-        if (!data.getCompound(BOTTLES_KEY).getList("Items", 10).isEmpty()) {
-            data.putString("id", "gt6ce:bottle_crate");
-            BlockEntityData.write(result, data);
-        }
+        packInto(result);
         return result;
+    }
+
+    public void packInto(ItemStack stack) {
+        var inventory = removedInventory == null ? HandlerNbt.save(items, level.registryAccess()) : removedInventory;
+        if (inventory.getList("Items", 10).isEmpty()) return;
+        BlockEntityData.update(stack, tag -> {
+            tag.putString("id", "gt6ce:bottle_crate");
+            tag.put(BOTTLES_KEY, inventory);
+        });
     }
 
     @Override

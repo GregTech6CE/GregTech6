@@ -6,7 +6,6 @@ import gregtech.api.sensor.TemperatureSource;
 import gregtech.api.sensor.WeightSensorSource;
 import gregtech.api.signal.GtSignalReceiver;
 import gregtech.api.signal.GtSignalSource;
-import gregtech.content.cover.CoverDrops;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -30,8 +29,7 @@ public final class ProtocolSlot<T> {
         SIGNAL_SOURCE,
         SIGNAL_RECEIVER,
         FLUID_TOOL,
-        INSPECTION,
-        DROPS
+        INSPECTION
     }
 
     static final int COUNT = Index.values().length;
@@ -58,8 +56,6 @@ public final class ProtocolSlot<T> {
             new ProtocolSlot<>(Index.FLUID_TOOL, target -> target instanceof FluidToolTarget value ? value : null);
     public static final ProtocolSlot<MachineInspection> INSPECTION =
             new ProtocolSlot<>(Index.INSPECTION, target -> target instanceof MachineInspection value ? value : null);
-    public static final ProtocolSlot<CoverDrops.Machine> DROPS =
-            new ProtocolSlot<>(Index.DROPS, target -> target instanceof CoverDrops.Machine value ? value : null);
 
     final int index;
     private final Function<Object, T> direct;
@@ -75,7 +71,6 @@ public final class ProtocolSlot<T> {
         host.exposeAlreadyGuardedFluids(ports::fluidCapability);
         host.expose(ProtocolSlot.FLUID_TOOL, side -> ports);
         host.expose(ProtocolSlot.INSPECTION, side -> inspection);
-        host.expose(ProtocolSlot.DROPS, side -> CoverDrops.Machine.EMPTY_SHELL);
     }
 
     public @Nullable T find(@Nullable Object target, @Nullable Direction face) {

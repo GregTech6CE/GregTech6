@@ -45,12 +45,6 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
         return InteractionResult.PASS;
     }
 
-    @Override
-    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
-    }
-
     public SolidBurningBoxBlock(MachineSpec spec, Properties properties) {
         super(spec, properties);
     }

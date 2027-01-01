@@ -5,16 +5,12 @@ import gregtech.bridge.block.GTFallingBlock;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import java.util.Collections;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /** One registered block per (block prefix, material) pair. */
 public class MaterialBlock extends Block implements MaterialBlockLike {
@@ -56,11 +52,6 @@ public class MaterialBlock extends Block implements MaterialBlockLike {
                 prefix.getName(),
                 material,
                 Component.translatable(getDescriptionId(), MaterialPresentation.name(material)));
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return Collections.singletonList(new ItemStack(this));
     }
 
     @Override
@@ -168,11 +159,6 @@ public class MaterialBlock extends Block implements MaterialBlockLike {
                     prefix.getName(),
                     material,
                     Component.translatable(getDescriptionId(), MaterialPresentation.name(material)));
-        }
-
-        @Override
-        public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-            return Collections.singletonList(new ItemStack(this));
         }
 
         @Override

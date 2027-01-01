@@ -1,0 +1,18 @@
+{
+  "type": "neoforge:add_table",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "gt6ce:blocks/heat_exchanger_main"
+    },
+    {
+      "condition": "minecraft:match_tool",
+      "predicate": {
+        "items": [
+          "minecraft:wooden_hoe"
+        ]
+      }
+    }
+  ],
+  "table": "gt6ce_api_test:blocks/ports_api_receiver"
+}

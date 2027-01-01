@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -34,6 +35,13 @@ public final class GTBlocks {
     public static DeferredRegistry<Item> blockItems(String namespace) {
         if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCK_ITEMS;
         return ADDON_BLOCK_ITEMS.computeIfAbsent(namespace, id -> DeferredRegistry.create(Registries.ITEM, id));
+    }
+
+    /** Only declarations owned by this registrar, not every block in an addon's namespace. */
+    public static java.util.stream.Stream<ResourceLocation> addonBlockIds() {
+        return ADDON_BLOCKS.values().stream()
+                .flatMap(registry -> registry.entries().stream())
+                .map(DeferredRegistry.Entry::id);
     }
 
     public static void register(DeferredRegistry.Binder binder) {

@@ -104,10 +104,4 @@ public final class HeatExchangerBlock extends CoveredDirectionalBlock
         entityInside(state, level, pos, entity);
         super.baseStepOn(level, pos, state, entity);
     }
-
-    @Override
-    protected java.util.List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
-    }
 }

@@ -104,11 +104,6 @@ public final class ComponentCoverFallback {
         }
     }
 
-    /** Covers are dropped separately; portable host contents retain their existing persistence rules. */
-    public static CompoundTag forItem(BlockEntity owner, CompoundTag tag) {
-        return CoverDrops.withoutCovers(tag);
-    }
-
     /** A cover-only sync must restore logistics slots before evaluating which hosts need ticking. */
     public static void read(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag == null) return;

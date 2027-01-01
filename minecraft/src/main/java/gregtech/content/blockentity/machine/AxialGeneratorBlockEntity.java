@@ -4,7 +4,6 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.AxialStructureTransform;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
@@ -29,11 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Shared solid 3x3x4 assembly and rear shaft output. Storage belongs only to the controller. */
 public abstract class AxialGeneratorBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy,
-                CoverDrops.Machine,
-                MultiblockPortOwner,
-                MachineControl.Provider,
-                TrackedMultiblock {
+        implements WithMachineEnergy, MultiblockPortOwner, MachineControl.Provider, TrackedMultiblock {
     protected final EnergyBuffer energy;
     protected boolean stopped, overloaded;
     private boolean converting, emitted;

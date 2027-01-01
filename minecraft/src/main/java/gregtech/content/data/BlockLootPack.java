@@ -2,6 +2,19 @@ package gregtech.content.data;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.resource.BuiltInPackResources;
+import gregtech.bridge.stack.LootCompat;
+import gregtech.content.block.BlockDrops;
+import gregtech.content.block.GTGrassBlock;
+import gregtech.content.block.misc.CFoamBlock;
+import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.content.block.stone.GTStoneSlabBlock;
+import gregtech.content.block.stone.StoneVariant;
+import gregtech.content.block.wood.TreeHoleBlock;
+import gregtech.content.block.wood.WoodSlabBlock;
+import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.GTConstructionVariants;
+import gregtech.content.registry.GTWoods;
+import gregtech.engine.mod.GregTechIdentity;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -13,6 +26,7 @@ import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.repository.*;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.Block;
 
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
 public final class BlockLootPack extends BuiltInPackResources {
@@ -42,56 +56,27 @@ public final class BlockLootPack extends BuiltInPackResources {
         var gson = new com.google.gson.Gson();
         var result = new HashMap<ResourceLocation, byte[]>();
         var tags = new TreeMap<String, Set<String>>();
+        var addons = GTBlocks.addonBlockIds().collect(java.util.stream.Collectors.toSet());
         for (var block : Mc.blocks()) {
             var id = Mc.blockId(block);
-            if (id == null
-                    || !id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
-                    || block instanceof net.minecraft.world.level.block.LiquidBlock) continue;
-            String tag = BlockHarvestPolicy.tag(BlockHarvestPolicy.tool(block));
-            tags.computeIfAbsent(tag, k -> new TreeSet<>()).add(id.toString());
-            // GT-only tools read the material requirement directly from BlockHarvestPolicy.
-            if (tag.startsWith("minecraft:mineable/")) {
-                int level = BlockHarvestPolicy.level(block);
-                if (level > 0)
-                    tags.computeIfAbsent(
-                                    "minecraft:needs_" + (level >= 3 ? "diamond" : level == 2 ? "iron" : "stone")
-                                            + "_tool",
-                                    k -> new TreeSet<>())
-                            .add(id.toString());
-            }
-            if (block.asItem() == Items.AIR) continue;
-            // Supply vanilla loot only. Blocks overriding getDrops retain their specialized NBT/drop behavior.
-            // Only blocks with stack-carried variants copy state; flattened variants drop their own item ID.
-            Map<String, Object> entry = block instanceof gregtech.engine.block.StatefulBlockLoot stateful
-                    ? Map.of(
-                            "type",
-                            "minecraft:item",
-                            "name",
-                            Mc.itemId(block.asItem()).toString(),
-                            "functions",
-                            List.of(Map.of(
-                                    "function",
-                                    "minecraft:copy_state",
-                                    "block",
-                                    id.toString(),
-                                    "properties",
-                                    stateful.lootStateProperties())))
-                    : Map.of(
-                            "type",
-                            "minecraft:item",
-                            "name",
-                            Mc.itemId(block.asItem()).toString());
-            var pool = Map.of(
-                    "rolls",
-                    1,
-                    "entries",
-                    List.of(entry),
-                    "conditions",
-                    List.of(Map.of("condition", "minecraft:survives_explosion")));
+            if (id == null || block instanceof net.minecraft.world.level.block.LiquidBlock) continue;
+            if (id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)) addHarvestTags(tags, block, id);
+            else if (!addons.contains(id)) continue;
+
+            if (block.asItem() == Items.AIR && !(block instanceof BlockDrops.Dynamic)) continue;
+            var path = LOOT_ROOT + "/blocks/" + id.getPath() + ".json";
+            // Both loaders can select this bottom pack after mod data packs. Never shadow a shipped table.
+            if (BlockLootPack.class.getClassLoader().getResource("data/" + id.getNamespace() + "/" + path) != null)
+                continue;
+            var pools = block instanceof CFoamBlock foam && foam.fresh()
+                    ? List.of()
+                    : List.of(Map.of(
+                            "rolls", 1,
+                            "entries", List.of(entry(block, id)),
+                            "conditions", List.of(Map.of("condition", "minecraft:survives_explosion"))));
             result.put(
-                    ResourceLocation.fromNamespaceAndPath(
-                            id.getNamespace(), LOOT_ROOT + "/blocks/" + id.getPath() + ".json"),
-                    gson.toJson(Map.of("type", "minecraft:block", "pools", List.of(pool)))
+                    ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path),
+                    gson.toJson(Map.of("type", "minecraft:block", "pools", pools))
                             .getBytes(StandardCharsets.UTF_8));
         }
         tags.forEach((tag, values) -> {
@@ -106,6 +91,91 @@ public final class BlockLootPack extends BuiltInPackResources {
         this.index = index;
         resources = Collections.unmodifiableMap(result);
         return resources;
+    }
+
+    private static void addHarvestTags(Map<String, Set<String>> tags, Block block, ResourceLocation id) {
+        String tag = BlockHarvestPolicy.tag(BlockHarvestPolicy.tool(block));
+        tags.computeIfAbsent(tag, k -> new TreeSet<>()).add(id.toString());
+        // GT-only tools read the material requirement directly from BlockHarvestPolicy.
+        if (tag.startsWith("minecraft:mineable/")) {
+            int level = BlockHarvestPolicy.level(block);
+            if (level > 0)
+                tags.computeIfAbsent(
+                                "minecraft:needs_" + (level >= 3 ? "diamond" : level == 2 ? "iron" : "stone") + "_tool",
+                                k -> new TreeSet<>())
+                        .add(id.toString());
+        }
+    }
+
+    private static Map<String, Object> entry(Block block, ResourceLocation id) {
+        if (block instanceof BlockDrops.Dynamic)
+            return Map.of("type", "minecraft:dynamic", "name", BlockDrops.Dynamic.ID.toString());
+        if (block instanceof TreeHoleBlock hole)
+            return item(GTWoods.log(hole.species()).asItem());
+
+        if (GTConstructionVariants.legacy(block)) {
+            var colors = new ArrayList<Map<String, Object>>();
+            for (var color : DyeColor.values()) {
+                var variant =
+                        item(GTConstructionVariants.coloredBlock(block, color).asItem());
+                variant.put("conditions", List.of(stateProperty(id, "color", color.getName())));
+                colors.add(variant);
+            }
+            return Map.of("type", "minecraft:alternatives", "children", colors);
+        }
+
+        var self = item(block.asItem());
+        Block cobble = null;
+        if (block instanceof GTStoneBlock stone && stone.variant() == StoneVariant.STONE)
+            cobble = GTBlocks.getStone(stone.stoneType(), StoneVariant.COBBLE);
+        if (block instanceof GTStoneSlabBlock slab && slab.variant() == StoneVariant.STONE)
+            cobble = GTBlocks.getStoneSlab(slab.stoneType(), StoneVariant.COBBLE);
+        if (block instanceof GTGrassBlock || cobble != null) {
+            self.put("conditions", List.of(LootCompat.silkTouchCondition()));
+            return Map.of(
+                    "type",
+                    "minecraft:alternatives",
+                    "children",
+                    List.of(self, item(cobble == null ? Items.DIRT : cobble.asItem())));
+        }
+        if (block instanceof WoodSlabBlock)
+            self.put(
+                    "functions",
+                    List.of(Map.of(
+                            "function",
+                            "minecraft:set_count",
+                            "count",
+                            2,
+                            "conditions",
+                            List.of(stateProperty(id, "type", "double")))));
+        if (block instanceof gregtech.engine.block.StatefulBlockLoot stateful)
+            self.put(
+                    "functions",
+                    List.of(Map.of(
+                            "function",
+                            "minecraft:copy_state",
+                            "block",
+                            id.toString(),
+                            "properties",
+                            stateful.lootStateProperties())));
+        return self;
+    }
+
+    private static Map<String, Object> stateProperty(ResourceLocation block, String name, String value) {
+        return Map.of(
+                "condition",
+                "minecraft:block_state_property",
+                "block",
+                block.toString(),
+                "properties",
+                Map.of(name, value));
+    }
+
+    private static Map<String, Object> item(Item item) {
+        Map<String, Object> entry = new HashMap<>();
+        entry.put("type", "minecraft:item");
+        entry.put("name", Mc.itemId(item).toString());
+        return entry;
     }
 
     public IoSupplier<InputStream> getRootResource(String... path) {
@@ -139,7 +209,10 @@ public final class BlockLootPack extends BuiltInPackResources {
     }
 
     public Set<String> getNamespaces(PackType type) {
-        return type == PackType.SERVER_DATA ? Set.of("minecraft", "gt6ce") : Set.of();
+        if (type != PackType.SERVER_DATA) return Set.of();
+        var namespaces = new HashSet<>(Set.of("minecraft", GregTechIdentity.REGISTRY_NAMESPACE));
+        GTBlocks.addonBlockIds().map(ResourceLocation::getNamespace).forEach(namespaces::add);
+        return namespaces;
     }
 
     public void close() {

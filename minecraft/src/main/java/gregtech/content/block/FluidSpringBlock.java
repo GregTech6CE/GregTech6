@@ -2,6 +2,8 @@ package gregtech.content.block;
 
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import java.util.List;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -62,32 +65,40 @@ public class FluidSpringBlock extends CoveredBlock implements EntityBlock, Toolt
     }
 
     /** A spring's output and rate are part of its registered block identity. */
-    private ItemStack packed(@Nullable BlockEntity entity) {
+    private ItemStack packed(ItemStack stack, @Nullable BlockEntity entity) {
         if (spring == null && entity instanceof FluidSpringBlockEntity be) {
             var variant = gregtech.content.registry.GTFluidSprings.byFluid(be.fluidId());
-            if (variant != null) return new ItemStack(variant);
+            if (variant != null) return StackCompat.transmuteCopy(stack, variant);
             if (!be.fluidId().isEmpty()) {
-                // Preserve an unmapped legacy/external output rather than silently changing it.
-                var data = new CompoundTag();
-                data.putString("spring", be.fluidId());
-                data.putInt("amount", be.amount());
-                var stack = new ItemStack(this);
-                gregtech.bridge.stack.BlockEntityData.write(stack, data, be.getType());
-                return stack;
+                // An unmapped legacy/external output still needs its explicit fluid and rate.
+                BlockEntityData.update(stack, be.getType(), data -> {
+                    data.putString("spring", be.fluidId());
+                    data.putInt("amount", be.amount());
+                });
             }
         }
-        return new ItemStack(this);
+        return stack;
     }
 
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(packed(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
+        var drops = super.baseDrops(state, builder);
+        if (spring == null) {
+            var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+            drops.replaceAll(drop -> drop.is(asItem()) ? packed(drop, entity) : drop);
+        }
+        return drops;
+    }
+
+    @Override
+    public boolean isHostDrop(ItemStack stack) {
+        return Block.byItem(stack.getItem()) instanceof FluidSpringBlock;
     }
 
     @Override
     protected ItemStack onGetCloneItemStack(
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        return packed(level.getBlockEntity(pos));
+        return packed(new ItemStack(this), level.getBlockEntity(pos));
     }
 
     @Override
@@ -95,7 +106,7 @@ public class FluidSpringBlock extends CoveredBlock implements EntityBlock, Toolt
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (spring != null) return;
-        CompoundTag data = gregtech.bridge.stack.BlockEntityData.read(stack);
+        CompoundTag data = BlockEntityData.read(stack);
         if (data == null || !data.contains("spring", Tag.TAG_STRING) || !data.contains("amount", Tag.TAG_INT)) return;
         ResourceLocation fluidId = ResourceLocation.tryParse(data.getString("spring"));
         if (fluidId == null || data.getInt("amount") <= 0) return;

@@ -2,6 +2,7 @@ package gregtech.content.block.tool;
 
 import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.tool.PortableContainerBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.shapes.*;
 
 /** Placeable vessel; the same item fluid data survives placement and removal. */
 public final class PortableContainerBlock extends GTBlock
-        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     private final PortableFluidContainerSpec spec;
     private final VoxelShape shape;
 
@@ -92,8 +93,10 @@ public final class PortableContainerBlock extends GTBlock
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        BlockEntity be = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        return List.of(be instanceof PortableContainerBlockEntity vessel ? vessel.contents() : new ItemStack(this));
+        return super.getDrops(state, withBlockDrops(builder, out -> {
+            var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+            out.accept(entity instanceof PortableContainerBlockEntity vessel ? vessel.contents() : new ItemStack(this));
+        }));
     }
 
     @Override

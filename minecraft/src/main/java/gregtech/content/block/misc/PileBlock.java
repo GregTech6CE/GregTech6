@@ -1,12 +1,13 @@
 package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.misc.PileBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -77,7 +78,8 @@ import org.jetbrains.annotations.Nullable;
  *       already had.</li>
  * </ul>
  */
-public class PileBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+public class PileBlock extends CoveredBlock
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     /**
      * The stack size GT6 draws, as a block state.
      *
@@ -255,33 +257,32 @@ public class PileBlock extends CoveredBlock implements EntityBlock, SimpleWaterl
     @Override
     protected void baseOnRemove(
             BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof PileBlockEntity pile) {
+        if (!state.is(newState.getBlock())
+                && level.getBlockEntity(pos) instanceof PileBlockEntity pile
+                && !CoverDrops.hasPlayerHarvest(pile)
+                && !CoverDrops.isDropSuppressed(pile)) {
             for (ItemStack stack : pile.contents()) popResource(level, pos, stack);
             pile.clearContents();
         }
         super.baseOnRemove(state, level, pos, newState, movedByPiston);
     }
 
-    /**
-     * GT6 hands the stored stack out through {@code getDrops}
-     * ({@code MultiTileEntityPlaceable}) - the drop route a player break, a piston move with
-     * drops and an explosion take: {@code Block.dropResources} passes the block entity as the
-     * {@code BLOCK_ENTITY} loot parameter ({@code Level.destroyBlock}), which is where the port
-     * reads the pile from.
-     *
-     * <p>The pile is emptied as it hands its contents over, so {@link #onRemove} - the catch-all for the
-     * removal paths that roll no loot ({@code Level.removeBlock}, {@code /setblock}, a pushed piston) -
-     * can never hand the same contents out twice. Overriding {@code getDrops} replaces the default loot,
-     * and no auxiliary block item is added: GT6's drop is the stored material stack.</p>
-     */
+    // Removal without loot (e.g. /setblock) still spills a pile. Once loot is rolled it owns
+    // the contents, even when a condition or a replacement table returns nothing.
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        List<ItemStack> drops = new ArrayList<>();
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PileBlockEntity pile) {
-            drops.addAll(pile.contents());
+        var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (entity instanceof PileBlockEntity pile) {
+            var contents = pile.contents();
             pile.clearContents();
+            withBlockDrops(builder, contents::forEach);
         }
-        return drops;
+        return super.baseDrops(state, builder);
+    }
+
+    @Override
+    public boolean isHostDrop(ItemStack stack) {
+        return !stack.isEmpty();
     }
 
     /** GT6's middle-click returns one of the material item represented by the pile. */

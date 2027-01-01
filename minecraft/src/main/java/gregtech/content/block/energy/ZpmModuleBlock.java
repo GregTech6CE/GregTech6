@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.ZpmModuleBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.energy.ZpmEnergy;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.*;
 
 public final class ZpmModuleBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
@@ -55,11 +57,10 @@ public final class ZpmModuleBlock extends CoveredBlock implements EntityBlock, S
     @Override
     protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new ItemStack(this);
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof ZpmModuleBlockEntity z) ZpmEnergy.set(stack, z.energy());
-        return java.util.List.of(stack);
+        var drops = super.baseDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ZpmModuleBlockEntity module)
+            BlockDrops.updateSelf(this, drops, stack -> ZpmEnergy.set(stack, module.energy()));
+        return drops;
     }
 
     @Override

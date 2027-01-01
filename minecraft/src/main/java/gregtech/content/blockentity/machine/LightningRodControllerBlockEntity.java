@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -20,10 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Original five solid layers plus rod pillar; a strike stores 18000 packets of 32768 EU. */
 public class LightningRodControllerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Capacitor,
-                CoverDrops.Machine,
-                gregtech.engine.multiblock.MultiblockPortOwner,
-                TrackedMultiblock {
+        implements WithMachineEnergy.Capacitor, gregtech.engine.multiblock.MultiblockPortOwner, TrackedMultiblock {
     public static final long PACKET = gregtech.engine.multiblock.AdvancedControllerRules.LIGHTNING_PACKET,
             ENERGY_CAPACITY = gregtech.engine.multiblock.AdvancedControllerRules.LIGHTNING_CAPACITY;
     private static final Set<LightningRodControllerBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());

@@ -1,11 +1,8 @@
 package gregtech.content.block.wood;
 
-import java.util.List;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /** A GT6 wood slab: two half slabs merged into a double slab return two items when mined. */
 public final class WoodSlabBlock extends SlabBlock implements gregtech.engine.block.FaceGridSlab {
@@ -76,10 +73,5 @@ public final class WoodSlabBlock extends SlabBlock implements gregtech.engine.bl
     @Override
     public BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
         return rotate(state, mirror.getRotation(state.getValue(FACING)));
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(this, state.getValue(TYPE) == SlabType.DOUBLE ? 2 : 1));
     }
 }

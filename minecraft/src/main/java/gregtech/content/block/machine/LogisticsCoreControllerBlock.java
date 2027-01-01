@@ -29,7 +29,6 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -107,11 +106,6 @@ public final class LogisticsCoreControllerBlock extends CoveredDirectionalBlock
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.OriginalControllerTooltips.standalone(
                 gregtech.content.multiblock.OriginalControllerTooltipData.Family.LOGISTICS_CORE, tooltip);
-    }
-
-    @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
-        return List.of(new ItemStack(this));
     }
 
     @Override

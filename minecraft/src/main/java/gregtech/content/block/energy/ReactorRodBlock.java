@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.bridge.block.GTBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.PlacedReactorRodBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.*;
 
 /** Standalone GT6 rod, 4 x 16 x 4 pixels; only a core performs neutron simulation. */
-public final class ReactorRodBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public final class ReactorRodBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, BlockDrops.Dynamic {
     private static final VoxelShape SHAPE = box(6, 0, 6, 10, 16, 10);
 
     public ReactorRodBlock() {
@@ -46,9 +47,10 @@ public final class ReactorRodBlock extends GTBlock implements EntityBlock, Simpl
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PlacedReactorRodBlockEntity rod)
-            return List.of(rod.rod());
-        return List.of(new ItemStack(this));
+        return super.getDrops(state, withBlockDrops(builder, out -> {
+            var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+            out.accept(entity instanceof PlacedReactorRodBlockEntity rod ? rod.rod() : new ItemStack(this));
+        }));
     }
 
     @Override

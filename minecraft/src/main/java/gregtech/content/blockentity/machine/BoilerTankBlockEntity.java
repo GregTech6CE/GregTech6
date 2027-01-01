@@ -5,7 +5,6 @@ import gregtech.api.machine.BlockFace;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.BoilerTankBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
@@ -50,7 +49,6 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Thermal,
                 PlungerTarget,
                 BufferedHeatHandler,
-                CoverDrops.Machine,
                 gregtech.api.sensor.CompressionSensorSource {
 
     private final gregtech.bridge.capability.AdjacentCapabilityCache<GTFluidHandler> steamOutput =

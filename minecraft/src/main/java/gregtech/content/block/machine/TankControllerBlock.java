@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -25,7 +24,6 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -119,40 +117,6 @@ public class TankControllerBlock extends CoveredDirectionalBlock
             @NotNull List<Component> tooltip,
             @NotNull TooltipFlag flag) {
         gregtech.client.MultiblockTankTooltips.append(size, valveSpec, stack, tooltip, registries);
-    }
-
-    @Override
-    protected java.util.List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
-        ItemStack result = new ItemStack(this);
-        if (context.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof MultiblockTankControllerBlockEntity tank) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    tank,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            tank, tank.getLevel().registryAccess()));
-            data.remove("gt.tank");
-            data.remove("gt.size");
-            gregtech.bridge.stack.BlockEntityData.write(result, data);
-        }
-        return java.util.List.of(result);
-    }
-
-    @Override
-    protected ItemStack onGetCloneItemStack(
-            BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        ItemStack result = new ItemStack(this);
-        if (level.getBlockEntity(pos) instanceof MultiblockTankControllerBlockEntity tank) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    tank,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            tank, tank.getLevel().registryAccess()));
-            data.remove("gt.tank");
-            data.remove("gt.size");
-            gregtech.bridge.stack.BlockEntityData.write(result, data);
-        }
-        return result;
     }
 
     @Override

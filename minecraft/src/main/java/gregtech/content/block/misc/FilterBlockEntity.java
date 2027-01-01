@@ -5,7 +5,6 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.blockentity.CapabilityRelayBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.logistics.FilterPolicy;
 import gregtech.content.logistics.FilterRules;
 import gregtech.content.logistics.LogisticsItemFilter;
@@ -27,8 +26,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /** Ghost templates select cargo; front-side capability operations bypass template selection. */
-public class FilterBlockEntity extends CapabilityRelayBlockEntity
-        implements MenuProvider, LogisticsSemiFilteredItem, CoverDrops.Machine {
+public class FilterBlockEntity extends CapabilityRelayBlockEntity implements MenuProvider, LogisticsSemiFilteredItem {
     private static final String NBT_BLACKLIST = "gt.blacklist";
     private static final String NBT_TEMPLATES = "gt.filter_templates";
     private static final String IGNORE_ITEM_DATA = "IgnoreItemData";
@@ -47,11 +45,6 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity
 
     public FilterBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.FILTER.get(), pos, state);
-    }
-
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return key.equals(NBT_BLACKLIST) || key.equals(NBT_TEMPLATES);
     }
 
     public SimpleContainer templates() {
@@ -200,6 +193,10 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity
     @Override
     protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeMachine(tag, lookup);
+        saveItemConfig(tag, lookup);
+    }
+
+    void saveItemConfig(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putBoolean(NBT_BLACKLIST, blacklist);
         var list = new ListTag();
         for (int slot = 0; slot < FilterPolicy.TEMPLATES; slot++) {

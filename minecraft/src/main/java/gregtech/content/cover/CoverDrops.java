@@ -1,7 +1,5 @@
 package gregtech.content.cover;
 
-import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.blockentity.machine.ProtocolSlot;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -25,15 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Detaches covers on removal and includes them in their host's player-break loot. */
 public final class CoverDrops {
-    /** A machine shell does not carry its working state. Opt in only fields restored on placement. */
-    public interface Machine {
-        Machine EMPTY_SHELL = new Machine() {};
-
-        default boolean keepsMachineItemField(String key) {
-            return false;
-        }
-    }
-
     private static final class Harvest {
         final ServerPlayer player;
         final BlockEntity owner;
@@ -207,7 +196,7 @@ public final class CoverDrops {
         return drops;
     }
 
-    static boolean hasPlayerHarvest(@Nullable BlockEntity owner) {
+    public static boolean hasPlayerHarvest(@Nullable BlockEntity owner) {
         if (owner == null) return false;
         var harvests = HARVESTS.get();
         if (harvests == null || harvests.isEmpty()) return false;
@@ -366,13 +355,6 @@ public final class CoverDrops {
         return tag;
     }
 
-    private static void keepMachineItemData(Machine machine, CompoundTag tag) {
-        for (String key : new ArrayList<>(tag.getAllKeys())) {
-            if (key.equals("id") || machine.keepsMachineItemField(key)) continue;
-            tag.remove(key);
-        }
-    }
-
     /** Called on block replacement, not chunk unload; clears every attached cover without live-host side effects. */
     public static void dropAll(BlockEntity owner) {
         clearAll(owner, true);
@@ -389,21 +371,13 @@ public final class CoverDrops {
 
     public static List<ItemStack> capture(
             BlockState state, ServerLevel level, BlockEntity owner, List<ItemStack> drops) {
-        if (owner == null
-                || !net.minecraft.core.registries.BuiltInRegistries.BLOCK
-                        .getKey(state.getBlock())
-                        .getNamespace()
-                        .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return drops;
+        if (owner == null || !(state.getBlock() instanceof CoverHostBlock host)) return drops;
         for (var stack : drops) {
-            if (!stack.is(state.getBlock().asItem())) continue;
+            if (stack.isEmpty() || !host.isHostDrop(stack)) continue;
             var tag = gregtech.bridge.stack.BlockEntityData.read(stack);
             if (tag == null) continue;
             // Preserve intentional contents of portable tanks, but never duplicate their covers.
             withoutCovers(tag);
-            // Retain only the data that the corresponding machine restores on placement.
-            var machine = ProtocolSlot.DROPS.find(owner, null);
-            if (machine == null && owner instanceof MachineBlockEntity) machine = Machine.EMPTY_SHELL;
-            if (machine != null) keepMachineItemData(machine, tag);
             boolean empty = tag.isEmpty() || tag.size() == 1 && tag.contains("id");
             if (empty) gregtech.bridge.stack.BlockEntityData.remove(stack);
             else gregtech.bridge.stack.BlockEntityData.write(stack, tag);

@@ -3,6 +3,8 @@ package gregtech.content.block.inventory;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.inventory.MetalChestBlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.engine.GTWaterloggable;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -209,16 +212,16 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
     @Override
     protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        ItemStack result = new ItemStack(this);
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof MetalChestBlockEntity chest) {
-            var data = chest.lootItemData();
-            if (data.isEmpty()) return java.util.List.of(result);
-            data.putString("id", "gt6ce:metal_chest");
-            gregtech.bridge.stack.BlockEntityData.write(result, data);
+        var drops = super.baseDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MetalChestBlockEntity chest) {
+            BlockDrops.updateSelf(this, drops, stack -> {
+                var data = chest.lootItemData();
+                if (data.isEmpty()) return;
+                data.putString("id", "gt6ce:metal_chest");
+                BlockEntityData.update(stack, tag -> tag.merge(data));
+            });
         }
-        return java.util.List.of(result);
+        return drops;
     }
 
     @Override

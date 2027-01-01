@@ -1,8 +1,6 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.data.MaterialPrefix;
-import gregtech.content.registry.GTItems;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.util.List;
@@ -18,7 +16,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
  * GT6 {@code BlockCrystalOres}: the twelve Nether crystal variants are dense ores, not
  * decorative icon blocks. Each drops two raw ores without Fortune and gives 3–6 XP.
  */
-public final class CrystalOreBlock extends IconSetBlock implements DenseOreBlock {
+public final class CrystalOreBlock extends IconSetBlock implements DenseOreBlock, BlockDrops.Dynamic {
     private final String materialName;
 
     public CrystalOreBlock(Properties properties, String iconName, String materialName) {
@@ -33,14 +31,10 @@ public final class CrystalOreBlock extends IconSetBlock implements DenseOreBlock
     /** GT6 {@code BlockCrystalOres.getDrops}: Fortune N yields 2..(2N+3) raw ores. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        OreHarvest harvest = OreHarvest.from(builder);
-        if (harvest.silkTouch()) {
-            return List.of(new ItemStack(this));
-        }
-        int fortune = Math.max(0, harvest.fortune());
-        int amount = fortune == 0 ? 2 : 2 + builder.getLevel().random.nextInt(fortune * 2 + 2);
-        ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, material(), amount);
-        return raw.isEmpty() ? List.of() : List.of(raw);
+        return super.getDrops(state, withBlockDrops(builder, out -> {
+            var raw = OreHarvest.denseDrop(state, material(), builder);
+            if (!raw.isEmpty()) out.accept(raw);
+        }));
     }
 
     /** GT6 {@code BlockCrystalOres.getExpDrop}: 3–6 XP, independent of Fortune. */

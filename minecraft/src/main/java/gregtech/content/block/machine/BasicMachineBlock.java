@@ -314,14 +314,4 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
         super.baseOnRemove(state, level, pos, next, moving);
     }
-
-    @Override
-    protected java.util.List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-
-        return java.util.List.of(createMachineDrop(
-                state,
-                builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)));
-    }
 }

@@ -159,12 +159,6 @@ public final class SpikeBlock extends GTBlock
         return new ItemStack(this);
     }
 
-    @Override
-    public java.util.List<ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
-    }
-
     public static Mode itemMode(ItemStack stack) {
         return stack.getItem() instanceof net.minecraft.world.item.BlockItem item
                         && item.getBlock() instanceof SpikeBlock spike

@@ -147,10 +147,4 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
                 ? InteractionResult.sidedSuccess(level.isClientSide)
                 : InteractionResult.PASS;
     }
-
-    @Override
-    protected List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
-        return List.of(new ItemStack(this));
-    }
 }

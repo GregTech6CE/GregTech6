@@ -131,7 +131,7 @@ public class BoilerTankBlock extends CoveredBlock
         var entity = context.getOptionalParameter(
                 net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
         if (entity instanceof BoilerTankBlockEntity boiler && boiler.barometerValue() > 4) return List.of();
-        return List.of(new ItemStack(this));
+        return super.baseDrops(state, context);
     }
 
     @Nullable

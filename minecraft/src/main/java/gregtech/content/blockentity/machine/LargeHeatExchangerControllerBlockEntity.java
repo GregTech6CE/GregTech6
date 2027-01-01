@@ -4,7 +4,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidTankGT;
@@ -31,7 +30,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Thermal,
                 BufferedHeatHandler,
-                CoverDrops.Machine,
                 MultiblockPortOwner,
                 MultiblockToolTarget,
                 GTFluidHandler.Delegating,
@@ -69,12 +67,8 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
             level.setBlock(worldPosition, getBlockState().setValue(facing, Direction.DOWN), 3);
     }
 
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return switch (key) {
-            case "gt.output", "gt.eff", "gt.fuelmap", "gt.energy.emitted" -> true;
-            default -> false;
-        };
+    public void saveItemConfig(CompoundTag tag) {
+        HeatExchangerData.save(tag, settings());
     }
 
     public HeatExchangerRules.Settings settings() {
@@ -351,7 +345,7 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     @Override
     protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeMachine(tag, lookup);
-        HeatExchangerData.save(tag, settings);
+        saveItemConfig(tag);
         heat.save(tag, "gt.energy");
         tag.putBoolean("gt.active", active);
         tag.putLong("gt.active.data", activityHistory);

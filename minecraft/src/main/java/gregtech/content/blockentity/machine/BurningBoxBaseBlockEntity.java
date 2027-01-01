@@ -5,7 +5,6 @@ import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.GTFacingMachineBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
@@ -24,8 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Burning boxes share a front hatch, fuel/ash slots and an upward, lossy HU outlet. */
-abstract class BurningBoxBaseBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Single, CoverDrops.Machine, BlockContents {
+abstract class BurningBoxBaseBlockEntity extends MachineBlockEntity implements WithMachineEnergy.Single, BlockContents {
     protected final MachineSpec spec;
     protected final GTItemStackHandler inventory;
     protected final EnergyBuffer energy = new EnergyBuffer(context);

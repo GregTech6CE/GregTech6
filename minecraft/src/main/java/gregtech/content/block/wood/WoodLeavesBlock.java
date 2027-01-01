@@ -1,5 +1,6 @@
 package gregtech.content.block.wood;
 
+import gregtech.content.block.BlockDrops;
 import gregtech.content.registry.GTWoods;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * because GT6 never places leaves below the trunk). The drop itself stays GT6's
  * ({@link #getDrops}: saplings and the occasional stick).
  */
-public class WoodLeavesBlock extends LeavesBlock {
+public class WoodLeavesBlock extends LeavesBlock implements BlockDrops.Dynamic {
     private final WoodSpecies species;
 
     public WoodLeavesBlock(WoodSpecies species, Properties properties) {
@@ -78,6 +79,12 @@ public class WoodLeavesBlock extends LeavesBlock {
     @Override
     public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
             net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+        return super.getDrops(
+                state, withBlockDrops(builder, out -> leafDrops(builder).forEach(out)));
+    }
+
+    private java.util.List<net.minecraft.world.item.ItemStack> leafDrops(
             net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var tool =
                 builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);

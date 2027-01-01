@@ -4,6 +4,7 @@ import gregtech.api.material.*;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.content.registry.GTBlockEntities;
@@ -110,18 +111,19 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
         var drops = super.baseDrops(state, context);
-        if (!(context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
-                instanceof AdvancedCraftingTableBlockEntity table)) return drops;
-        var data = new CompoundTag();
-        table.saveRefunds(data, context.getLevel().registryAccess());
-        if (data.isEmpty()) return drops;
-        data.putString(
-                "id",
-                BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(table.getType()).toString());
-        for (var drop : drops) {
-            if (!drop.is(asItem())) continue;
-            BlockEntityData.update(drop, tag -> tag.merge(data));
-            break;
+        if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
+                instanceof AdvancedCraftingTableBlockEntity table) {
+            BlockDrops.updateSelf(this, drops, stack -> {
+                var data = new CompoundTag();
+                table.saveRefunds(data, context.getLevel().registryAccess());
+                if (data.isEmpty()) return;
+                data.putString(
+                        "id",
+                        BuiltInRegistries.BLOCK_ENTITY_TYPE
+                                .getKey(table.getType())
+                                .toString());
+                BlockEntityData.update(stack, tag -> tag.merge(data));
+            });
         }
         return drops;
     }

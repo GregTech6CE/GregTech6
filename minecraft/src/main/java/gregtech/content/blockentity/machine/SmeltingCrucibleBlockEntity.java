@@ -6,7 +6,6 @@ import gregtech.api.material.GTValues;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -54,7 +53,6 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy,
-                CoverDrops.Machine,
                 BlockContents,
                 gregtech.engine.machine.ITileEntityCrucible,
                 gregtech.engine.fluid.MoltenMaterialStorage,

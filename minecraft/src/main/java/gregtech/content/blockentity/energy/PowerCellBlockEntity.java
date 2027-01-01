@@ -41,9 +41,13 @@ public final class PowerCellBlockEntity extends CoveredBlockEntity {
     }
 
     public ItemStack asItem() {
-        var stack = new ItemStack(getBlockState().getBlock());
-        ((PowerCellItem) stack.getItem()).setCharge(stack, charge);
-        return ((PowerCellItem) stack.getItem()).afterEnergyTransfer(stack);
+        return pack(new ItemStack(getBlockState().getBlock()));
+    }
+
+    public ItemStack pack(ItemStack stack) {
+        var cell = (PowerCellItem) stack.getItem();
+        cell.setCharge(stack, charge);
+        return cell.afterEnergyTransfer(stack);
     }
 
     @Override

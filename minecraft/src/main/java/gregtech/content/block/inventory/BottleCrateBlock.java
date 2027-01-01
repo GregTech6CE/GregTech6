@@ -5,6 +5,7 @@ import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -222,10 +224,10 @@ public class BottleCrateBlock extends GTHorizontalDirectionalBlock
     @Override
     public List<ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof BottleCrateBlockEntity crate) return List.of(crate.packedStack());
-        return List.of(new ItemStack(this));
+        var drops = super.getDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof BottleCrateBlockEntity crate)
+            BlockDrops.updateSelf(this, drops, crate::packInto);
+        return drops;
     }
 
     @Override

@@ -22,7 +22,6 @@ import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import java.util.*;
 import javax.annotation.Nullable;
@@ -34,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Resolves a remote transformer and applies packet limits, line loss and native overload effects. */
 public class LongDistanceTransformerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy, CoverDrops.Machine, gregtech.api.platform.machine.MachineControl.Provider {
+        implements WithMachineEnergy, gregtech.api.platform.machine.MachineControl.Provider {
     private long distance, maximumVoltage, history;
     private boolean active;
     private Set<BlockPos> wires = Set.of();

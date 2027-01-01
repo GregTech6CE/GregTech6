@@ -3,11 +3,9 @@ package gregtech.content.block.stone;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.registry.GTBlocks;
-import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.material.MaterialPresentation;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,7 +26,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -141,18 +138,6 @@ public final class GTStoneSlabBlock extends Block
     @Override
     public boolean useShapeForLightOcclusion(BlockState state) {
         return true;
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        boolean silkTouch = OreHarvest.from(params).silkTouch();
-        if (variant == StoneVariant.STONE && !silkTouch) {
-            Block cobble = GTBlocks.getStoneSlab(stoneType, StoneVariant.COBBLE);
-            if (cobble != null) {
-                return List.of(new ItemStack(cobble));
-            }
-        }
-        return List.of(new ItemStack(this));
     }
 
     @Override

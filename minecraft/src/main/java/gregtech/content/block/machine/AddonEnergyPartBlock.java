@@ -77,10 +77,4 @@ public class AddonEnergyPartBlock extends CoveredHorizontalDirectionalBlock impl
         }
         super.baseOnRemove(state, level, pos, next, moving);
     }
-
-    @Override
-    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(asItem()));
-    }
 }

@@ -2,6 +2,7 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.GearboxBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
@@ -43,7 +44,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 custom gearbox: wrench mounts physical gears; monkey wrench selects axle axis. */
 public class GearboxBlock extends CoveredBlock
-        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
+        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock, BlockDrops.Dynamic {
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -148,6 +149,11 @@ public class GearboxBlock extends CoveredBlock
     /** Drop the housing and its installed gears separately; old item NBT remains readable. */
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
+        return super.baseDrops(
+                state, withBlockDrops(builder, out -> gearboxDrops(builder).forEach(out)));
+    }
+
+    private List<ItemStack> gearboxDrops(LootParams.Builder builder) {
         var drops = new java.util.ArrayList<ItemStack>();
         drops.add(new ItemStack(this));
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof GearboxBlockEntity gearbox) {
