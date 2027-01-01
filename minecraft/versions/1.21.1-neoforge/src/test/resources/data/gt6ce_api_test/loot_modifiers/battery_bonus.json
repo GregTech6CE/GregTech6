@@ -1,0 +1,14 @@
+{
+  "type": "neoforge:add_table",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "gt6ce:blocks/power_cell_hydrogen" },
+        { "condition": "neoforge:loot_table_id", "loot_table_id": "gt6ce:blocks/battery_lead_acid_lv" }
+      ]
+    },
+    { "condition": "minecraft:match_tool", "predicate": { "items": ["minecraft:wooden_hoe"] } }
+  ],
+  "table": "gt6ce_api_test:battery_bonus"
+}

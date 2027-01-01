@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.ChemicalBatteryBlockEntity;
 import gregtech.content.cover.CoverHostProperties;
 import gregtech.content.cover.CoveredBlock;
@@ -105,8 +106,8 @@ public final class ChemicalBatteryBlock extends CoveredBlock
     protected List<ItemStack> baseDrops(BlockState s, LootParams.Builder loot) {
         var result = super.baseDrops(s, loot);
         if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ChemicalBatteryBlockEntity be)
-            for (var drop : result)
-                if (drop.is(asItem())) ((ChemicalBatteryItem) drop.getItem()).setCharge(drop, be.stored());
+            BlockDrops.updateSelf(
+                    this, result, drop -> ((ChemicalBatteryItem) drop.getItem()).setCharge(drop, be.stored()));
         return result;
     }
 

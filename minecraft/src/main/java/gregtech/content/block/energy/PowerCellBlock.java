@@ -2,6 +2,7 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.PowerCellBlockEntity;
 import gregtech.content.cover.CoverHostProperties;
 import gregtech.content.cover.CoveredBlock;
@@ -108,8 +109,10 @@ public final class PowerCellBlock extends CoveredBlock
     @Override
     protected List<ItemStack> baseDrops(BlockState s, LootParams.Builder loot) {
         var drops = super.baseDrops(s, loot);
-        if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PowerCellBlockEntity cell)
-            drops.replaceAll(drop -> drop.is(asItem()) ? cell.pack(drop) : drop);
+        // A bare filled cell means full charge, so every surplus cell must use the empty variant.
+        if (spec.filled()
+                && loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PowerCellBlockEntity cell)
+            BlockDrops.updateSelf(this, drops, cell::pack, cell::emptyShell);
         return drops;
     }
 

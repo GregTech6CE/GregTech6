@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.energy.PowerCellBlock;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.energy.PowerCellSpec;
@@ -45,9 +46,23 @@ public final class PowerCellBlockEntity extends CoveredBlockEntity {
     }
 
     public ItemStack pack(ItemStack stack) {
+        return pack(stack, charge);
+    }
+
+    public ItemStack emptyShell(ItemStack stack) {
+        return pack(stack, 0);
+    }
+
+    private static ItemStack pack(ItemStack stack, long energy) {
         var cell = (PowerCellItem) stack.getItem();
-        cell.setCharge(stack, charge);
-        return cell.afterEnergyTransfer(stack);
+        cell.setCharge(stack, energy);
+        var result = cell.afterEnergyTransfer(stack);
+        if (result != stack) {
+            // The empty variant is a fresh item. Retain the loot table's name and other components.
+            StackData.copyAll(stack, result);
+            StackData.remove(result, PowerCellItem.CHARGE);
+        }
+        return result;
     }
 
     @Override
