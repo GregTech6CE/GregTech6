@@ -546,8 +546,6 @@ public final class GTMaterialFields {
         BY_FIELD.put("Endstone", "Endstone");
         BY_FIELD.put("Obsidian", "Obsidian");
         BY_FIELD.put("Bedrock", "Bedrock");
-        BY_FIELD.put("PrismarineLight", "Prismarine");
-        BY_FIELD.put("PrismarineDark", "PrismarineDark");
         BY_FIELD.put("Bluestone", "Bluestone");
         BY_FIELD.put("Oilshale", "Oil Shale");
         BY_FIELD.put("Petrotheum", "Petrotheum");

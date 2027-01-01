@@ -12,8 +12,6 @@ public final class StoneMaterials {
     public static final GTMaterial Netherrack = GTMaterialRegistry.requireInstalled("Netherrack");
     public static final GTMaterial NetherBrick = GTMaterialRegistry.requireInstalled("NetherBrick");
     public static final GTMaterial Endstone = GTMaterialRegistry.requireInstalled("Endstone");
-    public static final GTMaterial Prismarine = GTMaterialRegistry.requireInstalled("Prismarine");
-    public static final GTMaterial PrismarineDark = GTMaterialRegistry.requireInstalled("PrismarineDark");
     public static final GTMaterial Bluestone = GTMaterialRegistry.requireInstalled("Bluestone");
     public static final GTMaterial SkyStone = GTMaterialRegistry.requireInstalled("SkyStone");
     public static final GTMaterial Shale = GTMaterialRegistry.requireInstalled("Shale");

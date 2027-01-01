@@ -68,7 +68,6 @@ public class MaterialGroups {
             Fluorite = any("AnyFluorite"),
             Phosphorus = any("AnyPhosphorus"),
             Blaze = any("AnyBlaze"),
-            Prismarine = any("AnyPrismarine"),
             Grains = any("AnyGrains"),
             Flour = any("AnyFlour"),
             FlourGrains = any("AnyFlourOrGrains"),

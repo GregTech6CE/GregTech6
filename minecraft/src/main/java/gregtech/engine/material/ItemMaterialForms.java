@@ -69,7 +69,8 @@ public final class ItemMaterialForms {
         var prefixes = new HashMap<String, String>();
         for (String prefix : ItemMaterialForm.STANDARD_ORES) prefixes.put(MaterialPrefix.camelToSnake(prefix), prefix);
         for (String prefix : ItemMaterialForm.DENSE_ORES) prefixes.put(MaterialPrefix.camelToSnake(prefix), prefix);
-        for (var prefix : List.of("blockRaw", "blockDust", "blockIngot", "blockGem", "blockPlate", "blockPlateGem"))
+        for (var prefix : List.of(
+                "blockRaw", "blockDust", "blockIngot", "blockIngot4", "blockGem", "blockPlate", "blockPlateGem"))
             prefixes.put(MaterialPrefix.camelToSnake(prefix), prefix);
         // Both the source spelling and the port's identical renamed form tags are accepted.
         for (var prefix : PrefixRegistry.all()) {

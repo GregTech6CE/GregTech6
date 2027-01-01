@@ -86,10 +86,8 @@ public final class VanillaMaterialCorrections {
         stoneFamily("MudBrick", new String[] {"mud_bricks"}, new String[] {"mud_brick"});
         stoneFamily("RedNetherBrick", new String[] {"red_nether_bricks"}, new String[] {"red_nether_brick"});
         stoneFamily("Purpur", new String[] {"purpur_block", "purpur_pillar"}, new String[] {"purpur"});
-        stoneFamily("PrismarineDark", new String[] {"dark_prismarine"}, new String[] {"dark_prismarine"});
         family("Sand", new String[] {"sandstone_stairs"}, 27 * U / 4);
         family("RedSand", new String[] {"red_sandstone_stairs"}, 27 * U / 4);
-        family("Prismarine", new String[] {"prismarine_stairs", "prismarine_brick_stairs"}, 27 * U / 4);
         family("NetherQuartz", new String[] {"smooth_quartz", "quartz_stairs"}, 3 * U);
         copper();
     }

@@ -14,7 +14,7 @@
 
 - **常见工业金属与合金**：`Invar`（殷钢）、`Electrum`（琥珀金）、`Bronze`、`Steel`、`Brass`、`Constantan`、`TinAlloy`、`DamascusSteel`、`CastIron`、`Duralumin`、`TitaniumIridium`、`Germanium`、`Indium`、`TungstenCarbide`、`WroughtIron`、`Bismuth`、`RoseGold`、`SterlingSilver`、`Aluminium`、`Cobalt`、`AluminiumBrass` 等。
 - **燃料、化工与常见矿物/宝石**：`CoalCoke`、`Creosote`、`WoodTreated`、`Oil`、`Fuel`、`Sulfur`、`Potassium`、`PotassiumNitrate`、`SulfuricAcid`、`AquaRegia`、`SodiumHydroxide`、`SodiumHydrogencarbonate`、`Rubber`、`Plastic`、`Apatite`、`Ashes`、`Peat`、`Fluorite`、`Lubricant`、`Zircon`、`Azurite`、`Amber`、`Cinnabar`、`Mercury`、`BlueTopaz`、`Jade`、`Sphalerite`、`Lignite`、`Blueschist`、`Greenschist`、`Bentonite`、`Kaolinite`、`Palygorskite`、HBM 来源的 13 种现实元素/矿物/聚合物（`Asbestos`、`Niobium`、`Tantalum`、`PVC` 等）以及 GT5U 来源的 `HSSE`/`HSSG`/`HSSS`/`PlatinumGroupSludge`。
-- **已被现代原版吸收的材料**：Et Futurum / Netherite Plus 标注的 `Netherite`、`AncientDebris`、`Andesite`、`Diorite`、`Deepslate`、`Prismarine*`、`Basalt` 等。
+- **已被现代原版吸收的材料**：Et Futurum / Netherite Plus 标注的 `Netherite`、`AncientDebris`、`Andesite`、`Diorite`、`Deepslate`、`Basalt` 等。海晶石系列按[原版碎片与砂粒](../decisions/material-system/item-composition.md#原版海晶石系列)建模，不保留独立暗海晶石材料。
 
 ## 二、保留：GT6 深度内化材料白名单
 

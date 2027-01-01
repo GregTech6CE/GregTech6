@@ -718,8 +718,6 @@ public final class ImportedMaterialData {
                 Endstone = GT6Materials.Stones.Endstone,
                 NetherBrick = GT6Materials.Stones.NetherBrick,
                 Netherrack = GT6Materials.Stones.Netherrack,
-                PrismarineDark = GT6Materials.Stones.PrismarineDark,
-                PrismarineLight = GT6Materials.Stones.PrismarineLight,
                 Stone = GT6Materials.Stones.Stone;
     }
 

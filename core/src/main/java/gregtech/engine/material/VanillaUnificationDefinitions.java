@@ -57,6 +57,9 @@ public final class VanillaUnificationDefinitions {
                 new Entry("iron_ingot", MaterialPrefix.ingot, "Fe", MaterialPrefix.ingot.getMaterialWeight()),
                 new Entry("gold_ingot", MaterialPrefix.ingot, "Au", MaterialPrefix.ingot.getMaterialWeight()),
                 new Entry("copper_ingot", MaterialPrefix.ingot, "Cu", MaterialPrefix.ingot.getMaterialWeight()),
+                new Entry("prismarine_shard", MaterialPrefix.ingot, "Prismarine", GTValues.U),
+                new Entry("prismarine_crystals", MaterialPrefix.gem, "Prismarine", GTValues.U),
+                new Entry("prismarine", null, "Prismarine", 4L * GTValues.U),
                 new Entry("brick", MaterialPrefix.ingot, "Brick", MaterialPrefix.ingot.getMaterialWeight()),
                 new Entry(
                         "nether_brick", MaterialPrefix.ingot, "NetherBrick", MaterialPrefix.ingot.getMaterialWeight()),
@@ -196,6 +199,7 @@ public final class VanillaUnificationDefinitions {
             new BlockTarget("gold_block", "blockIngot", "Gold"),
             new BlockTarget("copper_block", "blockIngot", "Copper"),
             new BlockTarget("netherite_block", "blockIngot", "Netherite"),
+            new BlockTarget("prismarine", "blockIngot4", "Prismarine"),
             new BlockTarget("diamond_block", "blockGem", "Diamond"),
             new BlockTarget("emerald_block", "blockGem", "Emerald"),
             new BlockTarget("lapis_block", "blockGem", "Lapis"),

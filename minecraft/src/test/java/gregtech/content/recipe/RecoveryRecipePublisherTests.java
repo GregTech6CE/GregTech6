@@ -1,8 +1,12 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.DataKey;
+import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessMethod;
@@ -15,11 +19,15 @@ import gregtech.api.addon.material.*;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 //? if >=1.21.1 {
@@ -34,6 +42,55 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecoveryRecipePublisherTests {
     private RecoveryRecipePublisherTests() {}
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void vanillaPrismarineRecoversOnlyItsOriginalIngredients(GameTestHelper helper) {
+        var prismarine = GTMaterialRegistry.get("Prismarine");
+        var map = MachineRecipeMaps.Shredder;
+        for (var item : List.of(Items.PRISMARINE_SHARD, Items.PRISMARINE_CRYSTALS)) {
+            var prefix = item == Items.PRISMARINE_SHARD ? MaterialPrefix.ingot : MaterialPrefix.gem;
+            var input = new ItemStack(item);
+            var data = ItemMaterialRegistry.base(item).orElseThrow();
+            helper.assertTrue(data.prefix() == prefix && data.material() == prismarine
+                            && data.amount() == GTValues.U && data.components().size() == 1
+                            && ItemMaterialForms.matches(prefix.getName(), prismarine.getName(), input),
+                    "vanilla unit must retain its own form: " + item);
+            helper.assertTrue(map.findRecipe(List.of(input), List.of(), false, 1, map.itemOutputSlots) == null,
+                    "native unit cannot be shredded into itself: " + item);
+        }
+        helper.assertTrue(ItemMaterialForms.matches("blockIngot4", "Prismarine", new ItemStack(Items.PRISMARINE)),
+                "four shards, not nine, make the vanilla block");
+        var key = new MaterialKey("Prismarine");
+        helper.assertTrue(MaterialViews.catalog().formBindings().find(key).contains(new MaterialFormBinding(
+                        key, new FormKey("blockIngot4"), MaterialFormKind.BLOCK, "minecraft:prismarine", 4 * GTValues.U)),
+                "the published vanilla block must retain its exact material amount");
+        checkPrismarineRecovery(helper, Items.PRISMARINE, 1, 4, 0);
+        checkPrismarineRecovery(helper, Items.PRISMARINE_SLAB, 1, 2, 0);
+        checkPrismarineRecovery(helper, Items.PRISMARINE_STAIRS, 1, 3, 0);
+        checkPrismarineRecovery(helper, Items.PRISMARINE_WALL, 1, 4, 0);
+        checkPrismarineRecovery(helper, Items.PRISMARINE_BRICKS, 1, 9, 0);
+        checkPrismarineRecovery(helper, Items.PRISMARINE_BRICK_SLAB, 2, 9, 0);
+        checkPrismarineRecovery(helper, Items.PRISMARINE_BRICK_STAIRS, 4, 27, 0);
+        checkPrismarineRecovery(helper, Items.DARK_PRISMARINE, 1, 8, 0);
+        checkPrismarineRecovery(helper, Items.DARK_PRISMARINE_SLAB, 1, 4, 0);
+        checkPrismarineRecovery(helper, Items.DARK_PRISMARINE_STAIRS, 1, 6, 0);
+        checkPrismarineRecovery(helper, Items.SEA_LANTERN, 1, 4, 5);
+        helper.succeed();
+    }
+
+    private static void checkPrismarineRecovery(GameTestHelper helper, Item item, int count, int shards, int crystals) {
+        var data = ItemMaterialRegistry.base(item).orElseThrow();
+        var expected = MaterialComponent.of(GTMaterialRegistry.get("Prismarine"), (shards + crystals) * GTValues.U / count);
+        helper.assertTrue(data.components().equals(List.of(expected)), "composition of " + item + ": " + data.components());
+        var map = MachineRecipeMaps.Shredder;
+        var input = new ItemStack(item, count);
+        var row = map.findRecipe(List.of(input), List.of(), false, 1, map.itemOutputSlots);
+        helper.assertTrue(row != null && ItemStack.matches(row.itemInputs[0], input)
+                        && row.itemOutputs.length == (crystals == 0 ? 1 : 2)
+                        && ItemStack.matches(row.getOutput(0), new ItemStack(Items.PRISMARINE_SHARD, shards))
+                        && (crystals == 0 || ItemStack.matches(row.getOutput(1), new ItemStack(Items.PRISMARINE_CRYSTALS, crystals))),
+                "shredder must return the vanilla ingredients of " + input);
+    }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void shredderUsesExplicitYieldsRegardlessOfRegistrationOrder(GameTestHelper helper) {

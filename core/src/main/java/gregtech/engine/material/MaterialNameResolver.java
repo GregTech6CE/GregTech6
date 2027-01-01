@@ -155,6 +155,7 @@ public final class MaterialNameResolver {
             "blockGem",
             "blockDust",
             "blockIngot",
+            "blockIngot4",
             "blockPlate",
             "blockPlateGem",
             "blockSolid",
@@ -197,7 +198,7 @@ public final class MaterialNameResolver {
         this.materialLookup = Objects.requireNonNull(materialLookup, "materialLookup");
     }
 
-    /** Active built-in GT6CE prefixes: 97 item forms, 13 block forms, and 27 ore-host forms. */
+    /** Active built-in item, block and ore-host prefixes. */
     public static Set<String> registeredPrefixes() {
         return REGISTERED_PREFIXES;
     }
