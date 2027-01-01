@@ -321,10 +321,12 @@ public final class ItemPipeRoutingTests {
         ItemPipeBlockEntity lowerPipe = placePipe(helper, 2, "brass");
         placePipe(helper, 3, "brass");
         level.setBlockAndUpdate(at(helper, 4), BuiltInRegistries.BLOCK.get(id("pipe_medium_steel")).defaultBlockState());
-        level.setBlockAndUpdate(at(helper, 5), BuiltInRegistries.BLOCK.get(id("chest_steel")).defaultBlockState());
+        level.setBlockAndUpdate(at(helper, 5), BuiltInRegistries.BLOCK.get(id("mass_storage_steel")).defaultBlockState());
+        level.setBlockAndUpdate(at(helper, 6), BuiltInRegistries.BLOCK.get(id("chest_steel")).defaultBlockState());
         var machine = (BasicMachineBlockEntity) level.getBlockEntity(at(helper, 1));
         var fluidPipe = (FluidPipeBlockEntity) level.getBlockEntity(at(helper, 4));
-        var metalChest = (MetalChestBlockEntity) level.getBlockEntity(at(helper, 5));
+        var massStorage = (PanelCoverHost) level.getBlockEntity(at(helper, 5));
+        var metalChest = (MetalChestBlockEntity) level.getBlockEntity(at(helper, 6));
         ItemStack retriever = item("item_retriever_cover");
         ItemStack itemFilter = item("item_filter");
 
@@ -333,7 +335,7 @@ public final class ItemPipeRoutingTests {
                             && lowerPipe.panels().canAttach(Direction.EAST, retriever)
                             && CoverPlacement.canPlace(level, at(helper, 2), Direction.EAST, retriever),
                     "retriever preview and admission accept a ticking item pipe");
-            for (var forbidden : new PanelCoverHost[] {machine, fluidPipe, metalChest}) {
+            for (var forbidden : new PanelCoverHost[] {machine, fluidPipe, massStorage}) {
                 BlockPos pos = forbidden.coverOwner().getBlockPos();
                 helper.assertFalse(CoverAdmission.allowCover(forbidden.coverOwner(), Direction.UP, retriever),
                         "CoverAdmission rejects retriever on " + forbidden.getClass().getSimpleName());
@@ -344,6 +346,12 @@ public final class ItemPipeRoutingTests {
                 helper.assertFalse(forbidden.attachCover(Direction.UP, retriever),
                         "attachCover rejects retriever on " + forbidden.getClass().getSimpleName());
             }
+            helper.assertFalse(metalChest instanceof PanelCoverHost,
+                    "metal chest is not a GT cover host");
+            helper.assertFalse(CoverAdmission.allowCover(metalChest, Direction.UP, retriever),
+                    "CoverAdmission rejects retriever on metal chest");
+            helper.assertFalse(CoverPlacement.canPlace(level, at(helper, 6), Direction.UP, retriever),
+                    "CoverPlacement rejects retriever on metal chest");
 
             helper.assertTrue(lowerPipe.getBlockState().getValue(ItemPipeBlock.UP),
                     "adjacent item pipes start connected");
