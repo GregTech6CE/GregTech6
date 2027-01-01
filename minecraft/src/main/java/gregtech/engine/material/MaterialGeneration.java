@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class MaterialGeneration implements AutoCloseable {
     private record View(
             long revision,
+            PackFormOverrides overrides,
             FormIndex forms,
             CompositionIndex beforeRecipes,
             CompositionIndex compositions,
@@ -30,22 +31,24 @@ public final class MaterialGeneration implements AutoCloseable {
 
     static synchronized void initialize(FormIndex forms, CompositionIndex compositions, MaterialFormBindings catalog) {
         if (baseline != null) throw new IllegalStateException("Material baseline already sealed");
-        baseline = new View(NEXT.incrementAndGet(), forms, compositions, compositions, catalog, false);
+        baseline = new View(
+                NEXT.incrementAndGet(), PackFormOverrides.EMPTY, forms, compositions, compositions, catalog, false);
         published = baseline;
         MaterialViews.bindContent(() -> read().catalog());
     }
 
-    private MaterialGeneration(View source) {
+    private MaterialGeneration(PackFormOverrides overrides) {
         if (BUILD.get() != null) throw new IllegalStateException("Nested material generation");
         previous = published;
-        draft = withRevision(source);
-        tagged = draft;
+        draft = withRevision(baseline, overrides);
+        tagged = baseline;
         BUILD.set(this);
     }
 
-    private static View withRevision(View view) {
+    private static View withRevision(View view, PackFormOverrides overrides) {
         return new View(
                 NEXT.incrementAndGet(),
+                overrides,
                 view.forms(),
                 view.beforeRecipes(),
                 view.compositions(),
@@ -54,7 +57,22 @@ public final class MaterialGeneration implements AutoCloseable {
     }
 
     public static MaterialGeneration begin() {
-        return new MaterialGeneration(baseline);
+        return begin(publishedOverrides());
+    }
+
+    public static MaterialGeneration begin(PackFormOverrides overrides) {
+        return new MaterialGeneration(overrides);
+    }
+
+    /** Synchronization must never see a draft, even on the thread rebuilding recipes. */
+    public static PackFormOverrides publishedOverrides() {
+        var view = published;
+        return view == null ? PackFormOverrides.EMPTY : view.overrides();
+    }
+
+    static PackFormOverrides overrides() {
+        var view = read();
+        return view == null ? PackFormOverrides.EMPTY : view.overrides();
     }
 
     /** Resource generation precedes tag binding and must not export the previous world's inputs. */
@@ -119,6 +137,7 @@ public final class MaterialGeneration implements AutoCloseable {
         var build = building();
         build.draft = new View(
                 NEXT.incrementAndGet(),
+                build.draft.overrides(),
                 forms,
                 baseline.compositions(),
                 baseline.compositions(),
@@ -129,7 +148,14 @@ public final class MaterialGeneration implements AutoCloseable {
     static void stageTags(CompositionIndex compositions) {
         var build = building();
         var catalog = MaterialFormContent.build();
-        build.draft = new View(NEXT.incrementAndGet(), build.draft.forms(), compositions, compositions, catalog, true);
+        build.draft = new View(
+                NEXT.incrementAndGet(),
+                build.draft.overrides(),
+                build.draft.forms(),
+                compositions,
+                compositions,
+                catalog,
+                true);
         build.tagged = build.draft;
     }
 
@@ -137,12 +163,18 @@ public final class MaterialGeneration implements AutoCloseable {
         var build = building();
         var tags = build.tagged;
         build.draft = new View(
-                NEXT.incrementAndGet(), tags.forms(), tags.beforeRecipes(), compositions, tags.catalog(), tags.ready());
+                NEXT.incrementAndGet(),
+                tags.overrides(),
+                tags.forms(),
+                tags.beforeRecipes(),
+                compositions,
+                tags.catalog(),
+                tags.ready());
     }
 
     public void degrade() {
         if (building() != this) throw new IllegalStateException("Not the active build");
-        draft = withRevision(tagged);
+        draft = withRevision(tagged, tagged.overrides());
     }
 
     /** Must run after the final manager replacement, never from a queued index worker. */
@@ -155,7 +187,7 @@ public final class MaterialGeneration implements AutoCloseable {
     }
 
     public static synchronized void clear() {
-        if (baseline != null) published = withRevision(baseline);
+        if (baseline != null) published = withRevision(baseline, baseline.overrides());
     }
 
     @Override

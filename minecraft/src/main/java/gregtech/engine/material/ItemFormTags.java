@@ -52,13 +52,12 @@ public final class ItemFormTags {
     }
 
     /** Only unclaimed items participate. Storage tags are hints for a separate recipe proof. */
-    public static Import collect() {
+    static Import collect(Set<Item> overridden) {
         var forms = new IdentityHashMap<Item, FormIdentity>();
         var conflicts = new IdentityHashMap<Item, List<FormIdentity.Key>>();
         var storage = new IdentityHashMap<Item, GTMaterial>();
-        var overrides = PackFormOverrides.current();
         for (var item : BuiltInRegistries.ITEM) {
-            if (item == Items.AIR || ItemMaterialForms.registeredOrigin(item) != null || overrides.containsKey(item))
+            if (item == Items.AIR || ItemMaterialForms.registeredOrigin(item) != null || overridden.contains(item))
                 continue;
             var declarations = new ArrayList<Declaration<FormIdentity>>();
             var blocks = new HashSet<GTMaterial>();

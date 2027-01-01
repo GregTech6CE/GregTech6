@@ -33,9 +33,11 @@ import gregtech.engine.material.ItemFormTags;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialGeneration;
 import gregtech.engine.material.MaterialMass;
 import gregtech.engine.material.MaterialPublication;
 import gregtech.engine.material.MaterialViews;
+import gregtech.engine.material.PackFormOverrides;
 import gregtech.engine.sensor.PhysicalItemMass;
 import gregtech.gametest.MaterialTagProbeFixture;
 import java.util.ArrayList;
@@ -364,7 +366,7 @@ public final class MaterialReloadTests {
         var sword = new ItemStack(Items.IRON_SWORD);
         var wrongAmount = FormIdentity.item(MaterialPrefix.dust, Materials.Glowstone);
         var wrongMaterial = FormIdentity.item(MaterialPrefix.dustSmall, Materials.Copper);
-        try (var generation = gregtech.engine.material.MaterialGeneration.begin()) {
+        try (var generation = MaterialGeneration.begin()) {
             ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(
                     first, wrongAmount, second, wrongMaterial,
                     Items.IRON_SWORD, FormIdentity.item(MaterialPrefix.ingot, Materials.Iron),
@@ -437,7 +439,7 @@ public final class MaterialReloadTests {
         var screw = new ItemStack(item("glowtus_white"));
         try {
             // Seed a deliberately different earlier generation. Reload must not restore this alias.
-            try (var old = gregtech.engine.material.MaterialGeneration.begin()) {
+            try (var old = MaterialGeneration.begin()) {
                 ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(screw.getItem(),
                         FormIdentity.item(MaterialPrefix.screw, Materials.SteelGalvanized)), Map.of()));
                 ItemMaterialRegistry.publishTagCandidates(Map.of());
@@ -478,7 +480,7 @@ public final class MaterialReloadTests {
         scratch.replaceRecipes(manager.getRecipes());
         var abort = new IllegalStateException("failed recipe swap");
         try {
-            MachineRecipeOverlay.publishPrepared(scratch, server.registryAccess(), () -> {}, () -> {
+            MachineRecipeOverlay.publishPrepared(scratch, server.registryAccess(), MaterialGeneration.publishedOverrides(), () -> {}, () -> {
                 throw abort;
             });
             helper.fail("the final publication callback must run");
@@ -508,8 +510,14 @@ public final class MaterialReloadTests {
         var committed = MaterialPublication.current();
         var revision = ItemMaterialForms.revision();
         var applications = MachineRecipeOverlay.applications();
+        var previous = MaterialGeneration.publishedOverrides();
+        var overrides = new PackFormOverrides(Map.of(Items.PAPER,
+                java.util.Optional.of(FormIdentity.item(MaterialPrefix.dust, Materials.Iron))));
         try {
-            MachineRecipeOverlay.publishPrepared(scratch, access, () -> {
+            MachineRecipeOverlay.publishPrepared(scratch, access, overrides, () -> {
+                helper.assertTrue(MaterialGeneration.publishedOverrides() == previous
+                                && ItemMaterialForms.origin(Items.PAPER) == ItemMaterialForms.Origin.PACK,
+                        "the builder sees new bindings before the sync source changes");
                 if (!furnace) throw abort;
                 // The furnace bridge enumerates blasting candidates after the overlay has completed.
                 var input = new gregtech.bridge.recipe.GTCustomIngredient() {
@@ -530,10 +538,15 @@ public final class MaterialReloadTests {
                             && ItemMaterialRegistry.tagInputReady() && OvenRecipeBridge.addedToVanillaFurnace().isEmpty()
                             && MachineRecipeMaps.Bath.recipeRows.size() == MachineRecipeMaps.Bath.baselineSize(),
                     "failed publication must keep fresh tags and clear temporary furnace and machine rows");
+            helper.assertTrue(MaterialGeneration.publishedOverrides() == overrides
+                            && ItemMaterialForms.origin(Items.PAPER) == ItemMaterialForms.Origin.PACK,
+                    "the degraded view publishes the matching pack decisions");
             assertCurrentIronTag(helper);
         } finally {
             MachineRecipeLifecycle.tags(true);
         }
+        helper.assertTrue(MaterialGeneration.publishedOverrides().equals(previous),
+                "the next normal publication removes temporary overrides");
         helper.assertTrue(MaterialPublication.current().revision() > committed.revision(),
                 "next tag publication recovers after " + abort.getMessage());
     }
@@ -547,7 +560,7 @@ public final class MaterialReloadTests {
         var degraded = new AtomicReference<ItemMaterialRegistry.CompositionState>();
         var abort = new IllegalStateException("failed degraded swap");
         try {
-            MachineRecipeOverlay.publishPrepared(scratch, access, () -> {}, () -> {
+            MachineRecipeOverlay.publishPrepared(scratch, access, MaterialGeneration.publishedOverrides(), () -> {}, () -> {
                 degraded.set(ItemMaterialRegistry.compositionState());
                 throw abort;
             });
@@ -584,7 +597,7 @@ public final class MaterialReloadTests {
         var batch = RecipeLookupCompat.MutableBatch.fromManager(manager);
         batch.removeIf((recipeId, recipe) -> recipeId.equals(id));
         var replacement = RecipeLookupCompat.shapeless(id, "", CraftingBookCategory.MISC, output, inputs);
-        try (var local = gregtech.engine.material.MaterialGeneration.begin()) {
+        try (var local = MaterialGeneration.begin()) {
             ExternalOreProcessing.bindTagForms(manager, access);
             batch.replaceUnique(working);
             CraftingItemCompositions.rebuild(working, access);

@@ -606,6 +606,31 @@ public final class SpecialProcessRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void treatedPipesMatchGenerifierDisplayAndAdmission(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Generifier;
+        var displayed = new java.util.HashMap<net.minecraft.world.item.Item, ItemStack>();
+        map.visitDisplayRows((row, index) -> {
+            if (row.itemInputs.length == 1 && row.itemOutputs.length == 1 && row.fluidInputs.length == 0)
+                displayed.put(row.itemInputs[0].getItem(), row.itemOutputs[0]);
+        });
+        for (var size : List.of("tiny", "small", "medium", "large", "huge", "quadruple", "nonuple")) {
+            var pipe = new ItemStack(Mc.item(Mc.gregtechId("pipe_" + size + "_wood")));
+            var oil = DyeProcessingRecipes.fluid("Oil_Creosote", 10_000);
+            var bath = MachineRecipeMaps.Bath.findRecipe(List.of(pipe), List.of(oil), false, 9, 9);
+            helper.assertTrue(bath != null, "missing treatment for " + size);
+            var treated = bath.getOutput(0);
+            helper.assertTrue(treated.is(Mc.item(Mc.gregtechId("pipe_" + size + "_treated_wood")))
+                            && map.containsInput(treated),
+                    "generifier must accept the actual bath output for " + size);
+            var row = map.findRecipe(List.of(treated), List.of(), true, 1, 1);
+            helper.assertTrue(row != null && ItemStack.matches(row.getOutput(0), pipe)
+                            && ItemStack.matches(displayed.getOrDefault(treated.getItem(), ItemStack.EMPTY), pipe),
+                    "display and machine must return the same untreated pipe for " + size);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void woodPelletsKeepYieldAndGlueCost(GameTestHelper helper) {
         var pellet = Mc.item(Mc.gregtechId("wood_pellet"));
         var yields = Map.of("Wood", 1, "Bark", 1);

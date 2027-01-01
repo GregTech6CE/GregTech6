@@ -192,11 +192,14 @@ public final class FormConversionRules {
     }
 
     /** An alias adds an input use, not another result identity or a transitive conversion. */
-    private static List<Rule> inputRules(ItemStack stack, FormIdentity form) {
-        var rules = RULES_BY_INPUT.getOrDefault(form.name(), List.of());
+    private static List<Rule> inputRules(Map<String, List<Rule>> index, ItemStack stack, FormIdentity form) {
+        var rules = index.getOrDefault(form.name(), List.of());
         if (!ItemMaterialForms.acceptsAlias(stack.getItem(), form, "plateGem")) return rules;
+        var extra = index.get("plateGem");
+        if (extra == null) return rules;
+        if (rules.isEmpty()) return extra;
         var both = new ArrayList<>(rules);
-        both.addAll(RULES_BY_INPUT.get("plateGem"));
+        both.addAll(extra);
         return both;
     }
 
@@ -223,8 +226,8 @@ public final class FormConversionRules {
         int firstSlot = grid.formFirstSlot();
         var form = inputForm(stack);
         if (form == null) return ItemStack.EMPTY;
-        var rules = SINGLE_BY_INPUT.get(form.name());
-        if (rules == null) return ItemStack.EMPTY;
+        var rules = inputRules(SINGLE_BY_INPUT, stack, form);
+        if (rules.isEmpty()) return ItemStack.EMPTY;
         var aliases = ItemMaterialForms.aliases();
         GTMaterial material = form.material();
         for (Rule rule : rules) {
@@ -338,7 +341,7 @@ public final class FormConversionRules {
         var form = inputForm(stack);
         if (form == null) return false;
         var aliases = ItemMaterialForms.aliases();
-        for (var rule : inputRules(stack, form)) {
+        for (var rule : inputRules(RULES_BY_INPUT, stack, form)) {
             var conversion = rule.conversion();
             if (!isAllowed(
                     conversion.input(), conversion.output(), form.material().getName(), conversion.inputCount()))
@@ -358,7 +361,7 @@ public final class FormConversionRules {
         if (form == null) return List.of();
         var aliases = ItemMaterialForms.aliases();
         var result = new ArrayList<Entry>();
-        for (Rule rule : inputRules(stack, form)) {
+        for (Rule rule : inputRules(RULES_BY_INPUT, stack, form)) {
             Entry entry = resolveEntry(aliases, rule, form.material());
             if (entry != null) result.add(entry);
         }

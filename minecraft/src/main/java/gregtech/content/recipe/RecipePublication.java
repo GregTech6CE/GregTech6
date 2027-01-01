@@ -48,14 +48,17 @@ public final class RecipePublication {
                 && table.rows().size() == current.size()
                 && table.rows().containsAll(current);
         if (sameTable && !tagsUpdated) return;
-        PackFormOverrides.load(server.getResourceManager());
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         var seed = sameTable ? table.seed() : originalRows(manager);
         seed.accept(working);
         Runnable prepare = () -> RuntimeRecipeLifecycle.contribute(working, access);
         var overlay = MachineRecipeOverlay.publishPrepared(
-                working, access, prepare, () -> manager.replaceRecipes(working.getRecipes()));
+                working,
+                access,
+                PackFormOverrides.load(server.getResourceManager()),
+                prepare,
+                () -> manager.replaceRecipes(working.getRecipes()));
         ShapelessRecipeTooltipIndex.rebuild(manager, access);
         var snapshot = Collections.newSetFromMap(new IdentityHashMap<>());
         snapshot.addAll(manager.getRecipes());

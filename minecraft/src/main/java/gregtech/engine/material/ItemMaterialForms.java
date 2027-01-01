@@ -217,12 +217,19 @@ public final class ItemMaterialForms {
         return new FormIndex(entries, aliases, conflicts);
     }
 
+    public static ItemFormTags.Import publishTags() {
+        var imported =
+                ItemFormTags.collect(MaterialGeneration.overrides().decisions().keySet());
+        publishTags(imported);
+        return imported;
+    }
+
     public static synchronized void publishTags(ItemFormTags.Import imported) {
         var entries = new IdentityHashMap<>(nativeIndex.entries());
         imported.forms().forEach((item, identity) -> {
             if (identity.material().isValid()) entries.putIfAbsent(item, new Binding(Origin.TAG, identity, null));
         });
-        PackFormOverrides.current().forEach((item, decision) -> {
+        MaterialGeneration.overrides().decisions().forEach((item, decision) -> {
             var registered = registeredOrigin(item);
             if (registered != null && registered != Origin.UNIFICATION) return;
             if (decision.isEmpty()) entries.remove(item);
@@ -265,6 +272,13 @@ public final class ItemMaterialForms {
     public static boolean dynamic(Item item) {
         var binding = binding(item, view());
         return binding != null && binding.extractor() != null;
+    }
+
+    /** Bound identity in this generation, excluding vanilla aliases and inferred tag membership. */
+    public static FormIdentity declaredForm(Item item) {
+        var binding = binding(item, view());
+        if (binding == null || binding.origin() == Origin.UNIFICATION || binding.origin() == Origin.TAG) return null;
+        return binding.base();
     }
 
     public static FormIdentity formOf(Item item) {

@@ -88,9 +88,8 @@ public final class ExternalOreProcessing {
                 }
             }
         oreCompositions = materialData.size();
-        var imported = ItemFormTags.collect();
+        var imported = ItemMaterialForms.publishTags();
         ambiguousTaggedItems = imported.conflicts().size();
-        ItemMaterialForms.publishTags(imported);
         taggedCompositions = bindTaggedForms(imported, materialData, manager, access);
         ItemMaterialRegistry.publishTagCandidates(materialData);
         publishedCompositions = materialData.size();

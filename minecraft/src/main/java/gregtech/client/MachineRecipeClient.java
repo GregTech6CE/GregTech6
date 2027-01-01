@@ -10,7 +10,6 @@ import gregtech.engine.material.PackFormOverrides;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.network.PacketSyncMaterialForms;
 import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -65,9 +64,9 @@ public final class MachineRecipeClient {
             if (item == Items.AIR) throw new IllegalArgumentException("Unknown material form target " + id);
             overrides.put(item, form.map(ItemFormDeclarations::resolve));
         });
-        PackFormOverrides.receive(Map.copyOf(overrides));
         var recipes = client.getRecipeManager();
-        var overlay = MachineRecipeOverlay.publishClient(recipes, client.registryAccess(), ready.degraded());
+        var overlay = MachineRecipeOverlay.publishClient(
+                recipes, client.registryAccess(), new PackFormOverrides(overrides), ready.degraded());
         ClientShapelessRecipeTooltipIndexEvents.onRecipesUpdated(recipes);
         long generation = MachineRecipeOverlay.generation();
         Minecraft.getInstance().execute(() -> {
@@ -80,7 +79,6 @@ public final class MachineRecipeClient {
 
     public static void disconnected(@Nullable Connection connection) {
         if (INBOX.disconnect(connection) && LoaderHooks.currentServer() == null) {
-            PackFormOverrides.receive(Map.of());
             MachineRecipeOverlay.clearClient();
             ShapelessRecipeTooltipIndex.rebuild(null, null);
         }

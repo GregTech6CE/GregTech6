@@ -103,24 +103,23 @@ class PackFormOverridesTest {
                 path("alpha", "bone"), file(DENSE),
                 path("beta", "bone"), file(DENSE));
         when(resources.listResources(eq("gt6ce_forms"), any())).thenReturn(files);
-        var before = PackFormOverrides.current();
+        var before = MaterialGeneration.publishedOverrides();
         try (var forms = mockStatic(ItemMaterialForms.class)) {
             forms.when(() -> ItemMaterialForms.registeredOrigin(Items.IRON_INGOT))
                     .thenReturn(ItemMaterialForms.Origin.UNIFICATION);
             forms.when(() -> ItemMaterialForms.registeredOrigin(Items.PAPER))
                     .thenReturn(ItemMaterialForms.Origin.ADDON);
-            PackFormOverrides.load(resources);
-            var decisions = PackFormOverrides.current();
+            var decisions = PackFormOverrides.load(resources).decisions();
             assertEquals(4, decisions.size());
             assertEquals(parse(STONE), decisions.get(Items.IRON_INGOT));
             assertEquals(parse(DENSE), decisions.get(Items.BONE));
             assertEquals(Optional.empty(), decisions.get(Items.FLINT));
             assertEquals(Optional.empty(), decisions.get(Items.STICK));
             assertFalse(decisions.containsKey(Items.PAPER));
-            PackFormOverrides.load(ResourceManager.Empty.INSTANCE);
-            assertTrue(PackFormOverrides.current().isEmpty());
-        } finally {
-            PackFormOverrides.receive(before);
+            assertTrue(PackFormOverrides.load(ResourceManager.Empty.INSTANCE)
+                    .decisions()
+                    .isEmpty());
+            assertSame(before, MaterialGeneration.publishedOverrides(), "loading inputs must not publish them");
         }
     }
 

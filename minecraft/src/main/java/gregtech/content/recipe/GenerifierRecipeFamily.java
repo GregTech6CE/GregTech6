@@ -85,52 +85,40 @@ public final class GenerifierRecipeFamily {
     }
 
     private static Recipe build(ItemStack input) {
-        // The source enumerates owned GT stacks only. A matching declaration is not an input row.
-        if (!ItemMaterialForms.isNative(input.getItem())) return null;
+        if (input.isEmpty()) return null;
         var form = ItemMaterialForms.usableFormOf(input);
-        if (form != null && form.hostId() == null) {
-            var material = form.material();
-            var item = form.prefix();
-            if (GenerifyingRules.simplifiable(item) && form.hasStandardStructure()) return row(item, material);
-            var block = form.blockPrefix();
-            if (GenerifyingRules.simplifiable(block) && form.hasStandardStructure()) return row(block, material);
-        }
-        return null;
-    }
-
-    private static Recipe row(MaterialPrefix prefix, GTMaterial material) {
-        GTMaterial target = target(material);
+        if (form == null || form.hostId() != null || !form.hasStandardStructure()) return null;
+        var material = form.material();
+        var target = target(material);
         if (target == null) return null;
-        ItemStack in = GTItems.getCreativeStack(prefix, material);
-        ItemStack out = vanillaOutput(prefix.getName(), target.getName());
-        if (out == null) out = GTItems.getCreativeStack(prefix, target);
-        if (in.isEmpty() || out.isEmpty() || in.getItem() == out.getItem()) return null;
+
+        // GT also binds transport blocks as items. A matching form without that exact binding is insufficient.
+        var item = form.prefix();
+        var block = form.blockPrefix();
+        ItemStack in;
+        ItemStack out;
+        long weight;
+        if (GenerifyingRules.simplifiable(item)) {
+            in = GTItems.getCreativeStack(item, material);
+            if (in.getItem() != input.getItem()) return null;
+            out = vanillaOutput(item.getName(), target.getName());
+            if (out == null) out = GTItems.getCreativeStack(item, target);
+            weight = item.getMaterialWeight();
+        } else if (GenerifyingRules.simplifiable(block) && BLOCK_FORMS.contains(block)) {
+            in = GTBlocks.getStack(block, material);
+            if (in.getItem() != input.getItem()) return null;
+            out = vanillaOutput(block.getName(), target.getName());
+            if (out == null) out = GTBlocks.getStack(block, target);
+            weight = block.getMaterialWeight();
+        } else return null;
+        if (out.isEmpty() || in.getItem() == out.getItem()) return null;
         return new Recipe(
                         new ItemStack[] {in},
                         new ItemStack[] {out},
                         null,
                         null,
                         null,
-                        GenerifyingRules.duration(prefix.getMaterialWeight()),
-                        0,
-                        0)
-                .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
-    }
-
-    private static Recipe row(BlockMaterialPrefix prefix, GTMaterial material) {
-        GTMaterial target = target(material);
-        if (target == null) return null;
-        ItemStack in = GTBlocks.getStack(prefix, material);
-        ItemStack out = vanillaOutput(prefix.getName(), target.getName());
-        if (out == null) out = GTBlocks.getStack(prefix, target);
-        if (in.isEmpty() || out.isEmpty() || in.getItem() == out.getItem()) return null;
-        return new Recipe(
-                        new ItemStack[] {in},
-                        new ItemStack[] {out},
-                        null,
-                        null,
-                        null,
-                        GenerifyingRules.duration(prefix.getMaterialWeight()),
+                        GenerifyingRules.duration(weight),
                         0,
                         0)
                 .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
@@ -221,14 +209,14 @@ public final class GenerifierRecipeFamily {
             while (index < totalItems + pairs.size() * blockForms.size()) {
                 int position = index++;
                 if (position < totalItems) {
-                    Recipe row =
-                            row(itemForms.get(position % itemForms.size()), pairs.get(position / itemForms.size())[0]);
+                    Recipe row = build(GTItems.getCreativeStack(
+                            itemForms.get(position % itemForms.size()), pairs.get(position / itemForms.size())[0]));
                     if (row != null && !shadowed(row)) return row;
                 } else {
                     int blockPosition = position - totalItems;
-                    Recipe row = row(
+                    Recipe row = build(GTBlocks.getStack(
                             blockForms.get(blockPosition % blockForms.size()),
-                            pairs.get(blockPosition / blockForms.size())[0]);
+                            pairs.get(blockPosition / blockForms.size())[0]));
                     if (row != null && !shadowed(row)) return row;
                 }
             }

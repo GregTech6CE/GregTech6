@@ -26,24 +26,18 @@ import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 
 /** Server-resolved inputs to the next generation. Empty values shadow lower-priority declarations. */
-public final class PackFormOverrides {
+public record PackFormOverrides(Map<Item, Optional<FormIdentity>> decisions) {
     public static final int MAX_ROLES = 32;
     public static final int MAX_KEY = 256;
     private static final String DIRECTORY = "gt6ce_forms";
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static volatile Map<Item, Optional<FormIdentity>> decisions = Map.of();
+    static final PackFormOverrides EMPTY = new PackFormOverrides(Map.of());
 
-    private PackFormOverrides() {}
-
-    public static Map<Item, Optional<FormIdentity>> current() {
-        return decisions;
+    public PackFormOverrides {
+        decisions = Map.copyOf(decisions);
     }
 
-    public static void receive(Map<Item, Optional<FormIdentity>> overrides) {
-        decisions = Map.copyOf(overrides);
-    }
-
-    public static void load(ResourceManager resources) {
+    public static PackFormOverrides load(ResourceManager resources) {
         var files = resources.listResources(DIRECTORY, id -> id.getPath().endsWith(".json"));
         var declarations = new LinkedHashMap<Item, List<Declaration<FormIdentity>>>();
         new TreeMap<>(files).forEach((path, resource) -> {
@@ -80,7 +74,7 @@ public final class PackFormOverrides {
                         resolved.sources());
             result.put(item, resolved.binding());
         });
-        receive(result);
+        return new PackFormOverrides(result);
     }
 
     /** The target survives even a syntax error in the document. */

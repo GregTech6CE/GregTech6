@@ -8,7 +8,7 @@ import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialForm;
 import gregtech.content.recipe.MachineRecipeOverlay;
-import gregtech.engine.material.PackFormOverrides;
+import gregtech.engine.material.MaterialGeneration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -46,7 +46,8 @@ public record PacketSyncMaterialForms(
     public static void sync(@Nullable ServerPlayer player, PlayerList players) {
         if (player == null && players.getPlayers().isEmpty()) return;
         var entries = new TreeMap<ResourceLocation, Optional<MaterialForm>>();
-        PackFormOverrides.current()
+        MaterialGeneration.publishedOverrides()
+                .decisions()
                 .forEach((item, form) ->
                         entries.put(BuiltInRegistries.ITEM.getKey(item), form.map(identity -> identity.value())));
         split(

@@ -36,4 +36,4 @@
 
 1. **进程定义提交**：`GTMaterialRegistry.init()` 到达 `READY` 时调用 `materialDefinitionsPublished(materialRevision)` 唯一一次写定基础材料版本，不允许二次改写。
 2. **平台代次提交**：每次启动装配或热重载在全部 Tag 候选裁决、有效成分构建、`MaterialFormContent` 绑定刷新以及回收/分解配方重建均成功后，先生成 `candidatePlatformGeneration(compositionRevision, recipeRevision)` 候选，再在服务端运行时配方发布完成（客户端为炉配方桥应用完成）后调用 `commit(candidate)`。
-3. **可读代次不同于最后成功代次**：`MaterialPublication.current()` 只标记上次完整成功。重载失败也会发布新的可读版本，使用本次有效标签及机器安全基线；按材料事实缓存的消费者使用 `ItemMaterialForms.revision()` / `ItemMaterialRegistry.compositionRevision()`。一次快照切换只涵盖材料索引与目录，配方管理器和机器表仍依赖服务端同步发布边界。
+3. **可读代次不同于最后成功代次**：`MaterialPublication.current()` 只标记上次完整成功。重载失败也会发布新的可读版本，使用本次有效标签及机器安全基线；按材料事实缓存的消费者使用 `ItemMaterialForms.revision()` / `ItemMaterialRegistry.compositionRevision()`。数据包形态裁决与材料索引、目录共用一份快照。加载裁决只生成不可变输入；构建线程使用新输入，同步发包只读已发布裁决。临时配方表准备失败不会提前切换裁决，降级时则发布与本次有效标签对应的裁决。配方管理器和机器表仍依赖服务端同步发布边界。

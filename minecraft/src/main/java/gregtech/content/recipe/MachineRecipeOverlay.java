@@ -107,20 +107,25 @@ public final class MachineRecipeOverlay {
     }
 
     public static Result apply(RecipeManager manager, RegistryAccess access) {
-        return build(manager, access, () -> {}, () -> {}, false, false);
+        return build(manager, access, MaterialGeneration.publishedOverrides(), () -> {}, () -> {}, false, false);
     }
 
     public static Result publishClient(RecipeManager manager, RegistryAccess access) {
-        return publishClient(manager, access, false);
+        return publishClient(manager, access, MaterialGeneration.publishedOverrides(), false);
     }
 
-    public static Result publishClient(RecipeManager manager, RegistryAccess access, boolean degraded) {
-        return build(manager, access, () -> {}, () -> {}, true, degraded);
+    public static Result publishClient(
+            RecipeManager manager, RegistryAccess access, PackFormOverrides overrides, boolean degraded) {
+        return build(manager, access, overrides, () -> {}, () -> {}, true, degraded);
     }
 
     static Result publishPrepared(
-            RecipeManager manager, RegistryAccess access, Runnable prepareRecipes, Runnable publishRecipes) {
-        return build(manager, access, prepareRecipes, publishRecipes, true, false);
+            RecipeManager manager,
+            RegistryAccess access,
+            PackFormOverrides overrides,
+            Runnable prepareRecipes,
+            Runnable publishRecipes) {
+        return build(manager, access, overrides, prepareRecipes, publishRecipes, true, false);
     }
 
     /**
@@ -130,11 +135,12 @@ public final class MachineRecipeOverlay {
     private static synchronized Result build(
             RecipeManager manager,
             RegistryAccess access,
+            PackFormOverrides overrides,
             Runnable prepareRecipes,
             Runnable publishRecipes,
             boolean fullPublication,
             boolean degraded) {
-        try (var materials = MaterialGeneration.begin()) {
+        try (var materials = MaterialGeneration.begin(overrides)) {
             long current = ++generation;
             ArcWelderRecipes.invalidateMaterials();
             try {
@@ -277,7 +283,6 @@ public final class MachineRecipeOverlay {
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         DynamicMachineRecipeProducers.clear();
         MaterialGeneration.clear();
-        PackFormOverrides.receive(Map.of());
         ArcWelderRecipes.invalidateMaterials();
         lastResult = Result.unchanged();
         invalidateLookups();

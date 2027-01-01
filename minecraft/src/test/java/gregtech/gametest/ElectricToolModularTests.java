@@ -47,7 +47,14 @@ import gregtech.engine.tool.MaterialEnchantmentStacks;
 import gregtech.engine.tool.ToolRepairGuard;
 import gregtech.bridge.platform.Mc;
 import gregtech.testcompat.TestGameCompat;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemFormTags;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialGeneration;
+import gregtech.engine.material.PackFormOverrides;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -972,13 +979,22 @@ public final class ElectricToolModularTests {
         level.setBlockAndUpdate(base, Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(base.above(), Blocks.WATER.defaultBlockState());
         var inventory = player.getInventory();
-        inventory.setItem(34, new ItemStack(Blocks.GRAVEL));
+        inventory.setItem(32, new ItemStack(Blocks.GRAVEL));
+        inventory.setItem(33, new ItemStack(Blocks.COBBLESTONE));
+        inventory.setItem(34, new ItemStack(Blocks.STONE));
         inventory.setItem(35, new ItemStack(Mc.item(Mc.gregtechId("sand_magnetite"))));
         var hit = new BlockHitResult(Vec3.atCenterOf(base), Direction.UP, base, false);
-        var result = BehaviorPlugLeak.use(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-        helper.assertTrue(result.consumesAction() && level.getBlockState(base.above()).is(Blocks.GRAVEL)
-                        && inventory.getItem(34).isEmpty() && inventory.getItem(35).getCount() == 1,
-                "a leak plug skips registered black sand but may use a vanilla blockDust alias");
+        var overrides = new PackFormOverrides(Map.of(
+                Blocks.STONE.asItem(), Optional.of(FormIdentity.block(BlockMaterialPrefix.blockIngot, Materials.Iron)),
+                Blocks.COBBLESTONE.asItem(), Optional.of(FormIdentity.item(MaterialPrefix.oreDense, Materials.Iron))));
+        try (var generation = MaterialGeneration.begin(overrides)) {
+            ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(), Map.of()));
+            var result = BehaviorPlugLeak.use(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+            helper.assertTrue(result.consumesAction() && level.getBlockState(base.above()).is(Blocks.GRAVEL)
+                            && inventory.getItem(32).isEmpty() && inventory.getItem(33).getCount() == 1
+                            && inventory.getItem(34).getCount() == 1 && inventory.getItem(35).getCount() == 1,
+                    "a leak plug skips black sand and pack-bound material blocks but may use the vanilla gravel alias");
+        }
         helper.succeed();
     }
 

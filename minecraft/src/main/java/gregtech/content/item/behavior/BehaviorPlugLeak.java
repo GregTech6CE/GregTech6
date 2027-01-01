@@ -18,7 +18,6 @@
  */
 package gregtech.content.item.behavior;
 
-import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.ItemMaterialForms;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -80,11 +79,8 @@ public final class BehaviorPlugLeak {
     }
 
     private static boolean protectedMaterial(ItemStack stack) {
-        var item = stack.getItem();
-        if (ItemMaterialForms.nativeItemForm(item) != null) return true;
-        // Protect registered material blocks (including black sands), not vanilla aliases like gravel.
-        if (!ItemMaterialForms.isNative(item)) return false;
-        var form = ItemMaterialForms.registeredForm(item);
-        return form != null && (form.blockPrefix() != null || form.prefix() == MaterialPrefix.oreDense);
+        // Protect declared material blocks and ores, but keep vanilla aliases such as gravel expendable.
+        var form = ItemMaterialForms.declaredForm(stack.getItem());
+        return form != null && (form.blockPrefix() != null || form.prefix() != null || form.hostId() != null);
     }
 }
