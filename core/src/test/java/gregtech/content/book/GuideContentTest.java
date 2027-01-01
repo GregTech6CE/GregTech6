@@ -60,11 +60,7 @@ final class GuideContentTest {
         for (GuideBookCatalog.ManualEntry entry : manuals) {
             String path = entry.pagePath();
             assertTrue(rootPages.containsKey(path), "Missing manual page: " + path);
-            if (entry.dynamic()) {
-                assertTrue(zhPages.containsKey(path), "Missing _zh_cn/ mirror for dynamic manual: " + path);
-            } else {
-                assertFalse(zhPages.containsKey(path), "Static manual must not have a _zh_cn/ stub: " + path);
-            }
+            assertTrue(zhPages.containsKey(path), "Missing _zh_cn/ mirror for manual: " + path);
         }
         assertBothContain(rootPages, zhPages, "manuals/alloys.md", "<gt6ce:AlloyList");
         assertFalse(rootPages.containsKey("manuals/elements.md"), "manuals/elements.md must not exist");
