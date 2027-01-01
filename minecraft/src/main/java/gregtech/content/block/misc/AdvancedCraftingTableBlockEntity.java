@@ -6,6 +6,7 @@ import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
@@ -28,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 Advanced Crafting Table: 71 addressed slots, ordinary grid and two independent stores.
  * Slot layout and consumption order follow MultiTileEntityAdvancedCraftingTable (LGPL-3.0-or-later).
  */
-public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity implements BlockContents {
+public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity implements BlockContents, CoverDrops.Machine {
     public static final int SIZE = gregtech.content.storage.AdvancedCraftingRules.SIZE;
     public static final int[] INPUTS = gregtech.content.storage.AdvancedCraftingRules.inputs();
     public static final int[] STORAGE = gregtech.content.storage.AdvancedCraftingRules.storage();
@@ -373,6 +374,11 @@ public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity impleme
         var tank = new GTFluidTank(Integer.MAX_VALUE);
         tank.setFluid(rest);
         recoveredFluids.add(tank);
+    }
+
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return RECOVERED_FLUIDS.equals(key);
     }
 
     void saveRefunds(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

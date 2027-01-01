@@ -3002,6 +3002,208 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void extraCanDropFromExplosionDuringExplosionDoesNotClobberCoverDrop(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shutter = item("shutter_cover");
+
+        // 1. Same host + same Explosion repeated canDropFromExplosion inside drop callback must stay idempotent.
+        var pos = place(helper, 2, 2, "mixer_bronze");
+        var be = level.getBlockEntity(pos);
+        helper.assertTrue(
+                be instanceof PanelCoverHost host && host.attachCover(Direction.UP, new ItemStack(shutter)),
+                "mixer_bronze should accept shutter_cover on top");
+        var state = level.getBlockState(pos);
+        var explosion = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                pos.getX() + 0.5D,
+                pos.getY() + 0.5D,
+                pos.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var box = new AABB(pos).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+//? if >=1.21.1 {
+        /*state.onExplosionHit(level, pos, explosion, (stack, dropPos) -> {
+            Block.popResource(level, dropPos, stack);
+            state.canDropFromExplosion(level, pos, explosion);
+        });
+*///?} else {
+        if (state.canDropFromExplosion(level, pos, explosion)) {
+            for (var drop : state.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                            Vec3.atCenterOf(pos))
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY)
+                    .withOptionalParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, be))) {
+                Block.popResource(level, pos, drop);
+                state.canDropFromExplosion(level, pos, explosion);
+            }
+        }
+        state.onBlockExploded(level, pos, explosion);
+//?}
+        helper.assertTrue(
+                level.getBlockState(pos).isAir()
+                        && countItemEntities(level, box, item("mixer_bronze")) == 1
+                        && countItemEntities(level, box, shutter) == 1,
+                "repeated canDropFromExplosion for same explosion must keep host and cover drop, hosts="
+                        + countItemEntities(level, box, item("mixer_bronze"))
+                        + ", shutters="
+                        + countItemEntities(level, box, shutter));
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        // 2. Different Explosion instances remain isolated: a prior recorded probe cannot make a later no-drop blast
+        // leak covers.
+        var posB = place(helper, 4, 2, "mixer_bronze");
+        var beB = level.getBlockEntity(posB);
+        helper.assertTrue(
+                beB instanceof PanelCoverHost hostB && hostB.attachCover(Direction.UP, new ItemStack(shutter)),
+                "second mixer_bronze should accept shutter_cover on top");
+        var stateB = level.getBlockState(posB);
+        var priorBlast = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                posB.getX() + 0.5D,
+                posB.getY() + 0.5D,
+                posB.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var realBlast = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                posB.getX() + 0.5D,
+                posB.getY() + 0.5D,
+                posB.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var boxB = new AABB(posB).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, boxB).forEach(ItemEntity::discard);
+        stateB.canDropFromExplosion(level, posB, priorBlast);
+        Block.getDrops(stateB, level, posB, beB);
+        stateB.canDropFromExplosion(level, posB, realBlast);
+        stateB.onBlockExploded(level, posB, realBlast);
+        helper.assertTrue(
+                level.getBlockState(posB).isAir() && countItemEntities(level, boxB, shutter) == 0,
+                "different explosion instance must reset prior drop state rather than leak covers, shutters="
+                        + countItemEntities(level, boxB, shutter));
+        level.getEntitiesOfClass(ItemEntity.class, boxB).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 60)
+    public static void dynamiteOnCraftingTablesPreservesRecoveredFluids(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var shutter = item("shutter_cover");
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            verifyDynamiteCraftingTableRefunds(helper, survival, "advanced_crafting_table", false, 2, shutter, lookup);
+            verifyDynamiteCraftingTableRefunds(helper, survival, "charging_crafting_table", true, 5, shutter, lookup);
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    private static void verifyDynamiteCraftingTableRefunds(
+            GameTestHelper helper,
+            net.minecraft.server.level.ServerPlayer survival,
+            String path,
+            boolean withWestShutter,
+            int z,
+            Item shutter,
+            HolderLookup.Provider lookup) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, z));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var table = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(table != null, path + " entity missing");
+
+        var saved = NbtCompat.saveWithoutMetadata(table, lookup);
+        var refunds = new ListTag();
+        refunds.add(NbtCompat.saveFluid(FluidAmount.of(Fluids.WATER, 360), lookup));
+        saved.put("gt.crafting.refunds", refunds);
+        NbtCompat.loadBlockEntityWithComponents(table, saved, lookup);
+        // Also populate inventory and toggle a runtime mode to verify only gt.crafting.refunds survives on the item.
+        table.items().setStackInSlot(35, new ItemStack(Items.COBBLESTONE, 3));
+        table.toggleMode(true, false);
+        if (withWestShutter) {
+            helper.assertTrue(
+                    table.attachCover(Direction.WEST, new ItemStack(shutter)),
+                    path + " should accept west shutter_cover");
+        }
+
+        var loadedTag = NbtCompat.saveWithoutMetadata(table, lookup);
+        helper.assertTrue(
+                readRefundWaterAmount(loadedTag, lookup) == 360L,
+                path + " fixture failed to load 360 mB refund water: " + loadedTag);
+
+        var box = new AABB(pos).inflate(4.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        gregtech.content.tool.DynamiteExplosion.detonate(level, pos.east(), 100f, 0);
+        helper.assertTrue(level.getBlockState(pos).isAir(), path + " should be removed by dynamite");
+
+        var droppedTable = singleDrop(helper, pos, block.asItem(), "dynamite " + path);
+        int droppedCovers = countItemEntities(level, box, shutter);
+        helper.assertTrue(
+                droppedCovers == (withWestShutter ? 1 : 0),
+                path + " expected " + (withWestShutter ? 1 : 0) + " dropped shutter, got " + droppedCovers);
+        var dropData = BlockEntityData.read(droppedTable);
+        helper.assertTrue(
+                dropData != null
+                        && readRefundWaterAmount(dropData, lookup) == 360L
+                        && !dropData.contains("Inventory")
+                        && !dropData.contains("Modes")
+                        && !dropData.contains("gt_cover_" + Direction.WEST.ordinal())
+                        && !dropData.contains("gt.component_covers")
+                        && !dropData.contains("gt.cover.stopped"),
+                path + " dynamite drop must keep only gt.crafting.refunds=360mB water: " + dropData);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        // Place the dropped stack back with a survival player and verify refunds restore cleanly.
+        var placedPos = helper.absolutePos(new BlockPos(5, 2, z));
+        var floorPos = placedPos.below();
+        level.setBlockAndUpdate(floorPos, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(placedPos, Blocks.AIR.defaultBlockState());
+        var stackToPlace = droppedTable.copy();
+        survival.setPos(placedPos.getX() + 0.5D, placedPos.getY() + 1.0D, placedPos.getZ() + 2.0D);
+        survival.setItemInHand(InteractionHand.MAIN_HAND, stackToPlace);
+        var hit = new BlockHitResult(Vec3.atCenterOf(floorPos).add(0, 0.5D, 0), Direction.UP, floorPos, false);
+        var result = survival.gameMode.useItemOn(survival, level, stackToPlace, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(
+                result.consumesAction() && level.getBlockState(placedPos).is(block),
+                path + " dropped stack should place back cleanly, result=" + result);
+        var replaced = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(placedPos);
+        helper.assertTrue(replaced != null, path + " replaced entity missing");
+        var replacedTag = NbtCompat.saveWithoutMetadata(replaced, lookup);
+        helper.assertTrue(
+                readRefundWaterAmount(replacedTag, lookup) == 360L
+                        && (replaced.modes() & 1) == 0
+                        && replaced.items().getStackInSlot(35).isEmpty()
+                        && !replaced.hasAttachedCovers(),
+                path + " replaced table must restore 360 mB refund without inventory/modes/covers: " + replacedTag);
+        level.removeBlock(placedPos, false);
+        level.removeBlock(floorPos, false);
+    }
+
+    private static long readRefundWaterAmount(CompoundTag tag, HolderLookup.Provider lookup) {
+        long total = 0L;
+        for (var entry : tag.getList("gt.crafting.refunds", 10)) {
+            if (!(entry instanceof CompoundTag compound)) continue;
+            var fluid = NbtCompat.readFluid(compound, lookup);
+            if (fluid != null && fluid.fluid() == Fluids.WATER) total += fluid.amount();
+        }
+        return total;
+    }
+
     @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 60)
     public static void explodingLargeCrucibleDestroysAttachedCovers(GameTestHelper helper) {
         var level = helper.getLevel();
