@@ -241,6 +241,35 @@ public final class CraftingToolExpansionTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void unifiedCraftingCandidatesStayUniqueAfterSync(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var fuels = Map.of("charcoal/gem", Items.CHARCOAL, "coal/gem", Items.COAL, "blaze/dusttiny", Items.BLAZE_POWDER);
+        fuels.forEach((fuel, item) -> {
+            var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "vanilla/torch/" + fuel);
+            var recipe = (ToolShapedRecipe) RecipeLookupCompat.byKey(level.getRecipeManager(), id);
+            var synced = TestRecipeCompat.roundTripNetwork(ToolShapedRecipe.SERIALIZER, id, recipe, level.registryAccess());
+            assertCandidate(helper, id, recipe, synced, 0, item);
+        });
+        for (int index : List.of(1, 2)) {
+            var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "tools/rolling_pin_" + index);
+            var recipe = (GTToolPatternRecipe) RecipeLookupCompat.byKey(level.getRecipeManager(), id);
+            var synced = TestRecipeCompat.roundTripNetwork(
+                    GTToolRecipeSerializers.CRAFTING, id, recipe, level.registryAccess());
+            for (int slot : List.of(2, 6)) assertCandidate(helper, id, recipe, synced, slot, Items.STICK);
+        }
+        helper.succeed();
+    }
+
+    private static void assertCandidate(
+            GameTestHelper helper, ResourceLocation id, ToolShapedRecipe recipe, ToolShapedRecipe synced, int slot, Item item) {
+        var items = ingredientItems(recipe.getIngredients().get(slot));
+        helper.assertTrue(!items.isEmpty() && items.get(0) == item && java.util.Collections.frequency(items, item) == 1,
+                id + " slot " + slot + " must start with a single " + item + ": " + items);
+        helper.assertTrue(items.equals(ingredientItems(synced.getIngredients().get(slot))),
+                id + " slot " + slot + " changed during recipe sync");
+    }
+
     private static boolean containsToolCandidate(ToolShapelessRecipe recipe) {
         for (var ingredient : recipe.getIngredients()) {
             for (var stack : ingredient.getItems()) {
