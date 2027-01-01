@@ -7,7 +7,7 @@
   "chemicalFormula": "H₂Ca₂B₂Si₂O₁₀",
   "physical": {"meltingPointKelvin": 603, "boilingPointKelvin": 1107, "density": 0.6907594},
   "properties": ["UUM"],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "PLANTS"],
   "composition": {
     "divider": 18,
     "parts": [

@@ -15,6 +15,6 @@
   },
   "properties": ["ELEMENT", "MELTING", "SMITHABLE", "UUM"],
   "processingFlags": ["THERMAL_MOLTEN"],
-  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "MOLTEN", "PLANTS"],
   "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "Trinium"]}}
 }

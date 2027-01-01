@@ -50,7 +50,6 @@ public final class LensRoles {
             Map.entry("OnyxRed", Color.RED),
             Map.entry("Amethyst", Color.PINK),
             Map.entry("Dioptase", Color.CYAN),
-            Map.entry("Craponite", Color.MAGENTA),
             Map.entry("Jade", Color.GREEN),
             Map.entry("Zircon", Color.RED),
             Map.entry("Redstone", Color.RED),

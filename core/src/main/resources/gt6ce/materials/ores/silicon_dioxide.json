@@ -11,7 +11,7 @@
   "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
   "properties": ["UUM"],
   "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "FURNACE", "QUARTZ"],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "PLANTS"],
   "composition": {
     "divider": 3,
     "parts": [

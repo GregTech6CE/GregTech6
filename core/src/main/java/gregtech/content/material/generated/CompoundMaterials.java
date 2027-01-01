@@ -260,7 +260,6 @@ public final class CompoundMaterials {
     public static final GTMaterial Amethyst = GTMaterialRegistry.requireInstalled("Amethyst");
     public static final GTMaterial Dioptase = GTMaterialRegistry.requireInstalled("Dioptase");
     public static final GTMaterial Amber = GTMaterialRegistry.requireInstalled("Amber");
-    public static final GTMaterial Craponite = GTMaterialRegistry.requireInstalled("Craponite");
     public static final GTMaterial Jade = GTMaterialRegistry.requireInstalled("Jade");
     public static final GTMaterial EnderPearl = GTMaterialRegistry.requireInstalled("EnderPearl");
     public static final GTMaterial EnderEye = GTMaterialRegistry.requireInstalled("EnderEye");

@@ -1,9 +1,12 @@
 package gregtech.content.recipe;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.client.MaterialTooltipHandler;
+import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
@@ -19,6 +22,7 @@ import gregtech.event.MaterialWashingHandler;
 import gregtech.testcompat.TestGameCompat;
 import gregtech.testcompat.TestRecipeCompat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -29,7 +33,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
@@ -53,7 +61,7 @@ public final class MaterialProcessingRecipeTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void nonOreMaterialsHaveNoRawOrCrushedForms(GameTestHelper helper) {
-        for (String name : List.of("Brass", "Sand", "Flint", "Wood", "MeatRaw", "FishRaw")) {
+        for (String name : List.of("Steel", "Brass", "Sand", "Flint", "Wood", "MeatRaw", "FishRaw")) {
             var material = GTMaterialRegistry.get(name);
             helper.assertTrue(GTItems.getStack(MaterialPrefix.oreRaw, material).isEmpty()
                             && GTItems.getStack(MaterialPrefix.crushed, material).isEmpty()
@@ -64,12 +72,52 @@ public final class MaterialProcessingRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void rawSteelStillHasACrusherRecipe(GameTestHelper helper) {
-        var steel = GTMaterialRegistry.get("Steel");
-        var rawSteel = GTItems.getStack(MaterialPrefix.oreRaw, steel);
-        helper.assertTrue(!rawSteel.isEmpty()
-                        && MachineRecipeMaps.Crusher.findRecipe(List.of(rawSteel), List.of(), true, 1, 1) != null,
-                "steel must keep its ore crushing route");
+    public static void rawIronStillHasACrusherRecipe(GameTestHelper helper) {
+        var iron = GTMaterialRegistry.get("Iron");
+        var rawIron = GTItems.getStack(MaterialPrefix.oreRaw, iron);
+        var rawIronBlock = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, iron);
+        var crushedHematite = GTItems.getStack(MaterialPrefix.crushed, GTMaterialRegistry.get("Hematite"));
+        var row = MachineRecipeMaps.Crusher.findRecipe(List.of(rawIron), List.of(), true, 1, 1);
+        helper.assertTrue(
+                !rawIron.isEmpty()
+                        && !rawIronBlock.isEmpty()
+                        && !GTBlocks.getStack(BlockMaterialPrefix.ore, iron).isEmpty()
+                        && GTItems.getStack(MaterialPrefix.crushed, iron).isEmpty()
+                        && row != null
+                        && row.itemOutputs.length > 0
+                        && row.itemOutputs[0].is(crushedHematite.getItem()),
+                "iron must keep ore_raw, block_raw, ore blocks, and ore_raw -> crushed_hematite without crushed iron");
+        assertRawBlockRoundTrip(helper, "Iron", true);
+        for (String external : List.of("Aluminium", "Uranium", "Cobalt")) {
+            assertRawBlockRoundTrip(helper, external, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void sedimentIronOresRetainSiftingRecipes(GameTestHelper helper) {
+        var iron = GTMaterialRegistry.get("Iron");
+        var purifiedHematite = GTItems.getStack(MaterialPrefix.crushedPurified, GTMaterialRegistry.get("Hematite"));
+        helper.assertTrue(!purifiedHematite.isEmpty(), "crushed_purified_hematite must exist");
+        for (OreHostStone host : OreHostStone.SEDIMENTS) {
+            var input = OreBlock.stackFor(iron, host);
+            helper.assertTrue(!input.isEmpty(), "sediment iron ore stack must exist for " + host.id());
+            var row = MachineRecipeMaps.Sifting.findRecipe(List.of(input), List.of(), false, 1, 12);
+            helper.assertTrue(row != null, "sediment iron ore must have a sifting recipe for " + host.id());
+            int guaranteedPurified = 0;
+            for (int i = 0; i < row.itemOutputs.length; i++) {
+                var out = row.itemOutputs[i];
+                long chance = row.outputChances != null && i < row.outputChances.length ? row.outputChances[i] : 10000L;
+                if (!out.isEmpty() && out.is(purifiedHematite.getItem()) && chance == 10000L) {
+                    guaranteedPurified += out.getCount();
+                }
+            }
+            helper.assertTrue(
+                    guaranteedPurified == 2,
+                    "sediment iron ore (" + host.id()
+                            + ") must guarantee 2x crushed_purified_hematite, got "
+                            + guaranteedPurified + " from " + Arrays.toString(row.itemOutputs));
+        }
         helper.succeed();
     }
 
@@ -139,6 +187,136 @@ public final class MaterialProcessingRecipeTests {
                     "stored contents must remain intact without spawning any outputs");
         }
         drops.forEach(ItemEntity::discard);
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void clayOreProcessingRetainsPurifiedAndCentrifugedByproducts(GameTestHelper helper) {
+        var water = DyeProcessingRecipes.fluid("Water", 900);
+        var clayRed = GTMaterialRegistry.get("ClayRed");
+        var kaolinite = GTMaterialRegistry.get("Kaolinite");
+        var bentonite = GTMaterialRegistry.get("Bentonite");
+        var clayBrown = GTMaterialRegistry.get("ClayBrown");
+        var clay = GTMaterialRegistry.get("Clay");
+        var palygorskite = GTMaterialRegistry.get("Palygorskite");
+
+        var redSluice = MachineRecipeMaps.Sluice.findRecipe(
+                List.of(GTItems.getStack(MaterialPrefix.crushed, clayRed)), List.of(water), false, 9, 9);
+        helper.assertTrue(redSluice != null, "ClayRed crushed must have a sluice recipe");
+        assertContainsOutput(
+                helper,
+                redSluice.itemOutputs,
+                GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, bentonite).getItem(),
+                "ClayRed sluice must yield crushed_purified_tiny_bentonite");
+        assertContainsOutput(
+                helper,
+                redSluice.itemOutputs,
+                GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, clayBrown).getItem(),
+                "ClayRed sluice must yield crushed_purified_tiny_clay_brown");
+
+        var kaoliniteSluice = MachineRecipeMaps.Sluice.findRecipe(
+                List.of(GTItems.getStack(MaterialPrefix.crushed, kaolinite)), List.of(water), false, 9, 9);
+        helper.assertTrue(kaoliniteSluice != null, "Kaolinite crushed must have a sluice recipe");
+        assertContainsOutput(
+                helper,
+                kaoliniteSluice.itemOutputs,
+                GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, clayBrown).getItem(),
+                "Kaolinite sluice must yield crushed_purified_tiny_clay_brown");
+        assertContainsOutput(
+                helper,
+                kaoliniteSluice.itemOutputs,
+                GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, clay).getItem(),
+                "Kaolinite sluice must yield crushed_purified_tiny_clay");
+
+        var palyRefined = GTItems.getStack(MaterialPrefix.crushedCentrifugedTiny, palygorskite).getItem();
+        for (var source : List.of(bentonite, clay)) {
+            var cent = MachineRecipeMaps.Centrifuge.findRecipe(
+                    List.of(GTItems.getStack(MaterialPrefix.crushedPurified, source)), List.of(), false, 9, 9);
+            helper.assertTrue(cent != null, source.getName() + " purified crushed must have a centrifuge recipe");
+            assertContainsOutput(
+                    helper,
+                    cent.itemOutputs,
+                    palyRefined,
+                    source.getName() + " centrifuge must yield crushed_centrifuged_tiny_palygorskite");
+        }
+        var brownCent = MachineRecipeMaps.Centrifuge.findRecipe(
+                List.of(GTItems.getStack(MaterialPrefix.crushedPurified, clayBrown)), List.of(), false, 9, 9);
+        helper.assertTrue(brownCent != null, "ClayBrown purified crushed must have a centrifuge recipe");
+        assertContainsOutput(
+                helper,
+                brownCent.itemOutputs,
+                GTItems.getStack(MaterialPrefix.crushedCentrifugedTiny, clay).getItem(),
+                "ClayBrown centrifuge must yield crushed_centrifuged_tiny_clay");
+        helper.succeed();
+    }
+
+    private static void assertContainsOutput(
+            GameTestHelper helper, ItemStack[] outputs, Item expected, String message) {
+        helper.assertTrue(
+                Arrays.stream(outputs).anyMatch(stack -> !stack.isEmpty() && stack.is(expected)),
+                message + ", got " + Arrays.toString(outputs));
+    }
+
+    private static void assertRawBlockRoundTrip(GameTestHelper helper, String materialName, boolean expectOreBlocks) {
+        var material = GTMaterialRegistry.get(materialName);
+        var raw = GTItems.getStack(MaterialPrefix.oreRaw, material);
+        var blockRaw = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, material);
+        helper.assertTrue(!raw.isEmpty() && !blockRaw.isEmpty(), materialName + " must register oreRaw and blockRaw");
+        helper.assertTrue(
+                expectOreBlocks == !GTBlocks.getStack(BlockMaterialPrefix.ore, material).isEmpty()
+                        && expectOreBlocks == !GTBlocks.getStack(BlockMaterialPrefix.oreSmall, material).isEmpty(),
+                materialName + " ore block presence mismatch (expected " + expectOreBlocks + ")");
+
+        var nineRaw = new ItemStack[9];
+        Arrays.fill(nineRaw, raw.copy());
+        var craftedBlock = craftGrid(helper, 3, 3, nineRaw);
+        helper.assertTrue(
+                craftedBlock.is(blockRaw.getItem()) && craftedBlock.getCount() == 1,
+                materialName + " 9x oreRaw must craft 1x blockRaw, got " + craftedBlock);
+        var craftedRaw = craftGrid(helper, 3, 3, blockRaw.copy());
+        helper.assertTrue(
+                craftedRaw.is(raw.getItem()) && craftedRaw.getCount() == 9,
+                materialName + " 1x blockRaw must craft 9x oreRaw, got " + craftedRaw);
+
+        var selector9 = new ItemStack(GTTechnological.selectorTag(9));
+        var boxRow = MachineRecipeMaps.Boxinator.findRecipe(
+                List.of(GTItems.getStack(MaterialPrefix.oreRaw, material, 9), selector9), List.of(), false, 9, 9);
+        helper.assertTrue(
+                boxRow != null
+                        && boxRow.itemOutputs.length > 0
+                        && boxRow.itemOutputs[0].is(blockRaw.getItem())
+                        && boxRow.itemOutputs[0].getCount() == 1,
+                materialName + " Boxinator must pack 9x oreRaw into 1x blockRaw");
+        var unboxRow = MachineRecipeMaps.Unboxinator.findRecipe(List.of(blockRaw.copy()), List.of(), false, 9, 9);
+        helper.assertTrue(
+                unboxRow != null
+                        && unboxRow.itemOutputs.length > 0
+                        && unboxRow.itemOutputs[0].is(raw.getItem())
+                        && unboxRow.itemOutputs[0].getCount() == 9,
+                materialName + " Unboxinator must unpack 1x blockRaw into 9x oreRaw");
+    }
+
+    private static ItemStack craftGrid(GameTestHelper helper, int width, int height, ItemStack... items) {
+        var grid = new TransientCraftingContainer(
+                new AbstractContainerMenu(null, -1) {
+                    @Override
+                    public ItemStack quickMoveStack(Player player, int index) {
+                        return ItemStack.EMPTY;
+                    }
+
+                    @Override
+                    public boolean stillValid(Player player) {
+                        return true;
+                    }
+                },
+                width,
+                height);
+        for (int i = 0; i < items.length && i < width * height; i++) {
+            grid.setItem(i, items[i].copy());
+        }
+        var level = helper.getLevel();
+        var query = RecipeLookupCompat.craftingQuery(grid);
+        var match = query.find(level.getRecipeManager(), level);
+        return match == null ? ItemStack.EMPTY : query.assemble(match, level.registryAccess());
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)

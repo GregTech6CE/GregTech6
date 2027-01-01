@@ -8,6 +8,6 @@
   "texture": "SAND",
   "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
   "properties": [],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "PLANTS"],
   "processes": {"fuel": {"burnTime": 6000}}
 }

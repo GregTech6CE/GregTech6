@@ -34,30 +34,30 @@ class AddonOreVeinsTest {
 
     @Test
     void acceptsMaterialsWithOresFormWithoutBuiltinWorldgen() {
-        var adamantine = GTMaterialRegistry.get("Adamantine").resolve();
-        assertTrue(MaterialForms.has(adamantine, "ORES"));
-        assertTrue(BlockMaterialPrefix.ore.isValidFor(adamantine));
-        assertTrue(OreSourceCatalog.current().sources(adamantine).isEmpty());
+        var jade = GTMaterialRegistry.get("Jade").resolve();
+        assertTrue(MaterialForms.has(jade, "ORES"));
+        assertTrue(BlockMaterialPrefix.ore.isValidFor(jade));
+        assertTrue(OreSourceCatalog.current().sources(jade).isEmpty());
 
         var submission = new AddonOreVeins.Submission(
                 "planets",
                 List.of(new OreVeinDeclaration(
-                        "mars_adamantine",
+                        "mars_jade",
                         "planets:mars",
                         10,
                         40,
                         20,
                         3,
                         16,
-                        "Adamantine",
-                        "Adamantine",
-                        "Adamantine",
-                        "Adamantine",
+                        "Jade",
+                        "Jade",
+                        "Jade",
+                        "Jade",
                         HeightCoordinates.ABSOLUTE)),
                 List.of(new SmallOreDeclaration(
-                        "mars_small_adamantine", "planets:mars", 10, 60, 4, "Adamantine", HeightCoordinates.ABSOLUTE)),
+                        "mars_small_jade", "planets:mars", 10, 60, 4, "Jade", HeightCoordinates.ABSOLUTE)),
                 List.of(new BedrockOreDeclaration(
-                        "mars_bedrock_adamantine", "planets:mars", "Adamantine", 8000, "planets:martian_lily")));
+                        "mars_bedrock_jade", "planets:mars", "Jade", 8000, "planets:martian_lily")));
 
         AddonOreVeins.publish(List.of(submission), GTMaterialRegistry::get, Set.of());
 
@@ -69,7 +69,7 @@ class AddonOreVeinsTest {
                 catalog.bedrockOres("planets:mars", OreSourceCatalog.Geology.DISABLED)
                         .size());
         assertEquals(
-                adamantine,
+                jade,
                 catalog.bedrockOres("planets:mars", OreSourceCatalog.Geology.DISABLED)
                         .get(0)
                         .material());
@@ -132,6 +132,60 @@ class AddonOreVeinsTest {
     }
 
     @Test
+    void acceptsIronAndRejectsOreProcessingOnlyOrRetiredBuiltinOres() {
+        var iron = GTMaterialRegistry.get("Fe").resolve();
+        assertTrue(MaterialForms.has(iron, "ORES"));
+        assertTrue(BlockMaterialPrefix.ore.isValidFor(iron));
+        var ironVein = new AddonOreVeins.Submission(
+                "planets",
+                List.of(new OreVeinDeclaration(
+                        "mars_iron",
+                        "planets:mars",
+                        10,
+                        40,
+                        20,
+                        3,
+                        16,
+                        "Fe",
+                        "Fe",
+                        "Fe",
+                        "Fe",
+                        HeightCoordinates.ABSOLUTE)),
+                List.of(),
+                List.of());
+        AddonOreVeins.publish(List.of(ironVein), GTMaterialRegistry::get, Set.of());
+        assertEquals(1, OreSourceCatalog.current().veins("planets:mars").size());
+
+        for (String name : List.of("Aluminium", "Adamantine")) {
+            var material = GTMaterialRegistry.get(name).resolve();
+            assertFalse(MaterialForms.has(material, "ORES"), name);
+            assertFalse(BlockMaterialPrefix.ore.isValidFor(material), name);
+            var submission = new AddonOreVeins.Submission(
+                    "planets",
+                    List.of(new OreVeinDeclaration(
+                            "mars_" + name.toLowerCase(java.util.Locale.ROOT),
+                            "planets:mars",
+                            10,
+                            40,
+                            20,
+                            3,
+                            16,
+                            name,
+                            name,
+                            name,
+                            name,
+                            HeightCoordinates.ABSOLUTE)),
+                    List.of(),
+                    List.of());
+            var error = assertThrows(
+                    IllegalStateException.class,
+                    () -> AddonOreVeins.publish(List.of(submission), GTMaterialRegistry::get, Set.of()),
+                    name);
+            assertTrue(error.getMessage().contains("material '" + name + "' has no ore"), error.getMessage());
+        }
+    }
+
+    @Test
     void rejectsAddonVeinCollidingWithBuiltinNetherVein() {
         String builtinNetherName = GTOreVeins.NETHER_VEINS.get(0).name();
         var duplicateNether = new AddonOreVeins.Submission(
@@ -161,22 +215,22 @@ class AddonOreVeinsTest {
 
     @Test
     void datapackOverridesFilterAddonVeinsSmallOresBedrockAndRegionalPlans() {
-        var adamantine = GTMaterialRegistry.get("Adamantine").resolve();
+        var jade = GTMaterialRegistry.get("Jade").resolve();
         var submission = new AddonOreVeins.Submission(
                 "planets",
                 List.of(
                         new OreVeinDeclaration(
-                                "ow_adamantine",
+                                "ow_jade",
                                 OreVeinDeclaration.OVERWORLD,
                                 -32,
                                 32,
                                 40,
                                 3,
                                 16,
-                                "Adamantine",
-                                "Adamantine",
-                                "Adamantine",
-                                "Adamantine",
+                                "Jade",
+                                "Jade",
+                                "Jade",
+                                "Jade",
                                 HeightCoordinates.ABSOLUTE),
                         new OreVeinDeclaration(
                                 "mars_alpha",
@@ -186,10 +240,10 @@ class AddonOreVeinsTest {
                                 20,
                                 3,
                                 16,
-                                "Adamantine",
-                                "Adamantine",
-                                "Adamantine",
-                                "Adamantine",
+                                "Jade",
+                                "Jade",
+                                "Jade",
+                                "Jade",
                                 HeightCoordinates.ABSOLUTE),
                         new OreVeinDeclaration(
                                 "mars_beta",
@@ -199,41 +253,35 @@ class AddonOreVeinsTest {
                                 30,
                                 3,
                                 16,
-                                "Adamantine",
-                                "Adamantine",
-                                "Adamantine",
-                                "Adamantine",
+                                "Jade",
+                                "Jade",
+                                "Jade",
+                                "Jade",
                                 HeightCoordinates.ABSOLUTE)),
                 List.of(
                         new SmallOreDeclaration(
-                                "ow_small_adamantine",
+                                "ow_small_jade",
                                 OreVeinDeclaration.OVERWORLD,
                                 -32,
                                 32,
                                 4,
-                                "Adamantine",
+                                "Jade",
                                 HeightCoordinates.ABSOLUTE),
                         new SmallOreDeclaration(
-                                "mars_small_adamantine",
-                                "planets:mars",
-                                10,
-                                60,
-                                4,
-                                "Adamantine",
-                                HeightCoordinates.ABSOLUTE)),
+                                "mars_small_jade", "planets:mars", 10, 60, 4, "Jade", HeightCoordinates.ABSOLUTE)),
                 List.of());
 
         AddonOreVeins.publish(List.of(submission), GTMaterialRegistry::get, Set.of());
 
         var initial = OreSourceCatalog.current();
         assertTrue(initial.veins(OreVeinDeclaration.OVERWORLD).stream()
-                .anyMatch(v -> v.name().equals("ow_adamantine")));
+                .anyMatch(v -> v.name().equals("ow_jade")));
         var derivedBedrock =
                 initial.bedrockOres(OreVeinDeclaration.OVERWORLD, OreSourceCatalog.Geology.DISABLED).stream()
-                        .filter(b -> b.material().resolve() == adamantine)
+                        .filter(b -> b.material().resolve() == jade)
                         .findFirst()
                         .orElseThrow();
-        assertEquals(List.of("ow_adamantine"), BedrockVeinMapping.ownersOf(derivedBedrock));
+        assertEquals(List.of("ow_jade"), BedrockVeinMapping.ownersOf(derivedBedrock));
         assertEquals(100, BedrockVeinMapping.weightPercent(derivedBedrock, WorldgenDatapackConfig.current()));
 
         var warnings = new ArrayList<String>();
@@ -241,7 +289,7 @@ class AddonOreVeinsTest {
                 {
                   "veins": {
                     "minecraft:overworld": {
-                      "ow_adamantine": [0, 0, 0, 0]
+                      "ow_jade": [0, 0, 0, 0]
                     },
                     "planets:mars": {
                       "mars_alpha": [0, 0, 0, 0],
@@ -250,10 +298,10 @@ class AddonOreVeinsTest {
                   },
                   "small_ores": {
                     "minecraft:overworld": {
-                      "ow_small_adamantine": false
+                      "ow_small_jade": false
                     },
                     "planets:mars": {
-                      "mars_small_adamantine": false
+                      "mars_small_jade": false
                     }
                   }
                 }
@@ -265,11 +313,11 @@ class AddonOreVeinsTest {
 
         var afterDisable = OreSourceCatalog.current();
         assertFalse(afterDisable.veins(OreVeinDeclaration.OVERWORLD).stream()
-                .anyMatch(v -> v.name().equals("ow_adamantine")));
+                .anyMatch(v -> v.name().equals("ow_jade")));
         assertFalse(afterDisable.smallOres(OreVeinDeclaration.OVERWORLD).stream()
-                .anyMatch(s -> s.name().equals("ow_small_adamantine")));
+                .anyMatch(s -> s.name().equals("ow_small_jade")));
         assertTrue(afterDisable.bedrockOres(OreVeinDeclaration.OVERWORLD, OreSourceCatalog.Geology.DISABLED).stream()
-                .noneMatch(b -> b.material().resolve() == adamantine));
+                .noneMatch(b -> b.material().resolve() == jade));
         assertEquals(0, BedrockVeinMapping.weightPercent(derivedBedrock, disabledCfg));
 
         assertEquals(
@@ -288,7 +336,7 @@ class AddonOreVeinsTest {
                 {
                   "veins": {
                     "minecraft:overworld": {
-                      "ow_adamantine": [0, 0, 0, 200]
+                      "ow_jade": [0, 0, 0, 200]
                     },
                     "planets:mars": {
                       "mars_alpha": [0, 0, 0, 0],
@@ -304,10 +352,10 @@ class AddonOreVeinsTest {
 
         var afterBedrockOnly = OreSourceCatalog.current();
         assertFalse(afterBedrockOnly.veins(OreVeinDeclaration.OVERWORLD).stream()
-                .anyMatch(v -> v.name().equals("ow_adamantine")));
+                .anyMatch(v -> v.name().equals("ow_jade")));
         assertTrue(
                 afterBedrockOnly.bedrockOres(OreVeinDeclaration.OVERWORLD, OreSourceCatalog.Geology.DISABLED).stream()
-                        .anyMatch(b -> b.material().resolve() == adamantine));
+                        .anyMatch(b -> b.material().resolve() == jade));
         assertEquals(200, BedrockVeinMapping.weightPercent(derivedBedrock, bedrockOnlyCfg));
         assertTrue(afterBedrockOnly.regionalPlans("planets:mars").isEmpty());
 
@@ -315,10 +363,10 @@ class AddonOreVeinsTest {
                 {
                   "small_ores": {
                     "minecraft:overworld": {
-                      "ow_small_adamantine": true
+                      "ow_small_jade": true
                     },
                     "planets:mars": {
-                      "mars_small_adamantine": {
+                      "mars_small_jade": {
                         "enabled": true
                       }
                     }
@@ -333,8 +381,8 @@ class AddonOreVeinsTest {
 
         var afterReenable = OreSourceCatalog.current();
         assertTrue(afterReenable.smallOres(OreVeinDeclaration.OVERWORLD).stream()
-                .anyMatch(s -> s.name().equals("ow_small_adamantine")));
+                .anyMatch(s -> s.name().equals("ow_small_jade")));
         assertTrue(afterReenable.smallOres("planets:mars").stream()
-                .anyMatch(s -> s.name().equals("mars_small_adamantine")));
+                .anyMatch(s -> s.name().equals("mars_small_jade")));
     }
 }

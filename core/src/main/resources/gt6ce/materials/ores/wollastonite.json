@@ -8,7 +8,7 @@
   "physical": {"meltingPointKelvin": 1425, "boilingPointKelvin": 2301, "density": 0.7747774},
   "properties": [],
   "processingFlags": ["BLACKLISTED_SMELTER"],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "PLANTS"],
   "composition": {
     "divider": 5,
     "parts": [

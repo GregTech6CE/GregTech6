@@ -90,7 +90,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 过硫酸钠／钾、汞和火石浸洗仍由 `SharedOreWashingRows` 根据洗矿事实生成；它们处理碎矿并产出洁净矿，酸浸处理洁净矿并产出离心矿，属于不同阶段。过硫酸盐保留四种投料组合、900/100 mB 水（经 `gt6ce:any_water` 流体标签收敛三水，试剂经 `gt6ce:bath_reagents/persulfate/{dust,dusttiny}` 物品标签收敛钠／钾盐；若附属另行注册 `Pyrotheum`／`Octine`，火石族同样经 `gt6ce:bath_reagents/firestone/{dust,dusttiny}` 收敛，产物与试剂组成员重叠时退回逐成员具体试剂行以保证精确抵消）和 144/16 tick 比例，不产生蒸汽。浸泡槽造纸接收[木材替代组](../../decisions/material-system/properties-forms-and-tags.md)的粉末，以及树皮和纸粉，流体输入统一为 `gt6ce:any_water`（125 mB）。石化木、钢叶和炙热钢叶不能用来造纸。
 
-`SpecialProcessRecipeTests` 覆盖平台发布的附属流体绑定、不限形态的物品／流体试剂、缺失流体产物整行拒绝、王水完整产物与单一归属、过硫酸盐投料比例与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的水标签匹配及 IC2 冷却液的蒸馏水与未蒸馏水区分、43 种矿石的 86 条汞浴配方与汞相校验、钛／铁粉熔炼行，以及竹／橡胶木／处理木粉末的造纸输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
+`SpecialProcessRecipeTests` 覆盖平台发布的附属流体绑定、不限形态的物品／流体试剂、缺失流体产物整行拒绝、王水完整产物与单一归属、过硫酸盐投料比例与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的水标签匹配及 IC2 冷却液的蒸馏水与未蒸馏水区分、39 种矿石的 78 条汞浴配方与汞相校验、钛／铁粉熔炼行，以及竹／橡胶木／处理木粉末的造纸输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
 
 ### 配方候选与查看器
 

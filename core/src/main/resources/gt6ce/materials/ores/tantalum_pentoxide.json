@@ -10,7 +10,7 @@
   "physical": {"meltingPointKelvin": 978, "boilingPointKelvin": 1701, "density": 4.7593064},
   "properties": ["UUM"],
   "processingFlags": ["WASH_FIRESTONE"],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "PLANTS"],
   "composition": {
     "divider": 7,
     "parts": [

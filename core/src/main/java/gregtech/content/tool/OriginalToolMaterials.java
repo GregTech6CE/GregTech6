@@ -60,7 +60,6 @@ public final class OriginalToolMaterials {
             "BrownLimonite",
             "YellowLimonite",
             "Magnetite",
-            "BasalticMineralSand",
             "GraniticMineralSand",
             "Arsenopyrite",
             "Chalcopyrite");

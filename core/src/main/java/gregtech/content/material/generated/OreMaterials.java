@@ -70,7 +70,6 @@ public final class OreMaterials {
     public static final GTMaterial Kesterite = GTMaterialRegistry.requireInstalled("Kesterite");
     public static final GTMaterial Stannite = GTMaterialRegistry.requireInstalled("Stannite");
     public static final GTMaterial Barite = GTMaterialRegistry.requireInstalled("Barite");
-    public static final GTMaterial Celestine = GTMaterialRegistry.requireInstalled("Celestine");
     public static final GTMaterial Scheelite = GTMaterialRegistry.requireInstalled("Scheelite");
     public static final GTMaterial Wolframite = GTMaterialRegistry.requireInstalled("Wolframite");
     public static final GTMaterial Ferberite = GTMaterialRegistry.requireInstalled("Ferberite");

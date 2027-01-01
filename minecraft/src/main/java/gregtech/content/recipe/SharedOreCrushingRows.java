@@ -146,13 +146,12 @@ public final class SharedOreCrushingRows {
         var out = new LinkedHashMap<Item, Candidate>();
         var materials = SharedOreWashingRows.liveMaterials();
         for (GTMaterial m : materials) {
-            if (!eligibleMaterial(m) || !MaterialPrefix.crushed.isValidFor(m) || !MaterialPrefix.oreRaw.isValidFor(m))
-                continue;
+            if (!eligibleMaterial(m) || !MaterialPrefix.oreRaw.isValidFor(m)) continue;
             ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, m, 1);
             if (!raw.isEmpty()) out.putIfAbsent(raw.getItem(), new Candidate(m, raw, NativeKind.RAW_ITEM));
         }
         for (GTMaterial m : materials) {
-            if (!eligibleMaterial(m) || !MaterialPrefix.crushed.isValidFor(m)) continue;
+            if (!eligibleMaterial(m)) continue;
             ItemStack ore = GTBlocks.getStack(BlockMaterialPrefix.ore, m);
             var nativeOre = ItemMaterialForms.nativeBlockForm(ore.getItem());
             if (nativeOre != null

@@ -72,7 +72,7 @@ public final class CrateMaterialTables {
         GT6Materials.Woods.WoodTreated
     };
 
-    /** GT6's {@code sGems}: 47 entries covering gems, crystals, coals and lapis. */
+    /** GT6's {@code sGems}: 44 entries covering gems, crystals, coals and lapis (retired Craponite omitted). */
     public static final GTMaterial[] CRATE_GEMS = {
         GT6Materials.Compounds.EnderPearl,
         GT6Materials.Compounds.EnderPearl,
@@ -85,7 +85,6 @@ public final class CrateMaterialTables {
         GT6Materials.Compounds.GreenSapphire,
         GT6Materials.Compounds.BlueSapphire,
         GT6Materials.Compounds.Amethyst,
-        GT6Materials.Compounds.Craponite,
         GT6Materials.Compounds.Amber,
         GT6Materials.Compounds.NetherQuartz,
         GT6Materials.Compounds.NetherQuartz,
@@ -121,7 +120,7 @@ public final class CrateMaterialTables {
         GT6Materials.Compounds.Lignite
     };
 
-    /** GT6's {@code sOres}: 54 entries, the raw-ore crates and the raw ore blocks. */
+    /** GT6's {@code sOres}: 53 entries, the raw-ore crates and the raw ore blocks (retired Celestine omitted). */
     public static final GTMaterial[] CRATE_ORES = {
         GT6Materials.Ores.TiO2,
         GT6Materials.Ores.TiO2,
@@ -164,7 +163,6 @@ public final class CrateMaterialTables {
         GT6Materials.Ores.Kesterite,
         GT6Materials.Ores.Stannite,
         GT6Materials.Ores.Barite,
-        GT6Materials.Ores.Celestine,
         GT6Materials.Ores.Ilmenite,
         GT6Materials.Ores.Bauxite,
         GT6Materials.Ores.Chromite,

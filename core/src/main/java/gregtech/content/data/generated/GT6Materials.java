@@ -425,7 +425,6 @@ public final class GT6Materials {
         public static final GTMaterial Amethyst = CompoundMaterials.Amethyst;
         public static final GTMaterial Dioptase = CompoundMaterials.Dioptase;
         public static final GTMaterial Amber = CompoundMaterials.Amber;
-        public static final GTMaterial Craponite = CompoundMaterials.Craponite;
         public static final GTMaterial Jade = CompoundMaterials.Jade;
         public static final GTMaterial EnderPearl = CompoundMaterials.EnderPearl;
         public static final GTMaterial EnderEye = CompoundMaterials.EnderEye;
@@ -608,7 +607,6 @@ public final class GT6Materials {
         public static final GTMaterial Kesterite = OreMaterials.Kesterite;
         public static final GTMaterial Stannite = OreMaterials.Stannite;
         public static final GTMaterial Barite = OreMaterials.Barite;
-        public static final GTMaterial Celestine = OreMaterials.Celestine;
         public static final GTMaterial Scheelite = OreMaterials.Scheelite;
         public static final GTMaterial Wolframite = OreMaterials.Wolframite;
         public static final GTMaterial Ferberite = OreMaterials.Ferberite;

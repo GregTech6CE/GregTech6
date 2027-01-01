@@ -467,7 +467,6 @@ public final class GTMaterialFields {
         BY_FIELD.put("Amethyst", "Amethyst");
         BY_FIELD.put("Dioptase", "Dioptase");
         BY_FIELD.put("Amber", "Amber");
-        BY_FIELD.put("Craponite", "Craponite");
         BY_FIELD.put("Jade", "Jade");
         BY_FIELD.put("Sunstone", "Sunstone");
         BY_FIELD.put("Bloodstone", "Bloodstone");
@@ -648,7 +647,6 @@ public final class GTMaterialFields {
         BY_FIELD.put("Kesterite", "Kesterite");
         BY_FIELD.put("Stannite", "Stannite");
         BY_FIELD.put("Barite", "Barite");
-        BY_FIELD.put("Celestine", "Celestine");
         BY_FIELD.put("Scheelite", "Scheelite");
         BY_FIELD.put("Wolframite", "Wolframite");
         BY_FIELD.put("Ferberite", "Ferberite");

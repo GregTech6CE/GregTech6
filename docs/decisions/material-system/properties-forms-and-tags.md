@@ -15,7 +15,7 @@
 
 - **目录声明**。内置材料通过 [JSON](builtin-catalog-json.md) 的 `forms` 数组声明生成资格。粉末、锭、零件等复用形态组，铁轨使用 `RAILS`，四种机器外壳使用独立的 `MACHINE_CASINGS`。形态组和精确前缀均使用固定名称，目录构造时拒绝拼写或大小写错误。
 - **精确前缀与迁移**。`round`、`toolHeadArrow`、`toolHeadHammer`、`plateGem` 和部分 `lens` 暂以精确前缀声明保留迁移前的注册集合。资格相同的前缀留待形态和矿石链审查时合并。当前 `LENSES` 同时参与原版车床的宝石板转环判定，精确的 `lens` 只开放透镜物品。合并前需同时核对物品和车床配方。 [#469](https://github.com/GregTech6CE/GregTech6/issues/469) · [#470](https://github.com/GregTech6CE/GregTech6/issues/470)
-- **矿石与世界生成**。内置材料用 `ORES` 同时开放常规矿石、小矿石、原矿储存块和加工形态。`MaterialInfoRegistry.hasOreInput` 复用 `oreRaw` 的生成条件，副产物表不授予选矿资格。只需要小石块的非矿石材单独声明 `rockGt`。底层仍支持只开放加工形态的 `ORE_PROCESSING` 和单独开放储存块的 `blockRaw`，内置目录不使用这两项例外。实际矿脉由矿源目录及世界生成声明配置。详见[多余形态清理](../parity/illusion.md)。
+- **矿石与世界生成**。内置材料用 `ORES` 同时开放常规矿石、小矿石、原矿储存块和加工形态（用于自然世界生成、基岩矿机 1/32 副产产出 `OreBlock` 的材料及原版 `Iron`）；不产 GT 原矿方块但服务于生存选矿链或现代外部模组常见单质矿石兼容的内置材料使用 `ORE_PROCESSING`（开放 `oreRaw`、`rockGt` 与选矿形态，不注册常规与小型矿石），其中具外源粗矿转换路径的单质可显式附加 `blockRaw` 保留原矿储存块。`MaterialPrefix.crushed` 及其 5 个子前缀遵守 `NO_CRUSHED_FORMS` 过滤，跳过已转向目标矿物粉碎的单质；`MaterialInfoRegistry.hasOreInput` 复用 `oreRaw` 的生成条件，副产物表不授予选矿资格。只需要小石块的非矿石材单独声明 `rockGt`。实际矿脉由矿源目录及世界生成声明配置。详见[多余形态清理](../parity/illusion.md)与[物品移除](../parity/item-removal.md)。
 - **加工属性**。鱼肉和兽肉的生、熟、腐烂形态都具有 `MEAT`、`FOOD` 和 `MORTAR`，允许研磨。可烧制的生肉粉按 `FOOD` 进入烟熏炉。树皮每 U 燃烧 100 tick，产出 1/9 U 灰烬，干树皮按半 U 计。燃料时间和灰烬量取自同一条 `FuelRule`。
 - **木材替代组**。`AnyWood` 合并 `AnyUntreatedWood` 与 `AnyTreatedWood` 的直接成员，供切割机和木螺栓配方展开。`AnyWoodOrPlastic` 在此基础上纳入塑料组和石化木。浸泡槽造纸和木杆、木板块的燃料下限对内置材料使用 `AnyWood`，对附属材料继续接受 `WOOD`。内置组缺失时查询直接报错。
 - **钢叶、炙热钢叶与树皮**。两种钢叶保留 `MAGICAL` 和金属合金属性，均不声明 `WOOD`，以保持硬锤、手钻和金属手搓配方资格，避免替代工具木柄、木瓶子箱螺栓或木擀面杖原料。炙热钢叶工具沿用烈焰棒柄。树皮单独声明燃料与造纸用途，也不声明 `WOOD`。钢叶、炙热钢叶、树皮的动态粉碎工作量系数分别为 1024、1280、256，实际耗时还取决于投入量。

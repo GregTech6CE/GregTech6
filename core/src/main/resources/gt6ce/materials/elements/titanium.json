@@ -27,7 +27,7 @@
     "MOLTEN",
     "MULTIINGOTS",
     "MULTIPLATES",
-    "ORES",
+    "ORE_PROCESSING",
     "PARTS",
     "PLANTS",
     "PLATES",
@@ -36,6 +36,7 @@
     "STICKS",
     "TOOL_HEADS",
     "WIRES",
+    "blockRaw",
     "round",
     "toolHeadArrow",
     "toolHeadHammer"

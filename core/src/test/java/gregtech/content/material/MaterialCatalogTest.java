@@ -64,7 +64,9 @@ class MaterialCatalogTest {
         }
         assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Fluorine")));
         assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Iron")));
-        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertTrue(MaterialPrefix.oreRaw.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Hematite")));
     }
 
     @Test
@@ -75,15 +77,40 @@ class MaterialCatalogTest {
             if (!GTMaterialRegistry.isCoreMaterial(material) || material.resolve() != material) continue;
             String name = material.getName();
             boolean ore = MaterialForms.has(material, "ORES");
-            assertEquals(ore, MaterialInfoRegistry.hasOreInput(material), name);
-            assertEquals(ore, rawBlock.isValidFor(material), name);
-            assertEquals(ore, MaterialPrefix.crushed.isValidFor(material), name);
-            assertEquals(ore, MaterialPrefix.crushedPurified.isValidFor(material), name);
-            assertEquals(ore, MaterialPrefix.crushedCentrifuged.isValidFor(material), name);
-            assertEquals(ore || material.has(MaterialProperty.STONE), MaterialPrefix.rockGt.isValidFor(material), name);
+            boolean oreProcessing = ore || MaterialForms.has(material, "ORE_PROCESSING");
+            boolean rawBlockExpected = ore || MaterialForms.has(material, "blockRaw");
+            boolean crushedExpected = oreProcessing
+                    && !MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.NO_CRUSHED_FORMS);
+            assertEquals(oreProcessing, MaterialInfoRegistry.hasOreInput(material), name);
+            assertEquals(rawBlockExpected, rawBlock.isValidFor(material), name);
+            assertEquals(crushedExpected, MaterialPrefix.crushed.isValidFor(material), name);
+            assertEquals(crushedExpected, MaterialPrefix.crushedPurified.isValidFor(material), name);
+            assertEquals(crushedExpected, MaterialPrefix.crushedCentrifuged.isValidFor(material), name);
+            assertEquals(
+                    oreProcessing || material.has(MaterialProperty.STONE),
+                    MaterialPrefix.rockGt.isValidFor(material),
+                    name);
         }
-        assertTrue(MaterialInfoRegistry.hasOreInput(GTMaterialRegistry.get("Steel")));
-        for (String name : List.of("Brass", "Bronze", "Sand", "RedSand", "Wood", "Flint")) {
+        var iron = GTMaterialRegistry.get("Iron");
+        assertTrue(MaterialForms.has(iron, "ORES"));
+        assertTrue(rawBlock.isValidFor(iron));
+        assertTrue(MaterialInfoRegistry.hasOreInput(iron));
+        assertFalse(MaterialPrefix.crushed.isValidFor(iron));
+        var aluminium = GTMaterialRegistry.get("Aluminium");
+        assertFalse(MaterialForms.has(aluminium, "ORES"));
+        assertTrue(MaterialForms.has(aluminium, "ORE_PROCESSING"));
+        assertTrue(rawBlock.isValidFor(aluminium));
+        assertFalse(MaterialPrefix.crushed.isValidFor(aluminium));
+        for (String clay : List.of("Bentonite", "ClayBrown", "Clay", "Palygorskite")) {
+            var material = GTMaterialRegistry.get(clay);
+            assertFalse(MaterialForms.has(material, "ORES"), clay);
+            assertTrue(MaterialForms.has(material, "ORE_PROCESSING"), clay);
+            assertFalse(rawBlock.isValidFor(material), clay);
+            assertTrue(MaterialPrefix.crushedPurifiedTiny.isValidFor(material), clay);
+            assertTrue(MaterialPrefix.crushedCentrifugedTiny.isValidFor(material), clay);
+        }
+        assertTrue(MaterialInfoRegistry.hasOreInput(GTMaterialRegistry.get("Hematite")));
+        for (String name : List.of("Steel", "Brass", "Bronze", "Sand", "RedSand", "Wood", "Flint")) {
             var material = GTMaterialRegistry.get(name);
             assertFalse(MaterialInfoRegistry.hasOreInput(material), name);
             assertTrue(MaterialPrefix.dust.isValidFor(material), name);
@@ -195,7 +222,9 @@ class MaterialCatalogTest {
             assertFalse(MaterialPrefix.rockGt.isValidFor(material), name);
             assertTrue(MaterialPrefix.ingot.isValidFor(material), name);
         }
-        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertTrue(MaterialPrefix.oreRaw.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Hematite")));
     }
 
     @Test
@@ -585,15 +614,16 @@ class MaterialCatalogTest {
         assertTrue(gregtech.content.energy.WireCatalog.specifications().stream()
                 .anyMatch(wire -> wire.material() == Materials.Gold && wire.insulated() && wire.size() == 4));
         for (int id : new int[] {
-            1190, 1200, 2390, 8004, 8005, 8106, 8198, 8199, 8202, 8213, 8227, 8228, 8243, 8244, 8246, 8279, 8317, 8350,
-            8351, 8352, 8353, 8354, 8355, 8356, 8357, 8358, 8362, 8363, 8364, 8373, 8388, 8394, 8398, 8411, 8414, 8422,
-            8463, 8466, 8469, 8509, 8512, 8513, 8523, 8525, 8526, 8527, 8606, 8613, 8637, 8639, 8642, 8649, 8650, 8654,
-            8678, 8683, 8688, 8690, 8691, 8692, 8693, 8694, 8695, 8696, 8701, 8711, 8718, 8725, 8728, 8731, 8736, 8753,
-            8754, 8755, 8757, 8766, 8769, 8770, 8771, 8776, 8791, 8792, 8794, 8795, 8801, 8805, 8806, 8807, 8808, 8809,
-            8810, 8811, 8812, 8813, 9172, 9173, 9178, 9181, 9182, 9183, 9191, 9244, 9245, 9249, 9250, 9251, 9252, 9253,
-            9254, 9255, 9256, 9257, 9258, 9259, 9260, 9262, 9263, 9264, 9265, 9266, 9267, 9268, 9269, 9270, 9320, 9324,
-            9325, 9326, 9327, 9328, 9331, 9332, 9333, 9337, 9338, 9339, 9340, 9341, 9358, 9371, 9406, 9704, 9706, 9707,
-            9708, 9714, 9716, 9717, 9718, 9719, 9778, 9786, 9787, 9788, 9789, 9795, 9797, 9798, 9799, 9807, 9887
+            1190, 1200, 2390, 8004, 8005, 8106, 8198, 8199, 8202, 8213, 8227, 8228, 8243, 8244, 8246, 8279, 8317, 8322,
+            8350, 8351, 8352, 8353, 8354, 8355, 8356, 8357, 8358, 8362, 8363, 8364, 8373, 8388, 8394, 8398, 8411, 8414,
+            8422, 8463, 8466, 8469, 8509, 8512, 8513, 8523, 8525, 8526, 8527, 8606, 8613, 8637, 8639, 8642, 8649, 8650,
+            8654, 8678, 8683, 8688, 8690, 8691, 8692, 8693, 8694, 8695, 8696, 8701, 8711, 8718, 8725, 8728, 8731, 8736,
+            8753, 8754, 8755, 8757, 8766, 8769, 8770, 8771, 8776, 8791, 8792, 8794, 8795, 8801, 8805, 8806, 8807, 8808,
+            8809, 8810, 8811, 8812, 8813, 9110, 9172, 9173, 9178, 9181, 9182, 9183, 9191, 9244, 9245, 9249, 9250, 9251,
+            9252, 9253, 9254, 9255, 9256, 9257, 9258, 9259, 9260, 9262, 9263, 9264, 9265, 9266, 9267, 9268, 9269, 9270,
+            9320, 9324, 9325, 9326, 9327, 9328, 9331, 9332, 9333, 9337, 9338, 9339, 9340, 9341, 9358, 9371, 9406, 9704,
+            9706, 9707, 9708, 9714, 9716, 9717, 9718, 9719, 9778, 9786, 9787, 9788, 9789, 9795, 9797, 9798, 9799, 9807,
+            9887
         }) assertTrue(!GTMaterialRegistry.get(id).isValid(), "Retired material " + id);
         for (int i = 0; i < 16; i++) {
             var dye = gregtech.content.data.ImportedMaterialData.DATA.DYE_MATERIALS[i];

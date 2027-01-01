@@ -25,11 +25,12 @@
     "MOLTEN",
     "MULTIINGOTS",
     "MULTIPLATES",
-    "ORES",
+    "ORE_PROCESSING",
     "PLANTS",
     "PLATES",
     "PROJECTILES",
     "STICKS",
+    "blockRaw",
     "round"
   ],
   "processes": {"fuel": {"burnTime": 2000}, "oreProcessing": {"byproducts": ["LithiumChloride"]}}

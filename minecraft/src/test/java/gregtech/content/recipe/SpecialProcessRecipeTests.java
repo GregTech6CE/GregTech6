@@ -468,13 +468,13 @@ public final class SpecialProcessRecipeTests {
                     m.getName() + " tiny mercury bath amount/duration");
         }
         helper.assertTrue(tagged > 0, "mercury wash flags exist");
-        helper.assertTrue(ores == 45, "mercury bath ores: " + ores);
-        helper.assertTrue(recipes == 90, "mercury bath rows: " + recipes);
+        helper.assertTrue(ores == 39, "mercury bath ores: " + ores);
+        helper.assertTrue(recipes == 78, "mercury bath rows: " + recipes);
         long registered = SharedOreWashingRows.owned().stream()
                 .filter(row -> row.fluidInputs.length == 1)
                 .filter(row -> row.fluidInputs[0] != null && row.fluidInputs[0].fluid() == mercury.fluid())
                 .count();
-        helper.assertTrue(registered == 90, "registered mercury bath rows: " + registered);
+        helper.assertTrue(registered == 78, "registered mercury bath rows: " + registered);
         var silverTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Silver"), 1);
         for (String rubySilver : List.of("Pyrargyrite", "Proustite")) {
             var rubyRows = SharedOreWashingRows.definitions(List.of(GTMaterialRegistry.get(rubySilver))).stream()

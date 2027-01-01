@@ -8,5 +8,5 @@
   "physical": {"meltingPointKelvin": 320, "boilingPointKelvin": 500, "density": 1.0},
   "properties": ["MELTING"],
   "processingFlags": ["EXTRUDABLE_SIMPLE", "FOOD", "FURNACE", "MORTAR"],
-  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS"]
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS"]
 }

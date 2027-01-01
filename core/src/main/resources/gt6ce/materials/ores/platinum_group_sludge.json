@@ -8,5 +8,5 @@
   "source": {"id": "gregtech", "name": "GregTech 5 Unofficial"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 21.46},
   "properties": [],
-  "forms": ["DUSTS", "ORES", "PLANTS"]
+  "forms": ["DUSTS", "ORE_PROCESSING", "PLANTS"]
 }

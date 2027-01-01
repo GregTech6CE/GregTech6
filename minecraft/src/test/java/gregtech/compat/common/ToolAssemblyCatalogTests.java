@@ -587,7 +587,7 @@ public final class ToolAssemblyCatalogTests {
         var flintRows = rows.stream()
                 .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER && !row.producesHead())
                 .toList();
-        helper.assertTrue(flintRows.size() == 61, "expected 61 whitelisted flint-and-tinder rows, got " + flintRows.size());
+        helper.assertTrue(flintRows.size() == 60, "expected 60 whitelisted flint-and-tinder rows, got " + flintRows.size());
         var flint = new ItemStack(Items.FLINT);
         var keyFlintMaterials = java.util.Set.of("Iron", "Steel", "Gold", "Pyrite", "RedJasper", "Phosphorus");
         var seenStrikerForms = new HashSet<String>();

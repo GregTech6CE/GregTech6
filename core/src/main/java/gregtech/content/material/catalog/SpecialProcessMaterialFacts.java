@@ -12,6 +12,7 @@ import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.SpecialProcessMethods;
 import gregtech.engine.material.MaterialDefinition;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.*;
 
 /** Attaches built-in purified-acid methods as ordinary typed material process rules. */
@@ -27,13 +28,21 @@ public final class SpecialProcessMaterialFacts {
     public static MaterialDefinition.Declaration apply(MaterialDefinition.Declaration declaration) {
         var processes = new LinkedHashMap<>(declaration.info().processes().rules());
         attachReagents(declaration.name(), processes);
-        attachFixedTargets(declaration, processes);
-        attachStaticAquaRegiaTargets(declaration.name(), processes);
-        attachManganeseTarget(declaration, processes);
+        if (hasCrushedForms(declaration)) {
+            attachFixedTargets(declaration, processes);
+            attachStaticAquaRegiaTargets(declaration.name(), processes);
+            attachManganeseTarget(declaration, processes);
+        }
         if (processes.equals(declaration.info().processes().rules())) return declaration;
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
                 declaration.material(), info.withProcesses(new MaterialProcessRules(processes)));
+    }
+
+    private static boolean hasCrushedForms(MaterialDefinition.Declaration declaration) {
+        var forms = declaration.info().relations().forms();
+        return (forms.contains("ORES") || forms.contains("ORE_PROCESSING"))
+                && !declaration.info().processingFlags().contains(MaterialProcessingFlag.NO_CRUSHED_FORMS);
     }
 
     private static void attachReagents(

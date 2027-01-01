@@ -174,7 +174,6 @@ final class ToolAssemblyRulesTest {
                 "BrownLimonite",
                 "YellowLimonite",
                 "Magnetite",
-                "BasalticMineralSand",
                 "GraniticMineralSand",
                 "Arsenopyrite",
                 "Chalcopyrite")) {
@@ -195,6 +194,6 @@ final class ToolAssemblyRulesTest {
                 .filter(m -> !gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(m)
                         .isEmpty())
                 .count();
-        assertEquals(61L, totalWhitelisted, "built-in flint and tinder whitelist count");
+        assertEquals(60L, totalWhitelisted, "built-in flint and tinder whitelist count");
     }
 }

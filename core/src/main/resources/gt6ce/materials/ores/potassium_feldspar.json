@@ -8,7 +8,7 @@
   "chemicalFormula": "K₂(Al₂O₃)(SiO₂)₆O",
   "physical": {"meltingPointKelvin": 1853, "boilingPointKelvin": 2937, "density": 0.81232554},
   "properties": ["UUM"],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "PLANTS"],
   "composition": {
     "divider": 26,
     "parts": [

@@ -16,7 +16,7 @@
     "MORTAR",
     "QUARTZ"
   ],
-  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "forms": ["DUSTS", "GEMS", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 2,
     "parts": [

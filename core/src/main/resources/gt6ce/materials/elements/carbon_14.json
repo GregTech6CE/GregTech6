@@ -15,6 +15,6 @@
   },
   "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "NONMETAL"],
   "processingFlags": ["THERMAL_MOLTEN"],
-  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "MOLTEN", "PLANTS"],
   "processes": {"fuel": {"burnTime": 800}}
 }

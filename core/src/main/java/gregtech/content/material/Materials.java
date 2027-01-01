@@ -151,7 +151,6 @@ public final class Materials {
     public static final GTMaterial ConstructionFoam = CompoundMaterials.ConstructionFoam;
     public static final GTMaterial Copernicium = ElementMaterials.Copernicium;
     public static final GTMaterial Copper = ElementMaterials.Copper;
-    public static final GTMaterial Craponite = CompoundMaterials.Craponite;
     public static final GTMaterial Creosote = ElementMaterials.Creosote;
     public static final GTMaterial CrudeOil = OreMaterials.CrudeOil;
     public static final GTMaterial Cryolite = OreMaterials.Cryolite;

@@ -8,5 +8,5 @@
   "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
   "properties": [],
   "processingFlags": ["FOOD", "MORTAR"],
-  "forms": ["CONTAINERS", "DUSTS", "ORES", "PLANTS"]
+  "forms": ["CONTAINERS", "DUSTS", "PLANTS"]
 }

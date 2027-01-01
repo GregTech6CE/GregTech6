@@ -10,7 +10,7 @@
   "source": {"id": "SaltMod", "name": "Salty Mod"},
   "physical": {"meltingPointKelvin": 724, "boilingPointKelvin": 957, "density": 0.54039615},
   "properties": ["UUM"],
-  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "forms": ["DUSTS", "ORE_PROCESSING", "PLANTS"],
   "composition": {
     "divider": 6,
     "parts": [

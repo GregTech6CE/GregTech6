@@ -53,7 +53,7 @@ public final class DecompositionMaterials {
             "Almandine Alunite Amazonite Amethyst Andradite Apatite Aquamarine Asbestos Azurite BalasRuby Barite "
                     + "Bastnasite Bentonite Biotite Bixbite BlackAventurine BlackEye BlackVitriol BlueAventurine "
                     + "BlueJasper BlueTopaz Bone Bromargyrite BrownAventurine CarbonDioxide CarbonMonoxide "
-                    + "CarbonTrioxide Carborundum Cassiterite CatsEye Celestine Ceramic Charcoal Chromite "
+                    + "CarbonTrioxide Carborundum Cassiterite CatsEye Ceramic Charcoal Chromite "
                     + "ChromiumDioxide ClayBrown ClayRed Coal CoalCoke Columbite Datolite DiduraniumTrioxide Dioptase "
                     + "DragonEye DuraniumHexaastatide DuraniumHexabromide DuraniumHexachloride DuraniumHexafluoride "
                     + "DuraniumHexaiodide Emerald EnderPearl FerrousChloride Garnierite Glauconite Glycerol Glyceryl "

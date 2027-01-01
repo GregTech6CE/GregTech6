@@ -154,7 +154,7 @@ public final class SharedOreSiftingRows {
             if (!material.isValid()
                     || "OilSand".equals(material.getName())
                     || "Stone".equals(material.getName())
-                    || !MaterialPrefix.crushed.isValidFor(material)) continue;
+                    || !MaterialInfoRegistry.hasOreInput(material)) continue;
             GTMaterial target = material.getTargetCrushingMaterial().resolve();
             if (target == null || !target.isValid()) continue;
             ItemStack oreStack = GTBlocks.getStack(BlockMaterialPrefix.ore, material);

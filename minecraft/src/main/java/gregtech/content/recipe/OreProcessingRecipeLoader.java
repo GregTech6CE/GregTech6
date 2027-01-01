@@ -98,7 +98,7 @@ public class OreProcessingRecipeLoader implements InitializationStep {
     private void processOreBlocks() {
         for (GTMaterial mat : GTMaterialRegistry.allMaterials()) {
             GTMaterial material = mat.resolve();
-            if (!material.isValid() || !MaterialPrefix.crushed.isValidFor(material) || isOilsands(material)) continue;
+            if (!material.isValid() || !MaterialInfoRegistry.hasOreInput(material) || isOilsands(material)) continue;
 
             int baseMultiplier =
                     Math.max(1, Math.min(64, material.getOreMultiplier() * material.getOreProcessingMultiplier()));

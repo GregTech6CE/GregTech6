@@ -14,7 +14,7 @@
   },
   "properties": ["ELEMENT", "EXPLOSIVE", "FLAMMABLE", "NONMETAL", "UUM"],
   "processingFlags": ["BRITTLE", "MORTAR"],
-  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES"],
+  "forms": ["DUSTS", "GEMS", "PLANTS", "PROJECTILES"],
   "processes": {
     "fuel": {"burnTime": 1000},
     "oreProcessing": {

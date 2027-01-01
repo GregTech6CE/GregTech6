@@ -191,7 +191,6 @@ public final class GTEnchantmentTable {
         new Material("Ir", List.of(new Entry("Damage", "werebane", 6))),
         new Material("Osmiridium", List.of(new Entry("Damage", "werebane", 6))),
         new Material("Moonstone", List.of(new Entry("Damage", "werebane", 5))),
-        new Material("Craponite", List.of(new Entry("Damage", "werebane", 10))),
         new Material("Tc", List.of(new Entry("Damage", "werebane", 10))),
         new Material("DiamondPink", List.of(new Entry("Damage", "werebane", 10))),
         new Material("Yellorium", List.of(new Entry("Tools", "radioactivity", 1), new Entry("Damage", "radioactivity", 1), new Entry("Ranged", "radioactivity", 1), new Entry("Armors", "radioactivity", 1))),

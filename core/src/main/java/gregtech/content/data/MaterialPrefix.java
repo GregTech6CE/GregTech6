@@ -173,6 +173,10 @@ public final class MaterialPrefix {
 
     private static final Predicate<GTMaterial> HAS_DUST = form("DUSTS").or(form("DIRTY_DUSTS"));
     private static final Predicate<GTMaterial> HAS_ORE_PROCESSING = form("ORES").or(form("ORE_PROCESSING"));
+    /** GT6 {@code OP.crushed*} excludes materials carrying {@code NO_CRUSHED_FORMS}. */
+    private static final Predicate<GTMaterial> HAS_CRUSHED = HAS_ORE_PROCESSING.and(
+            m -> !MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.NO_CRUSHED_FORMS));
+
     private static final Predicate<GTMaterial> HAS_GEM = form("GEMS");
     /** GT6 {@code OP} graded-gem predicate: {@code new And(gem, TRANSPARENT, CRYSTAL, PEARL.NOT)}. */
     private static final Predicate<GTMaterial> HAS_GRADED_GEM =
@@ -197,7 +201,7 @@ public final class MaterialPrefix {
         dustDiv72 = child("dustDiv72", "1/72 Dust", dust).simplifiable();
         // Unit marker items exist for every material (recipe display / JEI bookkeeping) and never in creative.
         unit = def("unit", "Unit", m -> true, true);
-        crushed = def("crushed", "Crushed Ore", HAS_ORE_PROCESSING);
+        crushed = def("crushed", "Crushed Ore", HAS_CRUSHED);
         crushedTiny = child("crushedTiny", "Tiny Crushed Ore", crushed);
         rawOreChunk = def("rawOreChunk", "Raw Ore Chunks", HAS_ORE_PROCESSING);
         chunk = def("chunk", "Chunks", HAS_ORE_PROCESSING);

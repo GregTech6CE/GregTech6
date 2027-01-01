@@ -25,11 +25,12 @@
     "MOLTEN",
     "MULTIINGOTS",
     "MULTIPLATES",
-    "ORES",
+    "ORE_PROCESSING",
     "PLANTS",
     "PLATES",
     "PROJECTILES",
     "STICKS",
+    "blockRaw",
     "bouleGt",
     "plateGem",
     "round"

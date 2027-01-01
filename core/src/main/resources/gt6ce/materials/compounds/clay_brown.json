@@ -8,7 +8,7 @@
   "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 1.328257},
   "properties": ["MELTING", "UUM"],
   "processingFlags": ["MORTAR"],
-  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES"],
+  "forms": ["DUSTS", "ORE_PROCESSING", "PLANTS", "PLATES"],
   "composition": {
     "divider": 18,
     "parts": [
