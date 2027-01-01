@@ -37,12 +37,11 @@ public final class CraftingTools {
         synchronized (CraftingTools.class) {
             cache = null;
         }
+        gregtech.content.tool.ElectricToolAssembly.clearDisplayTemplates();
     }
 
     private static CacheKey currentCacheKey() {
-        return new CacheKey(
-                ItemMaterialRegistry.compositionState(),
-                BuiltInRegistries.ITEM.getTagNames().findAny().isPresent());
+        return new CacheKey(ItemMaterialRegistry.compositionState(), Mc.itemTagsBound());
     }
 
     private static Cache currentCache() {
