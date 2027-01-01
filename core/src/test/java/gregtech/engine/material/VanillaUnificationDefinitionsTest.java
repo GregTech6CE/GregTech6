@@ -27,11 +27,10 @@ class VanillaUnificationDefinitionsTest {
     }
 
     @Test
-    void prismarineRetainsNativeIngotGemAndBlockWeights() {
+    void prismarineBindsNativeGemAndBlockButNotShards() {
         MaterialTestFixture.ensureInitialized();
         var entries = VanillaUnificationDefinitions.entries();
-        assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
-                "prismarine_shard", MaterialPrefix.ingot, "Prismarine", GTValues.U)));
+        assertTrue(entries.stream().noneMatch(entry -> entry.itemPath().equals("prismarine_shard")));
         assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
                 "prismarine_crystals", MaterialPrefix.gem, "Prismarine", GTValues.U)));
         var target = VanillaUnificationDefinitions.blockTarget("prismarine");

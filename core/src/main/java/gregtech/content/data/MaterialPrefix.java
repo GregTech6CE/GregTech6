@@ -226,10 +226,11 @@ public final class MaterialPrefix {
                 def("gemLegendary", "Legendary Gem", HAS_GRADED_GEM).scannable().simplifiable();
         bouleGt = def("bouleGt", "Boule", form("bouleGt"), true).scannable().simplifiable();
 
-        ingot = def("ingot", "Ingot", form("INGOTS")).scannable().simplifiable();
-        nugget = child("nugget", "Nugget", ingot).simplifiable();
-        chunkGt = child("chunkGt", "Chunk", ingot).simplifiable();
-        billet = child("billet", "Billet", ingot).simplifiable();
+        var ingots = form("INGOTS");
+        ingot = def("ingot", "Ingot", ingots.or(form("ingot"))).scannable().simplifiable();
+        nugget = def("nugget", "Nugget", ingots).simplifiable();
+        chunkGt = def("chunkGt", "Chunk", ingots).simplifiable();
+        billet = def("billet", "Billet", ingots).simplifiable();
         ingotDouble = def("ingotDouble", "Double Ingot", form("MULTIINGOTS"))
                 .scannable()
                 .simplifiable();

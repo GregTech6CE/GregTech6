@@ -57,7 +57,6 @@ public final class VanillaUnificationDefinitions {
                 new Entry("iron_ingot", MaterialPrefix.ingot, "Fe", MaterialPrefix.ingot.getMaterialWeight()),
                 new Entry("gold_ingot", MaterialPrefix.ingot, "Au", MaterialPrefix.ingot.getMaterialWeight()),
                 new Entry("copper_ingot", MaterialPrefix.ingot, "Cu", MaterialPrefix.ingot.getMaterialWeight()),
-                new Entry("prismarine_shard", MaterialPrefix.ingot, "Prismarine", GTValues.U),
                 new Entry("prismarine_crystals", MaterialPrefix.gem, "Prismarine", GTValues.U),
                 new Entry("prismarine", null, "Prismarine", 4L * GTValues.U),
                 new Entry("brick", MaterialPrefix.ingot, "Brick", MaterialPrefix.ingot.getMaterialWeight()),

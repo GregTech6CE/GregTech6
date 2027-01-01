@@ -6,6 +6,6 @@
   "texture": "PRISMARINE",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
-  "properties": ["HIDDEN"],
-  "forms": []
+  "properties": [],
+  "forms": ["ingot"]
 }

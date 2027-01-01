@@ -74,6 +74,14 @@ public final class VanillaCompositionLoader {
                 && "vanilla-unification".equals(row.get("inherit").getAsString());
     }
 
+    /** An explicit null prefix opts out of form inference; an omitted prefix still allows tag fallback. */
+    public static boolean excludesFormInference(Item item) {
+        ResourceLocation id = Mc.itemId(item);
+        if (id == null || !id.getNamespace().equals("minecraft")) return false;
+        var row = TABLE.getAsJsonObject(id.getPath());
+        return row != null && row.has("prefix") && row.get("prefix").isJsonNull();
+    }
+
     private static String declarationId(String itemPath) {
         return "gt6ce:vanilla-compositions/" + itemPath;
     }
@@ -133,6 +141,7 @@ public final class VanillaCompositionLoader {
             return null;
         }
         if (row.has("prefix")) {
+            if (row.get("prefix").isJsonNull()) return null;
             String name = row.get("prefix").getAsString();
             MaterialPrefix prefix = prefixLookup.apply(name);
             if (prefix == null) errors.add(itemPath + ": unknown prefix " + name);

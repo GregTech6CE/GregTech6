@@ -4169,6 +4169,13 @@
     },
     "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/prismarine_bricks.json"
   },
+  "prismarine_shard": {
+    "prefix": null,
+    "components": {
+      "Prismarine": 648648000
+    },
+    "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/prismarine.json"
+  },
   "prismarine_slab": {
     "components": {
       "Prismarine": 1297296000

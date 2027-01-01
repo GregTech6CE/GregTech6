@@ -5,7 +5,6 @@ import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialFormBinding;
 import gregtech.api.material.form.MaterialFormKind;
-import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
@@ -49,9 +48,7 @@ public final class MaterialFormContent {
         for (var target : VanillaUnificationDefinitions.blockTargets()) {
             var prefix = BlockPrefixRegistry.byName(target.blockPrefix());
             var material = GTMaterialRegistry.get(target.materialName()).resolve();
-            if (prefix == null
-                    || !material.isValid()
-                    || !MaterialForms.of(material).isEmpty()) continue;
+            if (prefix == null || !material.isValid() || GTBlocks.hasBoundBlocks(prefix)) continue;
             var id = ResourceLocation.withDefaultNamespace(target.itemPath());
             var block = BuiltInRegistries.BLOCK.get(id);
             var data = ItemMaterialRegistry.declared(block.asItem()).orElse(null);
