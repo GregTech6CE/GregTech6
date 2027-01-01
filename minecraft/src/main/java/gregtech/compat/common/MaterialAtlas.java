@@ -281,6 +281,10 @@ public final class MaterialAtlas {
         int orePriority;
         int recipeRevision;
 
+        Entry(GTMaterial material) {
+            this(material, Map.of(), Map.of(), Map.of(), Map.of());
+        }
+
         private Entry(
                 GTMaterial material,
                 Map<Item, Preview> previews,

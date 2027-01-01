@@ -20,6 +20,9 @@ import net.minecraft.world.item.ItemStack;
 public final class AtlasPanel {
     public static final int WIDTH = 174, TOP = 24;
     private static final int RIGHT = WIDTH - 8, SLOT = 16, SYMBOL_GAP = 11, INK = 0xff393939, RULE = 0xff888888;
+    private static final Set<String> AMMO_FORMS =
+            Set.of("arrowGtWood", "arrowGtPlastic", "bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
+    private static final Set<String> BULLET_FORMS = Set.of("bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
     private final Page page;
     private final Cell header;
     private final List<Cell> cells = new ArrayList<>();
@@ -95,8 +98,31 @@ public final class AtlasPanel {
             var handle = gregtech.content.tool.OriginalToolMaterials.requiredHandleMaterial(e.material);
             section(MaterialAtlas.label("handle_material", MaterialAtlas.name(handle)));
         }
-        if (showsEnchantments(e, true)) enchantments(e, true);
-        if (showsEnchantments(e, false)) enchantments(e, false);
+        if (showsEnchantments(e, true)) {
+            enchantments(
+                    "tool_enchantments",
+                    gregtech.content.tool.MaterialToolEnchantments.of(true, false, false, e.material),
+                    true);
+        }
+        if (showsEnchantments(e, false)) {
+            enchantments(
+                    "weapon_enchantments",
+                    gregtech.content.tool.MaterialToolEnchantments.of(false, true, false, e.material),
+                    false);
+        }
+        if (showsRangedEnchantments(e)) {
+            enchantments(
+                    "ranged_enchantments",
+                    gregtech.content.tool.MaterialToolEnchantments.of(false, false, true, e.material),
+                    false);
+        }
+        if (showsAmmoEnchantments(e)) {
+            enchantments(
+                    "ammo_enchantments", gregtech.content.tool.MaterialToolEnchantments.ammunition(e.material), false);
+        }
+        if (showsBulletDamage(e)) {
+            bulletDamage(e);
+        }
         if (!e.forms.isEmpty()) {
             section(MaterialAtlas.label("forms", e.forms.size()));
             grid(e.forms.stream().map(Form::icon).toList(), List.of());
@@ -121,6 +147,24 @@ public final class AtlasPanel {
 
     static boolean showsEnchantments(Entry entry, boolean mining) {
         return entry.tools.stream().anyMatch(tool -> mining ? isMiningTool(tool) : isWeaponTool(tool));
+    }
+
+    static boolean showsRangedEnchantments(Entry entry) {
+        return entry.tools.stream().anyMatch(AtlasPanel::isRangedTool);
+    }
+
+    static boolean showsAmmoEnchantments(Entry entry) {
+        return !"Empty".equals(entry.material.getName())
+                && entry.forms.stream().anyMatch(form -> AMMO_FORMS.contains(form.prefix()));
+    }
+
+    static boolean showsBulletDamage(Entry entry) {
+        return !"Empty".equals(entry.material.getName())
+                && entry.forms.stream().anyMatch(form -> BULLET_FORMS.contains(form.prefix()));
+    }
+
+    List<Component> captionTexts() {
+        return captions.stream().map(Caption::text).toList();
     }
 
     private static boolean usesHandle(Assembly assembly) {
@@ -152,17 +196,82 @@ public final class AtlasPanel {
         return false;
     }
 
-    private void enchantments(Entry entry, boolean mining) {
-        var levels = gregtech.content.tool.MaterialToolEnchantments.of(mining, !mining, false, entry.material);
+    private static boolean isRangedTool(Assembly assembly) {
+        if (assembly.tool() != null) {
+            return gregtech.content.tool.OriginalToolFlags.of(
+                            assembly.tool().type().definition().name())
+                    .ranged();
+        }
+        if (assembly.output().getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            return gregtech.content.tool.OriginalToolFlags.of(
+                            electric.definition().original())
+                    .ranged();
+        }
+        return false;
+    }
+
+    private void enchantments(String labelKey, Map<String, Integer> levels, boolean mining) {
         if (levels.isEmpty()) return;
-        section(MaterialAtlas.label(mining ? "tool_enchantments" : "weapon_enchantments"));
+        section(MaterialAtlas.label(labelKey));
         for (var level : levels.entrySet()) {
-            var id = net.minecraft.resources.ResourceLocation.parse(
-                    gregtech.content.tool.MaterialToolEnchantments.id(level.getKey()));
-            var name = Component.translatable(id.toLanguageKey("enchantment"));
-            captions.add(new Caption(name.append(" " + level.getValue()), 7, height, RIGHT - 8));
+            var caption = enchantmentCaption(level.getKey(), level.getValue(), mining);
+            captions.add(new Caption(caption, 7, height, RIGHT - 8));
             height += 11;
         }
+    }
+
+    static boolean isAutosmeltToolEnchantment(String enchantmentKey, int level, boolean mining) {
+        return mining
+                && level >= 3
+                && "minecraft:fire_aspect".equals(gregtech.content.tool.MaterialToolEnchantments.id(enchantmentKey));
+    }
+
+    static Component enchantmentCaption(String enchantmentKey, int level, boolean mining) {
+        var id = gregtech.bridge.platform.Mc.parseId(gregtech.content.tool.MaterialToolEnchantments.id(enchantmentKey));
+        var name = Component.translatable(id.toLanguageKey("enchantment"));
+        if (isAutosmeltToolEnchantment(enchantmentKey, level, mining)) {
+            return MaterialAtlas.label("enchant_autosmelt", name, level);
+        }
+        return MaterialAtlas.label("enchant_level", name, level);
+    }
+
+    private void bulletDamage(Entry entry) {
+        var rows = bulletDamageRows(entry);
+        if (rows.isEmpty()) return;
+        section(MaterialAtlas.label("bullet_damage"));
+        for (var row : rows) {
+            captions.add(new Caption(row, 7, height, RIGHT - 8));
+            height += 11;
+        }
+    }
+
+    static List<Component> bulletDamageRows(Entry entry) {
+        if ("Empty".equals(entry.material.getName())) return List.of();
+        var prefixes = new HashSet<String>();
+        for (var form : entry.forms) {
+            if (BULLET_FORMS.contains(form.prefix())) prefixes.add(form.prefix());
+        }
+        if (prefixes.isEmpty()) return List.of();
+        var rows = new ArrayList<Component>(3);
+        if (prefixes.contains("bulletGtSmall")) {
+            rows.add(bulletDamageCaption("small", "pistol", entry.material));
+        }
+        if (prefixes.contains("bulletGtMedium")) {
+            rows.add(bulletDamageCaption("medium", "carbine", entry.material));
+        }
+        if (prefixes.contains("bulletGtLarge")) {
+            rows.add(bulletDamageCaption("large", "rifle", entry.material));
+        }
+        return rows;
+    }
+
+    static Component bulletDamageCaption(String caliberKey, String gunId, gregtech.api.material.GTMaterial material) {
+        float damage =
+                gregtech.content.tool.GunRules.bulletBaseDamage(gregtech.content.tool.GunRules.of(gunId), material);
+        return MaterialAtlas.label(
+                "bullet_damage." + caliberKey,
+                String.format(Locale.ROOT, "%.1f", damage),
+                String.format(Locale.ROOT, "%.1f", damage / 2.0F));
     }
 
     private void oreChart() {

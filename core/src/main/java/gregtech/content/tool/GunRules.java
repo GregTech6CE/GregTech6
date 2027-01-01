@@ -39,9 +39,18 @@ public final class GunRules {
     public static long water(long power) {
         return power > 10000 ? 0 : power / 2;
     }
+    /** Base mob damage contributed by the bullet material at full power (before gun quality and enchantments). */
+    public static float bulletBaseDamage(Definition gun, GTMaterial bullet) {
+        return Math.min(2F, gun.power() / 5000F) * Math.max(0F, bulletMass(gun, bullet));
+    }
+
+    private static float bulletMass(Definition gun, GTMaterial bullet) {
+        return (float) (bullet.getDensity() * 111.111111 * (gun.magic() / 9.0) / 50.0);
+    }
+
     /** Bullet metal is one, two or three ninths of U; brass/gunpowder are separate byproducts. */
     public static float damage(Definition gun, GTMaterial weapon, GTMaterial bullet, long power, boolean player) {
-        float mass = (float) (bullet.getDensity() * 111.111111 * (gun.magic() / 9.0) / 50.0);
+        float mass = bulletMass(gun, bullet);
         float damage = Math.min(2F, power / 5000F) * Math.max(0, weapon.getToolQuality() * .5F + mass);
         return player ? damage / 2 : damage;
     }
