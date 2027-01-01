@@ -199,7 +199,7 @@ class MaterialCatalogTest {
     }
 
     @Test
-    void prismarineGeneratesOnlyTheIngotAndInternalUnit() {
+    void prismarineHasNoGeneratedItemsOrBlocks() {
         MaterialTestFixture.ensureInitialized();
         assertFalse(GTMaterialRegistry.get("PrismarineDark").isValid());
         assertFalse(GTMaterialRegistry.get("PrismarineLight").isValid());
@@ -208,12 +208,9 @@ class MaterialCatalogTest {
         var material = GTMaterialRegistry.get("Prismarine");
         assertTrue(
                 GregTechMaterials.catalog().find(new MaterialKey("Prismarine")).isPresent());
-        assertEquals(java.util.Set.of("ingot"), MaterialForms.of(material));
+        assertTrue(MaterialForms.of(material).isEmpty());
         for (var prefix : MaterialItemDefinitions.candidatePrefixes())
-            assertEquals(
-                    prefix == MaterialPrefix.ingot || prefix == MaterialPrefix.unit,
-                    prefix.isValidFor(material),
-                    prefix.getName());
+            assertFalse(prefix.isValidFor(material), prefix.getName());
         for (var prefix : BlockPrefixRegistry.all()) assertFalse(prefix.isValidFor(material), prefix.getName());
     }
 

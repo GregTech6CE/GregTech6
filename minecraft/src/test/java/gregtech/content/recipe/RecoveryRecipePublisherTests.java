@@ -47,34 +47,44 @@ public final class RecoveryRecipePublisherTests {
     public static void vanillaPrismarineRecoversOnlyItsOriginalIngredients(GameTestHelper helper) {
         var prismarine = GTMaterialRegistry.get("Prismarine");
         var map = MachineRecipeMaps.Shredder;
-        var ingot = GTItems.getStack(MaterialPrefix.ingot, prismarine, 1);
-        helper.assertTrue(!ingot.isEmpty() && ItemMaterialForms.matches("ingot", "Prismarine", ingot)
-                        && Mc.gregtechId("ingot_prismarine").equals(Mc.itemId(ingot.getItem())),
-                "only the GT ingot represents the ingot form");
         var shard = new ItemStack(Items.PRISMARINE_SHARD);
-        var unit = List.of(MaterialComponent.of(prismarine, GTValues.U));
+        var crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
         var key = new MaterialKey("Prismarine");
         var bindings = MaterialViews.catalog().formBindings().find(key);
-        helper.assertTrue(bindings.contains(new MaterialFormBinding(
-                        key, new FormKey("ingot"), MaterialFormKind.ITEM, "gt6ce:ingot_prismarine", GTValues.U)),
-                "the catalog must publish the GT ingot");
-        for (var input : List.of(shard, new ItemStack(Items.PRISMARINE))) {
-            var data = ItemMaterialRegistry.base(input.getItem()).orElseThrow();
-            var id = Mc.itemId(input.getItem()).toString();
-            helper.assertTrue(data.prefix() == null && !ItemMaterialRegistry.hasMaterialProcessingRule(input)
-                            && ItemMaterialForms.forms(input).isEmpty() && ItemMaterialForms.plainForm(input) == null
-                            && bindings.stream().noneMatch(binding -> binding.id().equals(id)),
-                    id + " must have composition only, even with loader form tags");
-        }
-        helper.assertTrue(ItemMaterialRegistry.base(Items.PRISMARINE_SHARD).orElseThrow().components().equals(unit),
-                "a shard must contain one unit of prismarine");
-        var crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
-        helper.assertTrue(ItemMaterialRegistry.base(Items.PRISMARINE_CRYSTALS).orElseThrow().components().equals(unit)
-                        && ItemMaterialForms.matches("gem", "Prismarine", crystals),
-                "crystals must remain the one-unit gem");
+        helper.assertTrue(bindings.size() == 2 && bindings.contains(new MaterialFormBinding(
+                        key, new FormKey("dust"), MaterialFormKind.ITEM, "minecraft:prismarine_shard", GTValues.U))
+                        && bindings.contains(new MaterialFormBinding(
+                        key, new FormKey("gem"), MaterialFormKind.ITEM, "minecraft:prismarine_crystals", GTValues.U)),
+                "only vanilla dust and gem should be bound: " + bindings);
+        var block = new ItemStack(Items.PRISMARINE);
+        helper.assertTrue(ItemMaterialRegistry.base(Items.PRISMARINE).orElseThrow().prefix() == null
+                        && !ItemMaterialRegistry.hasMaterialProcessingRule(block)
+                        && ItemMaterialForms.forms(block).isEmpty() && ItemMaterialForms.plainForm(block) == null,
+                "prismarine blocks must have composition only");
+        var unit = List.of(MaterialComponent.of(prismarine, GTValues.U));
         for (var input : List.of(shard, crystals)) {
+            var prefix = input == shard ? MaterialPrefix.dust : MaterialPrefix.gem;
+            var data = ItemMaterialRegistry.base(input.getItem()).orElseThrow();
+            helper.assertTrue(data.prefix() == prefix && data.components().equals(unit)
+                            && ItemMaterialForms.matches(prefix.getName(), "Prismarine", input),
+                    "wrong one-unit form for " + input);
             helper.assertTrue(map.findRecipe(List.of(input), List.of(), false, 1, map.itemOutputSlots) == null,
                     "native unit cannot be shredded into itself: " + input);
+        }
+        helper.assertTrue(map.findRecipe(List.of(new ItemStack(Items.TRIDENT)), List.of(), false, 1, map.itemOutputSlots) == null,
+                "prismarine dust must not enable trident recovery");
+        for (var path : List.of("dust/prismarine", "crafting_inputs/dusts/prismarine")) {
+            var id = Mc.gregtechId(path);
+            helper.assertTrue(shard.getTags().anyMatch(tag -> tag.location().equals(id))
+                            && crystals.getTags().noneMatch(tag -> tag.location().equals(id)),
+                    "only shards belong in " + id);
+        }
+        var resources = helper.getLevel().getServer().getResourceManager();
+        for (var namespace : List.of("forge", "c")) {
+            var id = Mc.parseId(Mc.normalizeTagPath(namespace + ":tags/items/dusts/prismarine.json"));
+            helper.assertTrue(resources.getResourceStack(id).stream()
+                            .noneMatch(resource -> resource.sourcePackId().equals("gt6ce:material_tags")),
+                    "GT must not export prismarine shards to " + id);
         }
         checkPrismarineRecovery(helper, Items.PRISMARINE, 1, 4, 0);
         checkPrismarineRecovery(helper, Items.PRISMARINE_SLAB, 1, 2, 0);
@@ -97,7 +107,7 @@ public final class RecoveryRecipePublisherTests {
         var map = MachineRecipeMaps.Shredder;
         var input = new ItemStack(item, count);
         var row = map.findRecipe(List.of(input), List.of(), false, 1, map.itemOutputSlots);
-        helper.assertTrue(row != null && ItemStack.matches(row.itemInputs[0], input)
+        helper.assertTrue(row != null && row.materialRecovery && ItemStack.matches(row.itemInputs[0], input)
                         && row.itemOutputs.length == (crystals == 0 ? 1 : 2)
                         && ItemStack.matches(row.getOutput(0), new ItemStack(Items.PRISMARINE_SHARD, shards))
                         && (crystals == 0 || ItemStack.matches(row.getOutput(1), new ItemStack(Items.PRISMARINE_CRYSTALS, crystals))),

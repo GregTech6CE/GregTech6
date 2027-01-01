@@ -75,8 +75,8 @@ public final class VanillaStoneMachineRecipes {
     private static void recycle(Item item, int count, ItemStack... outputs) {
         add(
                 MachineRecipeMaps.Shredder,
-                new Recipe(
-                        new ItemStack[] {new ItemStack(item, count)}, outputs, null, null, null, 32L * count, 16, 0));
+                new Recipe(new ItemStack[] {new ItemStack(item, count)}, outputs, null, null, null, 32L * count, 16, 0)
+                        .withMaterialRecovery());
     }
 
     private static void meltStone() {

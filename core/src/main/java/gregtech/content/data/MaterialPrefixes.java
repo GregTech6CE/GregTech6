@@ -659,7 +659,7 @@ public class MaterialPrefixes {
 
         blockIngot = registerBlock(block("blockIngot")
                 .display("Blocks of Ingots", "Block of ", " Ingots")
-                .condition(m -> MaterialForms.has(m, "INGOTS"))
+                .condition(MaterialPrefix.ingot)
                 .materialWeight(GTValues.U * 9)
                 .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL)
                 .simplifiable());

@@ -10,7 +10,6 @@ import gregtech.content.block.OreBlock;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.ExternalMaterialForms;
-import gregtech.content.material.VanillaCompositionLoader;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -301,7 +300,6 @@ public final class ItemMaterialForms {
             return new ItemMaterialForm(
                     composition.prefix().getName(),
                     composition.material().resolve().getName());
-        if (composition != null && VanillaCompositionLoader.excludesFormInference(stack.getItem())) return null;
         return compositionTagForm(taggedForms(stack));
     }
 

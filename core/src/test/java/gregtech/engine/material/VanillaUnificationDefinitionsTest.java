@@ -26,11 +26,11 @@ class VanillaUnificationDefinitionsTest {
     }
 
     @Test
-    void prismarineBindsOnlyVanillaCrystals() {
+    void prismarineBindsVanillaDustAndGemButNotTheBlock() {
         var entries = VanillaUnificationDefinitions.entries();
-        assertTrue(entries.stream()
-                .noneMatch(entry -> entry.itemPath().equals("prismarine_shard")
-                        || entry.itemPath().equals("prismarine")));
+        assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
+                "prismarine_shard", MaterialPrefix.dust, "Prismarine", GTValues.U)));
+        assertTrue(entries.stream().noneMatch(entry -> entry.itemPath().equals("prismarine")));
         assertNull(VanillaUnificationDefinitions.blockTarget("prismarine"));
         assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
                 "prismarine_crystals", MaterialPrefix.gem, "Prismarine", GTValues.U)));

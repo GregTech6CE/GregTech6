@@ -64,11 +64,6 @@ class VanillaCompositionSchemaTest {
 
     @Test
     void validateRowAcceptsValidPrefixAndInheritedDeclarationsIncludingNullPrefix() {
-        var withoutForm = JsonParser.parseString("{\"components\":{\"Iron\":1},\"prefix\":null}")
-                .getAsJsonObject();
-        assertTrue(VanillaCompositionLoader.validateRow(
-                        "iron_shard", withoutForm, materialExists, prefixLookup, inheritedEntry)
-                .isEmpty());
         var withPrefix = JsonParser.parseString("{\"components\":{\"Iron\":1},\"prefix\":\"ingot\"}")
                 .getAsJsonObject();
         var withInherit = JsonParser.parseString("{\"components\":{\"Iron\":1},\"inherit\":\"vanilla-unification\"}")

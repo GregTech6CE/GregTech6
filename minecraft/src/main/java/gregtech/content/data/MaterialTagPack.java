@@ -206,7 +206,12 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 String dyeColor = dyeTagColor(form);
                 if (dyeColor != null) addCommon(tags, "items", "dyes/" + dyeColor, id.toString());
                 String common = MaterialEquivalence.tagPath(form);
-                if (common != null) addCommon(tags, "items", common, id.toString());
+                String gtForm =
+                        form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material());
+                // Only Forge supplies a public dust tag for shards. Keep the GT input local on both loaders.
+                if (item == Items.PRISMARINE_SHARD)
+                    add(tags, "gt6ce", "items", MaterialEquivalence.craftingInputPath(common), "#gt6ce:" + gtForm);
+                else if (common != null) addCommon(tags, "items", common, id.toString());
                 // One-way export for AE2 Inscriber (#c:silicon / #forge:silicon); never import back into GT forms.
                 if ((form.prefix() == MaterialPrefix.plate || form.prefix() == MaterialPrefix.plateGem)
                         && "Silicon".equals(form.material().resolve().getName())) {
@@ -215,12 +220,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 addMaterial(byMaterial, form.material(), id.toString());
                 // The canonical WoodTreated plate is a placeable BlockItem. Material
                 // forms backed by blocks still need the same GT prefix tag as an item.
-                addFamily(
-                        tags,
-                        "gt6ce",
-                        "items",
-                        form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()),
-                        id.toString());
+                addFamily(tags, "gt6ce", "items", gtForm, id.toString());
                 String sourcePrefix = gregtech.engine.prefix.PrefixRegistry.sourceName(
                         form.prefix().getName());
                 if (!sourcePrefix.equals(form.prefix().getName()))

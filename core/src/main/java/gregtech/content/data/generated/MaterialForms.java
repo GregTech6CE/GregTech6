@@ -57,7 +57,6 @@ public final class MaterialForms {
             "gem",
             "gemChipped",
             "gemFlawed",
-            "ingot",
             "lens",
             "plateGem",
             "plateTiny",
