@@ -8,11 +8,9 @@ import gregtech.api.material.form.MaterialFormKind;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 
 /** Projects registered native content into the definition catalog without adding another registry. */
 public final class MaterialFormContent {
@@ -43,25 +41,6 @@ public final class MaterialFormContent {
                     MaterialFormKind.BLOCK,
                     registered.getId().toString(),
                     definition.prefix().getMaterialWeight()));
-        }
-        // A vanilla-only block has no generated block entry or item prefix to publish below.
-        for (var target : VanillaUnificationDefinitions.blockTargets()) {
-            var prefix = BlockPrefixRegistry.byName(target.blockPrefix());
-            var material = GTMaterialRegistry.get(target.materialName()).resolve();
-            if (prefix == null || !material.isValid() || GTBlocks.hasBoundBlocks(prefix)) continue;
-            var id = ResourceLocation.withDefaultNamespace(target.itemPath());
-            var block = BuiltInRegistries.BLOCK.get(id);
-            var data = ItemMaterialRegistry.declared(block.asItem()).orElse(null);
-            if (data == null
-                    || data.components().size() != 1
-                    || data.material() != material
-                    || data.amount() != prefix.getMaterialWeight()) continue;
-            bindings.add(new MaterialFormBinding(
-                    new MaterialKey(material.getName()),
-                    new FormKey(prefix.getName()),
-                    MaterialFormKind.BLOCK,
-                    id.toString(),
-                    data.amount()));
         }
         for (var entry : ItemMaterialRegistry.entries().entrySet()) {
             var composition = entry.getValue();

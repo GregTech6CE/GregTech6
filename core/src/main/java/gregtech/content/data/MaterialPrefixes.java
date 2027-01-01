@@ -82,7 +82,6 @@ public class MaterialPrefixes {
         private int harvestOffset;
         private MapColor mapColor = MapColor.METAL;
         private SoundType sound = SoundType.METAL;
-        private String textureFileName;
         private boolean falling;
         private boolean simplifiable;
         private long materialWeight = GTValues.U * 9;
@@ -121,11 +120,6 @@ public class MaterialPrefixes {
             return this;
         }
 
-        BlockBuilder textureOf(Entry prefix) {
-            textureFileName = prefix.getBlockDelegate().getTextureFileName();
-            return this;
-        }
-
         BlockBuilder falling() {
             this.falling = true;
             return this;
@@ -150,7 +144,6 @@ public class MaterialPrefixes {
                     sound,
                     falling,
                     materialWeight,
-                    textureFileName,
                     simplifiable);
         }
     }
@@ -591,7 +584,6 @@ public class MaterialPrefixes {
     public static Entry blockGem;
     public static Entry blockDust;
     public static Entry blockIngot;
-    public static Entry blockIngot4;
     public static Entry blockPlate;
     public static Entry blockPlateGem;
     public static Entry blockSolid;
@@ -711,13 +703,6 @@ public class MaterialPrefixes {
                 .materialWeight(GTValues.U)
                 .physics(3.0F, 3.0F, 0, MapColor.STONE, SoundType.STONE));
         BlockMaterialPrefix.oreSmall = oreSmallBlock.getBlockDelegate();
-
-        // Native 2x2 blocks have their own weight and no GT block generation condition.
-        blockIngot4 = registerBlock(block("blockIngot4")
-                .display("Four-Ingot Blocks", "Block of ", "")
-                .materialWeight(GTValues.U * 4)
-                .textureOf(blockIngot));
-        BlockMaterialPrefix.blockIngot4 = blockIngot4.getBlockDelegate();
     }
 
     public static Map<String, Entry> all() {

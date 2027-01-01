@@ -25,7 +25,6 @@ public final class BlockMaterialPrefix {
     public static BlockMaterialPrefix blockGem;
     public static BlockMaterialPrefix blockDust;
     public static BlockMaterialPrefix blockIngot;
-    public static BlockMaterialPrefix blockIngot4;
     public static BlockMaterialPrefix blockPlate;
     public static BlockMaterialPrefix blockPlateGem;
     public static BlockMaterialPrefix blockSolid;
@@ -69,7 +68,6 @@ public final class BlockMaterialPrefix {
             SoundType soundType,
             boolean falling,
             long materialWeight,
-            String textureFileNameOverride,
             boolean simplifiable) {
         return new BlockMaterialPrefix(
                 name,
@@ -84,7 +82,7 @@ public final class BlockMaterialPrefix {
                 soundType,
                 falling,
                 materialWeight,
-                textureFileNameOverride,
+                null,
                 false,
                 "",
                 "",

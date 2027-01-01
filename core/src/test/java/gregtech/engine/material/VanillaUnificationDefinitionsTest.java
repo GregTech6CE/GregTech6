@@ -1,12 +1,11 @@
 package gregtech.engine.material;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.MaterialTestFixture;
-import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,19 +26,14 @@ class VanillaUnificationDefinitionsTest {
     }
 
     @Test
-    void prismarineBindsNativeGemAndBlockButNotShards() {
-        MaterialTestFixture.ensureInitialized();
+    void prismarineBindsOnlyVanillaCrystals() {
         var entries = VanillaUnificationDefinitions.entries();
-        assertTrue(entries.stream().noneMatch(entry -> entry.itemPath().equals("prismarine_shard")));
+        assertTrue(entries.stream()
+                .noneMatch(entry -> entry.itemPath().equals("prismarine_shard")
+                        || entry.itemPath().equals("prismarine")));
+        assertNull(VanillaUnificationDefinitions.blockTarget("prismarine"));
         assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
                 "prismarine_crystals", MaterialPrefix.gem, "Prismarine", GTValues.U)));
-        var target = VanillaUnificationDefinitions.blockTarget("prismarine");
-        assertEquals("Prismarine", target.materialName());
-        assertEquals(4 * GTValues.U, weight("prismarine"));
-        assertEquals(
-                weight("prismarine"),
-                BlockPrefixRegistry.byName(target.blockPrefix()).getMaterialWeight());
-        assertEquals(9 * GTValues.U, BlockPrefixRegistry.byName("blockIngot").getMaterialWeight());
     }
 
     @Test
