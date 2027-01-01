@@ -26,6 +26,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.content.nuclear.ReactorPorts;
 import gregtech.content.registry.GTFluidSprings;
+import gregtech.content.registry.GTItemBarrels;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.tool.DynamiteExplosion;
@@ -208,15 +209,20 @@ public final class BlockLootTests {
                         && silken.size() == 1 && silken.get(0).is(ore.asItem())
                         && OreBlock.stoneOfStack(silken.get(0)) == OreHostStone.GRANITE && decays(level, pos, granite, null),
                 "ore lost its custom drop rules or ignored explosion decay: " + normal + " / " + silken);
-        var barrel = Mc.block(Mc.gregtechId("item_barrel_wood_lead"));
-        level.setBlockAndUpdate(pos, barrel.defaultBlockState());
-        var storage = (MassStorageBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(storage.insert(new ItemStack(Items.IRON_INGOT, 4)) == 4, "load wooden barrel");
-        var loose = Block.getDrops(storage.getBlockState(), level, pos, storage);
-        helper.assertTrue(loose.size() == 2 && loose.stream().anyMatch(s -> s.is(barrel.asItem()))
-                        && loose.stream().anyMatch(s -> s.is(Items.IRON_INGOT) && s.getCount() == 4)
-                        && decays(level, pos, storage.getBlockState(), storage),
-                "wooden barrel static table lost its contents or bypassed the roll: " + loose);
+        for (var entry : GTItemBarrels.ALL) {
+            var barrel = entry.get();
+            var resource = Mc.gregtechId(Mc.lootTableRoot() + "/blocks/" + barrel.spec().id() + ".json");
+            var source = level.getServer().getResourceManager().getResource(resource).orElseThrow().sourcePackId();
+            helper.assertTrue(source.equals("gt6ce:block_loot"), resource + " shadowed by " + source);
+            level.setBlockAndUpdate(pos, barrel.defaultBlockState());
+            var storage = (MassStorageBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(storage.insert(new ItemStack(Items.IRON_INGOT, 4)) == 4, "load " + resource);
+            var loose = Block.getDrops(storage.getBlockState(), level, pos, storage);
+            helper.assertTrue(loose.size() == 2 && loose.stream().anyMatch(s -> s.is(barrel.asItem()))
+                            && loose.stream().anyMatch(s -> s.is(Items.IRON_INGOT) && s.getCount() == 4)
+                            && decays(level, pos, storage.getBlockState(), storage),
+                    resource + " lost its contents or bypassed the roll: " + loose);
+        }
         helper.succeed();
     }
 
