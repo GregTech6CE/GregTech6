@@ -157,11 +157,7 @@ public final class MaterialAtlas {
                         .orElse(ingredients);
             for (int i = 0; i < ingredients.size(); i++) {
                 var choices = ingredients.get(i).getItems();
-                if (choices.length > 0) {
-                    grid.set(
-                            i / width * 3 + i % width,
-                            gregtech.content.recipe.CraftingTools.displayStackFor(choices[0]));
-                }
+                if (choices.length > 0) grid.set(i / width * 3 + i % width, choices[0]);
             }
             return grid;
         }
@@ -514,6 +510,7 @@ public final class MaterialAtlas {
         if (level == null) return;
         record ToolKey(GTMaterial material, Item model) {}
         var electricTools = new LinkedHashMap<ToolKey, Assembly>();
+        var previewOrder = new HashMap<Item, ResourceLocation>();
         for (var registered : gregtech.bridge.recipe.RecipeLookupCompat.craftingEntries(level.getRecipeManager())) {
             var recipe = registered.recipe();
             var id = registered.id();
@@ -529,8 +526,14 @@ public final class MaterialAtlas {
                     electricTools.merge(key, assembly, (a, b) -> a.id().compareTo(b.id()) <= 0 ? a : b);
                 }
             } else if (displayItems.contains(result.getItem())) {
-                previews.merge(
-                        result.getItem(), assembly, (a, b) -> directHead(a) || a.id().compareTo(b.id()) <= 0 ? a : b);
+                var existing = previews.get(result.getItem());
+                var existingOrder = previewOrder.get(result.getItem());
+                if (existing == null
+                        || (!directHead(existing)
+                                && (existingOrder != null ? existingOrder : existing.id()).compareTo(id) > 0)) {
+                    previews.put(result.getItem(), assembly);
+                    previewOrder.put(result.getItem(), id);
+                }
             }
         }
         var manager = level.getRecipeManager();
@@ -560,13 +563,20 @@ public final class MaterialAtlas {
                 var result = entry.output();
                 if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
                 var existing = previews.get(result.getItem());
-                if (existing != null && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) continue;
+                var existingOrder = previewOrder.get(result.getItem());
+                if (existing != null
+                        && (directHead(existing)
+                                || (existingOrder != null ? existingOrder : existing.id()).compareTo(entry.id())
+                                        <= 0)) {
+                    continue;
+                }
                 var ingredient = inputCache.computeIfAbsent(
                         entry.inputForm(),
                         ignored -> gregtech.content.recipe.FormConversionRules.inputIngredient(entry, aliases));
                 var recipe = gregtech.content.recipe.FormConversionRules.displayRecipe(entry, ingredient);
                 if (recipe != null) {
                     previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
+                    previewOrder.put(result.getItem(), entry.id());
                 }
             }
         }
@@ -584,14 +594,21 @@ public final class MaterialAtlas {
                     var result = entry.output();
                     if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
                     var existing = previews.get(result.getItem());
+                    var existingOrder = previewOrder.get(result.getItem());
                     if (existing != null
-                            && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) {
+                            && (directHead(existing)
+                                    || (existingOrder != null ? existingOrder : existing.id()).compareTo(entry.id())
+                                            <= 0)) {
                         continue;
                     }
                     var recipe =
                             gregtech.content.recipe.OriginalHandCraftingRules.displayRecipe(entry, toolCache, tagCache);
                     if (recipe != null) {
-                        previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
+                        var previewId =
+                                gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily.exactRecipeId(
+                                        entry);
+                        previews.put(result.getItem(), new Assembly(result, previewId, null, recipe, List.of()));
+                        previewOrder.put(result.getItem(), entry.id());
                     }
                 }
             }
@@ -605,10 +622,19 @@ public final class MaterialAtlas {
                 var result = entry.output();
                 if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
                 var existing = previews.get(result.getItem());
-                if (existing != null && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) continue;
+                var existingOrder = previewOrder.get(result.getItem());
+                if (existing != null
+                        && (directHead(existing)
+                                || (existingOrder != null ? existingOrder : existing.id()).compareTo(entry.id())
+                                        <= 0)) {
+                    continue;
+                }
                 var recipe = gregtech.content.recipe.HandMaterialRules.displayRecipe(entry, toolCache, tagCache);
                 if (recipe != null) {
-                    previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
+                    var previewId =
+                            gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily.exactRecipeId(entry);
+                    previews.put(result.getItem(), new Assembly(result, previewId, null, recipe, List.of()));
+                    previewOrder.put(result.getItem(), entry.id());
                 }
             }
         }

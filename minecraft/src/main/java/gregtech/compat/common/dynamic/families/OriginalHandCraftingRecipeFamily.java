@@ -384,7 +384,7 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
         GridShape shape = GridShape.shaped(entry.width(), entry.height());
         List<SlotSpec> inputs = GridShape.toNineGrid(entry.width(), entry.height(), compact, SlotSpec.EMPTY);
         return new CraftingDisplaySpec(
-                ToolFamilySupport.syntheticId("original_hand_crafting/" + entry.path()),
+                exactRecipeId(entry),
                 FAMILY_ID,
                 shape,
                 inputs,
@@ -396,6 +396,11 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
                 null,
                 entry.hasToolSlot() ? RemainderSpec.ofBacking(backing) : null,
                 summaryId(entry.templateId()));
+    }
+
+    /** Returns the canonical synthetic viewer ID shared by exact lookups and MaterialAtlas previews. */
+    public static ResourceLocation exactRecipeId(Entry entry) {
+        return ToolFamilySupport.syntheticId("original_hand_crafting/" + entry.path());
     }
 
     private static @Nullable CraftingDisplaySpec buildSummary(

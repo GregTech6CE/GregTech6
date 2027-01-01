@@ -6,6 +6,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.bridge.recipe.GTCustomIngredient;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.item.GTToolItem;
+import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -112,6 +114,9 @@ public final class CraftingToolIngredient extends GTCustomIngredient {
         for (var entry : entries) {
             if (entry.item() != stack.getItem()) continue;
             if (stack.getItem() instanceof ElectricToolItem electric && !electric.canInteract(stack)) {
+                continue;
+            }
+            if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) {
                 continue;
             }
             return true;

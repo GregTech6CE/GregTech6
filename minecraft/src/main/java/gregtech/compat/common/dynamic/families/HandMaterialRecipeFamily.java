@@ -338,7 +338,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             inputs = List.copyOf(compact);
         }
         return new CraftingDisplaySpec(
-                ToolFamilySupport.syntheticId("hand_material/" + entry.path()),
+                exactRecipeId(entry),
                 FAMILY_ID,
                 shape,
                 inputs,
@@ -350,6 +350,11 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 null,
                 entry.hasToolSlot() ? RemainderSpec.ofBacking(backing) : null,
                 summaryId(entry.templateId()));
+    }
+
+    /** Returns the canonical synthetic viewer ID shared by exact lookups and MaterialAtlas previews. */
+    public static ResourceLocation exactRecipeId(Entry entry) {
+        return ToolFamilySupport.syntheticId("hand_material/" + entry.path());
     }
 
     private static @Nullable CraftingDisplaySpec buildSummary(

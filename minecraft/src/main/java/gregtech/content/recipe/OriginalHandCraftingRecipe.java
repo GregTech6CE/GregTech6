@@ -28,9 +28,9 @@ import org.jetbrains.annotations.Nullable;
  * blades, electric tool heads, metal storage, 1x wires, and material anvils).
  *
  * <p>Extends {@link GTShapedCraftingRecipe} with {@code isSpecial() == true} so vanilla recipe book
- * and viewer vanilla plugins skip raw templates, while AE2 crafting patterns read per-slot template
- * {@link #getIngredients()} (expanded tool families, shared tags/unions, and multi-alias material
- * substitutes) for substitution extraction without Mixins. Also carries server-authoritative
+ * and viewer vanilla plugins skip raw templates, while AE2 crafting patterns and native ingredient
+ * consumers read per-slot template {@link #getIngredients()} (expanded tool families, shared
+ * tags/unions, and all enabled material candidates) without Mixins. Also carries server-authoritative
  * {@code disabledHeadMaterials} over recipe sync so multiplayer clients match server eligibility.</p>
  */
 public final class OriginalHandCraftingRecipe extends GTShapedCraftingRecipe {

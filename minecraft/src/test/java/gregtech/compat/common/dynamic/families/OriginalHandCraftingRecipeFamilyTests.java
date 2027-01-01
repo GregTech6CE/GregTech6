@@ -11,6 +11,7 @@ import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
@@ -27,9 +28,12 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -503,7 +507,14 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                 "tool_head/chainsaw exposes ANY.Steel plate variants for AE2 substitution");
 
         // 4) Every active template keeps all occupied pattern slots non-empty so EMI shaped
-        // remainder scanning preserves exact width x height without cropping or OOB errors.
+        // remainder scanning preserves exact width x height without cropping or OOB errors,
+        // and native getIngredients() accepts every enabled material's candidate inputs (e.g., copper plate).
+        helper.assertTrue(
+                wireRecipe != null && wireRecipe.getIngredients().get(0).test(copperPlate),
+                "wire template native slot 0 ingredient must accept copper plate");
+        int checkedTemplateEntries = 0;
+        var displayToolCache = new HashMap<OriginalHandCraftingRules.SlotMatcher.Tool, Ingredient>();
+        var displayTagCache = new HashMap<TagKey<Item>, Ingredient>();
         for (var templateEntry : OriginalHandCraftingRules.activeTemplates(manager).entrySet()) {
             var recipe = templateEntry.getValue();
             var ingredients = recipe.getIngredients();
@@ -511,8 +522,8 @@ public final class OriginalHandCraftingRecipeFamilyTests {
             helper.assertTrue(
                     ingredients.size() == expectedSize,
                     "template ingredients size matches width*height for " + templateEntry.getKey());
-            var sampleEntry = OriginalHandCraftingRules.entriesForTemplate(templateEntry.getKey())
-                    .get(0);
+            var templateEntries = OriginalHandCraftingRules.entriesForTemplate(templateEntry.getKey());
+            var sampleEntry = templateEntries.get(0);
             var sampleItems = new ItemStack[expectedSize];
             for (int i = 0; i < expectedSize; i++) {
                 boolean occupied = !(sampleEntry.slots().get(i) instanceof OriginalHandCraftingRules.SlotMatcher.Empty);
@@ -530,7 +541,24 @@ public final class OriginalHandCraftingRecipeFamilyTests {
             for (int i = 0; i < expectedSize; i++) {
                 CraftingRecipeCompat.remainingItemAt(recipe, sampleGrid, i);
             }
+            for (var entry : templateEntries) {
+                if (recipe.isMaterialDisabled(entry.material())) continue;
+                var display = OriginalHandCraftingRules.displayRecipe(entry, displayToolCache, displayTagCache);
+                if (display == null) continue;
+                var concrete = display.getIngredients();
+                for (int i = 0; i < expectedSize; i++) {
+                    if (concrete.get(i).isEmpty()) continue;
+                    var choices = concrete.get(i).getItems();
+                    if (choices.length == 0) continue;
+                    helper.assertTrue(
+                            ingredients.get(i).test(choices[0]),
+                            "template " + templateEntry.getKey() + " slot " + i + " must accept "
+                                    + choices[0] + " for entry " + entry.path());
+                }
+                checkedTemplateEntries++;
+            }
         }
+        helper.assertTrue(checkedTemplateEntries > 4000, "verified native ingredients across all enabled entries");
 
         // 5) Transient viewer recipe for reinforced wooden chest uses CraftingToolIngredient on its
         // electric-capable tool slots so AE2 '+' encoding skips 0-EU electric wrenches.
@@ -552,12 +580,52 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                 wrenchSlotIngredient.test(chargedWrench),
                 "transient reinforced chest wrench slot accepts charged electric wrench");
 
+        // 6) Uninitialized headless/single-piece GT tools (wire cutter, pocket wire cutter, wrench)
+        // are rejected consistently by server recipes, native template ingredients, and viewer transient recipes.
+        var bareWireCutter = new ItemStack(GTToolItems.get(GTToolType.WIRE_CUTTER));
+        var barePocketCutter = new ItemStack(pocketCutter);
+        var bareWrench = new ItemStack(GTToolItems.get(GTToolType.WRENCH));
+        var wireSpec = family.lookup(FocusQuery.outputItem(new ItemStack(copperWire1x)), manager, access)
+                .specs()
+                .get(0);
+        var transientWire = SyntheticRecipeFactory.create(wireSpec);
+        helper.assertTrue(transientWire instanceof ShapedRecipe, "transient 1x copper wire is ShapedRecipe");
+        helper.assertTrue(
+                RecipeLookupCompat.craftingQuery(grid(2, 1, copperPlate, bareWireCutter)).find(manager, level) == null
+                        && RecipeLookupCompat.craftingQuery(grid(2, 1, copperPlate, barePocketCutter))
+                                        .find(manager, level)
+                                == null,
+                "server wire template rejects uninitialized bare wire cutter and pocket wire cutter");
+        helper.assertFalse(
+                wireRecipe.getIngredients().get(1).test(bareWireCutter)
+                        || wireRecipe.getIngredients().get(1).test(barePocketCutter),
+                "native wire template tool ingredient rejects uninitialized bare wire cutters");
+        helper.assertFalse(
+                transientWire.getIngredients().get(1).test(bareWireCutter)
+                        || transientWire.getIngredients().get(1).test(barePocketCutter),
+                "viewer transient wire recipe rejects uninitialized bare wire cutters");
+        helper.assertTrue(
+                transientWire.getIngredients().get(1).test(GTToolHelper.displayTool(GTToolType.WIRE_CUTTER))
+                        && transientWire.getIngredients().get(1).test(pocketStack),
+                "viewer transient wire recipe accepts initialized wire cutter and pocket wire cutter");
+        helper.assertFalse(
+                reinforcedRecipe.getIngredients().get(2).test(bareWrench)
+                        || wrenchSlotIngredient.test(bareWrench),
+                "native and viewer transient wrench slots reject uninitialized bare wrench");
+        helper.assertTrue(
+                wrenchSlotIngredient.test(GTToolHelper.displayTool(GTToolType.WRENCH)),
+                "viewer transient wrench slot accepts initialized wrench");
+
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void materialAtlasRestoresOriginalHandAndHandMaterialPreviews(GameTestHelper helper) {
         var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var access = level.registryAccess();
+        var originalFamily = new OriginalHandCraftingRecipeFamily();
+        var handMaterialFamily = new HandMaterialRecipeFamily();
         var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), level);
         var pages = atlas.pages(MaterialAtlas.Kind.MATERIAL);
         var aluminiumEntry = pages.stream()
@@ -576,26 +644,46 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                 .findFirst()
                 .orElse(null);
 
-        // Aluminium machine casing (OriginalHandCraftingRules) must regain its crafting preview.
+        // Aluminium machine casing (OriginalHandCraftingRules) regains preview and matches exact viewer ID.
         var aluminiumCasing = GTBlocks.getStack(BlockMaterialPrefix.casingMachine, Materials.Aluminium);
         helper.assertFalse(aluminiumCasing.isEmpty(), "casing_machine_aluminium is registered");
         helper.assertTrue(aluminiumEntry != null, "MaterialAtlas has Aluminium entry");
         var casingPreview = aluminiumEntry.preview(aluminiumCasing);
+        var casingLookupIds = originalFamily.lookup(FocusQuery.outputItem(aluminiumCasing), manager, access).specs()
+                .stream()
+                .map(CraftingDisplaySpec::id)
+                .toList();
         helper.assertTrue(
                 casingPreview instanceof MaterialAtlas.Assembly casingAssembly
+                        && casingLookupIds.contains(casingAssembly.id())
                         && casingAssembly.grid().stream().anyMatch(s -> !s.isEmpty()),
-                "MaterialAtlas restores crafting preview for gt6ce:casing_machine_aluminium");
+                "MaterialAtlas restores aluminium casing preview with exact OriginalHandCrafting viewer ID");
 
-        // Steel buzzsaw blade (OriginalHandCraftingRules) and copper screw (HandMaterialRules) have previews.
+        // Steel buzzsaw blade (OriginalHandCraftingRules) and copper screw (HandMaterialRules) match exact viewer IDs.
         var steelBuzzsaw = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, Materials.Steel, 1);
+        var buzzsawLookupIds = originalFamily.lookup(FocusQuery.outputItem(steelBuzzsaw), manager, access).specs()
+                .stream()
+                .map(CraftingDisplaySpec::id)
+                .toList();
         helper.assertTrue(
-                steelEntry != null && steelEntry.preview(steelBuzzsaw) instanceof MaterialAtlas.Assembly,
-                "MaterialAtlas restores crafting preview for gt6ce:tool_head_buzzsaw_steel");
+                steelEntry != null
+                        && steelEntry.preview(steelBuzzsaw) instanceof MaterialAtlas.Assembly buzzsawAssembly
+                        && buzzsawLookupIds.contains(buzzsawAssembly.id()),
+                "MaterialAtlas restores steel buzzsaw preview with exact OriginalHandCrafting viewer ID");
 
         var copperScrew = GTItems.getStack(MaterialPrefix.screw, Materials.Copper, 1);
+        var screwLookupIds = handMaterialFamily.lookup(FocusQuery.outputItem(copperScrew), manager, access).specs()
+                .stream()
+                .map(CraftingDisplaySpec::id)
+                .toList();
         helper.assertTrue(
-                copperEntry != null && copperEntry.preview(copperScrew) instanceof MaterialAtlas.Assembly,
-                "MaterialAtlas restores crafting preview for gt6ce:screw_copper");
+                copperEntry != null
+                        && copperEntry.preview(copperScrew) instanceof MaterialAtlas.Assembly screwAssembly
+                        && screwLookupIds.contains(screwAssembly.id())
+                        && screwAssembly.grid().stream()
+                                .filter(s -> s.getItem() instanceof GTToolItem)
+                                .allMatch(GTToolHelper::isUsable),
+                "MaterialAtlas restores copper screw preview with exact HandMaterial viewer ID and usable catalytic tool");
 
         // Direct manual tool head preview keeps directHead priority over raw tool head finishing.
         var copperAxeHead = GTItems.getStack(MaterialPrefix.toolHeadAxe, Materials.Copper, 1);
@@ -605,6 +693,22 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                         && axeAssembly.tool() != null
                         && axeAssembly.tool().producesHead(),
                 "MaterialAtlas preserves direct manual tool head preview priority");
+
+        // Modular electric screwdriver preview keeps its headless, unpowered empty chassis in slot 0.
+        var modularScrewdriverDisplay = ElectricToolAssembly.SCREWDRIVER.modularDisplayRecipe(Materials.Steel);
+        helper.assertTrue(modularScrewdriverDisplay != null, "modular screwdriver display recipe exists");
+        var modularAssembly = new MaterialAtlas.Assembly(
+                modularScrewdriverDisplay.getResultItem(access),
+                Mc.gregtechId("/" + ElectricToolAssembly.SCREWDRIVER.modularSummaryRecipeId().getPath()),
+                null,
+                modularScrewdriverDisplay,
+                List.of());
+        var modularChassisSlot = modularAssembly.grid().get(0);
+        helper.assertTrue(
+                modularChassisSlot.getItem() instanceof ElectricToolItem electric
+                        && !electric.hasHead(modularChassisSlot)
+                        && !electric.hasBattery(modularChassisSlot),
+                "MaterialAtlas modular electric screwdriver preview preserves headless unpowered chassis in slot 0");
 
         helper.succeed();
     }

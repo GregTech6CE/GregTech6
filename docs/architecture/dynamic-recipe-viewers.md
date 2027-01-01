@@ -103,7 +103,7 @@
   - **AE2 上游已知提示限制**：AE2（19.2.18）的 `EmiUseCraftingRecipeHandler` / `EmiEncodePatternHandler` 对所有 `CRAFTING` 配方均渲染禁用态 `+` 按钮，且其 `AbstractRecipeHandler$Result$Error` 未重写 `getTooltip`，导致拒绝转移后悬停在禁用 `+` 上时回落显示 EMI 默认文案（“材料不足，无法填充配方”）。按钮本身处于禁用状态、无法转移或误编样板，属 AE2 上游缺陷。
 - `SyntheticRecipeFactory` 经 `RecipeLookupCompat.shaped` / `shapeless` 为确定性规格构造携带真实 `Ingredient` 与精确输出 `ItemStack` 的瞬态原版配方：`SlotSpec.Tag` 保留为 `Ingredient.of(tag)`（维持标签展示与 AE2 模糊匹配），`GridShape.Shaped#forceFullGrid` 保留完整 3×3 矩阵不做紧凑裁剪（防止位置敏感配方偏移回 `(0, 0)`）。
 - AE2 合成终端遇到客户端瞬态 ID 时会自动清空未知 `recipeId` 并按 `templateItems` 填格，实际合成仍由服务端 `RecipeManager` 命中真实后端动态配方。
-  - **AE2 合成终端上游已知限制**：样板编码终端直接执行瞬态配方的 `CraftingToolIngredient#test`，可准确过滤 0 EU 电动工具；但在合成终端点击 `+` 时，因客户端瞬态 ID 不在服务端 `RecipeManager` 中，AE2 服务端 `FillCraftingGridFromRecipePacket` 在 `recipeId == null` 分支会将 `templateItems` 降级为普通 `Ingredient.of(ItemStack)` 并以 `FuzzyMode.IGNORE_ALL` 检索库存。当 ME 网络中**同时**存有同款有电与 0 EU 电动工具时，合成终端可能拉入 0 EU 变体；此为所有带瞬态查看器 ID 的动态配方与 AE2 上游的共性限制，不引入 AE2 内部类 Mixin 干预。
+  - **AE2 0 EU 电动工具上游已知限制**：样板编码终端直接执行瞬态配方的 `CraftingToolIngredient#test`，可准确过滤 0 EU 电动工具；但在合成终端点击 `+` 时，因客户端瞬态 ID 不在服务端 `RecipeManager` 中，AE2 服务端 `FillCraftingGridFromRecipePacket` 在 `recipeId == null` 分支会将 `templateItems` 降级为普通 `Ingredient.of(ItemStack)` 并以 `FuzzyMode.IGNORE_ALL` 检索库存，当 ME 网络同时存有同款有电与 0 EU 电动工具时可能拉入 0 EU 变体。此外，AE2（19.2.18）自动合成 CPU 在允许替代取料（`CraftingCpuHelper#extractPatternInputs`）时按物品维度缓存替代判定，对同一张已解码样板存在与库存顺序相关的 0 EU 取料行为（旧静态配方同现）。以上均属 AE2 上游共性限制，不引入 AE2 内部类 Mixin 干预。
 
 **标签与候选去重边界**：固定材料槽优先消费单一 [GT 标签](../decisions/resource-tags.md)，由标签加载器合并重复来源。数据包增删成员后，匹配和展示都应反映当前标签；不拦截全局 `Ingredient#getItems()`，也不根据预览列表把 `SlotSpec.Tag` 改写成物品枚举。
 

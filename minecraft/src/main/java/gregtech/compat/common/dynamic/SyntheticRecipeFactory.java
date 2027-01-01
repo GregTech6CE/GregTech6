@@ -3,12 +3,10 @@ package gregtech.compat.common.dynamic;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-<<<<<<< HEAD
 import gregtech.bridge.stack.StackCompat;
-=======
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.item.GTToolItem;
 import gregtech.content.recipe.CraftingToolIngredient;
->>>>>>> 9da76a87d (fix(recipe): support AE2 template substitutions, MaterialAtlas previews, and synced head disables)
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -156,9 +154,7 @@ public final class SyntheticRecipeFactory {
         if (slot instanceof SlotSpec.Exact exact) {
             if (exact.stack().isEmpty()) return Ingredient.EMPTY;
             ItemStack single = exact.stack().copyWithCount(1);
-            return exact.returnsRemainder()
-                            && single.getItem() instanceof ElectricToolItem electric
-                            && electric.hasHead(single)
+            return isToolCatalyst(exact.returnsRemainder(), single)
                     ? CraftingToolIngredient.of(List.of(single))
                     : Ingredient.of(single);
         }
@@ -168,24 +164,28 @@ public final class SyntheticRecipeFactory {
         if (slot instanceof SlotSpec.Candidates candidates) {
             // Distinct display counts share one unit-sized crafting cell.
             var uniqueStacks = StackCompat.createTypeAndDataSet();
-            boolean hasElectricCatalyst = false;
+            boolean hasToolCatalyst = false;
             for (ItemStack stack : candidates.stacks()) {
                 if (!stack.isEmpty()) {
                     ItemStack single = stack.copyWithCount(1);
-                    if (candidates.returnsRemainder()
-                            && single.getItem() instanceof ElectricToolItem electric
-                            && electric.hasHead(single)) {
-                        hasElectricCatalyst = true;
+                    if (isToolCatalyst(candidates.returnsRemainder(), single)) {
+                        hasToolCatalyst = true;
                     }
                     uniqueStacks.add(single);
                 }
             }
             if (uniqueStacks.isEmpty()) return Ingredient.EMPTY;
-            return hasElectricCatalyst
+            return hasToolCatalyst
                     ? CraftingToolIngredient.of(List.copyOf(uniqueStacks))
                     : Ingredient.of(uniqueStacks.toArray(ItemStack[]::new));
         }
         return null;
+    }
+
+    private static boolean isToolCatalyst(boolean returnsRemainder, ItemStack stack) {
+        if (!returnsRemainder) return false;
+        if (stack.getItem() instanceof GTToolItem) return true;
+        return stack.getItem() instanceof ElectricToolItem electric && electric.hasHead(stack);
     }
 
     private static final class DisplayOnlyCraftingRecipe extends GTCustomCraftingRecipe {

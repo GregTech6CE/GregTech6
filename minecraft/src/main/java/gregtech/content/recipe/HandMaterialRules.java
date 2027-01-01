@@ -527,29 +527,45 @@ public final class HandMaterialRules {
 
     private static Ingredient resolveToolIngredient(SlotMatcher.Tool tool) {
         if (tool.singleToolItem() != null) {
-            return CraftingTools.expand(Ingredient.of(tool.singleToolItem()));
+            return wrapCatalyticToolIngredient(CraftingTools.expand(Ingredient.of(tool.singleToolItem())));
         }
         if (tool.toolTags().size() == 1) {
             var tag = ItemTags.create(ResourceLocation.fromNamespaceAndPath(
                     "forge", "tools/" + tool.toolTags().get(0)));
-            return CraftingTools.expand(Ingredient.of(tag));
+            return wrapCatalyticToolIngredient(CraftingTools.expand(Ingredient.of(tag)));
         }
         var merged = new ArrayList<ItemStack>();
         var seen = new LinkedHashSet<Item>();
-        boolean hasElectric = false;
+        boolean hasGtTool = false;
         for (String toolTag : tool.toolTags()) {
             var tag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "tools/" + toolTag));
             Ingredient expanded = CraftingTools.expand(Ingredient.of(tag));
             for (ItemStack candidate : expanded.getItems()) {
                 if (candidate.isEmpty() || candidate.is(Items.BARRIER)) continue;
                 if (seen.add(candidate.getItem())) {
-                    if (candidate.getItem() instanceof ElectricToolItem) hasElectric = true;
+                    if (candidate.getItem() instanceof GTToolItem || candidate.getItem() instanceof ElectricToolItem) {
+                        hasGtTool = true;
+                    }
                     merged.add(candidate.copy());
                 }
             }
         }
         if (merged.isEmpty()) return Ingredient.EMPTY;
-        return hasElectric ? CraftingToolIngredient.of(merged) : Ingredient.of(merged.stream());
+        return hasGtTool ? CraftingToolIngredient.of(merged) : Ingredient.of(merged.stream());
+    }
+
+    private static Ingredient wrapCatalyticToolIngredient(Ingredient expanded) {
+        if (expanded == Ingredient.EMPTY || expanded.isEmpty()) return expanded;
+        ItemStack[] items = expanded.getItems();
+        if (items.length == 0) return expanded;
+        boolean hasGtTool = false;
+        for (ItemStack stack : items) {
+            if (stack.getItem() instanceof GTToolItem || stack.getItem() instanceof ElectricToolItem) {
+                hasGtTool = true;
+                break;
+            }
+        }
+        return hasGtTool ? CraftingToolIngredient.of(List.of(items)) : expanded;
     }
 
     private static void clayForms(Map<String, Entry> rows) {

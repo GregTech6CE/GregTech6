@@ -352,9 +352,9 @@ public final class OriginalHandCraftingRules {
     /**
      * Builds the live per-slot {@link Ingredient} list for one template's {@code ShapedRecipe}:
      * invariant tool and shared slots keep their exact ingredients, while varying material slots
-     * aggregate only multi-alias material items (so AE2 crafting-pattern substitution supports tool
-     * families, shared tags/unions, and cross-mod material equivalents without bloating single-item
-     * materials).
+     * aggregate all valid candidate items across enabled materials so native ingredient indexing
+     * and AE2 substitution lookups accept every craftable input while cross-slot material matching
+     * remains enforced by {@link #matchTemplate}.
      */
     public static NonNullList<Ingredient> templateIngredients(
             String templateId, int width, int height, Set<String> disabledMaterials) {
@@ -719,25 +719,22 @@ public final class OriginalHandCraftingRules {
                 result.set(slot, matcherToIngredient(firstMatcher, current.toolIngredients(), tagCache));
                 continue;
             }
-            var aliasItems = new LinkedHashSet<Item>();
-            Item representative = Items.AIR;
+            var slotItems = new LinkedHashSet<Item>();
             for (Entry entry : entries) {
                 if (isMaterialDisabled(entry.material(), disabledMaterials)) continue;
                 SlotMatcher slotMatcher = entry.slots().get(slot);
-                if (representative == Items.AIR) {
-                    representative = representativeItem(slotMatcher);
-                }
                 List<Item> matched = resolveAnchorItems(slotMatcher);
-                if (matched.size() >= 2) {
-                    aliasItems.addAll(matched);
+                if (!matched.isEmpty()) {
+                    slotItems.addAll(matched);
+                } else {
+                    Item representative = representativeItem(slotMatcher);
+                    if (representative != Items.AIR && representative != Items.BARRIER) {
+                        slotItems.add(representative);
+                    }
                 }
             }
-            if (!aliasItems.isEmpty()) {
-                result.set(slot, Ingredient.of(aliasItems.stream().map(ItemStack::new)));
-            } else if (representative != Items.AIR) {
-                // Keep every occupied template slot non-empty so vanilla/EMI shaped remainder
-                // scanning preserves the exact width x height bounding box without cropping.
-                result.set(slot, Ingredient.of(representative));
+            if (!slotItems.isEmpty()) {
+                result.set(slot, Ingredient.of(slotItems.stream().map(ItemStack::new)));
             }
         }
         return result;
@@ -858,14 +855,28 @@ public final class OriginalHandCraftingRules {
     }
 
     private static Ingredient resolveToolIngredient(SlotMatcher.Tool tool) {
+        Ingredient expanded = Ingredient.EMPTY;
         if (tool.singleToolItem() != null) {
-            return CraftingTools.expand(Ingredient.of(tool.singleToolItem()));
-        }
-        if (tool.toolTag() != null) {
+            expanded = CraftingTools.expand(Ingredient.of(tool.singleToolItem()));
+        } else if (tool.toolTag() != null) {
             var tag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "tools/" + tool.toolTag()));
-            return CraftingTools.expand(Ingredient.of(tag));
+            expanded = CraftingTools.expand(Ingredient.of(tag));
         }
-        return Ingredient.EMPTY;
+        return wrapCatalyticToolIngredient(expanded);
+    }
+
+    private static Ingredient wrapCatalyticToolIngredient(Ingredient expanded) {
+        if (expanded == Ingredient.EMPTY || expanded.isEmpty()) return expanded;
+        ItemStack[] items = expanded.getItems();
+        if (items.length == 0) return expanded;
+        boolean hasGtTool = false;
+        for (ItemStack stack : items) {
+            if (stack.getItem() instanceof GTToolItem || stack.getItem() instanceof ElectricToolItem) {
+                hasGtTool = true;
+                break;
+            }
+        }
+        return hasGtTool ? CraftingToolIngredient.of(List.of(items)) : expanded;
     }
 
     private static void rods(Map<String, Entry> rows) {
