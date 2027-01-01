@@ -24,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -74,6 +75,21 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
             if (level.isClientSide) return InteractionResult.SUCCESS;
             sendCreativeTankInfo(tank, player);
             return InteractionResult.CONSUME;
+        }
+
+        // Unhandled GT tools (or empty off-hand during a main-hand tool click) must not fall back to opening GUI.
+        if (GTToolHelper.blocksGuiFallback(player, hand)) {
+            return InteractionResult.PASS;
+        }
+
+        // Non-container block items (pipes, wires, covers/attachments, regular blocks), creative tanks, and
+        // empty ordinary tanks pass through so right-click placement and pipe auto-connection work without sneaking.
+        // Portable fluid vessels (cups/jugs/measuring pots) and filled portable tanks still fall into fluid handling.
+        if (held.getItem() instanceof BlockItem
+                && (CreativeFluidTankData.isCreativeTank(held)
+                        || FluidContainerInteraction.isEmptyTankBlockItem(held)
+                        || !FluidContainerInteraction.isFluidContainer(held))) {
+            return InteractionResult.PASS;
         }
 
         // Locked tank + held fluid container (excluding another creative tank): fill container from infinite source.

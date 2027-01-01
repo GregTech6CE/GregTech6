@@ -5,6 +5,7 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.platform.BlockRightClickContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -20,9 +21,13 @@ public final class TankContainerInteractionHandler {
         var held = event.itemStack();
         // Pre-filled creative fluid tanks act as direct editing tools, not survival vessels.
         if (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(held)) return;
-        if (held.isEmpty()
-                || !tank(event.level().getBlockEntity(event.pos()))
-                || StackCompat.fluidHandler(held.copyWithCount(1)) == null) return;
+        if (held.isEmpty() || !tank(event.level().getBlockEntity(event.pos()))) return;
+        // Empty tank block items (ordinary tanks & empty creative tanks) place directly onto tanks.
+        if (FluidContainerInteraction.isEmptyTankBlockItem(held)) {
+            event.denyBlockUse();
+            return;
+        }
+        if (StackCompat.fluidHandler(held.copyWithCount(1)) == null) return;
         if (event.player().isShiftKeyDown() && held.getItem() instanceof BlockItem) {
             // Sneaking still places a portable container instead of pouring its contents.
             event.denyBlockUse();

@@ -69,6 +69,9 @@ public class TankControllerBlock extends CoveredDirectionalBlock
         if (gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit))
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         if (level.getBlockEntity(pos) instanceof MultiblockTankControllerBlockEntity tank && tank.isStructureOk()) {
+            if (gregtech.engine.fluid.FluidContainerInteraction.isEmptyTankBlockItem(player.getItemInHand(hand))) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
             if (level.isClientSide) return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
             return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, tank.fluidHandler());
         }

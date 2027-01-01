@@ -28,8 +28,23 @@ public final class FluidContainerInteraction {
 
     /** Whether {@code stack} acts as a fluid container or pre-filled creative fluid tank. */
     public static boolean isFluidContainer(ItemStack stack) {
-        return !stack.isEmpty()
-                && (CreativeFluidTankData.hasFluid(stack) || StackCompat.fluidHandler(stack.copyWithCount(1)) != null);
+        if (stack.isEmpty()) return false;
+        if (CreativeFluidTankData.isCreativeTank(stack)) return CreativeFluidTankData.hasFluid(stack);
+        return StackCompat.fluidHandler(stack.copyWithCount(1)) != null;
+    }
+
+    /**
+     * Whether {@code stack} is an empty tank block item ({@code TankBlock} or empty creative tank)
+     * that should place directly against placed tanks rather than intercepting right-clicks as a
+     * fluid container.
+     */
+    public static boolean isEmptyTankBlockItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (CreativeFluidTankData.isCreativeTank(stack)) {
+            return !CreativeFluidTankData.hasFluid(stack);
+        }
+        return PortableTankHandler.accepts(stack.getItem())
+                && StackCompat.fluidContained(stack.copyWithCount(1)).isEmpty();
     }
 
     /** Whether {@code stack} belongs to a namespace outside {@code gt6ce} (vanilla or third-party). */
