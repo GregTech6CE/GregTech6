@@ -2,6 +2,8 @@ package gregtech.compat.emi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
@@ -9,6 +11,9 @@ import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiPlayerInventory;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.api.addon.recipe.MaterialUnitIngredient;
+import gregtech.bridge.stack.StackData;
+import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
@@ -16,6 +21,7 @@ import gregtech.engine.recipe.RecipeInputs;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
@@ -50,10 +56,66 @@ final class MachineIngredientResolverTest {
         WithEmi.checkIngredients();
     }
 
+    @Test
+    void duplicateItemsCollapseWithoutLosingDataAmountsOrUnitSearchKeys() {
+        WithEmi.checkItemCandidates();
+    }
+
+    @Test
+    void synchronizedWidgetExposesTheLiveStackEvenForRepeatedFrames() {
+        WithEmi.checkLiveStack();
+    }
+
     // JUnit verifies the outer class before evaluating @EnabledIf, even without EMI installed.
     private static final class WithEmi {
         private static final MachineIngredientResolver RESOLVER =
                 new MachineIngredientResolver(new EmiItemCandidates(), Map.of());
+
+        static void checkItemCandidates() {
+            var iron = new ItemStack(Items.IRON_INGOT);
+            var marked = iron.copy();
+            StackData.putString(marked, "sample", "marked");
+            var first = EmiStack.of(iron);
+            var single = EmiSlots.candidates(List.of(EmiStack.EMPTY, first, first.copy()), 3);
+            assertInstanceOf(EmiStack.class, single);
+            assertEquals(3, single.getAmount());
+            assertEquals(1, first.getAmount());
+
+            var tagged = EmiStack.of(marked);
+            var pair = first.copy().setAmount(2);
+            var multiple = EmiSlots.candidates(List.of(first, tagged, first.copy(), pair, tagged.copy()), 1);
+            var stacks = assertInstanceOf(MachineEmiIngredient.class, multiple).getEmiStacks();
+            assertEquals(3, stacks.size());
+            assertSame(first, stacks.get(0));
+            assertSame(tagged, stacks.get(1));
+            assertSame(pair, stacks.get(2));
+            assertInstanceOf(EmiStack.class, EmiSlots.of(multiple, 0, 0).getStack());
+
+            var recipe = new Recipe(new ItemStack[] {iron}, null, null, null, null, 20, 16, 0)
+                    .withMaterialInputDisplay(
+                            0,
+                            1,
+                            List.of(iron.copy(), marked, marked.copy()),
+                            MaterialUnitIngredient.Rounding.EXACT_RATIO);
+            var unit = RESOLVER.ingredient(MachineRecipeMaps.Extruder, recipe, 0);
+            assertInstanceOf(MaterialUnitEmiIngredient.class, unit);
+            assertEquals(2, unit.getEmiStacks().size());
+            assertTrue(ItemStack.matches(iron, unit.getEmiStacks().get(0).getItemStack()));
+            assertTrue(ItemStack.matches(marked, unit.getEmiStacks().get(1).getItemStack()));
+        }
+
+        static void checkLiveStack() {
+            var step = new AtomicLong();
+            var iron = EmiStack.of(Items.IRON_INGOT);
+            var repeat = iron.copy();
+            var copper = EmiStack.of(Items.COPPER_INGOT);
+            var slot = new SyncedCycleSlotWidget(
+                    new CycleSpec.FixedCount(3), 0, List.of(iron, repeat, copper), true, 0, 0, step::get);
+            for (var frame : List.of(iron, repeat, copper, iron)) {
+                assertSame(frame, slot.getStack());
+                step.incrementAndGet();
+            }
+        }
 
         private static MachineEmiRecipe page(int amount, boolean grouped, boolean presence) {
             var map = amount == 3000 ? MachineRecipeMaps.Electrolyzer : MachineRecipeMaps.Centrifuge;

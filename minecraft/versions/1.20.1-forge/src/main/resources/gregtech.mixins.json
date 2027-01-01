@@ -31,7 +31,6 @@
     "LevelChunkStructureWatchMixin",
     "LoginQueryPayloadMixin",
     "MaterialArrowEnchantmentMixin",
-    "MaterialIngredientCandidatesMixin",
     "OreHostHardnessMixin",
     "OreHostToolSpeedMixin",
     "PacketFrameEncoderMixin",

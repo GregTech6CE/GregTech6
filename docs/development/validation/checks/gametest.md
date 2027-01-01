@@ -76,7 +76,7 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 - `RecipeMapRegistrationTests` 检查空候选和缺失标签 ID 在构造时被拒绝、合法未绑定标签可保留，以及仅流体分组和混合输入行中的普通物品槽按物品标识移除。`MaterialTagConvergenceTests` 用数据包重载验证通用形态标签对造纸候选的影响。
 - `CraftingRecipeIssueSmokeTests` 检查压印原料不发布全局模具标签，铁系小块可用而铜系不可用，砖块和木棍可用，长杆需要两个独立原料槽。`CraftingAlternativeTests` 进一步检查双槽原料的同族约束和形态转换的可合成范围。
 - `RecipeInputSourceTests` 检查发动机、长距离传输设备和活塞保留原配方 ID，槽内候选生效且旧分组停止发布。材料单位来源页与挤压机模具、液化炉回收配方的可用输入按实际查询结果对照。
-- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、通用储存块的单一可逆形态，以及 GT 工具与原版采集等级的分离。外部钢杆在初次加载、标签重载增删时，对照挤压机钢板配方和查看器来源列表。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
+- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、通用储存块的单一可逆形态，以及 GT 工具与原版采集等级的分离。外部钢杆在初次加载、标签重载增删时，对照挤压机钢板配方和查看器来源列表。铜板用例向消费标签增删原版和 GT 成员，并通过两条路径加入同一个外部成员，对照槽位预览、用途反查、瞬态原料与服务端实际合成。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
 
 材料测试附属还重复请求已有朱砂粉，验证碎解机仍发布三个源产物槽；特殊工艺用 `Fe` 和 `casingSmall` 检查规范化后的形态绑定与配方发布。
 

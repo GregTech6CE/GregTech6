@@ -41,14 +41,14 @@
 | **根类能力桥接** | `src/bridge`（`gregtech.bridge.mixin` / `gregtech-bridge.mixins.json`） | `Item`、`BlockItem`、`Block`、`BlockBehaviour`（`@Inject`） | **高**：吸收 `appendHoverText`（1.21.5）与 `useItemOn`（1.21.2）签名变化，不扩充新的根类桥接 Mixin |
 | **客户端渲染、搜索与旁观** | `src/main` + `1.20.1` | `ItemBlockRenderTypes`、`LiquidBlockRenderer`、`TerrainParticle`、`GameRenderer`、`Gui`、`ClientLanguage`、`SuffixArray`、`CreativeModeInventoryScreen` | **高**：受 1.21.4–26.1 渲染与搜索管线重构冲击最大 |
 | **覆盖板能力、储罐延后与采集掉落** | `src/main` + 双节点 | `BlockCapability`（仅 NeoForge）、`Block`、`CommonHooks` | **高**：NeoForge 的 `ComponentCoverCapabilitiesMixin` 必须覆盖最终选中的 provider（含外部 provider），升级时用 `CoverProviderTests` 核对；双端 `TankHarvestMixin` 在储液桶交付期间延后原生 `dropResources`（无工具重载、Forge 含 `dropXp` 重载、NeoForge 常规重载），升级时用 `TankAutoOutputTests` 核对结算及事件取消；`AutoCollectDropMixin` 含 `@Redirect`，高版本优先改事件或 `@WrapOperation`；`EnchantmentHarvestMixin`（手动工具采集转换与火焰附加 III 熔炼）为**中**（覆盖板物理/信号/踩踏与破坏/掉落已迁至宿主原生虚方法，无 Mixin） |
-| **配方、成分与形态转换** | `src/main` + 双节点 | `RecipeManager`、`Ingredient`、`RecipeBookComponent`、`ServerPlaceRecipe`、`CraftingInput`、`RecipeCache`、`FullTextSearchTree`、`ServerPlayerGameMode` | **高**：受 1.21.2+ 配方册、`RecipeMap`、`Ingredient` 与 `CraftingInput` 大改影响 |
+| **配方与形态转换** | `src/main` + 双节点 | `RecipeManager`、`RecipeBookComponent`、`ServerPlaceRecipe`、`CraftingInput`、`RecipeCache`、`FullTextSearchTree`、`ServerPlayerGameMode` | **高**：受 1.21.2+ 配方册、`RecipeMap` 与 `CraftingInput` 大改影响 |
 | **坩埚空腔物理保护** | `src/main` | `BaseFireBlock`、`FireBlock`、`BlockItem`、`BucketItem`、`SolidBucketItem`、`FlowingFluid`、`FallingBlockEntity`、`SmallFireball` | **中**（`FallingBlockEntity`、`SmallFireball` 含 `@Redirect`，为**高**） |
 | **工具、耐久、战斗与矿车** | `src/main` + 双节点 | `AbstractMinecart`、`AbstractArrow`、`Item`、`ItemStack`、`DamageSource`、`EnderMan`、`Entity`、`LivingEntity` | **高**：`AbstractMinecartSpeedCapMixin` 受 1.21.2 矿车物理重写影响、`MaterialArrowEnchantmentMixin` 含 `@Redirect`；其余**中** |
 | **世界生成、矿脉与结构缓存** | `src/main` | `LevelChunk`、`ServerLevel`（仅 `@Unique`）、`BlockStateBase`、`ItemStack`、`Entity`、`OreFeature`/`ScatteredOreFeature`、`OreVeinifier` | **低–中** |
 | **第三方兼容 Mixin** | `src/main` + 双节点 | Jade `HarvestToolProvider`、ReliableEMI `StackGroupManager`、Polymorph `AbstractRecipeData`/`RecipeCache`、`EmiFocusHookMixin`（EMI 公开类 `EmiApi#pruneSources`/`pruneUses`，`@Pseudo`、`remap = false`、`require = 0`） | **中–高**：绑定外部模组类，随联动模组升级核对；`EmiFocusHookMixin` 由 `GTOptimizationMixinPlugin` 仅在安装 EMI 时加载并受 `compat.emi_focus_lookup` 开关保护，未命中静默降级 |
 | **1.20.1 封包上限扩容** | `1.20.1` | `ClientboundCustomQueryPacket`、`Varint21FrameDecoder`、`Varint21LengthFieldPrepender` | **低（1.21+ 不需要）**：用于绕过 1.20.1 登录阶段 `S2CRegistry` 与大配方表封包/帧长上限；使用 `Math.max` 并在 `packetfixer`/`xlpackets` 存在时由 `GTOptimizationMixinPlugin` 退让 |
 | **状态表内存优化** | `src/main` | `StateHolder#populateNeighbours` | **中**：检测到 `ferritecore` 时由 `GTOptimizationMixinPlugin` 退让 |
-| **Accessor 与 Mixin 插件** | `src/main` + 双节点 | `BaseSpawner`、`Ingredient`/`TagValue`、`PotionBrewing`/`Mix`、`GTOptimizationMixinPlugin` | **低–中** |
+| **Accessor 与 Mixin 插件** | `src/main` + 双节点 | `BaseSpawner`、`Ingredient`/`TagValue`（仅 Forge 静态配方只读检查）、`PotionBrewing`/`Mix`、`GTOptimizationMixinPlugin` | **低–中** |
 
 ## 四、未来扩版拆分观察清单
 

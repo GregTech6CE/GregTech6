@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -25,6 +27,47 @@ final class SyntheticRecipeFactoryTest {
     @BeforeAll
     static void init() {
         DynamicTestBootstrap.ensureBootstrapped();
+    }
+
+    @Test
+    void deduplicatesIndependentStacksButNotSynchronizedFrames() {
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var pair = iron.copyWithCount(2);
+        var marked = iron.copy();
+        StackData.putString(marked, "sample", "marked");
+        var seen = StackCompat.createTypeAndDataSet();
+        assertTrue(seen.add(iron));
+        assertFalse(seen.add(pair));
+        assertTrue(seen.add(marked));
+
+        var raw = List.of(ItemStack.EMPTY, iron, marked, iron.copy(), pair, pair.copy(), marked.copy());
+        var expected = List.of(iron, marked, pair);
+        var candidates = new SlotSpec.Candidates(raw, false);
+        assertEquals(expected, candidates.stacks());
+        assertEquals(expected, new SlotSpec.Tag(net.minecraft.tags.ItemTags.PLANKS, raw, false).previewStacks());
+        assertEquals(expected, new SlotSpec.Cycled(0, raw, false).indexStacks());
+        var frames = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron), new ItemStack(Items.IRON_NUGGET)),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron.copy()), new ItemStack(Items.IRON_BLOCK))));
+        assertEquals(2, frames.frameCount());
+
+        var spec = new CraftingDisplaySpec(
+                Mc.gregtechId("test/unit_candidates"),
+                "test",
+                GridShape.shapeless(1),
+                List.of(candidates),
+                new ItemStack(Items.IRON_NUGGET),
+                List.of(),
+                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                false,
+                true,
+                null,
+                null);
+        var backing = assertInstanceOf(ShapelessRecipe.class, SyntheticRecipeFactory.create(spec));
+        var items = backing.getIngredients().get(0).getItems();
+        assertEquals(2, items.length);
+        assertTrue(ItemStack.matches(iron, items[0]));
+        assertTrue(ItemStack.matches(marked, items[1]));
     }
 
     @Test

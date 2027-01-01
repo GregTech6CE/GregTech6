@@ -12,7 +12,6 @@ import java.util.function.LongSupplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * Synchronized cycling EMI slot widget backed by {@link CycleSpec} and {@link ViewerCycleClock}.
@@ -49,21 +48,10 @@ final class SyncedCycleSlotWidget extends BaseEmiSlotWidget {
         this.cycle = Objects.requireNonNull(cycle, "cycle");
         this.recipeSeed = recipeSeed;
         this.frames = List.copyOf(Objects.requireNonNull(frames, "frames"));
-        this.distinctCandidates = EmiDynamicSupport.distinctNonEmpty(
-                this.frames, EmiIngredient::isEmpty, SyncedCycleSlotWidget::visualKey);
+        this.distinctCandidates =
+                EmiDynamicSupport.distinctNonEmpty(this.frames, EmiIngredient::isEmpty, EmiSlots::visualKey);
         this.showAcceptsTooltip = showAcceptsTooltip;
         this.clock = Objects.requireNonNull(clock, "clock");
-    }
-
-    private static Object visualKey(EmiIngredient ingredient) {
-        if (ingredient instanceof EmiStack emiStack) {
-            ItemStack itemStack = emiStack.getItemStack();
-            if (!itemStack.isEmpty()) {
-                return EmiDynamicSupport.itemVisualKey(itemStack, emiStack.getAmount());
-            }
-            return new EmiDynamicSupport.VisualStackKey(emiStack.getKey(), emiStack, emiStack.getAmount());
-        }
-        return ingredient;
     }
 
     @Override

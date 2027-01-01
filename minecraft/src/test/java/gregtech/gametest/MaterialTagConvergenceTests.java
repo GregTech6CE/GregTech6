@@ -3,6 +3,10 @@ package gregtech.gametest;
 import com.google.gson.JsonElement;
 import gregtech.api.material.GTValues;
 import gregtech.compat.common.MaterialUnitSources;
+import gregtech.compat.common.dynamic.FocusQuery;
+import gregtech.compat.common.dynamic.SlotSpec;
+import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
+import gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
@@ -686,6 +690,36 @@ public final class MaterialTagConvergenceTests {
                 phase + ": smelting " + id + " must return " + units * 144 + " mB");
     }
 
+    private static void assertCopperPlateConsumer(GameTestHelper helper, boolean added, String phase) {
+        var manager = helper.getLevel().getRecipeManager();
+        var family = new HandMaterialRecipeFamily();
+        var spec = family.lookup(FocusQuery.outputItem(stack("plate_tiny_copper")), manager).specs().get(0);
+        var consumer = ItemTags.create(Mc.gregtechId("crafting_inputs/plates/copper"));
+        var preview = spec.inputs().stream().filter(slot -> slot instanceof SlotSpec.Tag tag && tag.tag().equals(consumer))
+                .map(slot -> ((SlotSpec.Tag) slot).previewStacks()).findFirst().orElseThrow();
+        var backing = SyntheticRecipeFactory.create(spec);
+        helper.assertTrue(backing != null, phase + ": copper plate recipe remains transferable");
+        var ingredient = backing.getIngredients().stream().filter(slot -> slot.test(stack("plate_copper")))
+                .findFirst().orElseThrow();
+        var external = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_PLATE_GT_ONLY);
+        for (var input : List.of(external, new ItemStack(Items.DISC_FRAGMENT_5), stack("match"))) {
+            boolean accepted = added || input.is(external.getItem());
+            int expected = accepted ? 1 : 0;
+            helper.assertTrue(input.is(consumer) == accepted && ingredient.test(input) == accepted,
+                    phase + ": consumer membership and transfer match for " + input);
+            helper.assertTrue(preview.stream().filter(s -> s.is(input.getItem())).count() == expected
+                            && java.util.Arrays.stream(ingredient.getItems()).filter(s -> s.is(input.getItem())).count() == expected,
+                    phase + ": preview and ingredient expose each member once for " + input);
+            boolean found = family.lookup(FocusQuery.inputItem(input), manager).specs().stream()
+                    .anyMatch(hit -> hit.id().equals(spec.id()));
+            helper.assertTrue(found == accepted, phase + ": usage lookup follows the consumer for " + input);
+            var result = tryCraftViaRecipeManager(helper, grid(
+                    2, 2, GTToolHelper.displayTool(GTToolType.SAW), ItemStack.EMPTY, ItemStack.EMPTY, input.copy()));
+            helper.assertTrue((result.is(item("plate_tiny_copper")) && result.getCount() == 8) == accepted,
+                    phase + ": server crafting follows the consumer for " + input);
+        }
+    }
+
     private static void assertReloadState(
             GameTestHelper helper,
             ItemStack extIronOre,
@@ -698,6 +732,7 @@ public final class MaterialTagConvergenceTests {
         assertStorageBlock(helper, MaterialTagProbeFixture.EXT_IRON_BLOCK, toggleExpected ? 9 : 4, phase);
         assertStorageBlock(helper, MaterialTagProbeFixture.EXT_UNPACKABLE_BLOCK, toggleExpected ? 0 : 9, phase);
         assertSteelPlateInputs(helper, toggleExpected, phase);
+        assertCopperPlateConsumer(helper, toggleExpected, phase);
         var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
         var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);
         helper.assertTrue(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/bamboo"))) == toggleExpected,

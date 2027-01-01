@@ -3,6 +3,7 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.GTShapedCraftingRecipe;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
@@ -365,7 +366,7 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
 
     public static Ingredient specialIngredient(GTToolType type, GTToolRecipes.Pattern pattern, char letter) {
         if (GTToolRecipes.isWoodenRollingPin(type, pattern) && letter == 'S') {
-            var sticks = new java.util.ArrayList<ItemStack>();
+            var sticks = StackCompat.createTypeAndDataSet();
             sticks.add(new ItemStack(net.minecraft.world.item.Items.STICK));
             for (var material : GTMaterialRegistry.allMaterials()) {
                 if (!material.has(gregtech.api.material.MaterialProperty.WOOD)) continue;
