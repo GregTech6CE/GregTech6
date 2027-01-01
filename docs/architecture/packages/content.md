@@ -72,7 +72,9 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `content.multiblock.MachineDefinition` 统一机器的构造与规格校验。`MachineBlockEntity` 管理挂接、暂停和端口，具体机型按需组合组件，在 `tickServer` 中安排工作顺序。组件选择和结算规则见[主库机器的组合机制](../../decisions/machine-system/README.md)。
 
-`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以及独立宿主委托（`CoverHostHooks`）以原版虚方法统一承接轮廓、碰撞箱、支撑面、红石信号、踩踏交互以及破坏/爆炸/移除/掉落生命周期（`onDestroyedByPlayer`、`canDropFromExplosion`、`onBlockExploded`、`onRemove`、`playerDestroy`、`getDrops`），配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建；拆落覆盖板经 `CoverDrops` 衔接玩家采集与自动拾取、处理爆炸“与机器共存亡”并剥离物品中的覆盖板与机器冗余 NBT（通用手动工具转换与火焰附加 III 熔炼由独立的 `EnchantmentHarvestMixin` 承接，不熔炼拆落覆盖板），侧向物品/流体能力门控由 `GTBlockEntity` 双端原生完成（1.20.1 `getCapability` / 1.21.1 `resolve{Item,Fluid}Capability`），覆盖板体系在双平台均实现 0-Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
+`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以及独立宿主委托（`CoverHostHooks`）以原版虚方法统一承接轮廓、碰撞箱、支撑面、红石信号、踩踏交互以及破坏/爆炸/移除/掉落生命周期（`onDestroyedByPlayer`、`canDropFromExplosion`、`onBlockExploded`、`onRemove`、`playerDestroy`、`getDrops`），配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建。
+
+`CoverDrops` 衔接玩家采集与自动拾取，爆炸时只有本体掉落才返还覆盖板。`CoverDrops.capture` 只清除本体物品中的覆盖板键，机器自身的持久字段由设备显式写出。通用手动工具转换与火焰附加 III 熔炼由独立的 `EnchantmentHarvestMixin` 承接，不熔炼拆落覆盖板。侧向物品/流体能力门控由 `GTBlockEntity` 双端原生完成（1.20.1 `getCapability` / 1.21.1 `resolve{Item,Fluid}Capability`），覆盖板体系在双平台均实现 0-Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
 
 ## 从定义到可用内容
 
@@ -100,7 +102,9 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
 
 `MaterialUnitSources` 从已发布的液化炉、挤压机配方收集材料来源。JEI 和 EMI 共用来源列表，挤压机按模具区分可用原料，无需再发布 `smeltable/*` 或 `extrudable/*` 标签。
 
-`BlockLootPack` 仅为使用镐、斧或锹的方块写入原版 `needs_*_tool` 等级。扳手和剪线钳等工具沿用 GT 采集规则。两个查看器插件均不拦截原版 `incorrect_for_*_tool` 页面。
+`BlockLootPack` 为 GT 方块和 `GTBlocks.addonBlockIds()` 列出的附属方块提供默认战利品表，跳过随模组提供的同名表，不接管附属命名空间中的其他方块。矿石、物品桶等通过 `minecraft:dynamic` 条目 `gt6ce:block_drops` 提供动态产物，由战利品池统一判定 `survives_explosion`。GT 炸药不传爆炸半径，因此不触发这项衰减。
+
+采集标签只为 GT 自有方块生成。`BlockLootPack` 仅为使用镐、斧或锹的方块写入原版 `needs_*_tool` 等级。扳手和剪线钳等工具沿用 GT 采集规则。两个查看器插件均不拦截原版 `incorrect_for_*_tool` 页面。
 
 `SpecialProcessRecipeTests` 还检查浸洗转换、木粒产量、木台阶石化、泡沫颜色与批量，以及面板染色候选和移除匹配。压印槽的实际合成由 `CraftingRecipeIssueSmokeTests` 检查。
 

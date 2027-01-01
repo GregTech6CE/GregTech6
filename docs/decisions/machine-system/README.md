@@ -35,9 +35,11 @@
 
 ## 端口与能源
 
-GT 通过公开的 `MachineControl.find` 查询控制，由宿主实现 `MachineControl.Provider` 按面选择视图。查询传感、信号、工具、检查和掉落时，优先使用实体直接实现的接口，否则按世界面查询宿主的 [ProtocolSlot](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/ProtocolSlot.java) 固定槽。附属可通过 `CompressionSensorSource` 读取配方机和聚变主控的罐组，通过 `EnergyBlock` 识别接电设备。
+GT 通过公开的 `MachineControl.find` 查询控制，由宿主实现 `MachineControl.Provider` 按面选择视图。查询传感、信号、工具和检查能力时，优先使用实体直接实现的接口，否则按世界面查询宿主的 [ProtocolSlot](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/ProtocolSlot.java) 固定槽。附属可通过 `CompressionSensorSource` 读取配方机和聚变主控的罐组，通过 `EnergyBlock` 识别接电设备。
 
-拆机先关闭端口，清空本地槽位后再生成掉落物，避免生成回调重复取放物品。掉落策略是拆除后仍可读的元数据。主模组的组合式机器默认掉落空壳；只有放置时会恢复的字段才通过 `CoverDrops.Machine` 或 `ProtocolSlot.DROPS` 保留。例如材料砧保留耐久、粉末漏斗保留模式、过滤器保留黑名单标志与模板，模具刻纹从模具本身读取。便携容器保留物品载荷，盖板单独掉落。
+拆机先关闭端口，清空本地槽位后再生成掉落物，避免生成回调重复取放物品。组合式机器默认掉落空壳。设备只写出重新放置时需要恢复的字段，例如材料砧的耐久、粉末漏斗的模式、过滤器的黑名单标志与模板、模具的刻纹。不要先保存整份运行态再删减，也不需要向覆盖板系统登记业务字段。
+
+战利品表和掉落修饰器决定产物。若结果中有多个本体，`BlockDrops.updateSelf` 只让其中一件继承原设备的载荷；例如一桶水掉落三个桶时，只有一个桶带水。燃料电池的充能型号没有电量标签时默认满电，因此多出的电池使用对应的空壳型号。覆盖板单独结算，`CoverDrops.capture` 只剥离本体物品中的覆盖板键。
 
 **GT 能量与 FE 分开接入。** GT 的包大小、方向、欠压和过载判定由方块实体上的 `EnergyBlock` 负责，主库通过 [WithMachineEnergy](../../../minecraft/src/main/java/gregtech/content/blockentity/WithMachineEnergy.java) 复用判包和查询逻辑。不另设 GT 协议槽，避免同一实体有两套入口或两把传输锁。`ProtocolSlot.FE` 只承接加载器的 FE 能力。GT 热源按 `EnergyType.HU` 发送；保留公开的 `HeatHandler` 供直接查询、带符号加热或冷却，不用它发现邻接热源。若以后要移除该接口，须单独评估附属调用和有符号热量语义。
 
