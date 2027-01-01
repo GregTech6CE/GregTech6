@@ -14,6 +14,7 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -27,6 +28,22 @@ public final class VanillaStoneMachineRecipes {
     public static int register() {
         added = 0;
         meltStone();
+        // Preserve the original forms, including the mixed input of a sea lantern.
+        recycle(Items.PRISMARINE, 1, new ItemStack(Items.PRISMARINE_SHARD, 4));
+        recycle(Items.PRISMARINE_WALL, 1, new ItemStack(Items.PRISMARINE_SHARD, 4));
+        recycle(Items.PRISMARINE_SLAB, 1, new ItemStack(Items.PRISMARINE_SHARD, 2));
+        recycle(Items.PRISMARINE_STAIRS, 1, new ItemStack(Items.PRISMARINE_SHARD, 3));
+        recycle(Items.PRISMARINE_BRICKS, 1, new ItemStack(Items.PRISMARINE_SHARD, 9));
+        recycle(Items.PRISMARINE_BRICK_SLAB, 2, new ItemStack(Items.PRISMARINE_SHARD, 9));
+        recycle(Items.PRISMARINE_BRICK_STAIRS, 4, new ItemStack(Items.PRISMARINE_SHARD, 27));
+        recycle(Items.DARK_PRISMARINE, 1, new ItemStack(Items.PRISMARINE_SHARD, 8));
+        recycle(Items.DARK_PRISMARINE_SLAB, 1, new ItemStack(Items.PRISMARINE_SHARD, 4));
+        recycle(Items.DARK_PRISMARINE_STAIRS, 1, new ItemStack(Items.PRISMARINE_SHARD, 6));
+        recycle(
+                Items.SEA_LANTERN,
+                1,
+                new ItemStack(Items.PRISMARINE_SHARD, 4),
+                new ItemStack(Items.PRISMARINE_CRYSTALS, 5));
         for (String[] row : new String[][] {
             {"granite", "Granite", ""},
             {"diorite", "Diorite", ""},
@@ -53,6 +70,13 @@ public final class VanillaStoneMachineRecipes {
             }
         }
         return added;
+    }
+
+    private static void recycle(Item item, int count, ItemStack... outputs) {
+        add(
+                MachineRecipeMaps.Shredder,
+                new Recipe(new ItemStack[] {new ItemStack(item, count)}, outputs, null, null, null, 32L * count, 16, 0)
+                        .withMaterialRecovery());
     }
 
     private static void meltStone() {

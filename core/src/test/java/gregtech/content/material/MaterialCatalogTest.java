@@ -24,6 +24,7 @@ import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialItemDefinitions;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.List;
@@ -198,6 +199,22 @@ class MaterialCatalogTest {
     }
 
     @Test
+    void prismarineHasNoGeneratedItemsOrBlocks() {
+        MaterialTestFixture.ensureInitialized();
+        assertFalse(GTMaterialRegistry.get("PrismarineDark").isValid());
+        assertFalse(GTMaterialRegistry.get("PrismarineLight").isValid());
+        assertEquals(9219, GTMaterialRegistry.get("Prismarine").getId());
+        assertFalse(GTMaterialRegistry.get("PrismarineCrystal").isValid());
+        var material = GTMaterialRegistry.get("Prismarine");
+        assertTrue(
+                GregTechMaterials.catalog().find(new MaterialKey("Prismarine")).isPresent());
+        assertTrue(MaterialForms.of(material).isEmpty());
+        for (var prefix : MaterialItemDefinitions.candidatePrefixes())
+            assertFalse(prefix.isValidFor(material), prefix.getName());
+        for (var prefix : BlockPrefixRegistry.all()) assertFalse(prefix.isValidFor(material), prefix.getName());
+    }
+
+    @Test
     void sourceStoneFamilyIsBrittleButGypsumIsNot() {
         MaterialTestFixture.ensureInitialized();
         for (String name : List.of(
@@ -206,8 +223,6 @@ class MaterialCatalogTest {
                 "Netherrack",
                 "NetherBrick",
                 "Endstone",
-                "Prismarine",
-                "PrismarineDark",
                 "Bluestone",
                 "SkyStone",
                 "Shale",
@@ -1371,7 +1386,7 @@ class MaterialCatalogTest {
                     MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get(name), MaterialProcessingFlag.FOOD),
                     name);
         }
-        for (String name : List.of("SiliconDioxide", "Nikolite", "Firestone", "RedFluorite", "Prismarine")) {
+        for (String name : List.of("SiliconDioxide", "Nikolite", "Firestone", "RedFluorite")) {
             assertTrue(
                     MaterialInfoRegistry.hasProcessingFlag(
                             GTMaterialRegistry.get(name), MaterialProcessingFlag.CRYSTALLISABLE),

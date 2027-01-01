@@ -674,8 +674,6 @@ public final class GT6Materials {
         public static final GTMaterial Netherrack = StoneMaterials.Netherrack;
         public static final GTMaterial NetherBrick = StoneMaterials.NetherBrick;
         public static final GTMaterial Endstone = StoneMaterials.Endstone;
-        public static final GTMaterial PrismarineLight = StoneMaterials.Prismarine;
-        public static final GTMaterial PrismarineDark = StoneMaterials.PrismarineDark;
         public static final GTMaterial Bluestone = StoneMaterials.Bluestone;
         public static final GTMaterial SkyStone = StoneMaterials.SkyStone;
         public static final GTMaterial Shale = StoneMaterials.Shale;

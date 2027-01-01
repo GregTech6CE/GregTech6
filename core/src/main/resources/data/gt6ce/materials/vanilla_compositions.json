@@ -1625,6 +1625,24 @@
     },
     "source": "GT6 WoodEntry: six sawn planks plus two wood units and one bark"
   },
+  "dark_prismarine": {
+    "components": {
+      "Prismarine": 5189184000
+    },
+    "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/dark_prismarine.json"
+  },
+  "dark_prismarine_slab": {
+    "components": {
+      "Prismarine": 2594592000
+    },
+    "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/dark_prismarine_slab.json"
+  },
+  "dark_prismarine_stairs": {
+    "components": {
+      "Prismarine": 3891888000
+    },
+    "source": "GT6CE stairs: 3/4 of a block"
+  },
   "daylight_detector": {
     "components": {
       "Glass": 17513496000,
@@ -4147,27 +4165,15 @@
   },
   "prismarine_brick_stairs": {
     "components": {
-      "Prismarine": 5837832000
+      "Prismarine": 4378374000
     },
-    "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/prismarine_brick_stairs_from_prismarine_stonecutting.json"
+    "source": "GT6CE stairs: 3/4 of a block"
   },
   "prismarine_bricks": {
     "components": {
       "Prismarine": 5837832000
     },
     "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/prismarine_bricks.json"
-  },
-  "prismarine_crystals": {
-    "components": {
-      "Prismarine": 648648000
-    },
-    "source": "1.20.1 material family"
-  },
-  "prismarine_shard": {
-    "components": {
-      "Prismarine": 648648000
-    },
-    "source": "1.20.1 material family"
   },
   "prismarine_slab": {
     "components": {
@@ -4177,9 +4183,9 @@
   },
   "prismarine_stairs": {
     "components": {
-      "Prismarine": 2594592000
+      "Prismarine": 1945944000
     },
-    "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/prismarine_stairs_from_prismarine_stonecutting.json"
+    "source": "GT6CE stairs: 3/4 of a block"
   },
   "prismarine_wall": {
     "components": {
@@ -4585,6 +4591,12 @@
       "Sculk": 648648000
     },
     "source": "GT6CE vanilla material composition"
+  },
+  "sea_lantern": {
+    "components": {
+      "Prismarine": 5837832000
+    },
+    "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/sea_lantern.json (4 shards + 5 crystals)"
   },
   "sentry_armor_trim_smithing_template": {
     "components": {

@@ -1,0 +1,11 @@
+{
+  "id": 9219,
+  "name": "Prismarine",
+  "localName": "Prismarine",
+  "color": "#6EB2A5",
+  "texture": "PRISMARINE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["HIDDEN"],
+  "forms": []
+}

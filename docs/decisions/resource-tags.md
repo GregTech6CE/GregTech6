@@ -37,6 +37,7 @@
 | `minecraft:mineable/*`、`minecraft:needs_*_tool` | 生态互操作 | 仅镐、斧、锹按原版等级发布。原版 `incorrect_for_*_tool` 页面由查看器自行处理 | 正常 |
 | 原版世界生成、伤害类型和附魔等规则标签 | 生态互操作 | 只按对应引擎规则加入成员，不用作配方候选池 | 未排除 |
 | `<形态>/<材料>`、`*/any_iron_or_steel` | GT 公共分类 | 形态与材料或材料族同时匹配。粉块用 `block_dust/*`，铸造块用 `block_solid/*`，铸造块不进入通用储存块标签 | 正常 |
+| `dust/prismarine`、`crafting_inputs/dusts/prismarine` | GT 机制 | 海晶碎片是 1 U 粉，配方输入直接引用 GT 粉末标签。GT 不向 `forge:dusts/prismarine` 或 `c:dusts/prismarine` 导出碎片，保留 Forge 1.20.1 自带的标签。海晶砂粒仍按宝石发布 | 正常 |
 | `any_water`、`undistilled_water` | GT 公共分类 | 洗矿、造纸用 `any_water`，接受普通水、矿泉水和蒸馏水。`undistilled_water` 只接受前两种。两者都不继承 `c:water` | 正常 |
 | `inert_shielding_gases` | GT 公共分类 | 电弧焊接器使用的惰性保护气流体标签，默认包含氩气（`Argon`）与氦气（`Helium`），供活泼与高合金金属及提速减耗路线匹配 | 正常 |
 | `vegetable_oils`、`wood_treatment_oils`、`cooking_oils` | GT 公共分类 | 分别按植物油、木材处理油和食用油资格选取。木材处理油可含杂酚油 | 正常 |

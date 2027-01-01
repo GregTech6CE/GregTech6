@@ -63,7 +63,7 @@ class OriginalToolMaterialsTest {
         MaterialTestFixture.ensureInitialized();
         assertTrue(OriginalToolMaterials.earlyStone(GTMaterialRegistry.get("Stone")));
         assertTrue(OriginalToolMaterials.earlyStone(GTMaterialRegistry.get("Granite")));
-        assertTrue(OriginalToolMaterials.earlyStone(GTMaterialRegistry.get("Prismarine")));
+        assertFalse(OriginalToolMaterials.earlyStone(GTMaterialRegistry.get("Prismarine")));
         // Blackstone is a source ANY.Stone member, but not in the narrower clay-mold family.
         assertTrue(OriginalToolMaterials.earlyStone(GTMaterialRegistry.get("Blackstone")));
         assertFalse(OriginalToolMaterials.earlyStone(GTMaterialRegistry.get("Obsidian")));

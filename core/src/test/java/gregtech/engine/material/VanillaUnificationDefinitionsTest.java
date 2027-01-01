@@ -1,6 +1,7 @@
 package gregtech.engine.material;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.material.GTValues;
@@ -22,6 +23,17 @@ class VanillaUnificationDefinitionsTest {
     void extraPrefixesExposeSecondaryForms() {
         assertEquals(List.of(MaterialPrefix.plateGem), VanillaUnificationDefinitions.extraPrefixes("glass_pane"));
         assertTrue(VanillaUnificationDefinitions.extraPrefixes("iron_ore").isEmpty());
+    }
+
+    @Test
+    void prismarineBindsVanillaDustAndGemButNotTheBlock() {
+        var entries = VanillaUnificationDefinitions.entries();
+        assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
+                "prismarine_shard", MaterialPrefix.dust, "Prismarine", GTValues.U)));
+        assertTrue(entries.stream().noneMatch(entry -> entry.itemPath().equals("prismarine")));
+        assertNull(VanillaUnificationDefinitions.blockTarget("prismarine"));
+        assertTrue(entries.contains(new VanillaUnificationDefinitions.Entry(
+                "prismarine_crystals", MaterialPrefix.gem, "Prismarine", GTValues.U)));
     }
 
     @Test

@@ -207,26 +207,22 @@ class MaterialNameParityTest {
         assertEquals("福鲁伊克斯水晶", zhResolver.resolve("gem", mat("Fluix")));
         assertEquals("玻璃板", zhResolver.resolve("plateGem", mat("Glass")));
 
-        // rockGt + STONE overrides (including Flint -> Mario, Netherrack -> Nether Rock, Endstone -> End Rock,
-        // Prismarine -> Shard)
+        // rockGt + STONE overrides (including Flint -> Mario, Netherrack -> Nether Rock, Endstone -> End Rock)
         assertEquals("Stone Rock", enResolver.resolve("rockGt", mat("Stone")));
         assertEquals("Basalt Rock", enResolver.resolve("rockGt", mat("Basalt")));
         assertEquals("Mario", enResolver.resolve("rockGt", mat("Flint")));
         assertEquals("Nether Rock", enResolver.resolve("rockGt", mat("Netherrack")));
         assertEquals("End Rock", enResolver.resolve("rockGt", mat("Endstone")));
         assertEquals("Bed Rock", enResolver.resolve("rockGt", mat("Bedrock")));
-        assertEquals("Light Prismarine Shard", enResolver.resolve("rockGt", mat("Prismarine")));
-        assertEquals("Dark Prismarine Shard", enResolver.resolve("rockGt", mat("PrismarineDark")));
         // Zero English leaks into ja_jp for masked rockGt / WoodTreated / Peat keys
         assertEquals("火打石の岩石", jaResolver.resolve("rockGt", mat("Flint")));
         assertEquals("ネザーラックの岩石", jaResolver.resolve("rockGt", mat("Netherrack")));
         assertEquals("エンドストーンの岩石", jaResolver.resolve("rockGt", mat("Endstone")));
-        assertEquals("ライトプリズマリンの岩石", jaResolver.resolve("rockGt", mat("Prismarine")));
         assertEquals("防腐木材の棒", jaResolver.resolve("stick", mat("WoodTreated")));
         assertEquals("短い防腐木材の棒", jaResolver.resolve("bolt", mat("WoodTreated")));
         assertEquals("泥炭のペレット", jaResolver.resolve("nugget", mat("Peat")));
 
-        // Wood, WoodTreated, Stone, Prismarine, Polymer, Fuel domains
+        // Wood, WoodTreated, Stone, Polymer, Fuel domains
         assertEquals("Oak Pulp", enResolver.resolve("dust", mat("Oak")));
         assertEquals("Oak Plank", enResolver.resolve("plate", mat("Oak")));
         assertEquals("オークのパルプ", jaResolver.resolve("dust", mat("Oak")));
@@ -234,7 +230,6 @@ class MaterialNameParityTest {
         assertEquals("Treated Stick", enResolver.resolve("stick", mat("WoodTreated")));
         assertEquals("Short Treated Stick", enResolver.resolve("bolt", mat("WoodTreated")));
         assertEquals("Basalt Pebbles", enResolver.resolve("scrapGt", mat("Basalt")));
-        assertEquals("Light Prismarine Shards", enResolver.resolve("scrapGt", mat("Prismarine")));
         assertEquals("Plastic Sheet", enResolver.resolve("plate", mat("Plastic")));
         assertEquals("Rubber Bar", enResolver.resolve("ingot", mat("Rubber")));
         assertEquals("Thin Rubber Sheet", enResolver.resolve("foil", mat("Rubber")));

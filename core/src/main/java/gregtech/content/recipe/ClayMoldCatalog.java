@@ -68,8 +68,6 @@ public final class ClayMoldCatalog {
                 GT6Materials.Stones.Netherrack,
                 GT6Materials.Stones.NetherBrick,
                 GT6Materials.Stones.Endstone,
-                GT6Materials.Stones.PrismarineLight,
-                GT6Materials.Stones.PrismarineDark,
                 GT6Materials.Stones.Bluestone,
                 GT6Materials.Stones.SkyStone,
                 GT6Materials.Stones.Shale,
