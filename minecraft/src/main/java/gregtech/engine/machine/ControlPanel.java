@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.machine.runtime.Change;
@@ -346,7 +347,7 @@ public final class ControlPanel {
         if (level == null || level.isClientSide || owner.isRemoved()) return !stopped;
         for (int i = FACES.length - 1; i >= 0; i--) {
             Direction side = FACES[i];
-            var stack = host.getCover(side);
+            var stack = CoverAdmission.activeCover(host, side);
             var spec = MachineCoverSpec.of(stack);
             if (spec == null || spec.detector()) continue;
             var neighbor = owner.getBlockPos().relative(side);

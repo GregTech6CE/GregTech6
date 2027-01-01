@@ -74,6 +74,12 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
         return target != null && target.isStructureOk();
     }
 
+    /** Read-only lookup for cover and shape queries; never create a pending controller. */
+    public @Nullable gregtech.engine.multiblock.tracking.TrackedMultiblock coverController() {
+        var entity = gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, controllerPos());
+        return entity instanceof gregtech.engine.multiblock.tracking.TrackedMultiblock tracked ? tracked : null;
+    }
+
     private @Nullable MachineControl controllerControl(Direction side) {
         if (!canRead()) return null;
         var target = owner();

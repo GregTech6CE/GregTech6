@@ -1,6 +1,7 @@
 package gregtech.content.logistics;
 
 import gregtech.content.block.machine.LogisticsWireBlock;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.engine.transport.PipeConnections;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -34,8 +35,14 @@ public final class LogisticsCovers {
         return faces[face.ordinal()];
     }
 
+    public ItemStack active(Direction face) {
+        var stack = get(face);
+        return stack.isEmpty() || CoverAdmission.activeSide(owner, face) ? stack : ItemStack.EMPTY;
+    }
+
     public int displaySignal(Direction face) {
-        return displaySignals[face.ordinal()] & 15;
+        int signal = displaySignals[face.ordinal()] & 15;
+        return signal == 0 || CoverAdmission.activeSide(owner, face) ? signal : 0;
     }
 
     public int displayVisual(Direction face) {
@@ -44,7 +51,7 @@ public final class LogisticsCovers {
 
     /** Update a CPU display only when the powered core scans this host, as in GT6. */
     public void setDisplay(Direction face, int used, int total) {
-        var type = LogisticsCoverType.of(get(face));
+        var type = LogisticsCoverType.of(active(face));
         if (type == null || type.role() != LogisticsCoverType.Role.DISPLAY) return;
         int index = face.ordinal();
         byte signal = (byte) LogisticsCpuDisplay.signal(used, total);
@@ -64,6 +71,7 @@ public final class LogisticsCovers {
     public boolean canAttach(Direction face, ItemStack held) {
         return LogisticsCoverType.of(held) != null
                 && host.canLogistics(null)
+                && CoverAdmission.allowCovers(owner, face)
                 && get(face).isEmpty()
                 && (!(owner instanceof gregtech.content.cover.PanelCoverHost panels)
                         || panels.getCover(face).isEmpty());

@@ -4,6 +4,7 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.RecipePanels;
 import gregtech.content.cover.ComponentCoverInteraction;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.MachineDefinition;
@@ -87,7 +88,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         // clears it (CoverFilterItem, CoverRetrieverItem). Nothing here fires when no such cover is on
         // the clicked face - the checks are all keyed on the face's cover id.
         if (be instanceof RecipePanels utilityBe) {
-            String coverId = gregtech.content.cover.CoverItems.behavior(utilityBe.getCover(side));
+            String coverId = gregtech.content.cover.CoverItems.behavior(CoverAdmission.activeCover(utilityBe, side));
 
             if (!utilityBe.consumesTool(held)
                     && gregtech.content.cover.CoverUtilityBehaviors.CRAFTING_TABLE.equals(coverId)) {

@@ -99,7 +99,7 @@ public final class CoverPlacement {
         int faces = 0;
         for (var side : Direction.values()) {
             var type = gregtech.content.logistics.LogisticsCoverType.of(
-                    host.logisticsCovers().get(side));
+                    host.logisticsCovers().active(side));
             if (type != null && type.targetStackSize()) faces |= 1 << side.ordinal();
         }
         return faces;

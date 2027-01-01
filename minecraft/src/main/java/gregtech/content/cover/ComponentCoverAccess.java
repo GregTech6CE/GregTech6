@@ -42,12 +42,12 @@ public final class ComponentCoverAccess {
     private static boolean itemOpen(PanelCoverHost host, Direction side, boolean inserting) {
         return !host.coverOwner().isRemoved()
                 && !host.isCoverShuttered(side)
-                && ComponentCoverRuntime.allowsItem(host.getCover(side), inserting);
+                && ComponentCoverRuntime.allowsItem(CoverAdmission.activeCover(host, side), inserting);
     }
 
     private static boolean itemFilter(PanelCoverHost host, Direction side, ItemStack stack) {
         return CoverUtilityBehaviors.itemFilterPermits(
-                host.getCover(side),
+                CoverAdmission.activeCover(host, side),
                 host.isCoverStopped(),
                 stack,
                 host.coverOwner().getLevel().registryAccess());
@@ -60,12 +60,12 @@ public final class ComponentCoverAccess {
     private static boolean fluidOpen(PanelCoverHost host, Direction side, boolean filling) {
         return !host.coverOwner().isRemoved()
                 && !host.isCoverShuttered(side)
-                && ComponentCoverRuntime.allowsFluid(host.getCover(side), filling);
+                && ComponentCoverRuntime.allowsFluid(CoverAdmission.activeCover(host, side), filling);
     }
 
     private static boolean fluidFilter(PanelCoverHost host, Direction side, FluidAmount stack) {
         return CoverUtilityBehaviors.fluidFilterPermits(
-                host.getCover(side),
+                CoverAdmission.activeCover(host, side),
                 host.isCoverStopped(),
                 stack,
                 host.coverOwner().getLevel().registryAccess());

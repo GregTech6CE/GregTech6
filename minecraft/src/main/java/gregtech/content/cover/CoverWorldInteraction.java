@@ -78,9 +78,9 @@ public final class CoverWorldInteraction {
 
     /** Original AbstractCoverDefault.isSolid; torch/repeater and pressure valve override it false. */
     private static boolean hasSolidCover(PanelCoverHost host, Direction side) {
-        var stack = host.getCover(side);
+        var stack = CoverAdmission.activeCover(host, side);
         if (stack.isEmpty() && host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics)
-            stack = logistics.logisticsCovers().get(side);
+            stack = logistics.logisticsCovers().active(side);
         var id = CoverItems.behavior(stack);
         return id != null
                 && !CoverItems.REDSTONE_TORCH.equals(id)
@@ -107,7 +107,7 @@ public final class CoverWorldInteraction {
         var owner = host.coverOwner();
         if (owner instanceof gregtech.content.blockentity.machine.RecipePanels
                 || owner instanceof gregtech.content.blockentity.energy.SignalWireBlockEntity) return null;
-        var cover = host.getCover(query.getOpposite());
+        var cover = CoverAdmission.activeCover(host, query.getOpposite());
         var panel = PanelCover.of(cover);
         var detector = MachineCoverSpec.of(cover);
         return panel != null && panel.output() || detector != null && detector.detector() ? host : null;
@@ -162,7 +162,7 @@ public final class CoverWorldInteraction {
     public static void walk(Level level, BlockPos pos, Entity entity) {
         var host = existingHost(level, pos);
         if (host == null) return;
-        var id = CoverItems.behavior(host.getCover(Direction.UP));
+        var id = CoverItems.behavior(CoverAdmission.activeCover(host, Direction.UP));
         if (CoverUtilityBehaviors.ASPHALT_PANEL.equals(id)) CoverUtilityBehaviors.walkOverAsphalt(entity);
         if (CoverAttachmentBehaviors.DRAIN.equals(id) && !host.panels().stopped())
             CoverAttachmentBehaviors.walkOverDrain(level, pos, host.componentFluids(Direction.UP), entity);
@@ -172,9 +172,9 @@ public final class CoverWorldInteraction {
         var host = existingHost(level, pos);
         if (host == null) return shape;
         for (var side : Direction.values()) {
-            var stack = host.getCover(side);
+            var stack = CoverAdmission.activeCover(host, side);
             if (stack.isEmpty() && host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics)
-                stack = logistics.logisticsCovers().get(side);
+                stack = logistics.logisticsCovers().active(side);
             if (stack.isEmpty()) continue;
             var id = CoverItems.behavior(stack);
             var box = CoverPlateGeometry.attachment(id, side.ordinal());

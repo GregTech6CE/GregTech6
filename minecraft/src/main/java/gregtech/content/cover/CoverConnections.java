@@ -10,7 +10,7 @@ public final class CoverConnections {
     private CoverConnections() {}
 
     public static boolean blocks(PanelCoverHost host, Direction side) {
-        var cover = host.getCover(side);
+        var cover = CoverAdmission.activeCover(host, side);
         if (cover.isEmpty()) return false;
         var id = CoverItems.behavior(cover);
         if (host.panels().shuttered(side)) return true;

@@ -16,6 +16,7 @@ public final class PanelCoverRuntime {
     private final int[] signals = new int[6];
     private final boolean[] strong = new boolean[6];
     private boolean stopped, restore = true;
+    private int disabledFaces;
     private long utilityTick = Long.MIN_VALUE;
 
     public PanelCoverRuntime(PanelCoverHost host) {
@@ -185,9 +186,15 @@ public final class PanelCoverRuntime {
         if (!host.hasAttachedCovers()) stopped = false;
         // Removing CoverControllerCovers leaves its stopped flag latched until all covers are gone.
         // GT6 evaluates cover controllers in side order; the final one owns the shared stopped flag.
-        for (var side : Direction.values())
-            if (PanelCover.of(host.getCover(side)) == PanelCover.CONTROLLER)
-                stopped = (incoming(side) > 0) == MachineCoverSpec.inverted(host.getCover(side));
+        boolean controller = false;
+        for (var side : Direction.values()) {
+            var stack = host.getCover(side);
+            if (PanelCover.of(stack) != PanelCover.CONTROLLER) continue;
+            if (CoverAdmission.activeSide(host.coverOwner(), side)) {
+                stopped = (incoming(side) > 0) == MachineCoverSpec.inverted(stack);
+                controller = true;
+            } else if (!controller) stopped = false;
+        }
     }
     /**
      * Releases any machine control held by covers on {@code host} when the host is removed,
@@ -196,7 +203,7 @@ public final class PanelCoverRuntime {
     public static void releaseControlsOnRemoval(PanelCoverHost host) {
         if (!host.hasAttachedCovers()) return;
         for (var side : Direction.values()) {
-            var stack = host.getCover(side);
+            var stack = CoverAdmission.activeCover(host, side);
             if (!stack.isEmpty()) releaseControl(host, side, stack);
         }
     }
@@ -216,7 +223,9 @@ public final class PanelCoverRuntime {
 
     /** Caller has already freed the face; detached items carry the default cover configuration. */
     public ItemStack removed(Direction side, ItemStack stack) {
-        releaseControl(host, side, stack);
+        // Native stores can resample after clearing the slot, so its previous mask bit is not authoritative.
+        if (CoverAdmission.activeSide(host.coverOwner(), side)) releaseControl(host, side, stack);
+        disabledFaces &= ~(1 << side.ordinal());
         refreshStopped();
         changed();
         afterTick();
@@ -248,14 +257,29 @@ public final class PanelCoverRuntime {
     public void beforeTick() {
         if (!server()) return;
         boolean wasStopped = stopped;
+        // A switch or selector can have latched the controller before its face became internal.
+        // Release it once, before sampling any remaining outward controls, not on every tick.
+        if (host.coverOwner() instanceof gregtech.engine.multiblock.tracking.TrackedMultiblock
+                || host.coverOwner() instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity) {
+            int disabled = 0;
+            for (var side : Direction.values()) {
+                var stack = host.getCover(side);
+                if (stack.isEmpty() || CoverAdmission.activeSide(host.coverOwner(), side)) continue;
+                int bit = 1 << side.ordinal();
+                disabled |= bit;
+                if ((disabledFaces & bit) == 0) releaseControl(host, side, stack);
+            }
+            if (disabledFaces != disabled) restore = true;
+            disabledFaces = disabled;
+        }
         refreshStopped();
         boolean changed = wasStopped != stopped;
         if (changed)
             for (var face : Direction.values())
-                if (PanelCover.of(host.getCover(face)) == PanelCover.SHUTTER)
+                if (PanelCover.of(CoverAdmission.activeCover(host, face)) == PanelCover.SHUTTER)
                     CoverConnections.update(host, face, !shuttered(face));
         for (var side : Direction.values()) {
-            var stack = host.getCover(side);
+            var stack = CoverAdmission.activeCover(host, side);
             if (stack.isEmpty()) continue;
             if (!stopped && CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack))) {
                 var c = control(side);
@@ -274,7 +298,7 @@ public final class PanelCoverRuntime {
                         host.coverOwner().getLevel().getGameTime()));
         }
         for (var side : Direction.values()) {
-            var stack = host.getCover(side);
+            var stack = CoverAdmission.activeCover(host, side);
             var panel = PanelCover.of(stack);
             if (stopped || panel == null || !panel.selector()) continue;
             var c = control(side);
@@ -306,10 +330,10 @@ public final class PanelCoverRuntime {
         MachineCoverSpec.State activity = null;
         int conducted = 0;
         for (var side : Direction.values())
-            if (PanelCover.of(host.getCover(side)) == PanelCover.CONDUCTOR_IN)
+            if (PanelCover.of(CoverAdmission.activeCover(host, side)) == PanelCover.CONDUCTOR_IN)
                 conducted = Math.max(conducted, incoming(side));
         for (var side : Direction.values()) {
-            var stack = host.getCover(side);
+            var stack = CoverAdmission.activeCover(host, side);
             var panel = PanelCover.of(stack);
             int signal = 0;
             boolean power = false;
@@ -407,7 +431,7 @@ public final class PanelCoverRuntime {
                 || host instanceof PanelCoverHost.Controlled
                 || host instanceof PipeCoverHost) return;
         for (var side : Direction.values()) {
-            var id = CoverItems.behavior(host.getCover(side));
+            var id = CoverItems.behavior(CoverAdmission.activeCover(host, side));
             if (!CoverAttachmentBehaviors.DRAIN.equals(id) && !CoverAttachmentBehaviors.AIR_VENT.equals(id)) continue;
             var sink = host.componentFluids(side);
             if (sink == null || sink.getTanks() == 0) continue;
@@ -418,7 +442,8 @@ public final class PanelCoverRuntime {
     }
 
     public int signal(Direction side) {
-        return signals[side.ordinal()];
+        int signal = signals[side.ordinal()];
+        return signal == 0 || CoverAdmission.activeSide(host.coverOwner(), side) ? signal : 0;
     }
 
     public int strongSignal(Direction side) {
@@ -426,12 +451,12 @@ public final class PanelCoverRuntime {
     }
 
     public boolean shuttered(Direction side) {
-        var stack = host.getCover(side);
+        var stack = CoverAdmission.activeCover(host, side);
         return PanelCover.of(stack) == PanelCover.SHUTTER && (!MachineCoverSpec.inverted(stack) == stopped);
     }
 
     public boolean configure(Direction side, boolean cutter, boolean chisel) {
-        var stack = host.getCover(side);
+        var stack = CoverAdmission.activeCover(host, side);
         var panel = PanelCover.of(stack);
         var spec = MachineCoverSpec.of(stack);
         if (panel == null) {
@@ -466,7 +491,7 @@ public final class PanelCoverRuntime {
     }
 
     public boolean click(Direction side, double u, double v) {
-        var stack = host.getCover(side);
+        var stack = CoverAdmission.activeCover(host, side);
         var panel = PanelCover.of(stack);
         if (panel == null) return false;
         if (stopped && panel.selector()) return false;

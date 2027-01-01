@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.content.cover.ComponentCoverRuntime;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverAttachmentBehaviors;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverStackData;
@@ -39,6 +40,10 @@ final class BasicMachineCovers {
         return store.get(side);
     }
 
+    private ItemStack activeCover(Direction side) {
+        return CoverAdmission.activeCover(machine, side);
+    }
+
     boolean attach(Direction side, ItemStack stack) {
         return store.attach(side, stack);
     }
@@ -72,7 +77,9 @@ final class BasicMachineCovers {
     }
 
     boolean needsWorkProbe() {
-        for (ItemStack stack : store.faces()) {
+        if (!store.hasCovers()) return false;
+        for (var side : Direction.values()) {
+            var stack = activeCover(side);
             var spec = MachineCoverSpec.of(stack);
             if (spec == MachineCoverSpec.POSSIBLE
                     || spec == MachineCoverSpec.AUTOMATIC
@@ -113,7 +120,7 @@ final class BasicMachineCovers {
     boolean hasRedstoneCover() {
         for (Direction side : Direction.values()) {
             String id = coverId(side);
-            var spec = MachineCoverSpec.of(machine.getCover(side));
+            var spec = MachineCoverSpec.of(activeCover(side));
             if (spec != null && spec.detector()) return true;
             if (CoverItems.REDSTONE_TORCH.equals(id) || CoverItems.REDSTONE_REPEATER.equals(id)) return true;
         }
@@ -123,7 +130,7 @@ final class BasicMachineCovers {
     int tagSelectorCircuit() {
         for (Direction side : Direction.values()) {
             if (!CoverItems.TAG_SELECTOR.equals(coverId(side))) continue;
-            ItemStack cover = machine.getCover(side);
+            ItemStack cover = activeCover(side);
             int tag = CoverItems.selectorTag(cover);
             if (tag >= 0) return tag;
             CompoundTag nbt = CoverStackData.read(cover);
@@ -135,20 +142,20 @@ final class BasicMachineCovers {
 
     boolean itemFilterPermits(Direction side, ItemStack candidate, Level level) {
         return CoverUtilityBehaviors.itemFilterPermits(
-                machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
+                activeCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
 
     boolean fluidFilterPermits(Direction side, FluidAmount candidate, Level level) {
         return CoverUtilityBehaviors.fluidFilterPermits(
-                machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
+                activeCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
 
     ItemStack itemFilter(Direction side, Level level) {
-        return CoverUtilityBehaviors.itemFilter(machine.getCover(side), level.registryAccess());
+        return CoverUtilityBehaviors.itemFilter(activeCover(side), level.registryAccess());
     }
 
     FluidAmount fluidFilter(Direction side, Level level) {
-        return CoverUtilityBehaviors.fluidFilter(machine.getCover(side), level.registryAccess());
+        return CoverUtilityBehaviors.fluidFilter(activeCover(side), level.registryAccess());
     }
 
     /**
@@ -159,7 +166,7 @@ final class BasicMachineCovers {
     boolean clickFilter(Direction side, ItemStack held, Level level, BlockPos pos) {
         String id = coverId(side);
         if (level == null || id == null || held == null || held.isEmpty()) return false;
-        ItemStack stack = machine.getCover(side);
+        ItemStack stack = activeCover(side);
         if (CoverUtilityBehaviors.FILTER_ITEM.equals(id)) {
             return CoverUtilityBehaviors.clickItemFilter(stack, held, level, () -> syncCover(level, pos));
         }
@@ -179,7 +186,7 @@ final class BasicMachineCovers {
         if (!CoverUtilityBehaviors.FILTER_ITEM.equals(id) && !CoverUtilityBehaviors.FILTER_FLUID.equals(id))
             return false;
         if (level != null && level.isClientSide) return true;
-        action.apply(machine.getCover(side));
+        action.apply(activeCover(side));
         syncCover(level, pos);
         return true;
     }
@@ -190,6 +197,6 @@ final class BasicMachineCovers {
     }
 
     private String coverId(Direction side) {
-        return CoverItems.behavior(machine.getCover(side));
+        return CoverItems.behavior(activeCover(side));
     }
 }

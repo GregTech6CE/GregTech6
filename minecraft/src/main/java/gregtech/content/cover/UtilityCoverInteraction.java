@@ -51,7 +51,7 @@ public final class UtilityCoverInteraction {
         if (level == null) return InteractionResult.PASS;
         var held = player.getItemInHand(hand);
         var side = hit.getDirection();
-        var installed = host.getCover(side);
+        var installed = CoverAdmission.activeCover(host, side);
         var id = CoverItems.behavior(installed);
         if (!player.mayBuild() || !level.mayInteract(player, owner.getBlockPos())) return InteractionResult.FAIL;
         // Crowbar removal belongs to the panel/cover path that runs after this one.
