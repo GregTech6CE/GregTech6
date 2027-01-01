@@ -215,13 +215,24 @@ public final class CoverDrops {
         return false;
     }
 
-    /** Registers an active explosion's {@code canDropFromExplosion} check for {@code owner}. */
+    /**
+     * Registers an active explosion's {@code canDropFromExplosion} check for {@code owner}.
+     * Repeated checks for the same host and explosion instance remain idempotent so an extra
+     * probe inside a drop callback cannot reset an already-recorded drop result.
+     */
     static void beginExplosionDropCheck(
             ServerLevel level, BlockPos pos, BlockEntity owner, Explosion explosion, boolean canDrop) {
         var map = EXPLOSION_DROPS.get();
         if (map == null) {
             map = new IdentityHashMap<>();
             EXPLOSION_DROPS.set(map);
+        }
+        var existing = map.get(owner);
+        if (existing != null
+                && existing.explosion == explosion
+                && existing.level == level
+                && existing.pos.equals(pos)) {
+            return;
         }
         map.put(owner, new ExplosionDropState(level, pos.immutable(), explosion, canDrop));
     }
