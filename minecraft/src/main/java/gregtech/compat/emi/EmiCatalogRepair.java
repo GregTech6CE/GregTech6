@@ -13,7 +13,9 @@ import gregtech.content.material.Materials;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
@@ -24,7 +26,6 @@ final class EmiCatalogRepair {
     private EmiCatalogRepair() {}
 
     static void apply(EmiRegistry registry) {
-        var presentFluids = new HashSet<Fluid>();
         var presentCreativeTankFluids = new HashSet<Fluid>();
         var assembledElectricTools = new HashSet<Item>();
         var bareElectricTools = new HashSet<Item>();
@@ -42,46 +43,21 @@ final class EmiCatalogRepair {
                     var tankFluid = CreativeFluidTankData.readCurrent(itemStack);
                     if (!tankFluid.isEmpty()) presentCreativeTankFluids.add(tankFluid.fluid());
                 }
-            } else if (stack.getKey() instanceof Fluid fluid && fluid != Fluids.EMPTY && isPlainFluid(stack)) {
-                presentFluids.add(fluid);
             }
             return false;
         });
 
-        // Wrap only GT6CE's own fluids in EMI's sidebar; leave vanilla and third-party fluids native.
-        var replacedFluids = new HashSet<Fluid>();
+        // Wrap only GT6CE's own fluids via O(1) tail append; leave vanilla and third-party fluids native.
         boolean showHidden = Rule.HIDDEN_ITEMS.enabled();
+        var ownedFluids = new ArrayList<Fluid>();
         for (var entry : RegisteredFluids.all().entrySet()) {
             var flEntry = entry.getValue();
             if (flEntry.usesVanillaFluid()) continue;
             if (!showHidden && flEntry.isHidden()) continue;
             Fluid fluid = GTFluids.stillFluid(entry.getKey());
-            if (fluid == null || fluid == Fluids.EMPTY || replacedFluids.contains(fluid)) continue;
-            var wrapped = new CreativeFluidEmiStack(EmiStack.of(fluid));
-            if (presentFluids.contains(fluid)) {
-                boolean[] inserted = {false};
-                registry.addEmiStackAfter(wrapped, candidate -> {
-                    if (inserted[0] || candidate instanceof CreativeFluidEmiStack) return false;
-                    if (candidate.getKey() == fluid && candidate.getItemStack().isEmpty() && isPlainFluid(candidate)) {
-                        inserted[0] = true;
-                        return true;
-                    }
-                    return false;
-                });
-                if (!inserted[0]) {
-                    registry.addEmiStack(wrapped);
-                }
-            } else {
-                registry.addEmiStack(wrapped);
-            }
-            replacedFluids.add(fluid);
+            if (fluid != null && fluid != Fluids.EMPTY) ownedFluids.add(fluid);
         }
-
-        registry.removeEmiStacks(stack -> !(stack instanceof CreativeFluidEmiStack)
-                && stack.getKey() instanceof Fluid fluid
-                && stack.getItemStack().isEmpty()
-                && isPlainFluid(stack)
-                && replacedFluids.contains(fluid));
+        wrapOwnedFluids(registry, ownedFluids);
 
         // Keep empty, water, and lava creative fluid tanks together in EMI's sidebar; hide other pre-filled variants.
         registry.removeEmiStacks(stack -> !(stack instanceof CreativeFluidEmiStack)
@@ -143,6 +119,19 @@ final class EmiCatalogRepair {
                 return true;
             });
         }
+    }
+
+    static void wrapOwnedFluids(EmiRegistry registry, List<Fluid> ownedFluids) {
+        var replacedFluids = new HashSet<Fluid>();
+        for (Fluid fluid : ownedFluids) {
+            if (fluid == null || fluid == Fluids.EMPTY || !replacedFluids.add(fluid)) continue;
+            registry.addEmiStack(new CreativeFluidEmiStack(EmiStack.of(fluid)));
+        }
+        registry.removeEmiStacks(stack -> !(stack instanceof CreativeFluidEmiStack)
+                && stack.getKey() instanceof Fluid fluid
+                && stack.getItemStack().isEmpty()
+                && isPlainFluid(stack)
+                && replacedFluids.contains(fluid));
     }
 
     private static boolean isPlainFluid(EmiStack stack) {
