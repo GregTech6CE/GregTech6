@@ -33,6 +33,10 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 bowl/bath/juicer: manual 32 GU recipes, finite tanks and atomic processing. */
 public final class ProcessingToolBlockEntity extends MachineBlockEntity implements BlockContents, PlungerTarget {
+    @Override
+    public boolean supportsCovers() {
+        return false;
+    }
     private final RecipeMap recipes;
     private final boolean juicer;
     private final boolean wooden;

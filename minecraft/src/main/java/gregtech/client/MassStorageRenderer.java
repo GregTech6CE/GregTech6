@@ -27,12 +27,11 @@ public final class MassStorageRenderer<T extends MassStorageBlockEntity> impleme
     @Override
     public void render(
             T be, float partialTick, PoseStack ps, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        // This reproduces the taped-state gate only. Original isFaceVisible also
-        // excludes opaque front covers; that host check is still absent (ALIGN-138).
         if (be.isPacked()) {
             renderTape(be, ps, buffer, packedLight);
             return;
         }
+        if (!be.isFaceVisible()) return;
         ItemStack shown = be.template();
         if (be.getLevel() == null) return;
         var state = be.getBlockState();

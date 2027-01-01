@@ -26,6 +26,13 @@ import net.minecraft.world.phys.BlockHitResult;
 /** GT6 17211–17214: a steam batch drives two consecutive RU pulses; 170 L condense to 1 L. */
 public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         implements GTFluidHandler.Delegating, PlungerTarget {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityLargeTurbine: every face except the front.
+        Direction facing = blockFacing(net.minecraft.world.level.block.DirectionalBlock.FACING);
+        return facing == null || side != facing;
+    }
+
     private long pending;
     private int steamCounter;
     private final MachineTanks tanks = MachineTanks.singleInput(

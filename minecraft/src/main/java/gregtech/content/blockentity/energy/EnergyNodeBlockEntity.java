@@ -345,10 +345,6 @@ public class EnergyNodeBlockEntity extends MachineBlockEntity
         return device.current().supportsControlPanels();
     }
 
-    public boolean allowsCovers() {
-        return device.current().allowsCovers();
-    }
-
     @Override
     public ItemStack getCover(Direction side) {
         return covers.getOrDefault(side, ItemStack.EMPTY);

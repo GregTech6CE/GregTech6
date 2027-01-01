@@ -1,10 +1,9 @@
 package gregtech.content.block.misc;
 
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.misc.PileBlockEntity;
-import gregtech.content.cover.CoverDrops;
-import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
@@ -78,7 +77,7 @@ import org.jetbrains.annotations.Nullable;
  *       already had.</li>
  * </ul>
  */
-public class PileBlock extends CoveredBlock
+public class PileBlock extends GTBlock
         implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     /**
      * The stack size GT6 draws, as a block state.
@@ -136,7 +135,7 @@ public class PileBlock extends CoveredBlock
     private final Kind kind;
 
     public PileBlock(Kind kind, Properties properties) {
-        super(properties, false);
+        super(properties);
         this.kind = kind;
         registerDefaultState(
                 this.stateDefinition.any().setValue(STACK, 0).setValue(GTWaterloggable.WATERLOGGED, false));
@@ -155,20 +154,14 @@ public class PileBlock extends CoveredBlock
 
     /** GT6 selects the partial top layer, but collides only with complete layers. */
     @Override
-    public boolean coverSignalHost() {
-        return false;
-    }
-
-    @Override
-    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int count = state.getValue(STACK);
         int height = gregtech.content.block.MaterialPileRules.outlineHeight(kind == Kind.INGOT, count);
         return Block.box(0, 0, 0, 16, height, 16);
     }
 
     @Override
-    protected VoxelShape baseCollisionShape(
-            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int height =
                 gregtech.content.block.MaterialPileRules.collisionHeight(kind == Kind.INGOT, state.getValue(STACK));
         return height == 0 ? Shapes.empty() : Block.box(0, 0, 0, 16, height, 16);
@@ -255,34 +248,38 @@ public class PileBlock extends CoveredBlock
      * empty block item.</p>
      */
     @Override
-    protected void baseOnRemove(
-            BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public boolean onDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        return BlockDrops.deferRemovalSpill(
+                level,
+                pos,
+                player,
+                willHarvest,
+                () -> super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid));
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof PileBlockEntity pile
-                && !CoverDrops.hasPlayerHarvest(pile)
-                && !CoverDrops.isDropSuppressed(pile)) {
+                && !BlockDrops.isRemovalSpillDeferred(pile)) {
             for (ItemStack stack : pile.contents()) popResource(level, pos, stack);
             pile.clearContents();
         }
-        super.baseOnRemove(state, level, pos, newState, movedByPiston);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     // Removal without loot (e.g. /setblock) still spills a pile. Once loot is rolled it owns
     // the contents, even when a condition or a replacement table returns nothing.
     @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (entity instanceof PileBlockEntity pile) {
             var contents = pile.contents();
             pile.clearContents();
             withBlockDrops(builder, contents::forEach);
         }
-        return super.baseDrops(state, builder);
-    }
-
-    @Override
-    public boolean isHostDrop(ItemStack stack) {
-        return !stack.isEmpty();
+        return super.getDrops(state, builder);
     }
 
     /** GT6's middle-click returns one of the material item represented by the pile. */

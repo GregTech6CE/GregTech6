@@ -45,6 +45,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public class HopperBlockEntity extends MachineBlockEntity
         implements GTItemHandlerModifiable, BlockContents, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityHopper: top face only.
+        return side == Direction.UP;
+    }
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_EXACT = "gt.exact";
     private static final String NBT_CHECK = "gt.check";

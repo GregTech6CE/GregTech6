@@ -25,6 +25,10 @@ import org.jetbrains.annotations.Nullable;
 public class DungeonPortalBlockEntity extends gregtech.content.blockentity.EnergyRelayBlockEntity
         implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,
                 gregtech.content.item.behavior.Extinguishable {
+    @Override
+    public boolean supportsCovers() {
+        return false;
+    }
 
     /** GT6's {@code NBT_KEY} ({@code CS}), legacy key data retained for old saves. */
     public static final String NBT_KEY = GTDungeonKeyItem.NBT_KEY;

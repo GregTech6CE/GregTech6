@@ -18,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 /** GT-owned cover lifecycle. Machines with native slots override the panel operations. */
 public abstract class CoveredBlockEntity extends GTBlockEntity implements FallbackCoverHost, GTBlockEntity.SidedAccess {
@@ -25,6 +26,31 @@ public abstract class CoveredBlockEntity extends GTBlockEntity implements Fallba
 
     protected CoveredBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    /**
+     * Whether this block entity supports covers at all. Subclasses inheriting {@link gregtech.content.blockentity.machine.MachineBlockEntity}
+     * solely for machine runtime/ports (e.g. anvils, molds, single-block crucibles, open vessels, mini portals)
+     * override this to {@code false}; they never allocate cover storage, load legacy cover NBT, or gate capabilities.
+     */
+    public boolean supportsCovers() {
+        return true;
+    }
+
+    /** GT6 {@code allowCovers(aSide)} for host-intrinsic face rules (dynamic multiblock faces are checked by {@link gregtech.content.cover.CoverAdmission}). */
+    public boolean allowCovers(Direction side) {
+        return supportsCovers();
+    }
+
+    /** GT6 {@code allowCover(aSide, aCover)} for host-intrinsic cover type restrictions. */
+    public boolean allowCover(Direction side, ItemStack stack) {
+        return allowCovers(side);
+    }
+
+    @Nullable
+    protected final Direction blockFacing(DirectionProperty property) {
+        BlockState state = getBlockState();
+        return state.hasProperty(property) ? state.getValue(property) : null;
     }
 
     @Override

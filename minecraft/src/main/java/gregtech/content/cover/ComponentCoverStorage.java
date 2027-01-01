@@ -22,11 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Cover state for native GT inventories/tanks which previously lacked cover slots.
- * Generic attachment does not yet reproduce each original host's forbidden faces
- * (for example the drawer front, ALIGN-139).
- */
+/** Cover state for native GT inventories/tanks that do not own dedicated machine cover slots. */
 public final class ComponentCoverStorage {
     private final PanelCoverHost host;
     private ItemStack[] covers;

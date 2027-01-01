@@ -63,11 +63,7 @@ public abstract class CoveredDirectionalBlock extends GTDirectionalBlock impleme
 
     @Override
     public final boolean isSignalSource(BlockState state) {
-        return coverSignalHost() || baseSignalSource(state);
-    }
-
-    protected boolean baseSignalSource(BlockState state) {
-        return super.isSignalSource(state);
+        return true;
     }
 
     @Override

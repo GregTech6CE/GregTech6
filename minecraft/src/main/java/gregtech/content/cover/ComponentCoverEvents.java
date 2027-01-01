@@ -26,30 +26,27 @@ public final class ComponentCoverEvents {
     /** A consumed cover action cancels the native block/item callback below this event. */
     public static void use(BlockRightClickContext event) {
         if (event.player().isSpectator()) return;
-        if (!(event.level().getBlockEntity(event.pos()) instanceof PanelCoverHost host)) return;
+        var entity = event.level().getBlockEntity(event.pos());
+        if (entity == null) return;
         var held = event.player().getItemInHand(event.hand());
-        var hit = CoverPlacement.coverHit(event.player(), event.hand(), event.hitVec());
-        boolean recoverStoredCover = CoverAdmission.recoveryOnly(host.coverOwner())
-                && gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.CROWBAR)
-                && !host.getCover(hit.getDirection()).isEmpty();
         if (event.hand() == net.minecraft.world.InteractionHand.MAIN_HAND
-                && host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool
-                && tool.handlesHandInput(held)
-                && !recoverStoredCover) {
+                && entity instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool
+                && tool.handlesHandInput(held)) {
             // Recipe input BlockItems must still feed the vessel while sneaking instead of placing adjacent blocks.
             if (event.isBlockUseDenied()) return;
             event.allowBlockUse();
             return;
         }
-        if (host.coverOwner() instanceof gregtech.content.blockentity.misc.PileBlockEntity pile
-                && pile.canAccept(held)) {
+        if (entity instanceof gregtech.content.blockentity.misc.PileBlockEntity pile && pile.canAccept(held)) {
             // Allow the normal pile callback while sneaking, without bypassing protection events.
+            if (event.isBlockUseDenied()) return;
             event.allowBlockUse();
             return;
         }
-        if (ComponentCoverFallback.uses(host.coverOwner())
-                && !ComponentCoverFallback.eligible(host.coverOwner())
-                && !recoverStoredCover) return;
+        if (!(entity instanceof PanelCoverHost host) || !ComponentCoverFallback.ownClass(host.coverOwner())) return;
+        var hit = CoverPlacement.coverHit(event.player(), event.hand(), event.hitVec());
+        if (ComponentCoverFallback.uses(host.coverOwner()) && !ComponentCoverFallback.eligible(host.coverOwner()))
+            return;
         var result = host instanceof gregtech.content.logistics.LogisticsCoverHost logistics
                 ? gregtech.content.logistics.LogisticsCoverInteraction.use(
                         logistics, event.level(), event.player(), event.hand(), hit.getDirection())

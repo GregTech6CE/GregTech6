@@ -36,6 +36,10 @@ import org.jetbrains.annotations.Nullable;
  * Supports auto-input from adjacent crucibles and item pickup with pincers.
  */
 public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAutomation.Access, BlockContents {
+    @Override
+    public boolean supportsCovers() {
+        return false;
+    }
 
     /** Current temperature (environment temperature when empty). */
     private long temperature = GregTechConstants.DEF_ENV_TEMP;

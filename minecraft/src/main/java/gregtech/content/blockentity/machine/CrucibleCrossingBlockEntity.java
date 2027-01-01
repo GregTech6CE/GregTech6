@@ -24,6 +24,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * to all other horizontal directions. Supports redstone control.
  */
 public class CrucibleCrossingBlockEntity extends MachineBlockEntity implements ITileEntityCrucible {
+    @Override
+    public boolean supportsCovers() {
+        return false;
+    }
 
     /** Redstone control state. */
     private boolean redstonePowered = false;

@@ -116,6 +116,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public class BumbliaryBlockEntity extends MachineBlockEntity
         implements MenuProvider, gregtech.engine.inventory.BlockContents {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityBumbliary: bottom and horizontal faces.
+        return side != Direction.UP;
+    }
 
     // ── GT6's NBT keys (CS) ───────────────────────────────────────────────────────────
     /** GT6's {@code NBT_PROGRESS}: the queen's remaining life. */

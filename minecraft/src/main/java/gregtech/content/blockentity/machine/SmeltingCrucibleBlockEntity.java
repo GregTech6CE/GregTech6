@@ -60,6 +60,11 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                 gregtech.api.sensor.WeightSensorSource,
                 gregtech.api.sensor.CompressionSensorSource {
     @Override
+    public boolean supportsCovers() {
+        return false;
+    }
+
+    @Override
     public double weightKilograms(BlockFace side) {
         return CrucibleMaterialStack.weight(content);
     }

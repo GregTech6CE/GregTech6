@@ -23,6 +23,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Four 36-slot inventories. Side mapping follows GT6 MultiTileEntityDrawerQuad and CS.FACING_ROTATIONS. */
 public class DrawerQuadBlockEntity extends CoveredBlockEntity implements BlockContents {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityDrawerQuad: every face except the front.
+        Direction facing = blockFacing(net.minecraft.world.level.block.DirectionalBlock.FACING);
+        return facing == null || side != facing;
+    }
+
     public static final int COMPARTMENTS = gregtech.content.storage.ContainerStorageRules.COMPARTMENTS,
             PAGE_SIZE = gregtech.content.storage.ContainerStorageRules.PAGE_SIZE,
             SLOT_COUNT = gregtech.content.storage.ContainerStorageRules.DRAWER_SLOTS;

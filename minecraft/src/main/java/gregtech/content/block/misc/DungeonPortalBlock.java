@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
-import gregtech.content.cover.CoveredBlock;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 /** GT6 craftable miniature portal: cross-dimension items, fluids, GT/FE energy and signals.
  * Existing registry ids are retained. Dungeon rooms use vanilla portals separately.
  */
-public class DungeonPortalBlock extends CoveredBlock implements EntityBlock, TooltipBlock, InteractableBlock {
+public class DungeonPortalBlock extends GTBlock implements EntityBlock, TooltipBlock, InteractableBlock {
 
     /** GT6's {@code mActive} as a block state, so the model can follow it. */
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
@@ -166,11 +166,23 @@ public class DungeonPortalBlock extends CoveredBlock implements EntityBlock, Too
     }
 
     @Override
-    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.core.Direction side) {
+    public boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.core.Direction side) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof DungeonPortalBlockEntity portal
                 ? portal.signal(side)
                 : 0;
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof DungeonPortalBlockEntity portal)
+            portal.replaced();
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override

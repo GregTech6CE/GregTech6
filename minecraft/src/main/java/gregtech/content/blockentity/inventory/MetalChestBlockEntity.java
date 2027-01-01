@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.MetalChestMenu;
@@ -19,53 +19,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 metal chest: a plain 54-slot chest. */
-public class MetalChestBlockEntity extends CoveredBlockEntity
-        implements MenuProvider, gregtech.content.cover.PanelCoverHost {
-    private final gregtech.content.cover.ComponentCoverStorage componentCovers =
-            new gregtech.content.cover.ComponentCoverStorage(this);
-
-    @Override
-    public net.minecraft.world.item.ItemStack getCover(Direction side) {
-        return componentCovers.get(side);
-    }
-
-    @Override
-    public boolean attachCover(Direction side, net.minecraft.world.item.ItemStack stack) {
-        return componentCovers.attach(side, stack);
-    }
-
-    @Override
-    public net.minecraft.world.item.ItemStack removeCover(Direction side) {
-        return componentCovers.remove(side);
-    }
-
-    @Override
-    public void clearCoversOnRemoval(boolean emitDrops) {
-        componentCovers.clear(emitDrops);
-    }
-
-    @Override
-    public boolean isCoverShuttered(Direction side) {
-        return !componentCovers.get(side).isEmpty() && componentCovers.panels().shuttered(side);
-    }
-
-    @Override
-    public boolean isCoverStopped() {
-        return componentCovers.hasCovers() && componentCovers.panels().stopped();
-    }
-
-    @Override
-    public gregtech.content.cover.PanelCoverRuntime panels() {
-        return componentCovers.panels();
-    }
-
-    public void tickComponentCovers() {
-        componentCovers.tick();
-    }
-
-    public void dropComponentCovers() {
-        componentCovers.drop();
-    }
+public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider {
 
     private final net.minecraft.world.level.block.entity.ChestLidController lid =
             new net.minecraft.world.level.block.entity.ChestLidController();
@@ -137,7 +91,6 @@ public class MetalChestBlockEntity extends CoveredBlockEntity
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putBoolean("Open", openers.getOpenerCount() > 0);
-        componentCovers.save(tag, lookup);
     }
 
     @Override
@@ -149,7 +102,6 @@ public class MetalChestBlockEntity extends CoveredBlockEntity
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         lid.shouldBeOpen(tag.getBoolean("Open"));
-        componentCovers.load(tag, lookup);
     }
 
     private final GTItemStackHandler inventory = new GTItemStackHandler(54) {
@@ -302,13 +254,12 @@ public class MetalChestBlockEntity extends CoveredBlockEntity
 
     @Override
     protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return side == null ? inventory : gregtech.content.cover.ComponentCoverAccess.items(this, side, inventory);
+        return inventory;
     }
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        componentCovers.save(tag, lookup);
         tag.put("Inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putBoolean("GTLootGenerated", lootGenerated);
         if (dungeonLoot != null) tag.putString("gt.dungeonloot", dungeonLoot.toString());
@@ -318,7 +269,6 @@ public class MetalChestBlockEntity extends CoveredBlockEntity
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        componentCovers.load(tag, lookup);
         CompoundTag storedInventory = tag.getCompound("Inventory").copy();
         storedInventory.putInt("Size", 54);
         gregtech.bridge.stack.HandlerNbt.load(inventory, storedInventory, lookup);

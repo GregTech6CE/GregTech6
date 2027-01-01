@@ -1,9 +1,9 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.RockBlockEntity;
-import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.generated.StoneMaterials;
 import gregtech.engine.GTWaterloggable;
@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * material. Its stored material chooses the surface texture, while
  * ordinary pebbles retain their position-dependent shape.
  */
-public class RockBlock extends CoveredBlock
+public class RockBlock extends GTBlock
         implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     /** Right-click picks the rock up (rockGt item, or only raw ore when marking a bedrock deposit). */
     @Override
@@ -78,7 +78,7 @@ public class RockBlock extends CoveredBlock
     public static final EnumProperty<Appearance> APPEARANCE = EnumProperty.create("appearance", Appearance.class);
 
     public RockBlock(Properties properties) {
-        super(properties, false);
+        super(properties);
         registerDefaultState(stateDefinition
                 .any()
                 .setValue(APPEARANCE, Appearance.MATERIAL)
@@ -107,7 +107,7 @@ public class RockBlock extends CoveredBlock
     }
 
     @Override
-    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -161,17 +161,12 @@ public class RockBlock extends CoveredBlock
     }
 
     @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        return super.baseDrops(
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        return super.getDrops(
                 state,
                 withBlockDrops(
                         builder,
                         out -> yields(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY))
                                 .forEach(out)));
-    }
-
-    @Override
-    public boolean isHostDrop(ItemStack stack) {
-        return !stack.isEmpty();
     }
 }

@@ -1,10 +1,9 @@
 package gregtech.content.block.misc;
 
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
-import gregtech.content.cover.CoverDrops;
-import gregtech.content.cover.CoveredBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -36,12 +35,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 MultiTileEntitySandwich: layered food that can also provide redstone. */
-public final class SandwichBlock extends CoveredBlock
+public final class SandwichBlock extends GTBlock
         implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     private static final VoxelShape DEFAULT_SHAPE = Block.box(1, 0, 1, 15, 1, 15);
 
     public SandwichBlock(Properties properties) {
-        super(properties.noOcclusion(), false);
+        super(properties.noOcclusion().dynamicShape());
         registerDefaultState(defaultBlockState().setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
@@ -78,7 +77,7 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof SandwichBlockEntity sandwich
                 ? Block.box(1, 0, 1, 15, sandwich.sizePixels(), 15)
@@ -86,9 +85,8 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    protected VoxelShape baseCollisionShape(
-            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return baseShape(state, level, pos, context);
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return getShape(state, level, pos, context);
     }
 
     @Override
@@ -143,7 +141,12 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    public boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof SandwichBlockEntity sandwich
                 ? sandwich.redstoneSignal()
@@ -151,8 +154,8 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return baseSignal(state, level, pos, direction);
+    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return getSignal(state, level, pos, direction);
     }
 
     @Override
@@ -166,29 +169,33 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         var drop = entity instanceof SandwichBlockEntity sandwich ? sandwich.consumeDrop() : new ItemStack(this);
         if (!drop.isEmpty()) withBlockDrops(builder, out -> out.accept(drop));
-        return super.baseDrops(state, builder);
+        return super.getDrops(state, builder);
     }
 
     @Override
-    public boolean isHostDrop(ItemStack stack) {
-        return !stack.isEmpty();
+    public boolean onDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        return BlockDrops.deferRemovalSpill(
+                level,
+                pos,
+                player,
+                willHarvest,
+                () -> super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid));
     }
 
     @Override
-    protected void baseOnRemove(
-            BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich
-                && !CoverDrops.hasPlayerHarvest(sandwich)
-                && !CoverDrops.isDropSuppressed(sandwich)) {
+                && !BlockDrops.isRemovalSpillDeferred(sandwich)) {
             ItemStack drop = sandwich.consumeDrop();
             if (!drop.isEmpty()) popResource(level, pos, drop);
         }
-        super.baseOnRemove(state, level, pos, newState, movedByPiston);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

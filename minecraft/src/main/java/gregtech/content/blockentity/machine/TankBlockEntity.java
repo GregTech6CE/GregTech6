@@ -47,6 +47,16 @@ public class TankBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    public boolean allowCover(Direction side, ItemStack stack) {
+        if (!allowCovers(side)) return false;
+        // GT6 MultiTileEntityBarrelWood / MultiTileEntityBarrelPlastic: decorative covers only.
+        var type = spec.type();
+        if (type == TankSpec.TankType.WOOD_BARREL || type == TankSpec.TankType.PLASTIC_CANISTER)
+            return gregtech.content.cover.CoverAdmission.isDecorative(stack);
+        return true;
+    }
+
+    @Override
     public boolean attachCover(Direction side, net.minecraft.world.item.ItemStack stack) {
         return componentCovers.attach(side, stack);
     }

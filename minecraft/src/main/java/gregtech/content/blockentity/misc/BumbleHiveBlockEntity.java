@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.misc;
 
-import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import net.minecraft.core.BlockPos;
@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * the only way to get the bees out is to break it (and only a player's break drops them,
  * {@code onBlockHarvested}/{@code canDrop}).</p>
  */
-public class BumbleHiveBlockEntity extends CoveredBlockEntity {
+public class BumbleHiveBlockEntity extends GTBlockEntity {
 
     /** GT6's {@code getDefaultInventory}: nine slots. */
     public static final int SLOTS = 9;

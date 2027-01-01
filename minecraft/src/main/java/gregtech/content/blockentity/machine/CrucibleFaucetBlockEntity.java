@@ -30,6 +30,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * Supports: right-click to manually transfer, auto-pull mode, redstone trigger.
  */
 public class CrucibleFaucetBlockEntity extends MachineBlockEntity implements ITileEntityMold {
+    @Override
+    public boolean supportsCovers() {
+        return false;
+    }
 
     /** Facing direction (which side the input connects to). */
     private Direction facing = Direction.NORTH;

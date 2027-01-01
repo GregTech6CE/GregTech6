@@ -47,23 +47,20 @@ public final class ComponentCoverFallback {
     };
 
     public static boolean ownClass(BlockEntity owner) {
-        return owner instanceof CoveredBlockEntity;
+        return owner instanceof CoveredBlockEntity host && host.supportsCovers();
     }
 
     public static boolean uses(BlockEntity owner) {
         return ownClass(owner) && FALLBACK.get(owner.getClass());
     }
 
-    /** Capability lookup may precede level assignment. Old, recoverable covers still gate their face. */
+    /** Capability lookup may precede level assignment. */
     public static boolean gates(BlockEntity owner, Direction side) {
-        return uses(owner)
-                && (!CoverAdmission.recoveryOnly(owner)
-                        || !((PanelCoverHost) owner).getCover(side).isEmpty());
+        return uses(owner);
     }
 
     public static boolean eligible(BlockEntity owner) {
         if (!ownClass(owner) || owner.getLevel() == null || owner.isRemoved()) return false;
-        if (CoverAdmission.recoveryOnly(owner)) return false;
         // The active fallback service provides cover ticks even for otherwise passive GT storage.
         return owner.getBlockState().getBlock() instanceof net.minecraft.world.level.block.EntityBlock;
     }
@@ -94,7 +91,7 @@ public final class ComponentCoverFallback {
 
     public static void saveEntity(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         // Pipe tags carry their own stopped flag in both full and partial snapshots.
-        if (owner instanceof PipeCoverHost) return;
+        if (owner instanceof PipeCoverHost || !ownClass(owner)) return;
         CoverDrops.saveRuntime(owner, tag);
         if (!uses(owner)) return;
         var storage = ((FallbackCoverHost) owner).gregtechComponentStorage(false);
@@ -113,7 +110,7 @@ public final class ComponentCoverFallback {
     }
 
     public static void loadEntity(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (owner instanceof PipeCoverHost) return;
+        if (owner instanceof PipeCoverHost || !ownClass(owner)) return;
         CoverDrops.loadRuntime(owner, tag);
         if (!uses(owner)) return;
         boolean present = false;
@@ -126,9 +123,6 @@ public final class ComponentCoverFallback {
         // An empty authoritative snapshot must clear the last cover already on this client.
         if (storage == null) return;
         storage.load(tag, lookup);
-        // Restoring a legacy face on a live vessel replaces its previously unwrapped capability.
-        if (present && CoverAdmission.recoveryOnly(owner) && owner.getLevel() != null)
-            ((CoveredBlockEntity) owner).refreshPortAccess();
         if (storage.hasCovers() || logistics) track(owner);
         else ACTIVE.remove(owner);
     }

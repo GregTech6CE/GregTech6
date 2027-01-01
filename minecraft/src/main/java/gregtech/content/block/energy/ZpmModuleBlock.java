@@ -1,9 +1,9 @@
 package gregtech.content.block.energy;
 
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.ZpmModuleBlockEntity;
-import gregtech.content.cover.CoveredBlock;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.engine.GTWaterloggable;
 import net.minecraft.core.BlockPos;
@@ -20,12 +20,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.*;
 
-public final class ZpmModuleBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
+public final class ZpmModuleBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
     public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 15);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(4, 0, 4, 12, 4, 12), Block.box(5, 4, 5, 11, 12, 11));
 
     public ZpmModuleBlock(Properties properties) {
-        super(properties.noOcclusion().lightLevel(s -> s.getValue(CHARGE)), false);
+        super(properties.noOcclusion().lightLevel(s -> s.getValue(CHARGE)));
         registerDefaultState(defaultBlockState().setValue(CHARGE, 0).setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
@@ -36,7 +36,7 @@ public final class ZpmModuleBlock extends CoveredBlock implements EntityBlock, S
     }
 
     @Override
-    protected VoxelShape baseShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext c) {
+    public VoxelShape getShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext c) {
         return SHAPE;
     }
 
@@ -55,9 +55,9 @@ public final class ZpmModuleBlock extends CoveredBlock implements EntityBlock, S
     }
 
     @Override
-    protected java.util.List<ItemStack> baseDrops(
+    public java.util.List<ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var drops = super.baseDrops(state, builder);
+        var drops = super.getDrops(state, builder);
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ZpmModuleBlockEntity module)
             BlockDrops.updateSelf(this, drops, stack -> ZpmEnergy.set(stack, module.energy()));
         return drops;

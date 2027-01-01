@@ -21,8 +21,6 @@ public final class MetalChestRenderer implements BlockEntityRenderer<MetalChestB
             MultiBufferSource buffers,
             int light,
             int overlay) {
-        for (var side : net.minecraft.core.Direction.values())
-            PanelCoverRenderer.renderFace(chest, side, pose, buffers, light);
         if (chest.getBlockState().getBlock() instanceof MetalChestBlock block)
             visuals.render(
                     chest.getBlockState().getValue(MetalChestBlock.FACING),

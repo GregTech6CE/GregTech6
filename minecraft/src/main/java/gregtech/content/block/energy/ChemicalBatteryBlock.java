@@ -1,10 +1,9 @@
 package gregtech.content.block.energy;
 
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.ChemicalBatteryBlockEntity;
-import gregtech.content.cover.CoverHostProperties;
-import gregtech.content.cover.CoveredBlock;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.engine.GTWaterloggable;
@@ -27,7 +26,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.*;
 
-public final class ChemicalBatteryBlock extends CoveredBlock
+public final class ChemicalBatteryBlock extends GTBlock
         implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     @Override
     public net.minecraft.world.InteractionResult useBlock(
@@ -63,14 +62,11 @@ public final class ChemicalBatteryBlock extends CoveredBlock
     private final VoxelShape shape;
 
     public ChemicalBatteryBlock(PortableBatterySpec spec) {
-        super(
-                Properties.of()
-                        .mapColor(net.minecraft.world.level.material.MapColor.METAL)
-                        .strength(0.5f, 3f)
-                        .sound(SoundType.METAL)
-                        .noOcclusion(),
-                CoverHostProperties.isSolidBox(
-                        spec.inset(), 0, spec.inset(), 16 - spec.inset(), spec.height(), 16 - spec.inset()));
+        super(Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(0.5f, 3f)
+                .sound(SoundType.METAL)
+                .noOcclusion());
         registerDefaultState(defaultBlockState().setValue(GTWaterloggable.WATERLOGGED, false));
         this.spec = spec;
         shape = Block.box(spec.inset(), 0, spec.inset(), 16 - spec.inset(), spec.height(), 16 - spec.inset());
@@ -86,7 +82,7 @@ public final class ChemicalBatteryBlock extends CoveredBlock
     }
 
     @Override
-    protected VoxelShape baseShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+    public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
         return shape;
     }
 
@@ -103,8 +99,8 @@ public final class ChemicalBatteryBlock extends CoveredBlock
     }
 
     @Override
-    protected List<ItemStack> baseDrops(BlockState s, LootParams.Builder loot) {
-        var result = super.baseDrops(s, loot);
+    public List<ItemStack> getDrops(BlockState s, LootParams.Builder loot) {
+        var result = super.getDrops(s, loot);
         if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ChemicalBatteryBlockEntity be)
             BlockDrops.updateSelf(
                     this, result, drop -> ((ChemicalBatteryItem) drop.getItem()).setCharge(drop, be.stored()));

@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.NativeMachinePorts;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Manual tool stations (GT6 mortar / grind stone / sifting table): one work
  * slot for sifting; mortar and grindstone process the item in the player's hand.
  */
-public class ManualToolBlockEntity extends CoveredBlockEntity {
+public class ManualToolBlockEntity extends GTBlockEntity {
 
     public enum Kind {
         MORTAR("Mortar"),
@@ -179,12 +179,6 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
         } finally {
             super.onChunkUnloaded();
         }
-    }
-
-    @Override
-    public void beginBlockReplacement() {
-        suspended = true;
-        super.beginBlockReplacement();
     }
 
     @Override

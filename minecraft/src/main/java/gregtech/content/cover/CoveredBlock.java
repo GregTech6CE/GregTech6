@@ -65,11 +65,7 @@ public abstract class CoveredBlock extends GTBlock implements CoverHostBlock {
 
     @Override
     public final boolean isSignalSource(BlockState state) {
-        return coverSignalHost() || baseSignalSource(state);
-    }
-
-    protected boolean baseSignalSource(BlockState state) {
-        return super.isSignalSource(state);
+        return true;
     }
 
     @Override

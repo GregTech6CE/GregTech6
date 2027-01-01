@@ -1,11 +1,11 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
-import gregtech.content.cover.CoveredBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link FluidSpringBlockEntity} then pushes its fluid upwards. Player placed springs work the same
  * way, so a spring head plus a pump is a real (if slow) infinite fluid source.
  */
-public class FluidSpringBlock extends CoveredBlock implements EntityBlock, TooltipBlock {
+public class FluidSpringBlock extends GTBlock implements EntityBlock, TooltipBlock {
     private final gregtech.content.worldgen.FluidSprings.Spring spring;
 
     public FluidSpringBlock(Properties properties) {
@@ -81,18 +81,13 @@ public class FluidSpringBlock extends CoveredBlock implements EntityBlock, Toolt
     }
 
     @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        var drops = super.baseDrops(state, builder);
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        var drops = super.getDrops(state, builder);
         if (spring == null) {
             var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
             drops.replaceAll(drop -> drop.is(asItem()) ? packed(drop, entity) : drop);
         }
         return drops;
-    }
-
-    @Override
-    public boolean isHostDrop(ItemStack stack) {
-        return Block.byItem(stack.getItem()) instanceof FluidSpringBlock;
     }
 
     @Override

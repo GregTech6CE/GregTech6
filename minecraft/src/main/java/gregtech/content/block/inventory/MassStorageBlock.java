@@ -70,9 +70,10 @@ public class MassStorageBlock extends CoveredHorizontalDirectionalBlock
         }
         if (useStorageModeTool(store, player, held)) return InteractionResult.sidedSuccess(level.isClientSide);
         if (store.isPacked()) return InteractionResult.PASS;
-        if (hit.getDirection() != state.getValue(FACING)) return InteractionResult.PASS;
+        Direction facing = state.getValue(FACING);
+        if (hit.getDirection() != facing || store.hasCoverOn(facing)) return InteractionResult.PASS;
         double x = gregtech.engine.inventory.MassStorageFace.x(
-                state.getValue(FACING), hit.getLocation().x - pos.getX(), hit.getLocation().z - pos.getZ());
+                facing, hit.getLocation().x - pos.getX(), hit.getLocation().z - pos.getZ());
         double y = 16 * (1 - (hit.getLocation().y - pos.getY()));
         if (!gregtech.engine.inventory.MassStorageFace.active(x, y)) return InteractionResult.PASS;
         int requested = gregtech.engine.inventory.MassStorageFace.withdrawal(x, y);

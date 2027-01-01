@@ -50,6 +50,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class MoldBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy, MoldAutomation.Access, BlockContents, gregtech.api.sensor.TemperatureSource {
+    @Override
+    public boolean supportsCovers() {
+        return false;
+    }
 
     private final CrucibleSpec spec;
 

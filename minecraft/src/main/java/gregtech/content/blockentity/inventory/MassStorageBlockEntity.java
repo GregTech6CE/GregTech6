@@ -87,6 +87,28 @@ public class MassStorageBlockEntity extends CoveredBlockEntity
         return (mode & 8) != 0;
     }
 
+    /** True when any cover (including a logistics attachment) occupies {@code side}. */
+    public boolean hasCoverOn(Direction side) {
+        if (!getCover(side).isEmpty()) return true;
+        return this instanceof gregtech.content.logistics.LogisticsCoverHost logistics
+                && !logistics.logisticsCovers().get(side).isEmpty();
+    }
+
+    /**
+     * GT6 {@code MultiTileEntityMassStorage#isFaceVisible}: hides the front item icon and
+     * numeral display while taped shut or occluded by an opaque cover on the front face.
+     */
+    public boolean isFaceVisible() {
+        if (isPacked()) return false;
+        Direction facing = blockFacing(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+        if (facing == null) return false;
+        ItemStack frontCover = getCover(facing);
+        if (!frontCover.isEmpty() && gregtech.content.cover.CoverItems.isOpaque(frontCover)) return false;
+        return !(this instanceof gregtech.content.logistics.LogisticsCoverHost logistics
+                && gregtech.content.cover.CoverItems.isOpaque(
+                        logistics.logisticsCovers().get(facing)));
+    }
+
     public int mode() {
         return mode;
     }

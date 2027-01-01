@@ -3,8 +3,8 @@ package gregtech.content.blockentity.sensor;
 import gregtech.api.addon.platform.AddonSensor;
 import gregtech.api.addon.platform.SensorContext;
 import gregtech.api.machine.BlockFace;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.capability.BlockCapabilities;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Samples the selected input at the end of each server tick, after machines have worked.
  * The TPS meter retains its original twenty-tick sampling interval.
  */
-public class SensorBlockEntity extends CoveredBlockEntity {
+public class SensorBlockEntity extends GTBlockEntity {
 
     public enum Kind {
         FLUID,

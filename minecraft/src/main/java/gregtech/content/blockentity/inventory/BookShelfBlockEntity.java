@@ -21,6 +21,13 @@ import net.minecraft.world.phys.AABB;
  * enchanted book).
  */
 public class BookShelfBlockEntity extends CoveredBlockEntity {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityBookShelf: every face not along the facing axis.
+        Direction facing = blockFacing(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+        return facing == null || side.getAxis() != facing.getAxis();
+    }
+
     private net.minecraft.resources.ResourceLocation frontLoot;
     private net.minecraft.resources.ResourceLocation backLoot;
     private long lootSeed;

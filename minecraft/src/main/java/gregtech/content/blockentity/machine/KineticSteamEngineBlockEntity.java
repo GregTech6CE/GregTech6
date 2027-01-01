@@ -30,6 +30,12 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Steam -> KU engine. Implements GT6 steam engine physics: energy storage (mEN),
  *  variable output based on fill level, preheating, and soft shutdown (no explosion). */
 public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityEngineSteam: recessed piston bodies only allow covers along the facing axis.
+        Direction facing = blockFacing(net.minecraft.world.level.block.DirectionalBlock.FACING);
+        return facing == null || side.getAxis() == facing.getAxis();
+    }
 
     private final SteamEngineData spec;
     private final MachineTanks tanks;

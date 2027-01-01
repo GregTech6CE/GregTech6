@@ -37,6 +37,12 @@ import org.jetbrains.annotations.Nullable;
 public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBlockEntity
         implements gregtech.engine.multiblock.CrucibleStructureOwner,
                 gregtech.engine.multiblock.tracking.TrackedMultiblock {
+    @Override
+    public boolean supportsCovers() {
+        // CE intentionally retains outer-face covers (e.g. bottom face) on the formed large crucible controller.
+        return true;
+    }
+
     private final LargeCrucibleSpecs.Variant variant;
     private final StructureLink structure = installStructure(this);
     private final StructureDefinition.Declarative definition =

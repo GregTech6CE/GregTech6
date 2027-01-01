@@ -37,6 +37,13 @@ public class LargeGasTurbineControllerBlockEntity extends MachineBlockEntity
                 GTFluidHandler.Delegating,
                 MachineControl.Provider,
                 TrackedMultiblock {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityLargeTurbineGas: every face except the front.
+        Direction facing = blockFacing(net.minecraft.world.level.block.DirectionalBlock.FACING);
+        return facing == null || side != facing;
+    }
+
     public GasGrade grade() {
         return ((LargeGasTurbineControllerBlock) getBlockState().getBlock()).grade();
     }

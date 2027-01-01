@@ -81,10 +81,6 @@ abstract class EnergyDeviceBehavior {
         return false;
     }
 
-    boolean allowsCovers() {
-        return true;
-    }
-
     boolean supportsControlPanels() {
         return false;
     }

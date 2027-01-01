@@ -29,6 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * Slot layout and consumption order follow MultiTileEntityAdvancedCraftingTable (LGPL-3.0-or-later).
  */
 public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity implements BlockContents {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityAdvancedCraftingTable: bottom and horizontal faces, never along the facing axis.
+        Direction facing = blockFacing(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+        return facing == null || side != Direction.UP && side.getAxis() != facing.getAxis();
+    }
     public static final int SIZE = gregtech.content.storage.AdvancedCraftingRules.SIZE;
     public static final int[] INPUTS = gregtech.content.storage.AdvancedCraftingRules.inputs();
     public static final int[] STORAGE = gregtech.content.storage.AdvancedCraftingRules.storage();

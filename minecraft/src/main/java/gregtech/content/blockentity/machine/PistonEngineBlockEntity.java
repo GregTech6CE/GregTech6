@@ -23,6 +23,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 electric/flux piston engine: back input, front signed output, 32 power settings. */
 public final class PistonEngineBlockEntity extends EngineBaseBlockEntity {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityEngine{Electric,Flux}: recessed piston bodies only allow covers along the facing axis.
+        Direction facing = blockFacing(net.minecraft.world.level.block.DirectionalBlock.FACING);
+        return facing == null || side.getAxis() == facing.getAxis();
+    }
+
     private static final FaceConfig FACES = FaceConfig.builder()
             .energyIn(FaceConfig.BACK)
             .energyOut(FaceConfig.FRONT)

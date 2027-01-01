@@ -7,6 +7,7 @@ import gregtech.content.item.GTDungeonKeyItem;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 mechanical/key safe: 15 slots, front access, no automation capability. */
 public class SafeBlockEntity extends CoveredBlockEntity {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntitySafe: every face except the front.
+        Direction facing = blockFacing(net.minecraft.world.level.block.DirectionalBlock.FACING);
+        return facing == null || side != facing;
+    }
+
     private final SimpleContainer inventory = new SimpleContainer(gregtech.content.storage.SafeLockRules.SLOTS);
 
     @Nullable

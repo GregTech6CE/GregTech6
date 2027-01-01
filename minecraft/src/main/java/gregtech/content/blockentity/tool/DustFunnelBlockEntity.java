@@ -30,6 +30,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * above and pushing its output below. A crucible is also a valid receiver.
  */
 public class DustFunnelBlockEntity extends MachineBlockEntity implements BlockContents {
+    @Override
+    public boolean allowCovers(Direction side) {
+        // MultiTileEntityDustFunnel: top face only.
+        return side == Direction.UP;
+    }
 
     private gregtech.api.material.GTMaterial material;
     private long amount;

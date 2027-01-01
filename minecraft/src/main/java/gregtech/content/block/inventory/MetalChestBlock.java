@@ -1,12 +1,13 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.inventory.MetalChestBlockEntity;
-import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -40,7 +41,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 metal chest (MultiTileEntityChest): 54 slots, material-tinted chest shell. */
-public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
+public class MetalChestBlock extends GTHorizontalDirectionalBlock
         implements EntityBlock, SimpleWaterloggedBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override
@@ -145,13 +146,9 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
     @SuppressWarnings("unchecked")
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        if (type != gregtech.content.registry.GTBlockEntities.METAL_CHEST.get()) return null;
-        if (level.isClientSide) {
-            return (world, pos, blockState, be) ->
-                    MetalChestBlockEntity.clientTick(world, pos, blockState, (MetalChestBlockEntity) be);
-        }
-        // Cover ticking does not open the chest or roll loot.
-        return (world, pos, blockState, be) -> ((MetalChestBlockEntity) be).tickComponentCovers();
+        if (!level.isClientSide || type != gregtech.content.registry.GTBlockEntities.METAL_CHEST.get()) return null;
+        return (world, pos, blockState, be) ->
+                MetalChestBlockEntity.clientTick(world, pos, blockState, (MetalChestBlockEntity) be);
     }
 
     @Override
@@ -185,8 +182,8 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return CoverPlacement.toolFullSelection(state, ctx) ? net.minecraft.world.phys.shapes.Shapes.block() : SHAPE;
     }
 
     @Nullable
@@ -196,7 +193,7 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MetalChestBlockEntity chest) {
             var inv = chest.inventory();
             for (int i = 0; i < inv.getSlots(); i++) {
@@ -206,13 +203,13 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
                 inv.setStackInSlot(i, ItemStack.EMPTY);
             }
         }
-        super.baseOnRemove(state, level, pos, newState, isMoving);
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
-    protected java.util.List<ItemStack> baseDrops(
+    public java.util.List<ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var drops = super.baseDrops(state, builder);
+        var drops = super.getDrops(state, builder);
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MetalChestBlockEntity chest) {
             BlockDrops.updateSelf(this, drops, stack -> {
                 var data = chest.lootItemData();

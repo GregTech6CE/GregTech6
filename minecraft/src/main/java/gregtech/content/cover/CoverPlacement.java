@@ -51,10 +51,7 @@ public final class CoverPlacement {
         var host = CoverWorldInteraction.existingHost(level, pos);
         if (host == null) return false;
         if (previewing) return CoverAdmission.allowAnyCover(host.coverOwner());
-        // Legacy vessel and pile covers can only be removed, not configured.
-        return host.hasAttachedCovers()
-                && (!CoverAdmission.recoveryOnly(host.coverOwner())
-                        || GTToolHelper.matchesTool(stack, GTToolType.CROWBAR));
+        return host.hasAttachedCovers();
     }
 
     /**

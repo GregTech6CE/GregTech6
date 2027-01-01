@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.misc;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.misc.PileBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.material.MaterialEquivalence;
@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code MultiTileEntityPlate}); the port drives geometry, selection and collision through
  * {@link PileBlock#STACK}, which {@link #syncState} keeps equal to {@link #count}.</p>
  */
-public class PileBlockEntity extends CoveredBlockEntity {
+public class PileBlockEntity extends GTBlockEntity {
     /** GT6's {@code NBT_VALUE} ({@code CS}) - the key GT6 saves the stack under. */
     public static final String NBT_VALUE = "gt.value";
     /** GT6's stack limit for a pile ({@code MultiTileEntityPlaceable}). */
