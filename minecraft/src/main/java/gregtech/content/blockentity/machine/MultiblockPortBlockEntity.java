@@ -5,7 +5,6 @@ import gregtech.api.multiblock.PortChannel;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.logistics.LogisticsCovers;
 import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.fluid.FluidToolTarget;
@@ -25,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Transient binding is rebuilt after chunk load; no duplicated inventory or heat is stored here. */
 public class MultiblockPortBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy,
-                CoverDrops.Machine,
                 gregtech.content.logistics.LogisticsCoverHost,
                 gregtech.engine.machine.ITileEntityCrucible,
                 gregtech.engine.multiblock.BoundMachinePort,

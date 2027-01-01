@@ -5,7 +5,6 @@ import gregtech.bridge.platform.ModelValues;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverStorage;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
@@ -44,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * configured exclusively through its GUI (Creative mode only).</p>
  */
 public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
-        implements AutoOutputFluidTank, CoverDrops.Machine, MenuProvider {
+        implements AutoOutputFluidTank, MenuProvider {
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
     public static final ModelValues.Key<FluidAmount> MODEL_FLUID = ModelValues.key();
 
@@ -268,11 +267,6 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
         CompoundTag tag = new CompoundTag();
         CreativeFluidTankData.writeToTag(tag, lockedFluid, lookup);
         return tag;
-    }
-
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return CreativeFluidTankData.TAG_FLUID.equals(key);
     }
 
     /** Applies the item's locked fluid on the client placement frame before server sync arrives. */

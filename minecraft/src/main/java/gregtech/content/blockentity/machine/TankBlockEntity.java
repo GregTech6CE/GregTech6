@@ -4,7 +4,6 @@ import gregtech.api.machine.BlockFace;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.TankBlock;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
@@ -38,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
 public class TankBlockEntity extends MachineBlockEntity
-        implements CoverDrops.Machine, AutoOutputFluidTank, gregtech.api.sensor.ProgressSensorSource {
+        implements AutoOutputFluidTank, gregtech.api.sensor.ProgressSensorSource {
     private final gregtech.content.cover.ComponentCoverStorage componentCovers =
             new gregtech.content.cover.ComponentCoverStorage(this);
 
@@ -384,30 +383,29 @@ public class TankBlockEntity extends MachineBlockEntity
      * Sparse harvested data, following GT6 Team / Gregorius Techneticies
      * TileEntityBase08Barrel.writeItemNBT2 and FluidTankGT.writeToNBT (LGPL-3.0-or-later).
      * Original persistence: Copyright (c) 2025 GregTech-6 Team.
-     * World saves remain complete. Retained fluid filters, covers and nondefault settings
+     * World saves remain complete. Retained fluid filters and nondefault settings
      * still make this a data-bearing item, so recovery cannot discard them.
      */
     public CompoundTag saveItemData(@Nullable HolderLookup.Provider lookup) {
-        CompoundTag tag = NbtCompat.saveWithoutMetadata(this, lookup);
-        if (temperature == GregTechConstants.DEF_ENV_TEMP) tag.remove(NBT_TEMPERATURE);
-        if (!autoOutput) tag.remove(NBT_AUTO_OUTPUT);
-        if (!softHammerState) tag.remove(NBT_SOFT_HAMMER);
-        if (tank.getFluidLong().isEmpty() && tank.getAmount() == 0 && tank.baseCapacity() == spec.capacity())
-            tag.remove("gt.tank");
-        // Forge writes these wrappers even when there is no persistent capability data, while
-        // NeoForge writes neither, so this pass only ever removes something on 1.20.1.
-        // Never discard a nonempty wrapper, or an unexpected tag type from an integration.
+        var tag = new CompoundTag();
+        savePlatformData(tag, lookup);
+        // Empty Forge wrappers must not prevent stacking with a freshly crafted drum.
         for (String key : java.util.List.of("ForgeCaps", "ForgeData")) {
             if (tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)
                     && tag.getCompound(key).isEmpty()) tag.remove(key);
         }
+        if (temperature != GregTechConstants.DEF_ENV_TEMP) tag.putLong(NBT_TEMPERATURE, temperature);
+        if (autoOutput) tag.putBoolean(NBT_AUTO_OUTPUT, true);
+        if (softHammerState) tag.putBoolean(NBT_SOFT_HAMMER, true);
+        if (!tank.getFluidLong().isEmpty() || tank.getAmount() != 0 || tank.baseCapacity() != spec.capacity())
+            saveTank(tag, lookup);
         return tag;
     }
 
-    /** The portable item already has a sparse payload, including any nonempty native capability data. */
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return true;
+    private void saveTank(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        CompoundTag tankTag = new CompoundTag();
+        NbtCompat.writeTank(tank, tankTag, lookup);
+        tag.put("gt.tank", tankTag);
     }
 
     @Override
@@ -427,9 +425,7 @@ public class TankBlockEntity extends MachineBlockEntity
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putBoolean(NBT_AUTO_OUTPUT, autoOutput);
         tag.putBoolean(NBT_SOFT_HAMMER, softHammerState);
-        CompoundTag tankTag = new CompoundTag();
-        NbtCompat.writeTank(tank, tankTag, lookup);
-        tag.put("gt.tank", tankTag);
+        saveTank(tag, lookup);
     }
 
     @Override
@@ -437,9 +433,7 @@ public class TankBlockEntity extends MachineBlockEntity
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putBoolean(NBT_AUTO_OUTPUT, autoOutput);
         tag.putBoolean(NBT_SOFT_HAMMER, softHammerState);
-        CompoundTag tankTag = new CompoundTag();
-        NbtCompat.writeTank(tank, tankTag, lookup);
-        tag.put("gt.tank", tankTag);
+        saveTank(tag, lookup);
         componentCovers.save(tag, lookup);
     }
 

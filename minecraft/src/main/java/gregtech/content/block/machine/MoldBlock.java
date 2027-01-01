@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.bridge.block.GTBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -156,11 +158,9 @@ public class MoldBlock extends GTBlock implements EntityBlock, GTMachineBlock, S
     @Override
     public java.util.List<ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var drops = java.util.List.of(new ItemStack(this));
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof MoldBlockEntity mold)
-            for (var stack : drops) if (stack.is(asItem())) MoldItemData.withShape(stack, mold.getMoldShape());
+        var drops = super.getDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MoldBlockEntity mold)
+            BlockDrops.updateSelf(this, drops, stack -> MoldItemData.withShape(stack, mold.getMoldShape()));
         return drops;
     }
 

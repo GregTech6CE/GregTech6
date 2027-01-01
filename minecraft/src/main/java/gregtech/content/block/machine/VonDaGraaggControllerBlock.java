@@ -45,10 +45,4 @@ public final class VonDaGraaggControllerBlock extends CoveredBlock
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.UtilityControllerTooltips.vonDaGraagg(tooltip);
     }
-
-    @Override
-    protected List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
-        return List.of(new ItemStack(this));
-    }
 }

@@ -222,12 +222,6 @@ public final class SignalWireBlock extends CoveredBlock
     }
 
     @Override
-    protected List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return List.of(new ItemStack(this));
-    }
-
-    @Override
     public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> text, TooltipFlag flag) {
 
         text.add(Component.translatable("tooltip.gt6ce.signal_wire.range", range));

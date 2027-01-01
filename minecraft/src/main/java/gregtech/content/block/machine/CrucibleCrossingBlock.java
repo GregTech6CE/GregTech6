@@ -8,7 +8,6 @@ import gregtech.engine.machine.GTMachineBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -120,11 +119,5 @@ public class CrucibleCrossingBlock extends Block implements EntityBlock, GTMachi
                 .sound(SoundType.STONE)
                 .requiresCorrectToolForDrops()
                 .noOcclusion();
-    }
-
-    @Override
-    public java.util.List<ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
     }
 }

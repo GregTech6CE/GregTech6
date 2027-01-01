@@ -74,12 +74,6 @@ public class ManualToolBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
-    }
-
-    @Override
     protected void createBlockStateDefinition(
             net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, STONE);

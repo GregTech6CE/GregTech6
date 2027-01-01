@@ -43,7 +43,8 @@ import org.jetbrains.annotations.Nullable;
  * material. Its stored material chooses the surface texture, while
  * ordinary pebbles retain their position-dependent shape.
  */
-public class RockBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+public class RockBlock extends CoveredBlock
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     /** Right-click picks the rock up (rockGt item, or only raw ore when marking a bedrock deposit). */
     @Override
     public InteractionResult useBlock(
@@ -161,6 +162,16 @@ public class RockBlock extends CoveredBlock implements EntityBlock, SimpleWaterl
 
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        return yields(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY));
+        return super.baseDrops(
+                state,
+                withBlockDrops(
+                        builder,
+                        out -> yields(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY))
+                                .forEach(out)));
+    }
+
+    @Override
+    public boolean isHostDrop(ItemStack stack) {
+        return !stack.isEmpty();
     }
 }

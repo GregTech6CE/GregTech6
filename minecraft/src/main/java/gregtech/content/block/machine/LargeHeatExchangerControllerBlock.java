@@ -2,6 +2,8 @@ package gregtech.content.block.machine;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.multiblock.MachineDefinition;
@@ -18,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 public class LargeHeatExchangerControllerBlock extends CoveredDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource,
@@ -91,23 +94,12 @@ public class LargeHeatExchangerControllerBlock extends CoveredDirectionalBlock
     @Override
     protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new net.minecraft.world.item.ItemStack(this);
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof LargeHeatExchangerControllerBlockEntity machine) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    machine,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            machine, builder.getLevel().registryAccess()));
-            data.remove("gt.energy");
-            data.remove("gt.active");
-            data.remove("gt.active.data");
-            data.remove("gt.state.str");
-            data.remove("gt.hot");
-            data.remove("gt.cold");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return java.util.List.of(stack);
+        var drops = super.baseDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
+                instanceof LargeHeatExchangerControllerBlockEntity machine)
+            BlockDrops.updateSelf(
+                    this, drops, stack -> BlockEntityData.update(stack, machine.getType(), machine::saveItemConfig));
+        return drops;
     }
 
     @Override

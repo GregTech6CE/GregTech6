@@ -3,7 +3,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.VonDaGraaggRules;
 import gregtech.content.multiblock.VonDaGraaggSpawnInhibitor;
@@ -31,7 +30,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class VonDaGraaggControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Receiver,
                 WithMachineEnergy.Capacitor,
-                CoverDrops.Machine,
                 MultiblockPortOwner,
                 gregtech.api.sensor.ProgressSensorSource,
                 gregtech.api.sensor.CompressionSensorSource,

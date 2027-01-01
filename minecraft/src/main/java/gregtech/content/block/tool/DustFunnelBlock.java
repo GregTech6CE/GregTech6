@@ -3,6 +3,7 @@ package gregtech.content.block.tool;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.cover.CoveredBlock;
@@ -19,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -147,18 +147,26 @@ public class DustFunnelBlock extends CoveredBlock
     // GT6 writeItemNBT2 keeps the selected size in the dropped item so a layout can be rebuilt.
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(packed(state, builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
+        var drops = super.baseDrops(state, builder);
+        BlockDrops.updateSelf(
+                this,
+                drops,
+                stack -> packed(stack, state, builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
+        return drops;
     }
 
     @Override
     protected ItemStack onGetCloneItemStack(
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        return packed(state, level.getBlockEntity(pos));
+        return packed(new ItemStack(this), state, level.getBlockEntity(pos));
     }
 
-    private ItemStack packed(BlockState state, @Nullable BlockEntity entity) {
+    private static ItemStack packed(ItemStack stack, BlockState state, @Nullable BlockEntity entity) {
         int mode = entity instanceof DustFunnelBlockEntity funnel ? funnel.mode() : state.getValue(MODE);
-        return withMode(asItem(), mode);
+        // Default funnels remain stackable with crafted ones.
+        if (mode != 0)
+            BlockEntityData.update(stack, GTBlockEntities.DUST_FUNNEL.get(), tag -> tag.putInt(MODE_TAG, mode));
+        return stack;
     }
 
     public static int itemMode(ItemStack stack) {
@@ -172,17 +180,6 @@ public class DustFunnelBlock extends CoveredBlock
 
     public static Component modeMessage(int mode) {
         return Component.translatable("message.gt6ce.dust_funnel.mode", modeName(mode));
-    }
-
-    private static ItemStack withMode(Item item, int mode) {
-        ItemStack stack = new ItemStack(item);
-        // Mode 0 is the item's default; leaving it untagged keeps recovered funnels
-        // stackable with crafted ones.
-        if (mode == 0) return stack;
-        CompoundTag data = new CompoundTag();
-        data.putInt(MODE_TAG, Math.floorMod(mode, 5));
-        BlockEntityData.write(stack, data, GTBlockEntities.DUST_FUNNEL.get());
-        return stack;
     }
 
     @Nullable

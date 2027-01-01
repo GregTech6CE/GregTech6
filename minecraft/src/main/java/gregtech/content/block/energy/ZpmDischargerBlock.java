@@ -1,5 +1,7 @@
 package gregtech.content.block.energy;
 
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.block.misc.AutoToolBlock;
 import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
 import gregtech.content.energy.ZpmEnergy;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class ZpmDischargerBlock extends AutoToolBlock {
@@ -87,19 +90,16 @@ public final class ZpmDischargerBlock extends AutoToolBlock {
     @Override
     protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState s, net.minecraft.world.level.storage.loot.LootParams.Builder b) {
-        var stack = new net.minecraft.world.item.ItemStack(asItem());
-        if (b.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof ZpmDischargerBlockEntity z) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    z,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            z, b.getLevel().registryAccess()));
-            if (z.inventory().getStackInSlot(0).isEmpty()) data.remove(ZpmDischargerBlockEntity.INVENTORY_KEY);
-            data.remove("gt.zpm.buffer");
-            data.remove("gt.stopped");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return java.util.List.of(stack);
+        var drops = super.baseDrops(s, b);
+        if (b.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ZpmDischargerBlockEntity zpm)
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack -> BlockEntityData.update(
+                            stack,
+                            zpm.getType(),
+                            tag -> zpm.saveItemData(tag, b.getLevel().registryAccess())));
+        return drops;
     }
 
     @Override

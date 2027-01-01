@@ -8,7 +8,6 @@ import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.energy.ZpmDischargerBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.engine.energy.EnergyTransfer;
@@ -28,16 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 11170/11171: one artifact, QU buffer, one front packet per tick. */
 public final class ZpmDischargerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Output,
-                CoverDrops.Machine,
-                MachineControl.Provider,
-                gregtech.engine.inventory.BlockContents {
+        implements WithMachineEnergy.Output, MachineControl.Provider, gregtech.engine.inventory.BlockContents {
     public static final String INVENTORY_KEY = "gt.zpm.inventory";
-
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return INVENTORY_KEY.equals(key);
-    }
 
     private final EnergyBuffer output;
     private final ControlPanel panel;
@@ -197,6 +188,10 @@ public final class ZpmDischargerBlockEntity extends MachineBlockEntity
     @Override
     public long getEnergyCapacity(EnergyType t, Direction s) {
         return t == GregTechTags.Energy.QU ? ZpmEnergy.CAPACITY + ZpmEnergy.PACKET * 320 : 0;
+    }
+
+    public void saveItemData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        if (!inventory.getStackInSlot(0).isEmpty()) tag.put(INVENTORY_KEY, HandlerNbt.save(inventory, lookup));
     }
 
     @Override

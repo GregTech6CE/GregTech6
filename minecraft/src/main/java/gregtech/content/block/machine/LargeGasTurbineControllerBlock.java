@@ -109,27 +109,4 @@ public class LargeGasTurbineControllerBlock extends CoveredDirectionalBlock
         gregtech.client.GeneratorSourceTooltips.append(
                 gregtech.content.multiblock.OriginalGeneratorTooltipData.find(grade.id()), lines);
     }
-
-    @Override
-    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new net.minecraft.world.item.ItemStack(this);
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof LargeGasTurbineControllerBlockEntity machine) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    machine,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            machine, builder.getLevel().registryAccess()));
-            data.remove("gt.ru");
-            data.remove("gt.fuel");
-            data.remove("gt.stopped");
-            data.remove("gt.rotor_formed");
-            data.remove("gt.rotor_active");
-            data.remove("gt.tank");
-            for (int i = 0; i < 3; i++) data.remove("gt.exhaust" + i);
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return java.util.List.of(stack);
-    }
 }

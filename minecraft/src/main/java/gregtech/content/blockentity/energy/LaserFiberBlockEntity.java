@@ -5,7 +5,6 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.energy.LaserPacketRouter;
@@ -15,7 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Lossless LU packet routing. Iterative traversal prevents stack overflow and revisiting cycles. */
-public final class LaserFiberBlockEntity extends MachineBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
+public final class LaserFiberBlockEntity extends MachineBlockEntity implements WithMachineEnergy {
     private static final Direction[] SIDES = Direction.values();
     private final FiberNetwork network = new FiberNetwork();
 

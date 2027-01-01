@@ -14,7 +14,6 @@ import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
 import gregtech.engine.transport.PlacementClickContext;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -220,12 +219,6 @@ public final class LogisticsWireBlock extends CoveredBlock
     protected VoxelShape baseCollisionShape(
             BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return baseShape(state, level, pos, CollisionContext.empty());
-    }
-
-    @Override
-    protected List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
-        return List.of(new ItemStack(this));
     }
 
     @Override

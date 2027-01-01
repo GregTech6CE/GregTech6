@@ -161,10 +161,4 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
                 () -> level.updateNeighborsAt(pos, this),
                 () -> super.baseOnRemove(state, level, pos, next, moving));
     }
-
-    @Override
-    protected java.util.List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
-    }
 }

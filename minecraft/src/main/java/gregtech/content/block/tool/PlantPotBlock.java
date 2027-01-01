@@ -10,7 +10,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /**
  * Universal plant pot with top-only plant support, independent of the plant's normal soil type.
@@ -33,12 +32,6 @@ public final class PlantPotBlock extends ShapedToolBlock implements TooltipBlock
         return facing == Direction.UP
                 ? gregtech.bridge.block.PlantSustain.Result.ALLOW
                 : gregtech.bridge.block.PlantSustain.Result.DENY;
-    }
-
-    /** GT6's pot has no inventory: breaking it returns the pot itself. */
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(this));
     }
 
     @Override

@@ -2,9 +2,7 @@ package gregtech.content.block.stone;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.registry.GTBlocks;
-import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.MaterialPresentation;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -12,12 +10,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /** GT decorative stone block (GT6 {@code BlockStonesGT} / {@code BlockStones}). */
 public final class GTStoneBlock extends Block {
@@ -70,18 +66,6 @@ public final class GTStoneBlock extends Block {
             return false;
         }
         return super.canEntityDestroy(state, level, pos, entity);
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        boolean silkTouch = OreHarvest.from(params).silkTouch();
-        if (variant == StoneVariant.STONE && !silkTouch) {
-            Block cobble = GTBlocks.getStone(stoneType, StoneVariant.COBBLE);
-            if (cobble != null) {
-                return List.of(new ItemStack(cobble));
-            }
-        }
-        return List.of(new ItemStack(this));
     }
 
     @Override

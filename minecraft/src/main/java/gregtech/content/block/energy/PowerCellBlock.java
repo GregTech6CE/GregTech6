@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.energy.PowerCellBlockEntity;
 import gregtech.content.cover.CoverHostProperties;
 import gregtech.content.cover.CoveredBlock;
@@ -106,9 +107,15 @@ public final class PowerCellBlock extends CoveredBlock
 
     @Override
     protected List<ItemStack> baseDrops(BlockState s, LootParams.Builder loot) {
-        if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PowerCellBlockEntity be)
-            return List.of(be.asItem());
-        return List.of(new ItemStack(this));
+        var drops = super.baseDrops(s, loot);
+        if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PowerCellBlockEntity cell)
+            drops.replaceAll(drop -> drop.is(asItem()) ? cell.pack(drop) : drop);
+        return drops;
+    }
+
+    @Override
+    public boolean isHostDrop(ItemStack stack) {
+        return stack.is(asItem()) || (spec.filled() && stack.is(Mc.item(Mc.gregtechId(spec.emptyId()))));
     }
 
     @Override

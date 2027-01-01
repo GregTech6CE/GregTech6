@@ -8,7 +8,6 @@ import gregtech.engine.machine.GTMachineBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -122,11 +121,5 @@ public class MoldBasinBlock extends Block implements EntityBlock, GTMachineBlock
                 .strength(spec.hardness(), spec.blastResistance())
                 .sound(SoundType.STONE)
                 .requiresCorrectToolForDrops();
-    }
-
-    @Override
-    public java.util.List<ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
     }
 }

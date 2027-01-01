@@ -1,14 +1,11 @@
 package gregtech.content.block.plant;
 
 import gregtech.content.block.IconSetPlantBlock;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /** Both families use ordinary flower soil. GT6's desert family also grows on sand. */
 public final class BedrockFlowerBlock extends IconSetPlantBlock {
@@ -32,10 +29,5 @@ public final class BedrockFlowerBlock extends IconSetPlantBlock {
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
         return (desert && state.is(BlockTags.SAND)) || super.mayPlaceOn(state, level, pos);
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(this));
     }
 }

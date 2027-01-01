@@ -3,6 +3,8 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.multiblock.MachineDefinition;
@@ -156,11 +158,17 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
 
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof CreativeFluidTankBlockEntity tank) {
-            return List.of(CreativeFluidTankData.createStack(
-                    tank.lockedFluid(), builder.getLevel().registryAccess()));
-        }
-        return List.of(new ItemStack(this));
+        var drops = super.baseDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof CreativeFluidTankBlockEntity tank)
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack -> BlockEntityData.update(
+                            stack,
+                            tank.getType(),
+                            tag -> tag.merge(
+                                    tank.saveItemData(builder.getLevel().registryAccess()))));
+        return drops;
     }
 
     @Nullable

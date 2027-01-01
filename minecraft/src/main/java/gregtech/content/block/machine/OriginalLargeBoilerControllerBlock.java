@@ -2,6 +2,8 @@ package gregtech.content.block.machine;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.content.multiblock.MachineDefinition;
@@ -120,11 +122,15 @@ public final class OriginalLargeBoilerControllerBlock extends CoveredHorizontalD
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
         var entity = context.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (entity instanceof OriginalLargeBoilerControllerBlockEntity boiler && boiler.barometerValue() > 4)
-            return List.of();
-        ItemStack drop = new ItemStack(this);
+            return java.util.List.of();
+        var drops = super.baseDrops(state, context);
         if (entity instanceof OriginalLargeBoilerControllerBlockEntity boiler)
-            gregtech.bridge.stack.BlockEntityData.write(drop, boiler.saveItemConfig());
-        return List.of(drop);
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack ->
+                            BlockEntityData.update(stack, boiler.getType(), tag -> tag.merge(boiler.saveItemConfig())));
+        return drops;
     }
 
     @Override
@@ -132,7 +138,7 @@ public final class OriginalLargeBoilerControllerBlock extends CoveredHorizontalD
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof OriginalLargeBoilerControllerBlockEntity boiler)
-            gregtech.bridge.stack.BlockEntityData.write(stack, boiler.saveItemConfig());
+            BlockEntityData.write(stack, boiler.saveItemConfig(), boiler.getType());
         return stack;
     }
 

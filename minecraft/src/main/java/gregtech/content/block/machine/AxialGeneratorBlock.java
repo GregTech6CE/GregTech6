@@ -20,7 +20,6 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.storage.loot.*;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Shared placement, wrench, stop switch and stored-content drops for axial generators. */
@@ -92,24 +91,6 @@ public abstract class AxialGeneratorBlock extends CoveredDirectionalBlock
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState()
                 .setValue(FACING, context.getNearestLookingDirection().getOpposite());
-    }
-
-    @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        var stack = new ItemStack(this);
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AxialGeneratorBlockEntity machine) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    machine,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            machine, builder.getLevel().registryAccess()));
-            data.remove("gt.axial.energy");
-            data.remove("gt.stopped");
-            data.remove("gt.overloaded");
-            data.remove("gt.rotor_formed");
-            data.remove("gt.rotor_active");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return List.of(stack);
     }
 
     @Override

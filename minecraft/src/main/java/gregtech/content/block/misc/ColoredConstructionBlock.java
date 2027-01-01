@@ -1,7 +1,6 @@
 package gregtech.content.block.misc;
 
 import gregtech.bridge.block.GTBlock;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +12,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.HitResult;
 
 /** GT6 BlockColored metadata palette; colour survives picking, drops and vanilla placement. */
@@ -41,11 +39,6 @@ public class ColoredConstructionBlock extends GTBlock {
                 ? item.getBlock().defaultBlockState().getValue(COLOR)
                 : DyeColor.WHITE;
         return DyeColor.byName(gregtech.bridge.stack.BlockStateData.getProperty(stack, "color"), fallback);
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(ConcreteBlock.coloredItem(this, FixedConstructionColor.colorOf(state)));
     }
 
     @Override

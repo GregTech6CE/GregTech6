@@ -4,7 +4,6 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
@@ -30,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * durability units. Failed or backpressured strikes never consume inputs or durability.
  */
 public final class MaterialAnvilBlockEntity extends MachineBlockEntity
-        implements gregtech.engine.inventory.BlockContents, PoweredToolTarget, CoverDrops.Machine {
+        implements gregtech.engine.inventory.BlockContents, PoweredToolTarget {
     private static final String NBT_DURABILITY = "gt.durability";
     private final ItemStack[] work = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] output = {ItemStack.EMPTY, ItemStack.EMPTY};
@@ -266,11 +265,6 @@ public final class MaterialAnvilBlockEntity extends MachineBlockEntity
         super(gregtech.content.registry.GTBlockEntities.MATERIAL_ANVIL.get(), pos, state, StateFormat.FLAT);
         exposeItems(this::itemPort);
         durability = ((MaterialAnvilBlock) state.getBlock()).durability();
-    }
-
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return key.equals(NBT_DURABILITY);
     }
 
     @Override
@@ -587,9 +581,13 @@ public final class MaterialAnvilBlockEntity extends MachineBlockEntity
         else if (!item.isEmpty() && !player.addItem(item)) player.drop(item, false);
     }
 
+    public void saveItemData(CompoundTag tag) {
+        tag.putLong(NBT_DURABILITY, durability);
+    }
+
     @Override
     protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        tag.putLong(NBT_DURABILITY, durability);
+        saveItemData(tag);
         for (int i = 0; i < 2; i++) tag.put("gt.work" + i, NbtCompat.saveItem(work[i], lookup));
         for (int i = 0; i < 2; i++) tag.put("gt.out" + i, NbtCompat.saveItem(output[i], lookup));
     }

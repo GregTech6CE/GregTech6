@@ -1,7 +1,9 @@
 package gregtech.content.block.machine;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.client.TankTooltips;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.multiblock.MachineDefinition;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 fluid container block — wood barrel, plastic canister, or metal drum. */
@@ -96,15 +99,19 @@ public class TankBlock extends CoveredBlock implements EntityBlock, Interactable
     @Override
     protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new ItemStack(this);
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof TankBlockEntity tank) {
-            if (tank.deliveringFluid()) return java.util.List.of();
-            var data = tank.saveItemData(builder.getLevel().registryAccess());
-            gregtech.bridge.stack.BlockEntityData.write(stack, data, tank.getType());
-        }
-        return java.util.List.of(stack);
+        var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (entity instanceof TankBlockEntity tank && tank.deliveringFluid()) return java.util.List.of();
+        var drops = super.baseDrops(state, builder);
+        if (entity instanceof TankBlockEntity tank)
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack -> BlockEntityData.update(
+                            stack,
+                            tank.getType(),
+                            tag -> tag.merge(
+                                    tank.saveItemData(builder.getLevel().registryAccess()))));
+        return drops;
     }
 
     public static Properties defaultProperties(TankSpec spec) {

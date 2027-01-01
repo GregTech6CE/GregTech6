@@ -107,12 +107,6 @@ public class UsbSwitchBlock extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    protected List<ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return List.of(new ItemStack(this));
-    }
-
-    @Override
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(kind == Kind.USB ? "gt.tooltip.usb_switch" : "gt.tooltip.hdd_switch")
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));

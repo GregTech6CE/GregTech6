@@ -7,7 +7,6 @@ import gregtech.content.registry.GTConstructionBlocks;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -23,7 +22,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -78,11 +76,6 @@ public class ConcreteBlock extends GTBlock implements InteractableBlock {
     /** GT6 CS.DYES_INT, in DyeColor rather than GT6 metadata order. */
     public static int tint(DyeColor color) {
         return gregtech.content.block.ConstructionRules.tint(color.getName());
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(coloredItem(this, FixedConstructionColor.colorOf(state)));
     }
 
     @Override

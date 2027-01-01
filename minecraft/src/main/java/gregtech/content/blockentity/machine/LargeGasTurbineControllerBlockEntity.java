@@ -4,7 +4,6 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.machine.LargeGasTurbineControllerBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.multiblock.AxialStructureTransform;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
@@ -34,7 +33,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 gas turbines: solid 3x3x4 structure, front fuel and bottom exhaust. */
 public class LargeGasTurbineControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy,
-                CoverDrops.Machine,
                 MultiblockPortOwner,
                 GTFluidHandler.Delegating,
                 MachineControl.Provider,

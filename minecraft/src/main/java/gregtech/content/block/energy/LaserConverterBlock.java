@@ -46,24 +46,6 @@ public final class LaserConverterBlock extends AutoToolBlock {
     }
 
     @Override
-    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new net.minecraft.world.item.ItemStack(this);
-        if (builder.getOptionalParameter(
-                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof LaserConverterBlockEntity laser) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    laser,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            laser, builder.getLevel().registryAccess()));
-            data.remove("gt.laser.energy");
-            data.remove("gt.stopped");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return java.util.List.of(stack);
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(ACTIVE);

@@ -382,8 +382,24 @@ public class MassStorageBlockEntity extends CoveredBlockEntity
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.putLong("gt.stored", stored());
+        saveContents(tag, lookup);
         tag.putLong("gt.partial_units", partialUnits);
+    }
+
+    public CompoundTag saveItemData(@Nullable HolderLookup.Provider lookup, boolean clone) {
+        var tag = new CompoundTag();
+        if (clone || isPacked()) {
+            saveContents(tag, lookup);
+            // Fractions drop separately even when taped; creative pick retains them.
+            if (clone) tag.putLong("gt.partial_units", partialUnits);
+        } else if ((mode & 7) != 0) {
+            tag.putInt("gt.mode", mode & 7);
+        }
+        return tag;
+    }
+
+    private void saveContents(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        tag.putLong("gt.stored", stored());
         tag.putInt("gt.mode", mode);
         if (!template().isEmpty()) tag.put("gt.template", NbtCompat.saveItem(template(), lookup));
     }

@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.engine.fluid.GTFluidHandler;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.block.misc.AutoHammerBlockEntity;
@@ -46,7 +47,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -890,54 +890,45 @@ public final class FilterCoverTests {
     @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void machineShellDataFollowsThePlacementPolicy(GameTestHelper helper) {
         var level = helper.getLevel();
-        var data = new CompoundTag();
-        data.putLong("gt.energy", 32);
-        data.putLong("gt.tank", 3000);
-        data.putLong("gt.zpm.inventory", 1);
-        var module = new CompoundTag();
-        module.putLong("gt.zpm.inventory", 1);
-        var mode = new CompoundTag();
-        mode.putInt("gt.mode", 3);
-        var anvil = new CompoundTag();
-        anvil.putLong("gt.durability", 128);
-        var filter = new CompoundTag();
-        filter.putBoolean("gt.blacklist", true);
-        filter.put("gt.filter_templates", new ListTag());
-        data.merge(mode);
-        data.merge(anvil);
-        data.merge(filter);
-        data.putInt("gt.mold.shape", 1);
-        var empty = new CompoundTag();
-        record Shell(String path, CompoundTag kept) {}
-        for (var shell : List.of(
-                new Shell("advanced_crafting_table", empty),
-                new Shell("dust_funnel", mode),
-                new Shell("anvil_bronze", anvil),
-                new Shell("filter_items_fluids", filter),
-                new Shell("mixer_bronze", empty),
-                new Shell("bathing_pot_wood", empty),
-                new Shell("hopper_bronze", empty),
-                new Shell("zpm_discharger_advanced", module),
-                new Shell("drum_steel", data),
-                new Shell("logistics_tank", data),
-                new Shell("small_stainless_steel_tank_main_valve", data))) {
-            var pos = place(helper, 2, 2, shell.path());
+        var lookup = level.registryAccess();
+        for (var path : List.of(
+                "advanced_crafting_table", "dust_funnel", "anvil_bronze", "filter_items_fluids",
+                "mixer_bronze", "bathing_pot_wood", "hopper_bronze", "zpm_discharger_advanced",
+                "drum_steel", "logistics_tank", "small_stainless_steel_tank_main_valve")) {
+            var pos = place(helper, 2, 2, path);
             var owner = level.getBlockEntity(pos);
             var state = level.getBlockState(pos);
-            var stack = new ItemStack(state.getBlock());
-            helper.assertTrue(owner != null && !stack.isEmpty(), "missing shell for " + shell.path());
-            // Exercise the loot filter even for tables which already return a clean shell.
-            var payload = data.copy();
-            payload.putBoolean("gt.component_covers", true);
-            payload.putBoolean("gt.cover.stopped", true);
-            payload.put(coverKey(Direction.UP), new CompoundTag());
-            BlockEntityData.write(stack, payload, owner.getType());
-            CoverDrops.capture(state, level, owner, List.of(stack));
+            helper.assertTrue(owner != null, "missing entity for " + path);
+            var expected = new CompoundTag();
+            switch (path) {
+                case "dust_funnel" -> expected.putInt("gt.mode", 3);
+                case "anvil_bronze" -> expected.putLong("gt.durability", 128);
+                case "filter_items_fluids" -> {
+                    expected.putBoolean("gt.blacklist", true);
+                    expected.put("gt.filter_templates", new ListTag());
+                }
+            }
+            if (!expected.isEmpty()) {
+                var saved = NbtCompat.saveWithoutMetadata(owner, lookup);
+                saved.merge(expected);
+                NbtCompat.loadBlockEntityWithComponents(owner, saved, lookup);
+            }
+            if (owner instanceof gregtech.content.blockentity.energy.ZpmDischargerBlockEntity zpm) {
+                zpm.inventory().insertItem(0, gregtech.content.energy.ZpmEnergy.charged(), false);
+                expected.put("gt.zpm.inventory", NbtCompat.saveWithoutMetadata(owner, lookup).getCompound("gt.zpm.inventory"));
+            }
+            if (owner instanceof gregtech.content.blockentity.machine.TankBlockEntity tank) {
+                helper.assertTrue(tank.fill(FluidAmount.of(Fluids.WATER, 360), GTFluidHandler.FluidAction.EXECUTE) == 360,
+                        "could not fill " + path);
+                expected.put("gt.tank", NbtCompat.saveWithoutMetadata(owner, lookup).getCompound("gt.tank"));
+            }
+            var drops = Block.getDrops(state, level, pos, owner);
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(state.getBlock().asItem()), "missing shell for " + path);
+            var stack = drops.get(0);
             var kept = BlockEntityData.readOrEmpty(stack);
             kept.remove("id");
-            helper.assertTrue(
-                    kept.equals(shell.kept()) && BlockEntityData.has(stack) != shell.kept().isEmpty(),
-                    shell.path() + " retained incorrect machine data " + kept);
+            helper.assertTrue(kept.equals(expected) && BlockEntityData.has(stack) != expected.isEmpty(),
+                    path + " retained incorrect machine data " + kept + ", expected " + expected);
             level.removeBlock(pos, false);
         }
         helper.succeed();
@@ -2036,7 +2027,12 @@ public final class FilterCoverTests {
                             || drumData.contains("gt.cover.stopped"),
                     "drum_bronze drop must strip cover NBT keys: " + drumData);
             var syntheticDrop = new ItemStack(item("drum_bronze"));
-            var syntheticTag = drumData.copy();
+            var expectedTag = drumData.copy();
+            expectedTag.putString("addon:setting", "keep");
+            var syntheticTag = expectedTag.copy();
+            syntheticTag.putString("gt_cover_0", "x");
+            syntheticTag.putString("gt.component_covers", "x");
+            syntheticTag.putBoolean("gt.cover.stopped", true);
             syntheticTag.putString("gt.battery_cover_0", "x");
             syntheticTag.putString("gt.logistics.cover.0", "x");
             gregtech.bridge.stack.BlockEntityData.write(syntheticDrop, syntheticTag);
@@ -2044,13 +2040,10 @@ public final class FilterCoverTests {
                     GTTanks.DRUM_BRONZE.get().defaultBlockState(), level, filledTank, List.of(syntheticDrop));
             var cleanedTag = gregtech.bridge.stack.BlockEntityData.read(syntheticDrop);
             helper.assertTrue(
-                    cleanedTag != null
-                            && cleanedTag.contains("gt.tank")
-                            && !cleanedTag.contains("gt.battery_cover_0")
-                            && !cleanedTag.contains("gt.logistics.cover.0"),
-                    "CoverDrops.capture must strip battery and logistics cover keys: " + cleanedTag);
+                    expectedTag.equals(cleanedTag),
+                    "CoverDrops.capture must strip only cover keys: " + cleanedTag);
 
-            // 5. Machine drop capture strips empty/runtime BlockEntityData on LaserConverterBlock.
+            // 5. Laser converters produce a clean shell even when covered.
             var laserPos = helper.absolutePos(new BlockPos(5, 1, 1));
             var laserBlock = BuiltInRegistries.BLOCK.stream()
                     .filter(b -> b instanceof gregtech.content.block.energy.LaserConverterBlock)
@@ -2066,7 +2059,7 @@ public final class FilterCoverTests {
                     level.getBlockState(laserPos), level, laserPos, laserBe, survival, wrench);
             helper.assertTrue(
                     laserDrops.size() == 1 && !gregtech.bridge.stack.BlockEntityData.has(laserDrops.get(0)),
-                    "CoverDrops.capture must strip empty/id-only machine BlockEntityData");
+                    "Laser converter must not write runtime data to its shell");
             level.setBlockAndUpdate(laserPos, Blocks.AIR.defaultBlockState());
             level.getEntitiesOfClass(ItemEntity.class, new AABB(laserPos).inflate(2.0D)).forEach(ItemEntity::discard);
 

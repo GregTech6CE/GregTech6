@@ -144,10 +144,10 @@ public final class CoverHostHooks {
         var breaker = builder.getOptionalParameter(LootContextParams.THIS_ENTITY);
         var origin = builder.getOptionalParameter(LootContextParams.ORIGIN);
         var pos = origin != null ? BlockPos.containing(origin) : (owner != null ? owner.getBlockPos() : null);
-        if (owner != null && !CoverDrops.hasPlayerHarvest(owner)) {
+        if (owner != null && !CoverDrops.hasPlayerHarvest(owner) && state.getBlock() instanceof CoverHostBlock host) {
             boolean hostDropped = false;
             for (var stack : captured) {
-                if (!stack.isEmpty()) {
+                if (!stack.isEmpty() && host.isHostDrop(stack)) {
                     hostDropped = true;
                     break;
                 }

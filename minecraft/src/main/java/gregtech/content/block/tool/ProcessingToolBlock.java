@@ -176,7 +176,7 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
     @Override
     public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return CoverHostHooks.drops(state, builder, java.util.List.of(new net.minecraft.world.item.ItemStack(this)));
+        return CoverHostHooks.drops(state, builder, super.getDrops(state, builder));
     }
 
     @Override

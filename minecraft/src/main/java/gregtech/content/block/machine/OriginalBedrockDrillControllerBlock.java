@@ -24,10 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 
 /** GT6 numeric ID 17999: real top-center drilling controller, output on its upper side. */
 public final class OriginalBedrockDrillControllerBlock extends CoveredBlock
@@ -89,43 +86,6 @@ public final class OriginalBedrockDrillControllerBlock extends CoveredBlock
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.OriginalControllerTooltips.standalone(
                 gregtech.content.multiblock.OriginalControllerTooltipData.Family.BEDROCK_DRILL, tooltip);
-    }
-
-    @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
-        ItemStack stack = new ItemStack(this);
-        if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
-                instanceof BedrockDrillControllerBlockEntity drill) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    drill,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            drill, context.getLevel().registryAccess()));
-            data.remove("gt.output");
-            data.remove("gt.drill_energy");
-            data.remove("gt.stone_type");
-            data.remove("gt.lubricant");
-            // The output slot is dropped separately by onRemove.
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return List.of(stack);
-    }
-
-    @Override
-    protected ItemStack onGetCloneItemStack(
-            BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        ItemStack stack = new ItemStack(this);
-        if (level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    drill,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            drill, drill.getLevel().registryAccess()));
-            data.remove("gt.output");
-            data.remove("gt.drill_energy");
-            data.remove("gt.stone_type");
-            data.remove("gt.lubricant");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return stack;
     }
 
     @Override

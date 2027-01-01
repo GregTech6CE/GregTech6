@@ -4,7 +4,6 @@ import gregtech.api.material.*;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
@@ -30,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * GT6 Dust Funnel: combines dust fractions into a selected size, pulling from
  * above and pushing its output below. A crucible is also a valid receiver.
  */
-public class DustFunnelBlockEntity extends MachineBlockEntity implements BlockContents, CoverDrops.Machine {
+public class DustFunnelBlockEntity extends MachineBlockEntity implements BlockContents {
 
     private gregtech.api.material.GTMaterial material;
     private long amount;
@@ -273,11 +272,6 @@ public class DustFunnelBlockEntity extends MachineBlockEntity implements BlockCo
 
     private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return side == Direction.DOWN ? bottom : buffer;
-    }
-
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return key.equals(DustFunnelBlock.MODE_TAG);
     }
 
     @Override

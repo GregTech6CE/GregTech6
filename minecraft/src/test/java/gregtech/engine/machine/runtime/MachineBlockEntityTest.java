@@ -31,7 +31,6 @@ import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
-import gregtech.content.cover.CoverDrops;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.energy.EnergyTransfer;
@@ -227,7 +226,6 @@ class MachineBlockEntityTest {
         when(progress.progressValue(gregtech.api.machine.BlockFace.NORTH)).thenReturn(5L);
         host.bind(ProtocolSlot.PROGRESS, side -> side == Direction.NORTH ? progress : null);
         var pressure = mock(CompressionSensorSource.class);
-        host.bind(ProtocolSlot.DROPS, side -> CoverDrops.Machine.EMPTY_SHELL);
         host.bind(ProtocolSlot.COMPRESSION, side -> side == Direction.SOUTH ? pressure : null);
         assertThrows(IllegalStateException.class, () -> host.bind(ProtocolSlot.PROGRESS, side -> null));
         attach(host);
@@ -245,7 +243,6 @@ class MachineBlockEntityTest {
         host.onLoad();
         assertSame(progress, ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
         host.replaced();
-        assertSame(CoverDrops.Machine.EMPTY_SHELL, ProtocolSlot.DROPS.find(host, null));
         assertNull(ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
     }
 

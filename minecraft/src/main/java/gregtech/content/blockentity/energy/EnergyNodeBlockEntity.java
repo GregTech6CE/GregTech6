@@ -8,7 +8,6 @@ import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverAdmission;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverHost;
@@ -56,7 +55,6 @@ import net.minecraft.world.phys.BlockHitResult;
 public class EnergyNodeBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy,
                 PlungerTarget,
-                CoverDrops.Machine,
                 EnergyNodeSpecProvider,
                 AdjacentEnergyControl.Provider,
                 BlockContents,
