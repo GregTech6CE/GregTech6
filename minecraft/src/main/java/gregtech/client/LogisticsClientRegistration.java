@@ -155,6 +155,7 @@ public final class LogisticsClientRegistration {
 
     private static int creativeTankTint(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return CreativeFluidTankTint.EMPTY_TINT;
+        if (FluidAppearance.isRainbowFluid(fluid)) return 0xFFFFFF;
         return CreativeFluidTankTint.normalizeFluidTint(FluidAppearance.representativeTint(fluid));
     }
 }

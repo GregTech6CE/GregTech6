@@ -2,6 +2,7 @@ package gregtech.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.CreativeFluidTankTint;
@@ -73,6 +74,13 @@ public final class FluidAppearance {
                         id -> current.getResource(ResourceLocation.fromNamespaceAndPath(
                                         id.getNamespace(), "textures/" + id.getPath() + ".png"))
                                 .isPresent()));
+    }
+
+    /** Returns whether {@code fluid} uses the animated rainbow sprite instead of a flat tint. */
+    public static boolean isRainbowFluid(@Nullable FluidAmount fluid) {
+        if (fluid == null || fluid.isEmpty()) return false;
+        ResourceLocation id = Mc.fluidId(fluid.fluid());
+        return id != null && CreativeFluidTankTint.isRainbowFluidId(id.toString());
     }
 
     /**
