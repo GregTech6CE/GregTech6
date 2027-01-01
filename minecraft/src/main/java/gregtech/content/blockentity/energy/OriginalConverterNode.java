@@ -74,8 +74,12 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
 
     private void inspectMotor(Player player, ItemStack tool) {
         GTToolHelper.damageForUse(tool, 1, player);
-        String direction = host.motorCounterClockwise() ? "Counterclockwise" : "Clockwise";
-        player.displayClientMessage(Component.literal(direction), true);
+        player.displayClientMessage(
+                Component.translatable(
+                        host.motorCounterClockwise()
+                                ? "message.gt6ce.motor.counterclockwise"
+                                : "message.gt6ce.motor.clockwise"),
+                true);
     }
 
     boolean reverseMotor() {

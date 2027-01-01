@@ -66,7 +66,7 @@ public final class MobDropRules {
         }
     }
 
-    public record Drop(String spec, int count, String name) {
+    public record Drop(String spec, int count, String nameKey) {
         public Drop(String spec, int count) {
             this(spec, count, "");
         }
@@ -162,7 +162,7 @@ public final class MobDropRules {
                 if (!context.playerKill) chance(drops, random, 4, "v:spider_eye:1");
                 if (context.playerKill && rotation == 0) {
                     String cookie = COOKIES.get(random.applyAsInt(COOKIES.size()));
-                    drops.add(new Drop("tech:" + cookie + ":1", 1, "Spider Cookie"));
+                    drops.add(new Drop("tech:" + cookie + ":1", 1, "item.gt6ce.spider_cookie"));
                 }
             }
             case SKELETON -> {

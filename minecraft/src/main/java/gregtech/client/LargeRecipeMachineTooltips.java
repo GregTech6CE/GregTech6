@@ -20,7 +20,7 @@ public final class LargeRecipeMachineTooltips {
         }
         var recipeName = OriginalLargeRecipeMachineData.handles(spec.machineName())
                 ? Component.translatable(OriginalLargeRecipeMachineData.recipeKey(spec.machineName()))
-                : Component.literal(spec.recipeMap().displayName);
+                : Component.translatableWithFallback(spec.recipeMap().internalName, spec.recipeMap().displayName);
         add(lines, "gt.lang.recipes", ChatFormatting.AQUA)
                 .append(": ")
                 .append(recipeName.withStyle(ChatFormatting.WHITE))
@@ -51,11 +51,11 @@ public final class LargeRecipeMachineTooltips {
             };
             add(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
                     .append(": ")
-                    .append(Component.literal(spec.energyIn() + " ").withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(unit).withStyle(color))
-                    .append(Component.literal("/t (")
-                            .append(TooltipHelper.range(spec.energyInMin(), spec.energyInMax()))
-                            .append(")")
+                    .append(Component.translatable(
+                                    "tooltip.gt6ce.ui.value_unit_per_tick_detail",
+                                    spec.energyIn(),
+                                    Component.translatable(unit).withStyle(color),
+                                    TooltipHelper.range(spec.energyInMin(), spec.energyInMax()))
                             .withStyle(ChatFormatting.WHITE));
         }
         add(lines, "gt.lang.use.screwdriver.to.toggle", ChatFormatting.DARK_GRAY);

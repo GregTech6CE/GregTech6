@@ -17,14 +17,27 @@ public final class BehaviorCropnalyzer {
         return OriginalCropScan.supports(level.getBlockEntity(pos));
     }
 
-    public static long scan(Level level, BlockPos pos, List<String> lines) {
-        var result = OriginalCropScan.scan(
-                level.getBlockEntity(pos),
-                pos.getX(),
-                pos.getY(),
-                pos.getZ(),
-                key -> Component.translatable(key).getString());
-        lines.addAll(result.lines());
+    public static long scan(Level level, BlockPos pos, List<Component> lines) {
+        var result = OriginalCropScan.scan(level.getBlockEntity(pos));
+        if (!result.present()) return 0L;
+        var data = result.data();
+        lines.add(Component.translatable("message.gt6ce.crop_scan.coords", pos.getX(), pos.getY(), pos.getZ()));
+        lines.add(Component.translatable(
+                "message.gt6ce.crop_scan.type",
+                Component.translatable(data.name()),
+                data.growth(),
+                data.gain(),
+                data.resistance()));
+        lines.add(Component.translatable(
+                "message.gt6ce.crop_scan.plant", data.fertilizer(), data.water(), data.weedEx()));
+        lines.add(Component.translatable(
+                "message.gt6ce.crop_scan.environment", data.nutrients(), data.humidity(), data.airQuality()));
+        lines.add(
+                data.attributes().isEmpty()
+                        ? Component.translatable("message.gt6ce.crop_scan.attributes_none")
+                        : Component.translatable(
+                                "message.gt6ce.crop_scan.attributes", String.join(", ", data.attributes())));
+        lines.add(Component.translatable("message.gt6ce.crop_scan.discovered_by", data.discoveredBy()));
         return result.cost();
     }
 }

@@ -232,14 +232,17 @@ public class EngineBlock extends CoveredDirectionalBlock
                     if (engine instanceof KineticDieselEngineBlockEntity diesel) {
                         player.sendSystemMessage(gregtech.engine.fluid.FluidUnits.text(
                                 "jade.gt6ce.engine.diesel.fuel",
-                                gregtech.engine.multiblock.MultiblockTools.tankContent(diesel.fuelTank(), "Empty"),
+                                gregtech.engine.multiblock.MultiblockTools.tankContent(
+                                        diesel.fuelTank(), Component.translatable("message.gt6ce.engine.diesel.empty")),
                                 diesel.fuelTank().getCapacity()));
                         player.sendSystemMessage(gregtech.engine.fluid.FluidUnits.text(
                                 "jade.gt6ce.engine.diesel.exhaust",
-                                gregtech.engine.multiblock.MultiblockTools.tankContent(diesel.exhaustTank(), "Empty"),
+                                gregtech.engine.multiblock.MultiblockTools.tankContent(
+                                        diesel.exhaustTank(),
+                                        Component.translatable("message.gt6ce.engine.diesel.empty")),
                                 diesel.exhaustTank().getCapacity()));
                     } else if (engine instanceof KineticSteamEngineBlockEntity steam) {
-                        player.sendSystemMessage(Component.literal(steam.statusDescription()));
+                        player.sendSystemMessage(steam.statusDescription());
                     } else if (engine instanceof gregtech.content.blockentity.machine.PistonEngineBlockEntity piston) {
                         player.sendSystemMessage(piston.statusDescription());
                     }

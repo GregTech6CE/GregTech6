@@ -137,11 +137,14 @@ public final class LogisticsCoverInteraction {
         var type = LogisticsCoverType.of(cover);
         if (type != null && type.usesPriority())
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("Priority: " + type.effectivePriority(value(cover))),
+                    net.minecraft.network.chat.Component.translatable(
+                            "message.gt6ce.logistics_cover.priority", type.effectivePriority(value(cover))),
                     false);
         if (type != null && type.targetStackSize())
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("Target Stacksize: " + targetStackSize(cover)), false);
+                    net.minecraft.network.chat.Component.translatable(
+                            "message.gt6ce.logistics_cover.target_stacksize", targetStackSize(cover)),
+                    false);
     }
 
     public static InteractionResult use(

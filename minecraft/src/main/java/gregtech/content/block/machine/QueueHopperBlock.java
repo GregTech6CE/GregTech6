@@ -115,8 +115,7 @@ public class QueueHopperBlock extends CoveredDirectionalBlock
                 if (!level.isClientSide) {
                     queue.cycleMode(player.isCrouching());
                     GTToolHelper.damageForUse(held, 1, player);
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal(queue.getModeDescription()), false);
+                    player.displayClientMessage(queue.getModeDescription(), false);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
@@ -131,8 +130,7 @@ public class QueueHopperBlock extends CoveredDirectionalBlock
             // Magnifying glass: show mode info
             if (GTToolHelper.isMagnifyingGlass(held)) {
                 if (!level.isClientSide) {
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal(queue.getModeDescription()), false);
+                    player.displayClientMessage(queue.getModeDescription(), false);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }

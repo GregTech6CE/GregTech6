@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -201,14 +202,14 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity {
 
     // ---- Status display ---------------------------------------------------
 
-    public String statusDescription() {
-        if (shutdown) return "SHUTDOWN — Over Capacity";
-        if (!enabled) return "OFF";
+    public Component statusDescription() {
+        if (shutdown) return Component.translatable("message.gt6ce.engine.steam.shutdown");
+        if (!enabled) return Component.translatable("message.gt6ce.engine.steam.off");
         long cap = energyCapacity();
-        if (cap <= 0) return "OFF";
+        if (cap <= 0) return Component.translatable("message.gt6ce.engine.steam.off");
         long pct = kuEnergy.stored() * 100 / cap;
-        if (!isReadyToOutput()) return "STANDBY — Preheating (" + pct + "%)";
-        return "RUNNING — Output " + computeOutput() + " KU/t (" + pct + "%)";
+        if (!isReadyToOutput()) return Component.translatable("message.gt6ce.engine.steam.standby", pct);
+        return Component.translatable("message.gt6ce.engine.steam.running", computeOutput(), pct);
     }
 
     long computeOutput() {

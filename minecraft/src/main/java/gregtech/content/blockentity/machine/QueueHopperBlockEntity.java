@@ -477,8 +477,8 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
         return mMode;
     }
 
-    public String getModeDescription() {
-        return "Slot Size: " + (mMode <= 0 ? 64 : mMode);
+    public Component getModeDescription() {
+        return Component.translatable("message.gt6ce.queue_hopper.slot_size", mMode <= 0 ? 64 : mMode);
     }
 
     // ── Inventory helpers ───────────────────────────────────────────────

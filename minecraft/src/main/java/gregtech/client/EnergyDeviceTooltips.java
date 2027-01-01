@@ -104,56 +104,47 @@ public final class EnergyDeviceTooltips {
             String faceKey,
             boolean emitting,
             boolean alwaysShowRange) {
+        var unit = Component.translatable(energyUnitKey(type)).withStyle(energyUnitColor(type));
         var line = Component.translatable(emitting ? "gt.lang.energy.output" : "gt.lang.energy.input")
                 .withStyle(emitting ? ChatFormatting.RED : ChatFormatting.GREEN)
-                .append(Component.literal(": " + stats.recommended() + " ").withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(
-                                type == GregTechTags.Energy.RU
-                                        ? "gt.td.short.energy.kinetic_rotation"
-                                        : type == GregTechTags.Energy.RF
-                                                ? "gt.td.short.energy.redstone_flux"
-                                                : type == GregTechTags.Energy.HU
-                                                        ? "gt.td.short.energy.heat"
-                                                        : type == GregTechTags.Energy.STEAM
-                                                                ? "gt.td.short.energy.steam"
-                                                                : type == GregTechTags.Energy.MU
-                                                                        ? "gt.td.short.energy.magnetic"
-                                                                        : type == GregTechTags.Energy.CU
-                                                                                ? "gt.td.short.energy.cryo"
-                                                                                : type == GregTechTags.Energy.LU
-                                                                                        ? "gt.td.short.energy.light"
-                                                                                        : type == GregTechTags.Energy.QU
-                                                                                                ? "gt.td.short.energy.quantum"
-                                                                                                : "gt.td.short.energy.electricity")
-                        .withStyle(
-                                type == GregTechTags.Energy.RU
-                                        ? ChatFormatting.GREEN
-                                        : type == GregTechTags.Energy.RF
-                                                ? ChatFormatting.DARK_RED
-                                                : type == GregTechTags.Energy.HU
-                                                        ? ChatFormatting.RED
-                                                        : type == GregTechTags.Energy.STEAM
-                                                                ? ChatFormatting.GRAY
-                                                                : type == GregTechTags.Energy.MU
-                                                                        ? ChatFormatting.DARK_GRAY
-                                                                        : type == GregTechTags.Energy.CU
-                                                                                ? ChatFormatting.AQUA
-                                                                                : type == GregTechTags.Energy.LU
-                                                                                        ? ChatFormatting.YELLOW
-                                                                                        : type == GregTechTags.Energy.QU
-                                                                                                ? ChatFormatting
-                                                                                                        .LIGHT_PURPLE
-                                                                                                : ChatFormatting.BLUE))
-                .append(Component.literal("/t").withStyle(ChatFormatting.WHITE));
+                .append(Component.literal(": ").withStyle(ChatFormatting.WHITE));
         // LH omits both the range and face on fixed packets; the converter stats always include them.
         if (alwaysShowRange || stats.minimum() != stats.recommended() || stats.maximum() != stats.recommended()) {
-            line.append(Component.literal(" (")
-                            .append(TooltipHelper.range(stats.minimum(), stats.maximum()))
-                            .withStyle(ChatFormatting.WHITE))
-                    .append(Component.literal(", ").withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(faceKey).withStyle(ChatFormatting.WHITE))
-                    .append(Component.literal(")").withStyle(ChatFormatting.WHITE));
+            line.append(Component.translatable(
+                            "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                            stats.recommended(),
+                            unit,
+                            TooltipHelper.range(stats.minimum(), stats.maximum()),
+                            Component.translatable(faceKey))
+                    .withStyle(ChatFormatting.WHITE));
+        } else {
+            line.append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick", stats.recommended(), unit)
+                    .withStyle(ChatFormatting.WHITE));
         }
         return line;
+    }
+
+    private static String energyUnitKey(EnergyType type) {
+        if (type == GregTechTags.Energy.RU) return "gt.td.short.energy.kinetic_rotation";
+        if (type == GregTechTags.Energy.RF) return "gt.td.short.energy.redstone_flux";
+        if (type == GregTechTags.Energy.HU) return "gt.td.short.energy.heat";
+        if (type == GregTechTags.Energy.STEAM) return "gt.td.short.energy.steam";
+        if (type == GregTechTags.Energy.MU) return "gt.td.short.energy.magnetic";
+        if (type == GregTechTags.Energy.CU) return "gt.td.short.energy.cryo";
+        if (type == GregTechTags.Energy.LU) return "gt.td.short.energy.light";
+        if (type == GregTechTags.Energy.QU) return "gt.td.short.energy.quantum";
+        return "gt.td.short.energy.electricity";
+    }
+
+    private static ChatFormatting energyUnitColor(EnergyType type) {
+        if (type == GregTechTags.Energy.RU) return ChatFormatting.GREEN;
+        if (type == GregTechTags.Energy.RF) return ChatFormatting.DARK_RED;
+        if (type == GregTechTags.Energy.HU) return ChatFormatting.RED;
+        if (type == GregTechTags.Energy.STEAM) return ChatFormatting.GRAY;
+        if (type == GregTechTags.Energy.MU) return ChatFormatting.DARK_GRAY;
+        if (type == GregTechTags.Energy.CU) return ChatFormatting.AQUA;
+        if (type == GregTechTags.Energy.LU) return ChatFormatting.YELLOW;
+        if (type == GregTechTags.Energy.QU) return ChatFormatting.LIGHT_PURPLE;
+        return ChatFormatting.BLUE;
     }
 }

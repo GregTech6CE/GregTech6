@@ -241,8 +241,8 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     public List<net.minecraft.network.chat.Component> magnifyingGlassMessages() {
         boolean previous = structureOkay, formed = isStructureOk();
         var messages = new ArrayList<net.minecraft.network.chat.Component>();
-        messages.add(
-                net.minecraft.network.chat.Component.literal(MultiblockToolRules.structureMessage(previous, formed)));
+        messages.add(net.minecraft.network.chat.Component.translatable(
+                MultiblockToolRules.structureMessage(previous, formed)));
         if (!formed) MultiblockTools.appendDiagnosis(this, messages);
         if (previous && formed) TankInspection.append(hot, cold, messages::add);
         return List.copyOf(messages);

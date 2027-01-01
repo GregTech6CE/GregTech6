@@ -47,12 +47,18 @@ public final class LogisticsCoreControllerBlock extends CoveredDirectionalBlock
             if (player.getItemInHand(hand).isEmpty()) {
                 if (!level.isClientSide) {
                     var cpu = core.processorCounts();
-                    if (cpu == null) player.displayClientMessage(Component.literal("Structure Incomplete!"), false);
+                    if (cpu == null)
+                        player.displayClientMessage(
+                                Component.translatable("message.gt6ce.logistics_core.incomplete"), false);
                     else
                         player.displayClientMessage(
-                                Component.literal("Logic: " + cpu.logic() + ", Control: " + cpu.control()
-                                        + ", Storage: " + cpu.storage() + ", Conversion: " + cpu.conversion() + "; "
-                                        + cpu.fixedEnergyPerTick() + " EU/t"),
+                                Component.translatable(
+                                        "message.gt6ce.logistics_core.status",
+                                        cpu.logic(),
+                                        cpu.control(),
+                                        cpu.storage(),
+                                        cpu.conversion(),
+                                        cpu.fixedEnergyPerTick()),
                                 false);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);

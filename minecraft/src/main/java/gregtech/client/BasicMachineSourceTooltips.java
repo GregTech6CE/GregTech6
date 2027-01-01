@@ -38,20 +38,21 @@ public final class BasicMachineSourceTooltips {
                             .withStyle(ChatFormatting.WHITE));
         String energy = spec.energyType().equals("TU") ? chargedEnergy : spec.energyType();
         if (!energy.equals("TU")) {
-            var line = add(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
-                    .append(": ")
-                    .append(Component.literal(spec.energyIn() + " ").withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(OriginalBasicMachineRules.unitKey(energy))
-                            .withStyle(energyColor(energy)))
-                    .append(Component.literal("/t").withStyle(ChatFormatting.WHITE));
+            var unit = Component.translatable(OriginalBasicMachineRules.unitKey(energy))
+                    .withStyle(energyColor(energy));
+            var line = add(lines, "gt.lang.energy.input", ChatFormatting.GREEN).append(": ");
             if (spec.energyIn() != spec.energyInMin() || spec.energyIn() != spec.energyInMax()) {
-                var detail =
-                        Component.literal(" (").append(TooltipHelper.range(spec.energyInMin(), spec.energyInMax()));
+                var detail = TooltipHelper.range(spec.energyInMin(), spec.energyInMax());
                 if ((fc.energyInputs() & 63) != 63)
                     for (int side : OriginalBasicMachineRules.FACE_ORDER)
                         if ((fc.energyInputs() & (1 << side)) != 0)
                             detail.append(", ").append(Component.translatable(OriginalBasicMachineRules.faceKey(side)));
-                line.append(detail.append(")").withStyle(ChatFormatting.WHITE));
+                line.append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_detail", spec.energyIn(), unit, detail)
+                        .withStyle(ChatFormatting.WHITE));
+            } else {
+                line.append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick", spec.energyIn(), unit)
+                        .withStyle(ChatFormatting.WHITE));
             }
         }
         if (!multiblock) {

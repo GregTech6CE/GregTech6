@@ -12,15 +12,19 @@ public final class ConsumableRules {
         return (cost + 9999) / 10000;
     }
 
-    public static String blastResistance(double resistance) {
+    public record BlastResistanceInfo(String formattedValue, String ratingKey) {}
+
+    public static BlastResistanceInfo blastResistanceInfo(double resistance) {
         String value = (int) resistance + "." + (((int) (resistance * 10)) % 10);
-        String word = resistance < 4
-                ? "(Terrible)"
+        String ratingKey = resistance < 4
+                ? "message.gt6ce.scanner.blast_resistance.terrible"
                 : resistance < 12
-                        ? "(Ghast Proof)"
+                        ? "message.gt6ce.scanner.blast_resistance.ghast_proof"
                         : resistance < 16
-                                ? "(Creeper Proof)"
-                                : resistance <= 40 ? "(TNT Proof)" : "(Strong Dynamite Proof)";
-        return "Blast Resistance: " + value + " " + word;
+                                ? "message.gt6ce.scanner.blast_resistance.creeper_proof"
+                                : resistance <= 40
+                                        ? "message.gt6ce.scanner.blast_resistance.tnt_proof"
+                                        : "message.gt6ce.scanner.blast_resistance.strong_dynamite_proof";
+        return new BlastResistanceInfo(value, ratingKey);
     }
 }

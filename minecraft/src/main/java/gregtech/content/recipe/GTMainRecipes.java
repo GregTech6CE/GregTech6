@@ -34,13 +34,13 @@ public final class GTMainRecipes {
 
     private record Target(String name, RecipeMap map) {}
 
-    private record StackSpec(ChemIngredient ingredient, String label, boolean catalyst) {
-        private StackSpec labelled(String text) {
-            return new StackSpec(ingredient, text, catalyst);
+    private record StackSpec(ChemIngredient ingredient, String labelKey, boolean catalyst) {
+        private StackSpec labelled(String key) {
+            return new StackSpec(ingredient, key, catalyst);
         }
 
         private StackSpec kept() {
-            return new StackSpec(ingredient, label, true);
+            return new StackSpec(ingredient, labelKey, true);
         }
     }
 
@@ -82,7 +82,9 @@ public final class GTMainRecipes {
                     .build(),
             display(SCANNER_VISUALS, "GT6_Main:339", 16, 64)
                     .itemInputs(tech("blueprint", 1), tech("usb1_stick", 1))
-                    .itemOutputs(tech("usb1_stick", 1).labelled("Containing scanned Blueprint"), tech("blueprint", 1))
+                    .itemOutputs(
+                            tech("usb1_stick", 1).labelled("gt6ce.recipe.label.scanned_blueprint"),
+                            tech("blueprint", 1))
                     .build(),
             display(PRINTER, "GT6_Main:357", 16, 32)
                     .itemInputs(
@@ -105,19 +107,19 @@ public final class GTMainRecipes {
             // fluids the port registers (several GT6 machine blocks have different ids here).
             display(DID_YOU_KNOW, "Loader_Recipes_Hints:38", 0, 0)
                     .itemInputs(
-                            form("dust", "Cinnabar", 3).labelled("Throw three Units of Cinnabar into the Crucible"),
-                            tech("clay_crucible", 1).labelled("Wait until it melts into Mercury"),
-                            vanilla("glass_bottle", 1).labelled("Rightclick the Crucible with an Empty Bottle"),
-                            vanilla("redstone_ore", 1).labelled("Mine Vanilla Redstone Ore with a Club for Cinnabar"))
-                    .itemOutputs(tech("mercury_bottle", 1).labelled("A Bottle of Mercury"))
+                            form("dust", "Cinnabar", 3).labelled("gt6ce.recipe.hint.mercury.cinnabar"),
+                            tech("clay_crucible", 1).labelled("gt6ce.recipe.hint.mercury.melt"),
+                            vanilla("glass_bottle", 1).labelled("gt6ce.recipe.hint.mercury.bottle"),
+                            vanilla("redstone_ore", 1).labelled("gt6ce.recipe.hint.mercury.redstone_ore"))
+                    .itemOutputs(tech("mercury_bottle", 1).labelled("gt6ce.recipe.hint.mercury.output"))
                     .build(),
             display(DID_YOU_KNOW, "Loader_Recipes_Hints:44", 0, 0)
                     .itemInputs(
-                            form("ingot", "Fe", 1).labelled("Throw some Iron into the Crucible (leave room for Air)"),
-                            tech("clay_crucible", 1).labelled("Blow Air in with a running Engine"),
-                            form("ingot", "WroughtIron", 1).labelled("Wrought Iron works too"))
+                            form("ingot", "Fe", 1).labelled("gt6ce.recipe.hint.steel.iron"),
+                            tech("clay_crucible", 1).labelled("gt6ce.recipe.hint.steel.air"),
+                            form("ingot", "WroughtIron", 1).labelled("gt6ce.recipe.hint.steel.wrought_iron"))
                     .itemOutputs(
-                            form("ingot", "Steel", 1).labelled("Wait until it all turns into Steel"),
+                            form("ingot", "Steel", 1).labelled("gt6ce.recipe.hint.steel.output"),
                             form("dust", "Steel", 1),
                             form("plate", "Steel", 1),
                             form("stick", "Steel", 1),
@@ -125,11 +127,11 @@ public final class GTMainRecipes {
                     .build(),
             display(DID_YOU_KNOW, "Loader_Recipes_Hints:50", 0, 0)
                     .itemInputs(
-                            form("ingot", "Zn", 1).labelled("Dump some Zinc into the Crucible"),
-                            tech("clay_faucet", 1).labelled("Pour the Zinc with a Faucet on the Crucible"),
-                            form("plate", "Steel", 1).labelled("Put your Steel object into the Bathing Pot below it"))
+                            form("ingot", "Zn", 1).labelled("gt6ce.recipe.hint.galvanized_steel.zinc"),
+                            tech("clay_faucet", 1).labelled("gt6ce.recipe.hint.galvanized_steel.faucet"),
+                            form("plate", "Steel", 1).labelled("gt6ce.recipe.hint.galvanized_steel.bathing_pot"))
                     .itemOutputs(
-                            form("plate", "SteelGalvanized", 1).labelled("Galvanized Steel Plate"),
+                            form("plate", "SteelGalvanized", 1).labelled("gt6ce.recipe.hint.galvanized_steel.output"),
                             form("stick", "SteelGalvanized", 1),
                             form("screw", "SteelGalvanized", 1))
                     .fluidInputs(fluid("GenMolten_Zinc", 144))
@@ -207,7 +209,8 @@ public final class GTMainRecipes {
             display(UNBOXINATOR, "GT6_Main:386", 16, 16)
                     .itemInputs(registered("loot_crate", 1))
                     .itemOutputs(
-                            registered("loot_crate", 1).labelled("1 Vanilla Loot Table Stack"), registered("crate", 1))
+                            registered("loot_crate", 1).labelled("gt6ce.recipe.label.vanilla_loot_table_stack"),
+                            registered("crate", 1))
                     .build());
 
     private static final List<String> ENTRIES = new ArrayList<>();
@@ -270,8 +273,8 @@ public final class GTMainRecipes {
             var spec = specs.get(index);
             ItemStack stack = ChemRecipeResolver.resolveItem(spec.ingredient());
             if (stack == null || stack.isEmpty()) throw new MissingContent(side + " " + spec.ingredient());
-            if (spec.label() != null) {
-                Component name = Component.literal(spec.label());
+            if (spec.labelKey() != null) {
+                Component name = Component.translatable(spec.labelKey());
                 gregtech.bridge.platform.Mc.setCustomName(stack, name);
             }
             stacks[index] = stack;

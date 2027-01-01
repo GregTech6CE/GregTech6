@@ -36,9 +36,9 @@ public final class UtilityControllerTooltips {
         lines.add(Component.translatable("gt.lang.energy.output")
                 .withStyle(ChatFormatting.RED)
                 .append(": ")
-                .append(Component.literal(settings.rate() + " ").withStyle(ChatFormatting.WHITE))
-                .append(heatUnit(settings))
-                .append(Component.literal("/t").withStyle(ChatFormatting.WHITE)));
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick", settings.rate(), heatUnit(settings))
+                        .withStyle(ChatFormatting.WHITE)));
         var emitted = settings.energyType();
         if (emitted == gregtech.content.data.GregTechTags.Energy.KU)
             lines.add(Component.translatable("gt.lang.emits.redstoneflux.lossy")
@@ -66,15 +66,19 @@ public final class UtilityControllerTooltips {
         lines.add(Component.translatable("gt.lang.energy.output")
                 .withStyle(ChatFormatting.GREEN)
                 .append(": ")
-                .append(Component.literal(OriginalUtilityControllerData.LIGHTNING_PACKET + " ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
-                .append(Component.literal("/p (up to " + OriginalUtilityControllerData.LIGHTNING_AMPS + " Amps)")
+                .append(Component.translatable(
+                                "tooltip.gt6ce.lightning_rod.packet_output",
+                                OriginalUtilityControllerData.LIGHTNING_PACKET,
+                                Component.translatable("gt.td.short.energy.electricity")
+                                        .withStyle(ChatFormatting.BLUE),
+                                OriginalUtilityControllerData.LIGHTNING_AMPS)
                         .withStyle(ChatFormatting.WHITE)));
-        lines.add(Component.literal(OriginalUtilityControllerData.LIGHTNING_CAPACITY + " ")
-                .withStyle(ChatFormatting.WHITE)
-                .append(Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
-                .append(Component.literal(" per Lightning Strike").withStyle(ChatFormatting.GRAY)));
+        lines.add(Component.translatable(
+                        "tooltip.gt6ce.lightning_rod.per_strike",
+                        Component.literal(Long.toString(OriginalUtilityControllerData.LIGHTNING_CAPACITY))
+                                .withStyle(ChatFormatting.WHITE),
+                        Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
+                .withStyle(ChatFormatting.GRAY));
         parentTools(lines);
     }
 
@@ -92,14 +96,16 @@ public final class UtilityControllerTooltips {
         lines.add(Component.translatable("gt.lang.energy.input")
                 .withStyle(ChatFormatting.GREEN)
                 .append(": ")
-                .append(Component.literal(gregtech.content.multiblock.VonDaGraaggRules.INPUT_RECOMMENDED + " ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
-                .append(Component.literal("/t (" + gregtech.content.multiblock.VonDaGraaggRules.INPUT_MIN + " to "
-                                + gregtech.content.multiblock.VonDaGraaggRules.CAPACITY + ", ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("gt.lang.face.bottom").withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(")").withStyle(ChatFormatting.WHITE)));
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                                gregtech.content.multiblock.VonDaGraaggRules.INPUT_RECOMMENDED,
+                                Component.translatable("gt.td.short.energy.electricity")
+                                        .withStyle(ChatFormatting.BLUE),
+                                TooltipHelper.range(
+                                        gregtech.content.multiblock.VonDaGraaggRules.INPUT_MIN,
+                                        gregtech.content.multiblock.VonDaGraaggRules.CAPACITY),
+                                Component.translatable("gt.lang.face.bottom"))
+                        .withStyle(ChatFormatting.WHITE)));
         parentTools(lines);
     }
 

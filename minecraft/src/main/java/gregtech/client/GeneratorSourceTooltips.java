@@ -78,11 +78,11 @@ public final class GeneratorSourceTooltips {
         lines.add(gregtech.engine.fluid.FluidUnits.text(key)
                 .withStyle(labelColor)
                 .append(": ")
-                .append(Component.literal(rec + " ").withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(unit).withStyle(unitColor))
-                .append(Component.literal("/t (")
-                        .append(TooltipHelper.range(min, max))
-                        .append(")")
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_detail",
+                                rec,
+                                Component.translatable(unit).withStyle(unitColor),
+                                TooltipHelper.range(min, max))
                         .withStyle(ChatFormatting.WHITE)));
     }
 }

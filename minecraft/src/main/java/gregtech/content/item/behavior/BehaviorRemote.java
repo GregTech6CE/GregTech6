@@ -182,15 +182,15 @@ public final class BehaviorRemote {
         // UT.NBT.getNBT
         List<BlockPos> coords = getCoords(tag, level);
         if (coords.contains(pos)) {
-            message(player, "Coordinates removed!");
+            message(player, "message.gt6ce.remote.removed");
             coords.remove(pos);
         } else if (coords.size() >= MAX_COORDS) {
-            message(player, "Cant hold more than 64 Coordinates per Dimension!");
+            message(player, "message.gt6ce.remote.full", MAX_COORDS);
         } else if (target(level, pos) != null) {
-            message(player, "Coordinates added!");
+            message(player, "message.gt6ce.remote.added");
             coords.add(pos.immutable());
         } else {
-            message(player, "This cannot be added!");
+            message(player, "message.gt6ce.remote.invalid");
         }
         setCoords(tag, level, coords);
         StackData.write(stack, tag);
@@ -256,7 +256,7 @@ public final class BehaviorRemote {
      * that one player, not an action-bar message — the second argument {@code false} is what makes it
      * land in the chat, where GT6's chat messages go.
      */
-    private static void message(Player player, String text) {
-        player.displayClientMessage(Component.literal(text), false);
+    private static void message(Player player, String key, Object... args) {
+        player.displayClientMessage(Component.translatable(key, args), false);
     }
 }

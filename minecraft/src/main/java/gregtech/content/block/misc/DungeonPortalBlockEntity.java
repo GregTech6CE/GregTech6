@@ -88,8 +88,11 @@ public class DungeonPortalBlockEntity extends gregtech.content.blockentity.Energ
         var remote = linkedPortal();
         if (remote != null && player != null)
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("X: " + remote.worldPosition.getX() + "   Y: "
-                            + remote.worldPosition.getY() + "   Z: " + remote.worldPosition.getZ()),
+                    Component.translatable(
+                            "message.gt6ce.portal.coords",
+                            remote.worldPosition.getX(),
+                            remote.worldPosition.getY(),
+                            remote.worldPosition.getZ()),
                     false);
         return 10000L;
     }

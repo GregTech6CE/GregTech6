@@ -85,9 +85,11 @@ public class DungeonPortalBlock extends GTBlock implements EntityBlock, TooltipB
         var remote = portal.linkedPortal();
         if (eye && remote != null)
             player.displayClientMessage(
-                    Component.literal("X: " + remote.getBlockPos().getX() + "   Y: "
-                            + remote.getBlockPos().getY() + "   Z: "
-                            + remote.getBlockPos().getZ()),
+                    Component.translatable(
+                            "message.gt6ce.portal.coords",
+                            remote.getBlockPos().getX(),
+                            remote.getBlockPos().getY(),
+                            remote.getBlockPos().getZ()),
                     false);
         return InteractionResult.CONSUME;
     }

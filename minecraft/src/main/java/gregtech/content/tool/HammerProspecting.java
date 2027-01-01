@@ -23,7 +23,11 @@ public final class HammerProspecting {
         var pos = context.getClickedPos();
         var clicked = level.getBlockState(pos);
         if (clicked.getBlock() instanceof OreBlock) {
-            player.displayClientMessage(clicked.getBlock().getName().copy().append("!"), false);
+            player.displayClientMessage(
+                    Component.translatable(
+                            "message.gt6ce.prospect.ore_direct",
+                            clicked.getBlock().getName()),
+                    false);
             GTToolHelper.damageForToolClickReturn(
                     context.getItemInHand(),
                     100,
@@ -44,15 +48,14 @@ public final class HammerProspecting {
             cursor.move(context.getClickedFace().getOpposite());
             if (!level.hasChunkAt(cursor) || level.isOutsideBuildHeight(cursor)) break;
             var state = level.getBlockState(cursor);
-            String message = null;
-            if (state.getFluidState().is(Fluids.LAVA)) message = "There is Lava behind this Rock";
-            else if (!state.getFluidState().isEmpty()) message = "There is a Fluid behind this Rock";
+            String messageKey = null;
+            if (state.getFluidState().is(Fluids.LAVA)) messageKey = "message.gt6ce.prospect.lava";
+            else if (!state.getFluidState().isEmpty()) messageKey = "message.gt6ce.prospect.fluid";
             else if (state.is(Blocks.INFESTED_STONE)
-                    || state.getCollisionShape(level, cursor).isEmpty())
-                message = "There is an Air Pocket behind this Rock";
-            else if (i < 4 && !state.equals(clicked)) message = "Material is changing behind this Rock";
-            if (message != null) {
-                player.displayClientMessage(Component.literal(message), false);
+                    || state.getCollisionShape(level, cursor).isEmpty()) messageKey = "message.gt6ce.prospect.air";
+            else if (i < 4 && !state.equals(clicked)) messageKey = "message.gt6ce.prospect.material_change";
+            if (messageKey != null) {
+                player.displayClientMessage(Component.translatable(messageKey), false);
                 notified = true;
                 break;
             }
@@ -68,12 +71,12 @@ public final class HammerProspecting {
             var block = level.getBlockState(sample).getBlock();
             if (block instanceof OreBlock) {
                 player.displayClientMessage(
-                        Component.literal("Found traces of ").append(block.getName()), false);
+                        Component.translatable("message.gt6ce.prospect.found_traces", block.getName()), false);
                 notified = true;
                 break;
             }
         }
-        if (!notified) player.displayClientMessage(Component.literal("No traces of Ore found"), false);
+        if (!notified) player.displayClientMessage(Component.translatable("message.gt6ce.prospect.no_traces"), false);
         GTToolHelper.damageForToolClickReturn(
                 context.getItemInHand(),
                 10000,

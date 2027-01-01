@@ -71,7 +71,7 @@ public class GearboxBlock extends CoveredBlock
                 if (!player.getAbilities().instabuild) {
                     int slot = matchingGearSlot(player, gear);
                     if (slot < 0) {
-                        player.sendSystemMessage(Component.literal("A matching large gear is required."));
+                        player.sendSystemMessage(Component.translatable("message.gt6ce.gearbox.missing_gear"));
                         return InteractionResult.CONSUME;
                     }
                     player.getInventory().removeItem(slot, 1);
@@ -92,10 +92,12 @@ public class GearboxBlock extends CoveredBlock
             GTToolHelper.damageForToolClickReturn(held, 10000, player);
             return InteractionResult.CONSUME;
         }
-        player.sendSystemMessage(Component.literal(
+        player.sendSystemMessage(Component.translatable(
                 gearbox.gearsWork()
-                        ? gearbox.isJammed() ? "Gears interlocked, but stopped." : "Gears interlocked properly."
-                        : "Gears interlocked improperly."));
+                        ? gearbox.isJammed()
+                                ? "message.gt6ce.gearbox.interlocked_stopped"
+                                : "message.gt6ce.gearbox.interlocked_ok"
+                        : "message.gt6ce.gearbox.interlocked_bad"));
         GTToolHelper.damageForToolClickReturn(held, 1, player);
         return InteractionResult.CONSUME;
     }

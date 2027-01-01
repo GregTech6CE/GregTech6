@@ -110,15 +110,19 @@ public final class FunctionalBlockTooltips {
     }
 
     private static Component energy(String key, long amount, String unitKey, Component face, ChatFormatting color) {
-        var line = label(key, color)
-                .append(Component.literal(Long.toString(amount) + " ").withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(unitKey)
-                        .withStyle(unitKey.endsWith("heat") ? ChatFormatting.RED : ChatFormatting.GRAY));
-        if (face != null)
-            line.append(Component.literal("/t (").withStyle(ChatFormatting.WHITE))
-                    .append(face.copy().withStyle(ChatFormatting.WHITE))
-                    .append(Component.literal(")").withStyle(ChatFormatting.WHITE));
-        return line;
+        var unit = Component.translatable(unitKey)
+                .withStyle(unitKey.endsWith("heat") ? ChatFormatting.RED : ChatFormatting.GRAY);
+        var line = label(key, color);
+        if (face != null) {
+            return line.append(Component.translatable(
+                            "tooltip.gt6ce.ui.value_unit_per_tick_detail",
+                            amount,
+                            unit,
+                            face.copy().withStyle(ChatFormatting.WHITE))
+                    .withStyle(ChatFormatting.WHITE));
+        }
+        return line.append(Component.literal(Long.toString(amount) + " ").withStyle(ChatFormatting.WHITE))
+                .append(unit);
     }
 
     private static void appendFacingWrench(List<Component> lines) {

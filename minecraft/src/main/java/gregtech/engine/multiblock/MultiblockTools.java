@@ -134,13 +134,14 @@ public final class MultiblockTools {
     }
 
     /** Original FluidTankGT.content; preserve full long amounts and translatable native names. */
-    public static Component tankContent(gregtech.engine.fluid.FluidTankGT tank, String emptyMessage) {
-        if (tank.isEmpty()) return Component.literal(emptyMessage);
+    public static Component tankContent(gregtech.engine.fluid.FluidTankGT tank, Component emptyMessage) {
+        if (tank.isEmpty()) return emptyMessage;
         var fluid = tank.getFluidLong();
-        return Component.literal(MultiblockToolRules.amount(tank.getAmount()) + " "
-                        + gregtech.engine.fluid.FluidUnits.unit() + " of ")
-                .append(fluid.displayName())
-                .append(gregtech.content.registry.GTFluids.isGas(fluid) ? " (Gaseous)" : " (Liquid)");
+        String key = gregtech.content.registry.GTFluids.isGas(fluid)
+                ? "message.gt6ce.multiblock.tank_content.gaseous"
+                : "message.gt6ce.multiblock.tank_content.liquid";
+        return gregtech.engine.fluid.FluidUnits.text(
+                key, MultiblockToolRules.amount(tank.getAmount()), fluid.displayName());
     }
 
     /**

@@ -91,7 +91,9 @@ public final class ComponentCoverInteraction {
                 if (screw || glass) {
                     int slot = ComponentCoverRuntime.slot(stack);
                     player.displayClientMessage(
-                            Component.literal(slot < 0 ? "Takes from Slot: " + (-1 - slot) : "Puts into Slot: " + slot),
+                            slot < 0
+                                    ? Component.translatable("message.gt6ce.cover.robot_arm.takes_from_slot", -1 - slot)
+                                    : Component.translatable("message.gt6ce.cover.robot_arm.puts_into_slot", slot),
                             false);
                 }
             } else if (screw) {

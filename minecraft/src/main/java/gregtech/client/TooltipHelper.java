@@ -94,11 +94,12 @@ public final class TooltipHelper {
                 .append(Component.translatable("gt.lang.energy.input")
                         .append(": ")
                         .withStyle(ChatFormatting.GREEN))
-                .append(Component.literal(formatLong(nominal)).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(" " + unit + "/t").withStyle(ChatFormatting.GREEN))
-                .append(Component.literal(" (")
-                        .append(Component.translatable("tooltip.gt6ce.ui.range", formatLong(min), formatLong(max)))
-                        .append(", " + dirLabel + ")")
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                                formatLong(nominal),
+                                Component.literal(unit).withStyle(ChatFormatting.GREEN),
+                                Component.translatable("tooltip.gt6ce.ui.range", formatLong(min), formatLong(max)),
+                                dirLabel)
                         .withStyle(ChatFormatting.WHITE));
     }
 
@@ -108,7 +109,7 @@ public final class TooltipHelper {
                 .append(Component.translatable("gt.lang.energy.output")
                         .append(": ")
                         .withStyle(ChatFormatting.RED))
-                .append(Component.literal(formatLong(amount) + " " + unit + "/t")
+                .append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick", formatLong(amount), unit)
                         .withStyle(ChatFormatting.WHITE));
     }
 

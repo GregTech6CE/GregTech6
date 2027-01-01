@@ -247,7 +247,7 @@ public final class ItemBehaviors {
         var scanner = gregtech.engine.tool.ScannerEnergyRules.forItem(id);
         if (scanner != null) {
             if (!(player instanceof net.minecraft.server.level.ServerPlayer)) return Outcome.refused(stack);
-            List<String> lines = new ArrayList<>();
+            List<Component> lines = new ArrayList<>();
             long cost = BehaviorCropnalyzer.scan(level, pos, lines);
             if (cost <= 0) {
                 if (!scanner.scansBlocks()) return Outcome.refused(stack);
@@ -256,7 +256,7 @@ public final class ItemBehaviors {
             lastScanCost = cost;
             if (stack.getItem() instanceof gregtech.content.item.ScannerItem item
                     && item.useEnergy(stack, cost, player)) {
-                for (String line : lines) player.displayClientMessage(Component.literal(line), false);
+                for (Component line : lines) player.displayClientMessage(line, false);
             }
             // Both original behaviors consume the server click even when payment fails.
             return Outcome.acted(stack);

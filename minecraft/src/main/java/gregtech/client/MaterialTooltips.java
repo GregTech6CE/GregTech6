@@ -248,20 +248,33 @@ public final class MaterialTooltips {
         double weightKg = weightKg(mat, amount);
         long frac = ((long) (weightKg * 1000)) % 1000;
 
-        return Component.empty()
-                .append(Component.literal(displayUnits(amount) + " ").withStyle(ChatFormatting.WHITE))
-                .append(MaterialPresentation.name(mat).copy().withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(" (").withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("M: ").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(String.valueOf(mat.getMeltingPoint())).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("K ").withStyle(ChatFormatting.RED))
-                .append(Component.literal(" B: ").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(String.valueOf(mat.getBoilingPoint())).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("K ").withStyle(ChatFormatting.RED))
-                .append(Component.literal(" W: ").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(formatWeight(weightKg, frac)).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("kg").withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(")").withStyle(ChatFormatting.WHITE));
+        Component kelvin = Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".ui.unit.kelvin")
+                .withStyle(ChatFormatting.RED);
+        Component melting = Component.translatable(
+                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".material.melting_point",
+                        Component.literal(String.valueOf(mat.getMeltingPoint())).withStyle(ChatFormatting.WHITE),
+                        kelvin)
+                .withStyle(ChatFormatting.AQUA);
+        Component boiling = Component.translatable(
+                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".material.boiling_point",
+                        Component.literal(String.valueOf(mat.getBoilingPoint())).withStyle(ChatFormatting.WHITE),
+                        kelvin)
+                .withStyle(ChatFormatting.AQUA);
+        Component weight = Component.translatable(
+                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".material.weight",
+                        Component.literal(formatWeight(weightKg, frac)).withStyle(ChatFormatting.WHITE),
+                        Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".ui.unit.kilogram")
+                                .withStyle(ChatFormatting.YELLOW))
+                .withStyle(ChatFormatting.AQUA);
+
+        return Component.translatable(
+                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".material.contained_line",
+                        Component.literal(displayUnits(amount)).withStyle(ChatFormatting.WHITE),
+                        MaterialPresentation.name(mat).copy().withStyle(ChatFormatting.YELLOW),
+                        melting,
+                        boiling,
+                        weight)
+                .withStyle(ChatFormatting.WHITE);
     }
 
     /** {@code (g/cm³ × amount × 0.111 - /U  -> kg}, same as GT6 {@code OreDictMaterial#getWeight}. */
@@ -324,10 +337,13 @@ public final class MaterialTooltips {
         tooltip.add(Component.empty()
                 .append(Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".fuel_value.label")
                         .withStyle(ChatFormatting.RED))
-                .append(Component.literal(Long.toString(burnValue)).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(" (" + heat + " ").withStyle(ChatFormatting.WHITE))
-                .append(Component.literal("HU").withStyle(ChatFormatting.RED))
-                .append(Component.literal(")").withStyle(ChatFormatting.WHITE)));
+                .append(Component.translatable(
+                                "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".fuel_value.amount",
+                                burnValue,
+                                heat,
+                                Component.translatable("gt.td.short.energy.heat")
+                                        .withStyle(ChatFormatting.RED))
+                        .withStyle(ChatFormatting.WHITE)));
     }
 
     public static void appendFlammableTooltip(GTMaterial material, List<Component> tooltip) {
