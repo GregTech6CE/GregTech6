@@ -3,7 +3,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.content.block.machine.LogisticsCoreControllerBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.logistics.LogisticsCoreLayout;
 import gregtech.content.logistics.LogisticsCoreLayout.Counts;
@@ -42,7 +41,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class LogisticsCoreControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Receiver,
                 WithMachineEnergy.Capacitor,
-                CoverDrops.Machine,
                 MultiblockPortOwner,
                 LogisticsCoverHost,
                 BlockContents,

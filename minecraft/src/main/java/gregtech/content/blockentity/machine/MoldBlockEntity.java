@@ -7,7 +7,6 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
@@ -50,11 +49,7 @@ import org.jetbrains.annotations.Nullable;
  * soft hammer reset, and pincers item pickup.
  */
 public class MoldBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy,
-                CoverDrops.Machine,
-                MoldAutomation.Access,
-                BlockContents,
-                gregtech.api.sensor.TemperatureSource {
+        implements WithMachineEnergy, MoldAutomation.Access, BlockContents, gregtech.api.sensor.TemperatureSource {
 
     private final CrucibleSpec spec;
 

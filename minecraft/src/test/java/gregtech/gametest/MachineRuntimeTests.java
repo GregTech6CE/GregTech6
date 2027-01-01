@@ -11,7 +11,6 @@ import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.CoverAdmission;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.fluid.CreativeFluidTankData;
@@ -258,7 +257,7 @@ public final class MachineRuntimeTests {
             if (entity instanceof CreativeFluidTankBlockEntity creative) {
                 creative.setLockedFluid(water);
                 var state = entity.getBlockState();
-                var drops = CoverDrops.capture(state, level, entity, Block.getDrops(state, level, pos, entity));
+                var drops = Block.getDrops(state, level, pos, entity);
                 helper.assertTrue(drops.size() == 1 && CreativeFluidTankData.read(drops.get(0), level.registryAccess()).equals(water),
                         "The creative tank drop lost its locked fluid");
             } else helper.assertTrue(direct.fill(water, FluidAction.EXECUTE) == 1000, "Cannot fill drum");

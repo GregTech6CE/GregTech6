@@ -8,7 +8,6 @@ import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +20,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 {@code BlockTreeLog1}: the naturally fallen dry, rotten, mossy and frozen logs. */
@@ -74,11 +72,6 @@ public final class FallenLogBlock extends RotatedPillarBlock implements Interact
             case MOSSY -> GTItems.getStack(MaterialPrefix.dust, WoodMaterials.WoodMossy);
             case FROZEN -> GTItems.getStack(MaterialPrefix.dust, Materials.Ice);
         };
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(this));
     }
 
     @Override

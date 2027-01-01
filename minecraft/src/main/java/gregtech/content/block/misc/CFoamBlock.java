@@ -2,15 +2,12 @@ package gregtech.content.block.misc;
 
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTConstructionBlocks;
-import java.util.Collections;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /**
  * GT6's construction foam ({@code MultiTileEntityCFoam} and the hardened {@code BlocksGT.CFoam}).
@@ -41,13 +38,6 @@ public class CFoamBlock extends ColoredConstructionBlock {
     @Override
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
         entity.causeFallDamage(fallDistance, 0.5f, level.damageSources().fall());
-    }
-
-    /** GT6's {@code removeFoam}: wet foam is scraped away, only the hardened block drops itself. */
-    @Override
-    public List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        if (fresh) return Collections.emptyList();
-        return super.getDrops(state, builder);
     }
 
     /** The hardened block this foam turns into (GT6's {@code BlocksGT.CFoam}). */

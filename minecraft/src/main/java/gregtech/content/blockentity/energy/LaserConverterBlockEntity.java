@@ -5,7 +5,6 @@ import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.LaserConverterBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.energy.LaserSpec;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.energy.EnergyConversionMeter;
@@ -25,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Packet-preserving conversion, with the original 50% EU/LU and 8:1 RF/LU ratios. */
 public final class LaserConverterBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider {
+        implements WithMachineEnergy, MachineControl.Provider {
     private final ControlPanel control;
     private final EnergyBuffer energy;
     private final EnergyConversionMeter meter = new EnergyConversionMeter();

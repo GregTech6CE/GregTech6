@@ -104,6 +104,10 @@ public final class BlockEntityData {
         write(stack, tag);
     }
 
+    public static void update(ItemStack stack, BlockEntityType<?> type, Consumer<CompoundTag> action) {
+        update(stack, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type).toString(), action);
+    }
+
     /** Read-modify-write helper preserving the typed block-entity {@code "id"} on 1.21.1. */
     public static void update(ItemStack stack, String blockEntityId, Consumer<CompoundTag> action) {
         var tag = readOrEmpty(stack);

@@ -6,7 +6,6 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.TreeHoleBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +25,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -130,11 +128,5 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
                 : (l, p, s, be) -> {
                     if (be instanceof TreeHoleBlockEntity hole) hole.tick();
                 };
-    }
-
-    /** GT6 {@code getDrops}: a hole drops the log it was cut into. */
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(gregtech.content.registry.GTWoods.log(species)));
     }
 }

@@ -66,7 +66,7 @@ import org.jetbrains.annotations.Nullable;
  * block's {@link #STONE} property before the entity is dropped — {@code LevelChunk#setBlockEntity}
  * refuses to store it because the ore state no longer accepts a block entity.
  */
-public class OreBlock extends GTBlock implements MaterialBlockLike {
+public class OreBlock extends GTBlock implements MaterialBlockLike, BlockDrops.Dynamic {
     /** The host rock of this ore — {@link OreHostStone#STONE} unless worldgen placed it elsewhere. */
     public static final EnumProperty<OreHostStone> STONE = OreHostStone.property();
 
@@ -236,6 +236,11 @@ public class OreBlock extends GTBlock implements MaterialBlockLike {
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        return super.getDrops(
+                state, withBlockDrops(builder, out -> oreDrops(state, builder).forEach(out)));
+    }
+
+    private List<ItemStack> oreDrops(BlockState state, LootParams.Builder builder) {
         OreHostStone host = stoneOf(state);
         if (host.isBedrock()) return Collections.emptyList();
         OreHarvest harvest = OreHarvest.from(builder);

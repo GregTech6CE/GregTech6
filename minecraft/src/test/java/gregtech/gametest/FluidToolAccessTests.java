@@ -11,11 +11,9 @@ import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
-import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverAttachmentBehaviors;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
@@ -113,23 +111,14 @@ public final class FluidToolAccessTests {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "mixer_bronze"));
         var state = block.defaultBlockState();
         level.setBlockAndUpdate(pos, state);
-        var type = level.getBlockEntity(pos).getType();
-        class Shell extends MachineBlockEntity {
-            Shell() {
-                super(type, pos, state, StateFormat.FLAT);
-            }
-        }
-        var shell = MachineDefinition.finish(new Shell());
-        shell.replaced();
-        var item = new ItemStack(block);
-        var working = new net.minecraft.nbt.CompoundTag();
-        working.putLong("gt.energy", 250L);
-        working.putInt("gt.mold.shape", 1);
-        working.put("gt.inventory", new net.minecraft.nbt.CompoundTag());
-        BlockEntityData.write(item, working, type);
-        helper.assertTrue(BlockEntityData.read(item) != null, "Expected a machine data payload");
-        CoverDrops.capture(state, level, shell, java.util.List.of(item));
-        helper.assertTrue(BlockEntityData.read(item) == null, "A removed machine kept its internal data on the item");
+        var mixer = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        mixer.inventory().setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3));
+        helper.assertTrue(mixer.inventory().getStackInSlot(0).getCount() == 3, "missing mixer inventory");
+        level.removeBlock(pos, false);
+        var drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, mixer);
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(block.asItem())
+                        && !BlockEntityData.has(drops.get(0)),
+                "A removed mixer kept its working data on the item: " + drops);
         helper.succeed();
     }
 

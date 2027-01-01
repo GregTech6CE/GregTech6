@@ -216,12 +216,6 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
-    }
-
-    @Override
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.crank.1"));
         tooltip.add(Component.translatable("gt.tooltip.crank.2"));

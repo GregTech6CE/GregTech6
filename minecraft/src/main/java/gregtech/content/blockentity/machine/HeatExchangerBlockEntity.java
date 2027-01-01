@@ -5,7 +5,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.content.block.machine.HeatExchangerBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.EnergyTransfer;
@@ -25,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class HeatExchangerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Thermal, BufferedHeatHandler, CoverDrops.Machine, FluidToolTarget, PlungerTarget {
+        implements WithMachineEnergy.Thermal, BufferedHeatHandler, FluidToolTarget, PlungerTarget {
     private final HeatExchangerRules.Settings settings;
     private final MachineTanks tanks;
     private final FluidTankGT hot, cold;

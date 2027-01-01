@@ -1,8 +1,6 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.data.MaterialPrefix;
-import gregtech.content.registry.GTItems;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.util.List;
@@ -16,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 
 /** The nine GT6 {@code BlockRockOres} variants generated as overworld layers and Nether quartz. */
-public final class RockOreBlock extends IconSetBlock implements DenseOreBlock {
+public final class RockOreBlock extends IconSetBlock implements DenseOreBlock, BlockDrops.Dynamic {
     public record Spec(String material, int harvestLevel, float hardnessMultiplier, boolean flammable) {}
 
     private static final Map<String, Spec> SPECS = SpecialOreDefinitions.rocks().entrySet().stream()
@@ -50,14 +48,10 @@ public final class RockOreBlock extends IconSetBlock implements DenseOreBlock {
     /** GT6 drops two raw ores, or 2..(2N+3) with Fortune N. Silk Touch keeps the block. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        OreHarvest harvest = OreHarvest.from(builder);
-        if (harvest.silkTouch()) {
-            return List.of(new ItemStack(this));
-        }
-        int fortune = Math.max(0, harvest.fortune());
-        int amount = fortune == 0 ? 2 : 2 + builder.getLevel().random.nextInt(fortune * 2 + 2);
-        ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, material(), amount);
-        return raw.isEmpty() ? List.of() : List.of(raw);
+        return super.getDrops(state, withBlockDrops(builder, out -> {
+            var raw = OreHarvest.denseDrop(state, material(), builder);
+            if (!raw.isEmpty()) out.accept(raw);
+        }));
     }
 
     /** GT6 rock ores have a one-in-eight chance to grant one XP. */

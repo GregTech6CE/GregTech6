@@ -7,7 +7,6 @@ import gregtech.api.multiblock.StructurePorts;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.OriginalLargeBoilerControllerBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.multiblock.AxialStructureTransform;
@@ -67,7 +66,6 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
         implements WithMachineEnergy.Thermal,
                 PlungerTarget,
                 BufferedHeatHandler,
-                CoverDrops.Machine,
                 MultiblockPortOwner,
                 gregtech.engine.multiblock.MultiblockToolTarget,
                 gregtech.api.sensor.CompressionSensorSource,
@@ -175,11 +173,6 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
 
     public GTFluidHandler directFluidHandler() {
         return controllerFluids;
-    }
-
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return "gt.efficiency".equals(key);
     }
 
     /** Portable item payload: repair state only, never stored water, steam or heat. */

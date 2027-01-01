@@ -6,7 +6,6 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.CoverAdmission;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
@@ -24,11 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Packet input, standard machine cover hosting, control switch, and persistence shared by automatic tools. */
 public abstract class AutoToolBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Receiver,
-                CoverDrops.Machine,
-                PanelCoverHost,
-                MachineControl.Provider,
-                BlockContents {
+        implements WithMachineEnergy.Receiver, PanelCoverHost, MachineControl.Provider, BlockContents {
     protected final EnergyBuffer energy = new EnergyBuffer(context);
     protected boolean stopped;
     private final ItemStack[] covers = {

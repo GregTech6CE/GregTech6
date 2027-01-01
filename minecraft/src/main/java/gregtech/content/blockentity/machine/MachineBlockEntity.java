@@ -101,8 +101,6 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     final <T> @Nullable T protocol(ProtocolSlot<T> slot, @Nullable Direction side) {
         var route = route(slot);
         if (route == null) return null;
-        // Loot can be assembled after permanent removal. This is metadata, never a live port.
-        if (slot == ProtocolSlot.DROPS) return route.view(side);
         connect();
         return runtime.port(route, side);
     }

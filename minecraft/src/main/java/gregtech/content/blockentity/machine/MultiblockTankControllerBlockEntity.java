@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.fluid.FluidAmount;
@@ -33,10 +32,7 @@ import net.minecraft.world.level.material.Fluids;
  * valid shell parts delegate fluid I/O to this controller.
  */
 public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy,
-                CoverDrops.Machine,
-                gregtech.engine.multiblock.MultiblockPortOwner,
-                TrackedMultiblock {
+        implements WithMachineEnergy, gregtech.engine.multiblock.MultiblockPortOwner, TrackedMultiblock {
     private final StructureLink structure = installStructure(this);
     private final TankValveParameters valveSpec;
     private final FluidTankGT tank;
@@ -52,12 +48,6 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
                 .setMaxTemperature(valveSpec.meltingPoint())
                 .setOnChanged(this::setChanged);
         exposeFluids(side -> tankHandler);
-    }
-
-    /** Like a portable tank, the valve carries its vessel data but not separately dropped covers. */
-    @Override
-    public boolean keepsMachineItemField(String key) {
-        return true;
     }
 
     public TankValveParameters valveSpec() {

@@ -2,6 +2,7 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.energy.ReactorCore2x2BlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
@@ -125,10 +126,9 @@ public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
     @Override
     protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new ItemStack(this);
-        // GT6 keeps coolant, heat and rods out of the item; rods drop separately via BlockContents.
-        ReactorPorts.saveItemState(stack, state);
-        return java.util.List.of(stack);
+        var drops = super.baseDrops(state, builder);
+        BlockDrops.updateSelf(this, drops, stack -> ReactorPorts.saveItemState(stack, state));
+        return drops;
     }
 
     @Override

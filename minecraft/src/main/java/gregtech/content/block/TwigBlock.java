@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** Source MultiTileEntityStick: biome/dimension wood, including dead, mossy and rotten wood. */
-public class TwigBlock extends Block implements InteractableBlock {
+public class TwigBlock extends Block implements InteractableBlock, BlockDrops.Dynamic {
     /** Right-click picks the twigs up as sticks. */
     @Override
     public InteractionResult useBlock(
@@ -66,6 +66,11 @@ public class TwigBlock extends Block implements InteractableBlock {
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        return super.getDrops(
+                state, withBlockDrops(builder, out -> twigDrops(builder).forEach(out)));
+    }
+
+    private List<ItemStack> twigDrops(LootParams.Builder builder) {
         if (placed) return Collections.singletonList(new ItemStack(Items.STICK));
         ItemStack tool =
                 builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);

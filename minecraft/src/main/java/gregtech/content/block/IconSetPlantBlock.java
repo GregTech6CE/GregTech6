@@ -26,11 +26,4 @@ public class IconSetPlantBlock extends GTBushBlock {
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
-
-    @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
-            net.minecraft.world.level.block.state.BlockState state,
-            net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
-    }
 }

@@ -107,10 +107,4 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
                 ? ToolInteractionSpec.facing(FACING, MachineRotationType.HORIZONTAL)
                 : null;
     }
-
-    @Override
-    public java.util.List<ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new ItemStack(this));
-    }
 }

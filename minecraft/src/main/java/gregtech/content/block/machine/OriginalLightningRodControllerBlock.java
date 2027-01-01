@@ -10,7 +10,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
@@ -19,9 +18,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.HitResult;
 
 /** GT6 numeric ID 17998: the controller occupies the bottom-center tungsten wall. */
 public final class OriginalLightningRodControllerBlock extends CoveredBlock
@@ -45,36 +41,6 @@ public final class OriginalLightningRodControllerBlock extends CoveredBlock
     @Override
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.UtilityControllerTooltips.lightning(tooltip);
-    }
-
-    @Override
-    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
-        ItemStack stack = new ItemStack(this);
-        if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
-                instanceof LightningRodControllerBlockEntity rod) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    rod,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            rod, context.getLevel().registryAccess()));
-            data.remove("gt.energy");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return List.of(stack);
-    }
-
-    @Override
-    protected ItemStack onGetCloneItemStack(
-            BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        ItemStack stack = new ItemStack(this);
-        if (level.getBlockEntity(pos) instanceof LightningRodControllerBlockEntity rod) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    rod,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            rod, rod.getLevel().registryAccess()));
-            data.remove("gt.energy");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return stack;
     }
 
     @Override

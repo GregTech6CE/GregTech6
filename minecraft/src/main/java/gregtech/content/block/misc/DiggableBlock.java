@@ -5,6 +5,7 @@ import gregtech.bridge.block.GTFallingBlock;
 import gregtech.bridge.block.PlantSustain;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
  * halve a walking creature's horizontal motion; the five clays stay put and cannot grow plants.
  * Each variant always drops four of its exact GT6 ball/ingot item, independently of Fortune.
  */
-public final class DiggableBlock extends GTFallingBlock implements TooltipBlock {
+public final class DiggableBlock extends GTFallingBlock implements TooltipBlock, BlockDrops.Dynamic {
     public enum Variant {
         MUD("mud", "mud_2", MapColor.DIRT),
         BROWN_CLAY("clay_brown", "brown_clay", MapColor.CLAY),
@@ -105,6 +106,11 @@ public final class DiggableBlock extends GTFallingBlock implements TooltipBlock 
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        return super.getDrops(
+                state, withBlockDrops(builder, out -> materialDrops().forEach(out)));
+    }
+
+    private List<ItemStack> materialDrops() {
         if (variant == Variant.TURF) {
             ItemStack peat = GTItems.getStack(MaterialPrefix.ingot, Materials.Peat, 4);
             if (peat.isEmpty()) throw new IllegalStateException("Missing GT6 peat ingot drop");

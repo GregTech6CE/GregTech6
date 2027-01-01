@@ -1,7 +1,9 @@
 package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -35,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6 MultiTileEntitySandwich: layered food that can also provide redstone. */
 public final class SandwichBlock extends CoveredBlock
-        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock, BlockDrops.Dynamic {
     private static final VoxelShape DEFAULT_SHAPE = Block.box(1, 0, 1, 15, 1, 15);
 
     public SandwichBlock(Properties properties) {
@@ -165,17 +167,24 @@ public final class SandwichBlock extends CoveredBlock
 
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof SandwichBlockEntity sandwich) {
-            ItemStack drop = sandwich.consumeDrop();
-            return drop.isEmpty() ? List.of() : List.of(drop);
-        }
-        return List.of(new ItemStack(this));
+        var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        var drop = entity instanceof SandwichBlockEntity sandwich ? sandwich.consumeDrop() : new ItemStack(this);
+        if (!drop.isEmpty()) withBlockDrops(builder, out -> out.accept(drop));
+        return super.baseDrops(state, builder);
+    }
+
+    @Override
+    public boolean isHostDrop(ItemStack stack) {
+        return !stack.isEmpty();
     }
 
     @Override
     protected void baseOnRemove(
             BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich) {
+        if (!state.is(newState.getBlock())
+                && level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich
+                && !CoverDrops.hasPlayerHarvest(sandwich)
+                && !CoverDrops.isDropSuppressed(sandwich)) {
             ItemStack drop = sandwich.consumeDrop();
             if (!drop.isEmpty()) popResource(level, pos, drop);
         }

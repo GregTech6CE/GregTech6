@@ -3,7 +3,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.FaceConfig;
@@ -22,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Push-only engines. Each process owns its input, conversion losses and stroke timing. */
 public abstract class EngineBaseBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider, AdjacentEnergyControl.Provider {
+        implements WithMachineEnergy, MachineControl.Provider, AdjacentEnergyControl.Provider {
     protected final EnergyConversionMeter conversionMeter = new EnergyConversionMeter();
     private final AdjacentEnergyControl adjacent = enabled -> {
         MachineControl control = machineControl(null);

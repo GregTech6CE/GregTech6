@@ -2,6 +2,8 @@ package gregtech.content.block.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.multiblock.MachineDefinition;
@@ -82,31 +84,22 @@ public final class MaterialAnvilBlock extends ShapedToolBlock
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private ItemStack packed(BlockEntity entity) {
-        ItemStack stack = new ItemStack(this);
-        if (entity instanceof MaterialAnvilBlockEntity anvil) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    anvil,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            anvil, anvil.getLevel() != null ? anvil.getLevel().registryAccess() : null));
-            data.remove("gt.work0");
-            data.remove("gt.work1");
-            data.remove("gt.out0");
-            data.remove("gt.out1");
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return stack;
-    }
-
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(packed(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
+        var drops = super.getDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MaterialAnvilBlockEntity anvil)
+            BlockDrops.updateSelf(
+                    this, drops, stack -> BlockEntityData.update(stack, anvil.getType(), anvil::saveItemData));
+        return drops;
     }
 
     @Override
     protected ItemStack onGetCloneItemStack(
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        return packed(level.getBlockEntity(pos));
+        var stack = new ItemStack(this);
+        if (level.getBlockEntity(pos) instanceof MaterialAnvilBlockEntity anvil)
+            BlockEntityData.update(stack, anvil.getType(), anvil::saveItemData);
+        return stack;
     }
 
     @Override

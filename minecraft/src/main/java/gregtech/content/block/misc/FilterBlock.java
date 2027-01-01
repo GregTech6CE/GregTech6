@@ -2,6 +2,8 @@ package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -10,6 +12,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /** GT6 Filter block — pipe-insertable item/fluid filter. */
 public class FilterBlock extends CoveredDirectionalBlock
@@ -130,16 +133,15 @@ public class FilterBlock extends CoveredDirectionalBlock
     @Override
     protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var stack = new net.minecraft.world.item.ItemStack(this);
-        var entity = builder.getOptionalParameter(
-                net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
-        if (entity instanceof FilterBlockEntity) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
-                    entity,
-                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
-                            entity, builder.getLevel().registryAccess()));
-            gregtech.bridge.stack.BlockEntityData.write(stack, data);
-        }
-        return java.util.List.of(stack);
+        var drops = super.baseDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof FilterBlockEntity filter)
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack -> BlockEntityData.update(
+                            stack,
+                            filter.getType(),
+                            tag -> filter.saveItemConfig(tag, builder.getLevel().registryAccess())));
+        return drops;
     }
 }

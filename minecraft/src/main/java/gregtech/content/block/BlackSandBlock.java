@@ -3,13 +3,10 @@ package gregtech.content.block;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.GTFallingBlock;
 import gregtech.engine.material.GTMaterialRegistry;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 
 /** GT6 {@code BlockSands}: three falling black sands that keep their block when mined. */
 public final class BlackSandBlock extends GTFallingBlock {
@@ -38,11 +35,6 @@ public final class BlackSandBlock extends GTFallingBlock {
 
     public GTMaterial material() {
         return GTMaterialRegistry.get(spec.material());
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(new ItemStack(this));
     }
 
     @Override

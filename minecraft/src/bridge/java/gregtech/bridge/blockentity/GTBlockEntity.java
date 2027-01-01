@@ -418,12 +418,17 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     /** Update packets only need host data; attachments are synchronized separately. */
     protected final void saveEntityAdditional(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        savePlatformData(tag, lookup);
+        saveData(tag, lookup);
+    }
+
+    /** Native capability and attachment payloads, without the host's world state. */
+    protected final void savePlatformData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
         /*super.saveAdditional(tag, lookup);
 *///?} else {
         super.saveAdditional(tag);
 //?}
-        saveData(tag, lookup);
     }
 
     /** Invokes {@code load}/{@code loadAdditional} directly without vanilla component decoding. */

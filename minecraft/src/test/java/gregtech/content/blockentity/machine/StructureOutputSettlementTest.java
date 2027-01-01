@@ -93,16 +93,17 @@ class StructureOutputSettlementTest {
     void thermalShellsRetainTheirPortableSettingsButNotLiveContents() {
         var boiler = mock(OriginalLargeBoilerControllerBlockEntity.class, CALLS_REAL_METHODS);
         var exchanger = mock(LargeHeatExchangerControllerBlockEntity.class, CALLS_REAL_METHODS);
-        var boilerShell = ProtocolSlot.DROPS.find(boiler, null);
-        var exchangerShell = ProtocolSlot.DROPS.find(exchanger, null);
-        for (var key : boiler.saveItemConfig().getAllKeys()) assertTrue(boilerShell.keepsMachineItemField(key));
-        var settings = new CompoundTag();
-        HeatExchangerData.save(settings, HeatExchangerRules.DEFAULTS);
-        for (var key : settings.getAllKeys()) assertTrue(exchangerShell.keepsMachineItemField(key));
-        assertFalse(boilerShell.keepsMachineItemField("gt.steam"));
-        assertFalse(boilerShell.keepsMachineItemField("gt.energy"));
-        assertFalse(exchangerShell.keepsMachineItemField("gt.hot"));
-        assertFalse(exchangerShell.keepsMachineItemField("gt.energy"));
+        var boilerData = boiler.saveItemConfig();
+        assertEquals(java.util.Set.of("gt.efficiency"), boilerData.getAllKeys());
+
+        when(exchanger.settings()).thenReturn(HeatExchangerRules.DEFAULTS);
+        var expected = new CompoundTag();
+        HeatExchangerData.save(expected, HeatExchangerRules.DEFAULTS);
+        var actual = new CompoundTag();
+        exchanger.saveItemConfig(actual);
+        assertEquals(expected, actual);
+        assertFalse(actual.contains("gt.hot"));
+        assertFalse(actual.contains("gt.energy"));
     }
 
     @Test

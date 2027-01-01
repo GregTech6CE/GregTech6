@@ -48,12 +48,6 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
         return InteractionResult.PASS;
     }
 
-    @Override
-    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
-    }
-
     public BurningBoxBlock(BurningBoxFuelType fuelType, MachineSpec spec, Properties properties) {
         this(fuelType, spec, spec.id().contains("_dense_"), properties);
     }

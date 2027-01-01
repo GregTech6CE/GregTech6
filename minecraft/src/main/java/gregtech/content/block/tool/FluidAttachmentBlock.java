@@ -54,12 +54,6 @@ public class FluidAttachmentBlock extends Block
         return InteractionResult.CONSUME;
     }
 
-    @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
-            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
-    }
-
     public FluidAttachmentBlock(FluidAttachmentSpec spec, Properties properties) {
         super(properties.noOcclusion());
         this.spec = spec;

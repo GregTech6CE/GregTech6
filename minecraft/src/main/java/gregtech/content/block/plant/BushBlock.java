@@ -2,6 +2,8 @@ package gregtech.content.block.plant;
 
 import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.BushBlockEntity;
 import gregtech.content.plant.GTBerryBushes;
 import gregtech.engine.GTWaterloggable;
@@ -196,7 +198,7 @@ public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
     }
 
     private static String packedBerry(ItemStack stack) {
-        return gregtech.bridge.stack.BlockEntityData.readOrEmpty(stack).getString("berry");
+        return BlockEntityData.readOrEmpty(stack).getString("berry");
     }
 
     @Override
@@ -205,31 +207,30 @@ public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
     }
 
     /** New drops are ordinary variant items. Decode old stacks only at the legacy boundary. */
-    private ItemStack packed(@Nullable BlockEntity entity) {
+    private ItemStack packed(ItemStack stack, @Nullable BlockEntity entity) {
         if (berryId.isEmpty() && entity instanceof BushBlockEntity bush) {
             var variant = gregtech.content.registry.GTBushes.byBerry(bush.berryId());
-            if (variant != null) return new ItemStack(variant);
-            if (!bush.berryId().isEmpty()) {
-                // Preserve an unmapped legacy/external output rather than silently changing it.
-                var data = new CompoundTag();
-                data.putString("berry", bush.berryId());
-                var stack = new ItemStack(this);
-                gregtech.bridge.stack.BlockEntityData.write(stack, data, bush.getType());
-                return stack;
-            }
+            if (variant != null) return StackCompat.transmuteCopy(stack, variant);
+            if (!bush.berryId().isEmpty())
+                BlockEntityData.update(stack, bush.getType(), data -> data.putString("berry", bush.berryId()));
         }
-        return new ItemStack(this);
+        return stack;
     }
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(packed(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
+        var drops = super.getDrops(state, builder);
+        if (berryId.isEmpty()) {
+            var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+            drops.replaceAll(drop -> drop.is(asItem()) ? packed(drop, entity) : drop);
+        }
+        return drops;
     }
 
     @Override
     protected ItemStack onGetCloneItemStack(
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        return packed(level.getBlockEntity(pos));
+        return packed(new ItemStack(this), level.getBlockEntity(pos));
     }
 
     @Override
@@ -240,7 +241,7 @@ public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
             if (level.getBlockEntity(pos) instanceof BushBlockEntity bush) bush.refreshSupport();
             return;
         }
-        CompoundTag data = gregtech.bridge.stack.BlockEntityData.read(stack);
+        CompoundTag data = BlockEntityData.read(stack);
         if (data == null || !data.contains("berry", Tag.TAG_STRING)) return;
         String berryId = data.getString("berry");
         if (gregtech.content.registry.GTBushes.byBerry(berryId) == null) return;

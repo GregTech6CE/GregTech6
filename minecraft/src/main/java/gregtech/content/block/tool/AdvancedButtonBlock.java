@@ -4,6 +4,7 @@ import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.StackData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
@@ -211,10 +212,13 @@ public final class AdvancedButtonBlock extends GTDirectionalBlock
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        ItemStack item = new ItemStack(this);
+        var drops = super.getDrops(state, builder);
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AdvancedButtonBlockEntity button)
-            StackData.update(item, tag -> tag.put("GT6Button", button.saveItemConfig()));
-        return List.of(item);
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack -> StackData.update(stack, tag -> tag.put("GT6Button", button.saveItemConfig())));
+        return drops;
     }
 
     @Override

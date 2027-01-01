@@ -3,15 +3,15 @@ package gregtech.content.block.inventory;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
-import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -35,7 +35,11 @@ import net.minecraft.world.phys.HitResult;
 
 /** Bulk-storage front interaction, mode tools, tape packing and harvest; remaining tool gap: ALIGN-136. */
 public class MassStorageBlock extends CoveredHorizontalDirectionalBlock
-        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
+        implements EntityBlock,
+                gregtech.engine.tool.ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock,
+                BlockDrops.Dynamic {
     @Nullable
     private final GTMaterial material;
 
@@ -150,39 +154,33 @@ public class MassStorageBlock extends CoveredHorizontalDirectionalBlock
         }
     }
 
-    private ItemStack shell(MassStorageBlockEntity storage, @Nullable HolderLookup.Provider lookup) {
-        ItemStack shell = new ItemStack(this);
-        CompoundTag tag = new CompoundTag();
-        if (storage.isPacked()) {
-            tag = gregtech.bridge.stack.NbtCompat.getUpdateTag(storage, lookup);
-            // GT6 breakBlock emits the fractional material separately and clears it
-            // before the kept inventory is written to the harvested block item.
-            tag.remove("gt.partial_units");
-        } else if ((storage.mode() & 7) != 0) {
-            // The lower GT6 mode bits belong to the machine, but untaped inventory
-            // does not travel inside the harvested block item.
-            tag.putInt("gt.mode", storage.mode() & 7);
-        }
-        gregtech.bridge.stack.BlockEntityData.write(shell, tag, storage.getType());
-        return shell;
-    }
-
     private ItemStack packedClone(@Nullable BlockEntity entity, @Nullable HolderLookup.Provider lookup) {
         ItemStack stack = new ItemStack(this);
         if (entity instanceof MassStorageBlockEntity storage) {
-            var data = gregtech.bridge.stack.NbtCompat.getUpdateTag(storage, lookup);
-            gregtech.bridge.stack.BlockEntityData.write(stack, data, storage.getType());
+            var data = storage.saveItemData(lookup, true);
+            BlockEntityData.write(stack, data, storage.getType());
         }
         return stack;
     }
 
     @Override
     protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
-        BlockEntity entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (!(entity instanceof MassStorageBlockEntity storage)) return List.of(new ItemStack(this));
-        var drops = new ArrayList<ItemStack>();
-        drops.add(shell(storage, builder.getLevel().registryAccess()));
-        drops.addAll(storage.looseDrops());
+        var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        withBlockDrops(builder, out -> {
+            out.accept(new ItemStack(this));
+            if (entity instanceof MassStorageBlockEntity storage)
+                storage.looseDrops().forEach(out);
+        });
+        var drops = super.baseDrops(state, builder);
+        if (entity instanceof MassStorageBlockEntity storage)
+            BlockDrops.updateSelf(
+                    this,
+                    drops,
+                    stack -> BlockEntityData.update(
+                            stack,
+                            storage.getType(),
+                            tag -> tag.merge(
+                                    storage.saveItemData(builder.getLevel().registryAccess(), false))));
         return drops;
     }
 

@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.bridge.block.GTTransparentBlock;
+import gregtech.content.block.BlockDrops;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.HitResult;
 
 /** GT6's {@code BlockGlassClear}/{@code BlockGlassGlow} coloured metadata family. */
-public class ColoredGlassBlock extends GTTransparentBlock {
+public class ColoredGlassBlock extends GTTransparentBlock implements BlockDrops.Dynamic {
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
     private final boolean glow;
 
@@ -72,6 +73,10 @@ public class ColoredGlassBlock extends GTTransparentBlock {
     /** GT6: breaking either full glass block returns 80 glass scraps, not the pane itself. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        return super.getDrops(state, withBlockDrops(builder, out -> glassDrops().forEach(out)));
+    }
+
+    private List<ItemStack> glassDrops() {
         ItemStack full = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Glass, 64);
         ItemStack rest = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Glass, 16);
         if (full.isEmpty() || rest.isEmpty()) return List.of();

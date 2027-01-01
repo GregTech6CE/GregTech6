@@ -7,7 +7,6 @@ import gregtech.content.block.OreHostStone;
 import gregtech.content.block.machine.OriginalBedrockDrillControllerBlock;
 import gregtech.content.block.stone.*;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.multiblock.OriginalMultiblockOutputRules;
 import gregtech.content.registry.*;
@@ -40,7 +39,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Receiver,
                 WithMachineEnergy.Capacitor,
-                CoverDrops.Machine,
                 MultiblockPortOwner,
                 BlockContents,
                 TrackedMultiblock {
