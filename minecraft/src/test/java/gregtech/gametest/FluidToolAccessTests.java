@@ -2023,6 +2023,149 @@ public final class FluidToolAccessTests {
         });
     }
 
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void creativeTankAndOrdinaryTankDirectPlacementBoundaries(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var creativePos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var drumPos = helper.absolutePos(new BlockPos(4, 1, 2));
+        Block creativeBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "creative_fluid_tank"));
+        Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+        Block pipeBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
+        var measuringPot = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
+
+        level.setBlockAndUpdate(creativePos, creativeBlock.defaultBlockState());
+        level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
+        var creativeTank = (gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity)
+                level.getBlockEntity(creativePos);
+        var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
+        helper.assertTrue(creativeTank != null && drum != null, "Placement fixture incomplete");
+        drum.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE);
+
+        var player = GameTestPlayers.menuPlayer(helper);
+        gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(true);
+        try {
+            player.initInventoryMenu();
+            player.setPos(creativePos.getX() + 0.5, creativePos.getY(), creativePos.getZ() + 2.5);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.getInventory().selected = 0;
+
+            // 1. Fluid pipe right-clicking empty creative tank places and auto-connects without opening GUI.
+            player.getInventory().setItem(0, new ItemStack(pipeBlock.asItem()));
+            var creativeEastHit = new net.minecraft.world.phys.BlockHitResult(
+                    creativePos.getCenter(), Direction.EAST, creativePos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeEastHit);
+            var placedPipeState = level.getBlockState(creativePos.east());
+            helper.assertTrue(
+                    placedPipeState.is(pipeBlock)
+                            && placedPipeState.getValue(
+                                    gregtech.content.transport.pipe.fluid.FluidPipeBlock.propFor(Direction.WEST))
+                            && !(player.containerMenu instanceof gregtech.engine.inventory.menu.CreativeFluidTankMenu),
+                    "Fluid pipe right-clicking empty creative tank must place and auto-connect without opening GUI");
+            level.setBlockAndUpdate(creativePos.east(), Blocks.AIR.defaultBlockState());
+
+            // 2. Empty bronze drum right-clicking locked creative tank places directly without filling or opening GUI.
+            creativeTank.setLockedFluid(FluidAmount.of(Fluids.WATER, 1000));
+            player.getInventory().setItem(0, new ItemStack(drumBlock.asItem()));
+            var creativeUpHit = new net.minecraft.world.phys.BlockHitResult(
+                    creativePos.getCenter(), Direction.UP, creativePos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeUpHit);
+            helper.assertTrue(
+                    level.getBlockState(creativePos.above()).is(drumBlock)
+                            && !(player.containerMenu instanceof gregtech.engine.inventory.menu.CreativeFluidTankMenu),
+                    "Empty bronze drum right-clicking locked creative tank must place directly");
+            level.setBlockAndUpdate(creativePos.above(), Blocks.AIR.defaultBlockState());
+
+            // 3. Another creative tank (empty or pre-filled) places directly against a locked creative tank.
+            player.getInventory().setItem(
+                    0, gregtech.engine.fluid.CreativeFluidTankData.createStack(FluidAmount.of(Fluids.LAVA, 1000), lookup));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeUpHit);
+            helper.assertTrue(
+                    level.getBlockState(creativePos.above()).is(creativeBlock)
+                            && level.getBlockEntity(creativePos.above())
+                                    instanceof gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity placedCreative
+                            && placedCreative.lockedFluid().fluid() == Fluids.LAVA,
+                    "Pre-filled creative tank right-clicking another creative tank must place directly");
+            level.setBlockAndUpdate(creativePos.above(), Blocks.AIR.defaultBlockState());
+
+            // 4. PortableFluidContainerItem (measuring pot) still fills from locked creative tank instead of placing.
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().setItem(0, new ItemStack(measuringPot));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeUpHit);
+            helper.assertTrue(
+                    level.isEmptyBlock(creativePos.above())
+                            && containedFluid(player.getMainHandItem()).fluid() == Fluids.WATER
+                            && containedFluid(player.getMainHandItem()).amount() > 0,
+                    "Measuring pot right-clicking locked creative tank must fill rather than place");
+
+            // 5. Under default TANKS_REQUIRE_FLUID_TOOLS=true: empty bronze drum & empty creative tank place on drum;
+            //    filled bronze drum & vanilla water bucket stay blocked from accidental placement/spilling.
+            var drumUpHit = new net.minecraft.world.phys.BlockHitResult(drumPos.getCenter(), Direction.UP, drumPos, false);
+            player.getInventory().setItem(0, new ItemStack(drumBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.getBlockState(drumPos.above()).is(drumBlock),
+                    "Empty bronze drum right-clicking ordinary drum must place directly with TANKS_REQUIRE_FLUID_TOOLS=true");
+            level.setBlockAndUpdate(drumPos.above(), Blocks.AIR.defaultBlockState());
+
+            player.getInventory().setItem(0, new ItemStack(creativeBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.getBlockState(drumPos.above()).is(creativeBlock),
+                    "Empty creative tank right-clicking ordinary drum must place directly with TANKS_REQUIRE_FLUID_TOOLS=true");
+            level.setBlockAndUpdate(drumPos.above(), Blocks.AIR.defaultBlockState());
+
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(drumBlock.asItem()), Fluids.WATER, 1000));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.isEmptyBlock(drumPos.above()) && drum.getFluidInTank(0).amount() == 2000,
+                    "Filled bronze drum right-clicking ordinary drum with TANKS_REQUIRE_FLUID_TOOLS=true must not place");
+
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.isEmptyBlock(drumPos.above())
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && drum.getFluidInTank(0).amount() == 2000,
+                    "Vanilla water bucket must stay blocked without spilling when TANKS_REQUIRE_FLUID_TOOLS=true");
+
+            // 6. Under TANKS_REQUIRE_FLUID_TOOLS=false: empty bronze drum still places on filled drum, while vanilla
+            //    empty bucket still drains directly.
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
+            player.getInventory().setItem(0, new ItemStack(drumBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.getBlockState(drumPos.above()).is(drumBlock) && drum.getFluidInTank(0).amount() == 2000,
+                    "Empty bronze drum must still place directly on filled drum when TANKS_REQUIRE_FLUID_TOOLS=false");
+            level.setBlockAndUpdate(drumPos.above(), Blocks.AIR.defaultBlockState());
+
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && drum.getFluidInTank(0).amount() == 1000,
+                    "Vanilla bucket must still drain drum directly when TANKS_REQUIRE_FLUID_TOOLS=false");
+        } finally {
+            player.closeContainer();
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
     private static ItemStack containerWithFluid(
             ItemStack stack, net.minecraft.world.level.material.Fluid fluid, int amount) {
         return containerWithFluid(stack, FluidAmount.of(fluid, amount));
@@ -2122,17 +2265,17 @@ public final class FluidToolAccessTests {
                 "Wooden barrel fill must enforce simpleOnly and MAGIC");
 
         // Magic-proof wooden barrel accepts SIMPLE+MAGIC Rainbow Sap while still rejecting non-SIMPLE CFoam.
-        var livingBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
-        var livingBarrelBlock =
-                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_livingwood"));
-        level.setBlockAndUpdate(livingBarrelPos, livingBarrelBlock.defaultBlockState());
-        var livingBarrel = (TankBlockEntity) level.getBlockEntity(livingBarrelPos);
-        helper.assertTrue(livingBarrel != null, "Livingwood barrel fixture failed");
+        var magicBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
+        var magicBarrelBlock =
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_ironwood"));
+        level.setBlockAndUpdate(magicBarrelPos, magicBarrelBlock.defaultBlockState());
+        var magicBarrel = (TankBlockEntity) level.getBlockEntity(magicBarrelPos);
+        helper.assertTrue(magicBarrel != null, "Ironwood barrel fixture failed");
         helper.assertTrue(
-                livingBarrel.isFluidValid(0, rainbowSap)
-                        && livingBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
-                "Livingwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
-        helper.assertFalse(livingBarrel.isFluidValid(0, cfoam), "Livingwood barrel must still reject non-SIMPLE CFoam");
+                magicBarrel.isFluidValid(0, rainbowSap)
+                        && magicBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                "Ironwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
+        helper.assertFalse(magicBarrel.isFluidValid(0, cfoam), "Ironwood barrel must still reject non-SIMPLE CFoam");
 
         // Handheld PortableTankHandler enforces the same tank restrictions as its placed form.
         var cheapWoodItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));

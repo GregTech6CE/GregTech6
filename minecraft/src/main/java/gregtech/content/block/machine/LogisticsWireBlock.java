@@ -84,11 +84,11 @@ public final class LogisticsWireBlock extends CoveredBlock
 
     public static boolean hasBlockingCover(Level level, BlockPos pos, BlockPos neighborPos, Direction side) {
         if (level.getBlockEntity(pos) instanceof LogisticsCoverHost host
-                && !host.logisticsCovers().get(side).isEmpty()) return true;
+                && !host.logisticsCovers().active(side).isEmpty()) return true;
         if (!CoverConnections.canConnect(level, pos, side)) return true;
         return level.hasChunkAt(neighborPos)
                 && level.getBlockEntity(neighborPos) instanceof LogisticsCoverHost otherHost
-                && !otherHost.logisticsCovers().get(side.getOpposite()).isEmpty();
+                && !otherHost.logisticsCovers().active(side.getOpposite()).isEmpty();
     }
 
     public static boolean canOpenToward(Level level, BlockPos neighborPos, Direction opposite) {
@@ -139,15 +139,6 @@ public final class LogisticsWireBlock extends CoveredBlock
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return GTBlockEntities.LOGISTICS_WIRE.get().create(pos, state);
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire)
-            wire.logisticsCovers().dropAll();
-        super.onRemove(state, level, pos, next, moving);
     }
 
     @Override
@@ -232,7 +223,7 @@ public final class LogisticsWireBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }

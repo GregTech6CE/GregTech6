@@ -68,18 +68,18 @@ public class AddonEnergyPartBlock extends CoveredHorizontalDirectionalBlock impl
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock())
                 && level.getBlockEntity(pos)
                         instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part) {
-            MachineRemoval.finish(part::replaced, () -> super.onRemove(state, level, pos, next, moving));
+            MachineRemoval.finish(part::replaced, () -> super.baseOnRemove(state, level, pos, next, moving));
             return;
         }
-        super.onRemove(state, level, pos, next, moving);
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(asItem()));
     }

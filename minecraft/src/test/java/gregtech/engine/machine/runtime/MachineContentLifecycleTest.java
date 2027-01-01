@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -27,6 +26,7 @@ import gregtech.content.blockentity.EnergyRelayBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
+import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -44,6 +44,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -115,7 +116,10 @@ class MachineContentLifecycleTest {
         var plunger = new ItemStack(Items.STICK);
         when(player.getItemInHand(InteractionHand.MAIN_HAND)).thenReturn(plunger);
         Supplier<InteractionResult> use = () -> boiler.onBlockActivated(state, player, InteractionHand.MAIN_HAND, null);
-        try (var tools = mockStatic(GTToolHelper.class)) {
+        try (var tools = mockStatic(GTToolHelper.class);
+                var garbage = mockStatic(GarbageData.class)) {
+            var pool = new GarbageData();
+            garbage.when(() -> GarbageData.get(level)).thenReturn(pool);
             tools.when(() -> GTToolHelper.matchesTool(plunger, GTToolType.PLUNGER))
                     .thenReturn(true);
             when(receiver.fill(any(), any(), any())).thenCallRealMethod();
@@ -128,11 +132,17 @@ class MachineContentLifecycleTest {
             boiler.onChunkUnloaded();
             assertEquals(InteractionResult.PASS, use.get());
             assertEquals(half, boiler.steamTank().getAmount());
+            assertEquals(500, boiler.waterTank().getAmount());
+            assertEquals(0, pool.fluidCount());
             boiler.onLoad();
             assertEquals(InteractionResult.CONSUME, use.get());
-            tools.verify(() -> GTToolHelper.damageForToolClickReturn(plunger, 100L, player));
+            tools.verify(() -> GTToolHelper.damageForToolClickReturn(plunger, 100L, player, EquipmentSlot.MAINHAND));
+            assertTrue(boiler.waterTank().isEmpty());
+            assertEquals(half, boiler.steamTank().getAmount());
+            assertEquals(500, pool.viewFluid(0).amount());
+            assertEquals(InteractionResult.CONSUME, use.get());
             assertTrue(boiler.steamTank().isEmpty());
-            assertEquals(500, boiler.waterTank().getAmount());
+            assertEquals(half + 500, pool.viewFluid(0).amount());
         }
     }
 
@@ -232,10 +242,9 @@ class MachineContentLifecycleTest {
         var level = attach(table);
         var held = table.resolveItemCapability(Direction.UP);
         assertEquals(3, held.extractItem(0, 3, true).getCount());
-        var block = mock(AdvancedCraftingTableBlock.class);
+        var block = mock(AdvancedCraftingTableBlock.class, CALLS_REAL_METHODS);
         var state = table.getBlockState();
         var air = Blocks.AIR.defaultBlockState();
-        doCallRealMethod().when(block).onRemove(state, level, BlockPos.ZERO, air, false);
         var counts = new ArrayList<Integer>();
         try (var drops = mockStatic(GTItemDrops.class)) {
             drops.when(() -> GTItemDrops.dropItemStack(eq(level), eq(0.5), eq(0.5), eq(0.5), any()))

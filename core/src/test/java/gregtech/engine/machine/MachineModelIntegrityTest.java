@@ -163,7 +163,7 @@ class MachineModelIntegrityTest {
             assertEquals("tanks/" + folder + "/overlay/top", model.overlayFace(1), tank.id());
             checked++;
         }
-        assertEquals(15, checked);
+        assertEquals(13, checked);
     }
 
     @Test

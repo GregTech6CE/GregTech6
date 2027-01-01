@@ -193,9 +193,8 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MetalChestBlockEntity chest) {
-            chest.dropComponentCovers();
             var inv = chest.inventory();
             for (int i = 0; i < inv.getSlots(); i++) {
                 ItemStack stack = inv.getStackInSlot(i);
@@ -204,11 +203,11 @@ public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
                 inv.setStackInSlot(i, ItemStack.EMPTY);
             }
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.baseOnRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         ItemStack result = new ItemStack(this);
         if (builder.getOptionalParameter(

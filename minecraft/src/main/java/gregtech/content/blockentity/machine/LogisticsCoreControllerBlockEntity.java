@@ -222,7 +222,7 @@ public final class LogisticsCoreControllerBlockEntity extends MachineBlockEntity
             if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof LogisticsCoverHost host)) continue;
             for (Direction side : Direction.values()) {
                 LogisticsCoverType type =
-                        LogisticsCoverType.of(host.logisticsCovers().get(side));
+                        LogisticsCoverType.of(host.logisticsCovers().active(side));
                 if (type == null || type.role() != LogisticsCoverType.Role.DISPLAY) continue;
                 int total = switch (type) {
                     case CPU_LOGIC -> active.logic();

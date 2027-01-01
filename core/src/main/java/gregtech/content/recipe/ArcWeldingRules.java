@@ -67,11 +67,9 @@ public final class ArcWeldingRules {
             "CastIron",
             "CdInAgAlloy",
             "CobaltBrass",
-            "ConductiveIron",
             "Constantan",
             "Copper",
             "DamascusSteel",
-            "ElectricalSteel",
             "ElectrotineAlloy",
             "Electrum",
             "Gold",
@@ -99,7 +97,6 @@ public final class ArcWeldingRules {
             "SterlingSilver",
             "Tin",
             "TinAlloy",
-            "VibrantAlloy",
             "WroughtIron",
             "Zinc");
 

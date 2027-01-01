@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverStorage;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -44,6 +46,7 @@ import org.jetbrains.annotations.Nullable;
 public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
         implements AutoOutputFluidTank, CoverDrops.Machine, MenuProvider {
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
+    public static final ModelValues.Key<FluidAmount> MODEL_FLUID = ModelValues.key();
 
     private final ComponentCoverStorage componentCovers = new ComponentCoverStorage(this);
     private FluidAmount lockedFluid = FluidAmount.EMPTY;
@@ -126,6 +129,21 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
     @Override
     public ItemStack removeCover(Direction side) {
         return componentCovers.remove(side);
+    }
+
+    @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        componentCovers.clear(emitDrops);
+    }
+
+    @Override
+    public boolean isCoverShuttered(Direction side) {
+        return !componentCovers.get(side).isEmpty() && componentCovers.panels().shuttered(side);
+    }
+
+    @Override
+    public boolean isCoverStopped() {
+        return componentCovers.hasCovers() && componentCovers.panels().stopped();
     }
 
     @Override
@@ -227,7 +245,7 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
         blockedFluidMask = blocked;
         if (accessChanged) refreshPortAccess();
         if (canMutate()) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            syncMachineToClient();
         }
     }
 
@@ -257,11 +275,29 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
         return CreativeFluidTankData.TAG_FLUID.equals(key);
     }
 
+    /** Applies the item's locked fluid on the client placement frame before server sync arrives. */
+    public void previewClientFluid(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        if (level == null || !level.isClientSide) return;
+        FluidAmount preview = CreativeFluidTankData.read(stack, lookup);
+        if (lockedFluid.sameFluid(preview) && lockedFluid.isEmpty() == preview.isEmpty()) return;
+        lockedFluid = preview;
+        refreshClientTint();
+    }
+
+    @Override
+    protected ModelValues buildModelData() {
+        return ModelValues.builder().with(MODEL_FLUID, lockedFluid).build();
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && level.isClientSide && !lockedFluid.isEmpty()) {
-            refreshClientTint();
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
+            if (!lockedFluid.isEmpty()) {
+                BlockState state = getBlockState();
+                level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL_IMMEDIATE);
+            }
         }
     }
 
@@ -296,7 +332,8 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
     private void refreshClientTint() {
         requestModelDataUpdate();
         if (level != null && level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL_IMMEDIATE);
         }
     }
 

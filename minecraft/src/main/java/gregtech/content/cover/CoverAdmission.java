@@ -17,10 +17,12 @@ import gregtech.content.blockentity.machine.CrucibleCrossingBlockEntity;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
 import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
+import gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
+import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.PistonEngineBlockEntity;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
@@ -34,6 +36,8 @@ import gregtech.content.blockentity.tool.ManualToolBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.blockentity.tool.PortableContainerBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.engine.multiblock.tracking.StructurePlan;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -55,18 +59,42 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 public final class CoverAdmission {
     private CoverAdmission() {}
 
+    /** Physical slots survive formation. Only their effects, not pickup or persistence, depend on the shell. */
+    public static ItemStack activeCover(PanelCoverHost host, Direction side) {
+        var stack = host.getCover(side);
+        return stack.isEmpty() || activeSide(host.coverOwner(), side) ? stack : ItemStack.EMPTY;
+    }
+
+    public static boolean activeSide(BlockEntity owner, Direction side) {
+        return allowsStructureSide(owner, side, false);
+    }
+
+    private static boolean allowsStructureSide(BlockEntity owner, Direction side, boolean placing) {
+        TrackedMultiblock machine;
+        if (owner instanceof MultiblockPortBlockEntity part) machine = part.coverController();
+        else if (owner instanceof TrackedMultiblock controller) machine = controller;
+        else return true;
+
+        if (machine == null) return !placing;
+        return switch (StructurePlan.locate(machine, owner.getBlockPos().relative(side))) {
+            // Loose parts and the large crucible already require formation for new attachments.
+            case UNFORMED ->
+                !placing
+                        || !(owner instanceof MultiblockPortBlockEntity
+                                || owner instanceof LargeCrucibleControllerBlockEntity);
+            case INSIDE -> false;
+            // Even the outer rim of the open crucible must stay clear at the top.
+            case OUTSIDE -> !(machine instanceof LargeCrucibleControllerBlockEntity && side == Direction.UP);
+        };
+    }
+
     /** GT6 {@code allowCovers(aSide)} for one host face. */
     public static boolean allowCovers(BlockEntity owner, Direction side) {
         if (side == null || !ComponentCoverFallback.ownClass(owner)) return false;
-        // A large crucible's controller and its wall parts follow the vessel's own face policy, which a
-        // plain crucible refusal below would otherwise flatten to "no covers at all". The controller is
-        // checked first because it is an ITileEntityCrucible as well.
-        if (owner instanceof gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity crucible)
-            return gregtech.content.block.machine.VesselInnerFaces.isLargeCrucibleAllowedCoverSide(crucible, side);
-        if (owner instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
-            return part.crucibleControllerPos() != null
-                    ? gregtech.content.block.machine.VesselInnerFaces.isLargeCrucibleAllowedCoverSide(part, side)
-                    : part.hasFormedController();
+        if (!allowsStructureSide(owner, side, true)) return false;
+        // These also implement ITileEntityCrucible, but are not single-block crucibles.
+        if (owner instanceof LargeCrucibleControllerBlockEntity || owner instanceof MultiblockPortBlockEntity)
+            return true;
         // Original base classes below TileEntityBase06Covers never carry covers.
         if (recoveryOnly(owner)) return false;
         // Hosts whose allowCovers(aSide) is a plain F.

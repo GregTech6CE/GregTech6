@@ -668,6 +668,10 @@ public final class RecipeMapRegistrationTests {
                     new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 300);
             helper.assertTrue(map.addRecipe(differentSpecial) == differentSpecial,
                     "a different special value is a legitimate condition variant");
+            var visible = new ArrayList<Recipe>();
+            map.visitDisplayRows((recipe, index) -> visible.add(recipe));
+            helper.assertTrue(visible.containsAll(List.of(base, differentPower, differentSpecial)),
+                    "power and special requirements remain distinct in viewers");
 
             var duplicate = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
                     new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
@@ -675,6 +679,35 @@ public final class RecipeMapRegistrationTests {
                     "the same inputs and conditions are still rejected as a duplicate");
         } finally {
             RecipeMap.unregister("gt.test.recipe.conditions");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void displayTracksSelectionAndRestoresFallbackForItemsAndFluids(GameTestHelper helper) {
+        var map = map(helper, "gt.test.recipe.display");
+        try {
+            for (boolean fluid : new boolean[] {false, true}) {
+                var items = fluid ? NO_ITEMS : new ItemStack[] {stack(Items.IRON_INGOT, 1)};
+                var fluids = fluid ? new FluidAmount[] {fluidAmount(Fluids.WATER, 100)} : NO_FLUIDS;
+                var fallback = row(items, fluids);
+                var owner = new Recipe(items, new ItemStack[] {stack(Items.DIAMOND, 1)},
+                        new long[] {5000}, fluids, NO_FLUIDS, 40, 16, 0).withPriority(1);
+                if (fluid) owner.withCatalystFluidInputs(0);
+                else owner.withCatalystInputs(0);
+                helper.assertTrue(map.addRecipe(fallback) == fallback && map.addRecipe(owner) == owner,
+                        "both the catalyst route and its consuming fallback remain registered");
+                var visible = new ArrayList<Recipe>();
+                map.visitDisplayRows((recipe, index) -> visible.add(recipe));
+                helper.assertTrue(visible.equals(List.of(owner)), "only the selected yield is displayed");
+                map.unlink(owner);
+                visible.clear();
+                map.visitDisplayRows((recipe, index) -> visible.add(recipe));
+                helper.assertTrue(visible.equals(List.of(fallback)), "removing the owner restores the fallback");
+                map.unlink(fallback);
+            }
+        } finally {
+            RecipeMap.unregister(map.internalName);
         }
         helper.succeed();
     }

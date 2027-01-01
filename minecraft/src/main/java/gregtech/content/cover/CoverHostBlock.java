@@ -5,7 +5,7 @@ package gregtech.content.cover;
  *
  * <p>Implementations must enable {@link net.minecraft.world.level.block.state.BlockBehaviour.Properties#dynamicShape()}
  * (paired with {@code forceSolidOn()} for solid hosts) and delegate shape, collision, support,
- * redstone signal, and step-on queries through {@link CoverHostHooks}.</p>
+ * redstone signal, step-on, removal, player-break, and loot-drop hooks through {@link CoverHostHooks}.</p>
  */
 public interface CoverHostBlock {
     /** Whether this host can emit cover redstone signals; {@code recoveryOnly} hosts return {@code false}. */

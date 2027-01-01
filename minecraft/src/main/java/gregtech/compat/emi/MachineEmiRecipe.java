@@ -161,9 +161,11 @@ public final class MachineEmiRecipe implements EmiRecipe {
             if (items[i] == null || items[i].isEmpty()) continue;
             var p = layout.point(input, false, i);
             int chance = input ? 0 : recipe.getOutputChance(i);
-            var ingredient = input
-                    ? ingredients.ingredient(map, recipe, i)
-                    : EmiStack.of(items[i]).setChance(chance / 10000f);
+            EmiIngredient ingredient;
+            if (!input) ingredient = EmiStack.of(items[i]).setChance(chance / 10000f);
+            else if (recipe.itemTag(i) != null && recipe.materialInputDisplay(i) == null)
+                ingredient = EmiIngredient.of(recipe.itemTag(i), items[i].getCount());
+            else ingredient = ingredients.ingredient(map, recipe, i);
             var slot = widgets.add(EmiSlots.fitted(ingredient, p.x() - 1, p.y() - 1, scale, offset));
             if (input && recipe.isCatalystInput(i))
                 slot.catalyst(true).appendTooltip(Component.translatable("gt6ce.jei.catalyst"));

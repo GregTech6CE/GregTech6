@@ -29,11 +29,10 @@ public final class MultiblockRecipePack {
     /** Material used when a recipe is not bound to a machine spec. */
     private static final String DEFAULT_MATERIAL = "StainlessSteel";
 
-    // Loader_MultiTileEntities' Umber/Livingrock/Holystone/Betweenstone utilities reference
+    // Loader_MultiTileEntities' Umber/Holystone/Betweenstone utilities reference
     // external-mod OP.stone entries; skip rows whose optional stone block is not registered.
-    private static final Set<String> OPTIONAL_STONE_INPUTS = Set.of(
-            "gt6ce:stone_umber_stone", "gt6ce:stone_livingrock_stone",
-            "gt6ce:stone_holystone_stone", "gt6ce:stone_betweenstone_stone");
+    private static final Set<String> OPTIONAL_STONE_INPUTS =
+            Set.of("gt6ce:stone_umber_stone", "gt6ce:stone_holystone_stone", "gt6ce:stone_betweenstone_stone");
 
     private static final Set<String> EMITTED = new HashSet<>();
 

@@ -112,20 +112,71 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
     }
 
     @Override
+    public boolean onDestroyedByPlayer(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            boolean willHarvest,
+            net.minecraft.world.level.material.FluidState fluid) {
+        return CoverHostHooks.onDestroyedByPlayer(
+                level,
+                pos,
+                player,
+                willHarvest,
+                () -> super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid));
+    }
+
+    @Override
+    public boolean canDropFromExplosion(
+            BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return CoverHostHooks.canDropFromExplosion(
+                state, level, pos, explosion, () -> super.canDropFromExplosion(state, level, pos, explosion));
+    }
+
+    @Override
+    public void onBlockExploded(
+            BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        CoverHostHooks.onBlockExploded(
+                state, level, pos, explosion, () -> super.onBlockExploded(state, level, pos, explosion));
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        MachineRemoval.drop(
+        CoverHostHooks.onRemove(
                 state,
                 level,
                 pos,
                 next,
-                ProcessingToolBlockEntity.class,
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> MachineRemoval.drop(
+                        state,
+                        level,
+                        pos,
+                        next,
+                        ProcessingToolBlockEntity.class,
+                        () -> super.onRemove(state, level, pos, next, moving)));
+    }
+
+    @Override
+    public void playerDestroy(
+            Level level,
+            Player player,
+            BlockPos pos,
+            BlockState state,
+            @javax.annotation.Nullable BlockEntity blockEntity,
+            ItemStack tool) {
+        CoverHostHooks.playerDestroy(
+                level,
+                player,
+                pos,
+                blockEntity,
+                () -> super.playerDestroy(level, player, pos, state, blockEntity, tool));
     }
 
     @Override
     public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
+        return CoverHostHooks.drops(state, builder, java.util.List.of(new net.minecraft.world.item.ItemStack(this)));
     }
 
     @Override

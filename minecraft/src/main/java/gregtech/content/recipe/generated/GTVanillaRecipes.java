@@ -17,7 +17,7 @@ import java.util.List;
  * <p>Colour loops and the water loops in the source are expanded, so no colour or water variant
  * is silently dropped. Rows that a dedicated explicit producer already owns (textile finishing,
  * survival utilities) are recorded as substitutions instead of being registered a second time.
- * The Lathe stone metavariants are excluded because this port registers explicit native rows for
+ * The Lathe and Shredder stone metavariants are excluded because this port registers explicit native rows for
  * those distinct materials.</p>
  */
 public final class GTVanillaRecipes {
@@ -104,12 +104,7 @@ public final class GTVanillaRecipes {
         row(SOURCE, "Shredder", 16, 16, 94).item(vanilla("sugar_cane", 1)).out(tech("remains_plant", 1)).add(rows);
         row(SOURCE, "Shredder", 16, 16, 95).item(vanilla("cobblestone", 1)).out(dust("Stone", thousandths(9000))).add(rows);
         row(SOURCE, "Shredder", 16, 16, 96).item(vanilla("stone", 1)).out(dust("Stone", thousandths(9000))).add(rows);
-        row(SOURCE, "Shredder", 16, 16, 97).item(vanilla("granite", 1)).out(dust("Stone", thousandths(9000))).add(rows);
-        row(SOURCE, "Shredder", 16, 16, 98).item(vanilla("polished_granite", 1)).out(dust("Stone", thousandths(9000))).add(rows);
-        row(SOURCE, "Shredder", 16, 16, 99).item(vanilla("diorite", 1)).out(dust("Stone", thousandths(9000))).add(rows);
-        row(SOURCE, "Shredder", 16, 16, 100).item(vanilla("polished_diorite", 1)).out(dust("Stone", thousandths(9000))).add(rows);
-        row(SOURCE, "Shredder", 16, 16, 101).item(vanilla("andesite", 1)).out(dust("Stone", thousandths(9000))).add(rows);
-        row(SOURCE, "Shredder", 16, 16, 102).item(vanilla("polished_andesite", 1)).out(dust("Stone", thousandths(9000))).add(rows);
+        // 97-102: VanillaStoneMachineRecipes owns both raw and polished rock-specific dust.
         row(SOURCE, "Shredder", 16, 16, 103).kept(tech("module_stone_generator", 1)).out(dust("Stone", thousandths(1000))).add(rows);
         row(SOURCE, "Shredder", 16, 16, 104).kept(tech("module_basalt_generator", 1)).out(dust("Basalt", thousandths(1000))).add(rows);
         row(SOURCE, "Shredder", 16, 16, 105).kept(tech("module_blackstone_generator", 1)).out(dust("Blackstone", thousandths(1000))).add(rows);

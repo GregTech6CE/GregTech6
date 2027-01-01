@@ -8,12 +8,9 @@ import gregtech.bridge.tool.ShearableCompat;
 import gregtech.bridge.tool.ToolAttributeCompat;
 import gregtech.bridge.tool.ToolDamage;
 import gregtech.client.GTToolTooltips;
-import gregtech.content.block.misc.AutoHammerBlock;
-import gregtech.content.block.tool.AdvancedButtonBlock;
-import gregtech.content.block.tool.DustFunnelBlock;
-import gregtech.content.blockentity.machine.RecipePanels;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.item.behavior.AxeColumnHarvest;
+import gregtech.content.item.behavior.BehaviorPlungerFluid;
 import gregtech.content.item.behavior.ManualToolUse;
 import gregtech.content.item.behavior.ToolAreaHarvest;
 import gregtech.content.item.behavior.ToolPlantHarvest;
@@ -22,6 +19,7 @@ import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.ShiftToolTarget;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +29,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -118,16 +115,7 @@ public class GTToolItem extends GTItem implements TooltipItem {
         if (canTill(stack)) return ManualToolUse.till(context);
         if (GTToolHelper.getType(stack) == GTToolType.SCISSORS && GTToolHelper.isUsable(stack))
             return ManualToolUse.cutTripwire(context);
-        // Recipe machines recover purged fluid and charge by volume, including externally drainable outputs.
-        if (toolType == GTToolType.PLUNGER
-                && context.getPlayer() != null
-                && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof RecipePanels machine) {
-            var hit = new BlockHitResult(
-                    context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
-            return machine.useMachineTool(context.getPlayer(), context.getHand(), hit);
-        }
-        // GT6's TOOL_plunger and TOOL_igniter clicks are onItemUseFirst behaviours as well, so
-        // they run before Block#use (Behavior_Plunger_Fluid, Behavior_FlintAndTinder).
+        if (toolType == GTToolType.PLUNGER) return BehaviorPlungerFluid.useOn(context);
         if (!context.getLevel().isClientSide()) {
             if (toolType == GTToolType.HARD_HAMMER) {
                 var prospect = gregtech.content.tool.HammerProspecting.use(context);
@@ -137,34 +125,6 @@ public class GTToolItem extends GTItem implements TooltipItem {
             float hx = (float) (context.getClickLocation().x - clicked.getX());
             float hy = (float) (context.getClickLocation().y - clicked.getY());
             float hz = (float) (context.getClickLocation().z - clicked.getZ());
-            // Original Behavior_Tool runs the turbine's dedicated purge before generic fluid draining.
-            if (toolType == GTToolType.PLUNGER
-                    && GTToolHelper.matchesTool(stack, GTToolType.PLUNGER)
-                    && context.getLevel().hasChunkAt(clicked)
-                    && context.getLevel().getBlockEntity(clicked)
-                            instanceof gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity turbine
-                    && !turbine.isRemoved()) {
-                int purged = turbine.purgeFluid();
-                if (purged > 0) {
-                    GTToolHelper.damageForToolClickReturn(
-                            stack,
-                            purged,
-                            context.getPlayer(),
-                            context.getHand() == InteractionHand.MAIN_HAND
-                                    ? EquipmentSlot.MAINHAND
-                                    : EquipmentSlot.OFFHAND);
-                    return InteractionResult.SUCCESS;
-                }
-            }
-            if (toolType == GTToolType.PLUNGER
-                    && gregtech.content.item.behavior.BehaviorPlungerFluid.plungeFluid(
-                            context.getLevel(),
-                            clicked,
-                            context.getPlayer(),
-                            stack,
-                            gregtech.content.item.behavior.BehaviorPlungerFluid.COSTS)) {
-                return InteractionResult.SUCCESS;
-            }
             if (toolType == GTToolType.FLINT_AND_TINDER
                     && gregtech.content.item.behavior.BehaviorFlintAndTinder.useOn(
                                     context.getLevel(),
@@ -227,29 +187,7 @@ public class GTToolItem extends GTItem implements TooltipItem {
                     ? gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context)
                     : InteractionResult.PASS;
         }
-        Player player = context.getPlayer();
-        if (player == null || toolType != GTToolType.SCREWDRIVER && !player.isShiftKeyDown())
-            return InteractionResult.PASS;
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        BlockState state = level.getBlockState(pos);
-        var block = state.getBlock();
-        var hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
-        if (toolType == GTToolType.SCREWDRIVER && block instanceof gregtech.engine.tool.ScrewdriverUseTarget target)
-            return target.useScrewdriver(state, level, pos, player, context.getHand(), hit);
-        if (!player.isShiftKeyDown() || !GTToolHelper.matchesTool(context.getItemInHand(), toolType))
-            return InteractionResult.PASS;
-        boolean supported = switch (toolType) {
-            case MONKEY_WRENCH ->
-                block instanceof AdvancedButtonBlock
-                        || block instanceof DustFunnelBlock
-                        || block instanceof AutoHammerBlock;
-            case SCREWDRIVER, WIRE_CUTTER, SOFT_HAMMER -> block instanceof AdvancedButtonBlock;
-            default -> false;
-        };
-        if (!supported) return InteractionResult.PASS;
-        if (!player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.FAIL;
-        return Mc.useBlock(state, context.getItemInHand(), level, pos, player, context.getHand(), hit);
+        return ShiftToolTarget.useOn(context);
     }
 
     private boolean isCrucibleShovelType() {

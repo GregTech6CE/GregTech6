@@ -8,7 +8,9 @@ import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MachineRotationType;
+import gregtech.engine.tool.ShiftToolTarget;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
@@ -51,9 +53,22 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6's six-face advanced button with pulse, switch and indicator-lamp modes. */
 public final class AdvancedButtonBlock extends GTDirectionalBlock
-        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
+        implements EntityBlock,
+                ToolInteractionTarget,
+                SimpleWaterloggedBlock,
+                TooltipBlock,
+                InteractableBlock,
+                ShiftToolTarget {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
+
+    @Override
+    public boolean supportsShiftTool(GTToolType tool) {
+        return tool == GTToolType.SCREWDRIVER
+                || tool == GTToolType.WIRE_CUTTER
+                || tool == GTToolType.SOFT_HAMMER
+                || tool == GTToolType.MONKEY_WRENCH;
+    }
 
     @Override
     public InteractionResult useBlock(

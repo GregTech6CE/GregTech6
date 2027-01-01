@@ -24,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -76,6 +77,21 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
             return InteractionResult.CONSUME;
         }
 
+        // Unhandled GT tools (or empty off-hand during a main-hand tool click) must not fall back to opening GUI.
+        if (GTToolHelper.blocksGuiFallback(player, hand)) {
+            return InteractionResult.PASS;
+        }
+
+        // Non-container block items (pipes, wires, covers/attachments, regular blocks), creative tanks, and
+        // empty ordinary tanks pass through so right-click placement and pipe auto-connection work without sneaking.
+        // Portable fluid vessels (cups/jugs/measuring pots) and filled portable tanks still fall into fluid handling.
+        if (held.getItem() instanceof BlockItem
+                && (CreativeFluidTankData.isCreativeTank(held)
+                        || FluidContainerInteraction.isEmptyTankBlockItem(held)
+                        || !FluidContainerInteraction.isFluidContainer(held))) {
+            return InteractionResult.PASS;
+        }
+
         // Locked tank + held fluid container (excluding another creative tank): fill container from infinite source.
         // Empty tank NEVER accepts right-click container setting; open GUI instead.
         if (!tank.lockedFluid().isEmpty()
@@ -116,9 +132,13 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide) {
-            level.sendBlockUpdated(pos, state, state, 3);
+        if (level.isClientSide) {
+            if (level.getBlockEntity(pos) instanceof CreativeFluidTankBlockEntity tank) {
+                tank.previewClientFluid(stack, level.registryAccess());
+            }
+            return;
         }
+        level.sendBlockUpdated(pos, state, state, 3);
     }
 
     @Nullable
@@ -135,7 +155,7 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof CreativeFluidTankBlockEntity tank) {
             return List.of(CreativeFluidTankData.createStack(
                     tank.lockedFluid(), builder.getLevel().registryAccess()));

@@ -38,6 +38,7 @@ import gregtech.engine.multiblock.tracking.StructureLink;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.PlungerTarget;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -56,6 +57,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * GT6 MultiTileEntityLargeBoiler, for the five original numeric controller variants.
@@ -63,6 +65,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Thermal,
+                PlungerTarget,
                 BufferedHeatHandler,
                 CoverDrops.Machine,
                 MultiblockPortOwner,
@@ -437,7 +440,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
     public void explode() {
         if (!permitsWorldTransfer(true)) return;
         float power = (float) (2 + Math.max(1, Math.sqrt(steam.getAmount()) / 1000.0));
-        level.removeBlock(worldPosition, false);
+        gregtech.content.cover.CoverDrops.withoutDrops(this, () -> level.removeBlock(worldPosition, false));
         level.explode(
                 null,
                 worldPosition.getX() + .5,
@@ -445,6 +448,11 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
                 worldPosition.getZ() + .5,
                 power,
                 Level.ExplosionInteraction.BLOCK);
+    }
+
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        return onToolUse(player, hand);
     }
 
     public InteractionResult onToolUse(Player player, InteractionHand hand) {
@@ -460,10 +468,9 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
         }
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!level.isClientSide) {
+                connect();
                 if (!tanks.allowed(GTFluidHandler.FluidAction.EXECUTE)) return InteractionResult.PASS;
-                if (!water.isEmpty()) water.setEmpty();
-                else steam.setEmpty();
-                GTToolHelper.damageForToolClickReturn(held, 100L, player);
+                PlungerTarget.recover(level, player, hand, tanks.purgeProcessTank(true));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

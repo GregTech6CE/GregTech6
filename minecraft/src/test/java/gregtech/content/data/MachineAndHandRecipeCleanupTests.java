@@ -162,16 +162,6 @@ public final class MachineAndHandRecipeCleanupTests {
         helper.assertTrue(afterMultiblock > afterBasic, "MultiblockRecipePack emitted recipes");
         helper.assertTrue(generated.size() > afterMultiblock, "SensorRecipePack emitted recipes");
 
-        // Optional Livingrock stone rows are skipped cleanly; valid stone/brick rows are emitted.
-        for (String skipped : List.of(
-                "crucible_faucet_livingrock",
-                "mold_livingrock",
-                "mold_basin_livingrock",
-                "crucible_crossing_livingrock")) {
-            helper.assertFalse(
-                    MultiblockRecipePack.emittedBlockIds().contains(skipped),
-                    "optional external-mod stone row skipped: " + skipped);
-        }
         helper.assertTrue(
                 MultiblockRecipePack.emittedBlockIds().contains("crucible_faucet_basalt"),
                 "basalt crucible faucet emitted");
@@ -345,8 +335,7 @@ public final class MachineAndHandRecipeCleanupTests {
     public static void woodenBottleCratesRejectLeafAlloyBolts(GameTestHelper helper) {
         var wood = GTItems.getStack(MaterialPrefix.bolt, GTMaterialRegistry.get("Bamboo"));
         var leaf = GTItems.getStack(MaterialPrefix.bolt, Materials.Steeleaf);
-        var fire = GTItems.getStack(MaterialPrefix.bolt, Materials.Fireleaf);
-        helper.assertTrue(!wood.isEmpty() && !leaf.isEmpty() && !fire.isEmpty(), "all three bolt types must exist");
+        helper.assertTrue(!wood.isEmpty() && !leaf.isEmpty(), "both bolt types must exist");
         var crates = new java.util.ArrayList<String>();
         crates.add("bottle_crate");
         for (var variant : gregtech.content.storage.BottleCrateVariants.WOODS) crates.add(variant.id());
@@ -355,7 +344,7 @@ public final class MachineAndHandRecipeCleanupTests {
             for (int slot : new int[] {6, 8}) {
                 var bolt = ingredients.get(slot);
                 helper.assertTrue(bolt.test(wood), crate + " must accept bamboo bolts");
-                helper.assertFalse(bolt.test(leaf) || bolt.test(fire), crate + " must reject leaf alloy bolts");
+                helper.assertFalse(bolt.test(leaf), crate + " must reject leaf alloy bolts");
             }
         }
         helper.succeed();

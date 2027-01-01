@@ -573,6 +573,81 @@ public final class MoldDropTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void retiredMaterialNbtClearsMoldAndBasinWithoutJammingRefill(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var lookup = level.registryAccess();
+        BlockPos moldPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos basinPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        BlockPos basinWithSolidPos = helper.absolutePos(new BlockPos(5, 1, 1));
+        level.setBlockAndUpdate(moldPos, block("mold_bronze").defaultBlockState());
+        level.setBlockAndUpdate(basinPos, block("mold_basin_bronze").defaultBlockState());
+        level.setBlockAndUpdate(basinWithSolidPos, block("mold_basin_bronze").defaultBlockState());
+
+        var mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
+        helper.assertTrue(mold != null, "mold block entity exists");
+        int boltShape = MoldBlockEntity.randomDungeonShape(level.random);
+        helper.assertTrue(mold.setDungeonShape(boltShape), "carved mold shape is valid");
+        helper.assertTrue(
+                mold.fillMold(Materials.Bronze, mold.getMoldRequiredMaterialUnits(), 1500, Direction.UP.ordinal()) > 0,
+                "mold fills with Bronze to produce real serialized content NBT");
+        CompoundTag moldTag = NbtCompat.saveWithoutMetadata(mold, lookup);
+        helper.assertTrue("Bronze".equals(moldTag.getString("gt.content.material"))
+                        && moldTag.getLong("gt.content.amount") > 0,
+                "mold serializes content under gt.content.material and gt.content.amount");
+        moldTag.putByte("gt.mold.auto_pull", (byte) 4);
+        moldTag.putBoolean("gt.mold.use_redstone", true);
+        moldTag.putString("gt.content.material", "Alumite");
+        moldTag.putBoolean("gt.content.solidified", true);
+        NbtCompat.loadBlockEntity(mold, moldTag, lookup);
+
+        helper.assertTrue(mold.getMoldShape() == boltShape, "mold keeps carved shape after clearing invalid material");
+        helper.assertTrue(mold.getAutoPullDirections() == 4 && mold.isUseRedstone(),
+                "mold keeps settings after clearing invalid material");
+        helper.assertTrue(mold.getMoldContentMaterial() == null && mold.getMoldContentAmount() == 0
+                        && !mold.isContentSolidified(),
+                "mold clears retired material, amount, and solidified state on load");
+        long moldAccepted = mold.fillMold(Materials.Bronze, mold.getMoldRequiredMaterialUnits(), 1500, Direction.UP.ordinal());
+        helper.assertTrue(moldAccepted > 0 && mold.getMoldContentMaterial() == Materials.Bronze,
+                "mold accepts new molten Bronze in place after invalid material cleanup");
+
+        var basin = (MoldBasinBlockEntity) level.getBlockEntity(basinPos);
+        helper.assertTrue(basin != null, "basin block entity exists");
+        helper.assertTrue(
+                basin.fillMold(Materials.Bronze, 9L * GTValues.U, 1500, Direction.UP.ordinal()) == 9L * GTValues.U,
+                "basin fills with Bronze to produce real serialized content NBT");
+        CompoundTag basinTag = NbtCompat.saveWithoutMetadata(basin, lookup);
+        helper.assertTrue("Bronze".equals(basinTag.getString("gt.content.material"))
+                        && basinTag.getLong("gt.content.amount") == 9L * GTValues.U,
+                "basin serializes content under gt.content.material and gt.content.amount");
+        basinTag.putByte("gt.basin.auto_pull", (byte) 2);
+        basinTag.putString("gt.content.material", "Alumite");
+        NbtCompat.loadBlockEntity(basin, basinTag, lookup);
+
+        helper.assertTrue(basin.getAutoPullDirections() == 2, "basin keeps settings after clearing invalid material");
+        helper.assertTrue(basin.getMoldContentMaterial() == null && basin.getMoldContentAmount() == 0,
+                "basin clears retired material and amount on load");
+        long basinAccepted = basin.fillMold(Materials.Bronze, 9L * GTValues.U, 1500, Direction.UP.ordinal());
+        helper.assertTrue(basinAccepted == 9L * GTValues.U && basin.getMoldContentMaterial() == Materials.Bronze,
+                "basin accepts new molten Bronze in place after invalid material cleanup");
+
+        var solidBasin = (MoldBasinBlockEntity) level.getBlockEntity(basinWithSolidPos);
+        helper.assertTrue(solidBasin != null, "second basin block entity exists");
+        ItemStack validBlock = new ItemStack(Mc.item(Mc.gregtechId("block_solid_bronze")));
+        CompoundTag solidTag = NbtCompat.saveWithoutMetadata(solidBasin, lookup);
+        solidTag.putString("gt.content.material", "Alumite");
+        solidTag.putLong("gt.content.amount", 9L * GTValues.U);
+        solidTag.put("gt.basin.solid_output", NbtCompat.saveItem(validBlock, lookup));
+        NbtCompat.loadBlockEntity(solidBasin, solidTag, lookup);
+
+        helper.assertTrue(solidBasin.getMoldContentMaterial() == null && solidBasin.getMoldContentAmount() == 0,
+                "basin with valid solid output still clears retired molten content");
+        helper.assertTrue(ItemStack.isSameItem(solidBasin.getSolidOutput(), validBlock),
+                "basin preserves valid solid output when clearing retired molten content");
+
+        helper.succeed();
+    }
+
     private static Block block(String path) {
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
         if (block == Blocks.AIR) throw new IllegalStateException("missing block gt6ce:" + path);

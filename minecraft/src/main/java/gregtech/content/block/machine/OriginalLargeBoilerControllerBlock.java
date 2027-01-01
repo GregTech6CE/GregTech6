@@ -117,7 +117,7 @@ public final class OriginalLargeBoilerControllerBlock extends CoveredHorizontalD
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
         var entity = context.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (entity instanceof OriginalLargeBoilerControllerBlockEntity boiler && boiler.barometerValue() > 4)
             return List.of();

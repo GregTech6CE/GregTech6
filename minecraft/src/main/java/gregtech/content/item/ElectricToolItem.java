@@ -298,18 +298,10 @@ public class ElectricToolItem extends GTTieredItem
                     ? gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context)
                     : net.minecraft.world.InteractionResult.PASS;
         }
-        if (toolName.equals("Screwdriver") && player != null && player.isShiftKeyDown() && isPoweredUsable(stack)) {
-            var level = context.getLevel();
-            var pos = context.getClickedPos();
-            var state = level.getBlockState(pos);
-            if (state.getBlock() instanceof gregtech.engine.tool.ScrewdriverUseTarget target) {
-                var hit = new net.minecraft.world.phys.BlockHitResult(
-                        context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
-                return target.useScrewdriver(state, level, pos, player, context.getHand(), hit);
-            }
-        }
-        if (!toolName.equals("Wrench") || player == null || !player.isShiftKeyDown() || !isPoweredUsable(stack))
-            return net.minecraft.world.InteractionResult.PASS;
+        if (player == null || !player.isShiftKeyDown()) return net.minecraft.world.InteractionResult.PASS;
+        var action = gregtech.engine.tool.ShiftToolTarget.useOn(context);
+        if (action != net.minecraft.world.InteractionResult.PASS) return action;
+        if (!toolName.equals("Wrench") || !isPoweredUsable(stack)) return net.minecraft.world.InteractionResult.PASS;
         var level = context.getLevel();
         var pos = context.getClickedPos();
         if (!player.mayBuild() || !level.mayInteract(player, pos)) return net.minecraft.world.InteractionResult.FAIL;

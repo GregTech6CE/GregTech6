@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -158,10 +158,9 @@ class ReactorNetworkTest {
         core.rods[0] = new ItemStack(Items.IRON_INGOT);
         var held = core.resolveItemCapability(EAST);
         assertEquals(1, held.getSlots());
-        var block = mock(ReactorCoreBlock.class);
+        var block = mock(ReactorCoreBlock.class, CALLS_REAL_METHODS);
         var state = core.getBlockState();
         var air = Blocks.AIR.defaultBlockState();
-        doCallRealMethod().when(block).onRemove(state, level, BlockPos.ZERO, air, false);
         var dropped = new AtomicInteger();
         try (var drops = mockStatic(GTItemDrops.class)) {
             drops.when(() -> GTItemDrops.dropItemStack(eq(level), eq(0.5), eq(0.5), eq(0.5), any()))

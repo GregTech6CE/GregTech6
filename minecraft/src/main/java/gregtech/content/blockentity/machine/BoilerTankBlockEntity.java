@@ -19,6 +19,7 @@ import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.PlungerTarget;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,7 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class BoilerTankBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Thermal,
+                PlungerTarget,
                 BufferedHeatHandler,
                 CoverDrops.Machine,
                 gregtech.api.sensor.CompressionSensorSource {
@@ -257,7 +259,7 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
     public void explode() {
         if (level == null || level.isClientSide || isRemoved() || level.getBlockEntity(worldPosition) != this) return;
         float power = explosionPower();
-        level.removeBlock(worldPosition, false);
+        gregtech.content.cover.CoverDrops.withoutDrops(this, () -> level.removeBlock(worldPosition, false));
         level.explode(
                 null,
                 worldPosition.getX() + .5,
@@ -330,24 +332,20 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
             return InteractionResult.CONSUME;
         }
 
-        // Plunger: empty tanks
-        if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
-            if (!canServiceTanks()) return InteractionResult.PASS;
-            if (!steamTank.isEmpty()) {
-                steamTank.setEmpty();
-                player.displayClientMessage(
-                        Component.literal("Steam tank emptied.").withStyle(ChatFormatting.RED), false);
-            } else if (!waterTank.isEmpty()) {
-                waterTank.setEmpty();
-                player.displayClientMessage(
-                        Component.literal("Water tank emptied.").withStyle(ChatFormatting.RED), false);
-            }
-            GTToolHelper.damageForToolClickReturn(held, 100L, player);
-            setChanged();
-            return InteractionResult.CONSUME;
-        }
-
+        if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) return usePlunger(player, hand, hit);
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!canServiceTanks()) return InteractionResult.PASS;
+        boolean steam = waterTank.isEmpty();
+        if (PlungerTarget.recover(level, player, hand, tanks.purgeProcessTank(true))) {
+            String message = steam ? "Steam tank emptied." : "Water tank emptied.";
+            player.displayClientMessage(Component.literal(message).withStyle(ChatFormatting.RED), false);
+        }
+        return InteractionResult.CONSUME;
     }
 
     // ── HU acceptance (any face, from the burning box below) ──────────────────

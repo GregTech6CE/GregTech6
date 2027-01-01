@@ -77,12 +77,10 @@ public final class GTStorageMetals {
                     5.0F,
                     5.0F),
             new Spec("thaumium", 27, gregtech.content.material.generated.CompoundMaterials.Thaumium, 9.0F, 9.0F),
-            new Spec("manasteel", 40, gregtech.content.material.generated.CompoundMaterials.Manasteel, 9.0F, 9.0F),
             new Spec("titanium", 12, gregtech.content.material.generated.ElementMaterials.Titanium, 9.0F, 9.0F),
             new Spec("netherite", 51, gregtech.content.material.generated.CompoundMaterials.Netherite, 10.0F, 10.0F),
             new Spec("chromium", 13, gregtech.content.material.generated.ElementMaterials.Chromium, 4.0F, 4.0F),
             new Spec("platinum", 4, gregtech.content.material.generated.ElementMaterials.Platinum, 2.0F, 2.0F),
-            new Spec("terrasteel", 42, gregtech.content.material.generated.CompoundMaterials.Terrasteel, 15.0F, 15.0F),
             new Spec(
                     "tungstensteel",
                     14,
@@ -101,12 +99,6 @@ public final class GTStorageMetals {
             new Spec("palladium", 59, gregtech.content.material.generated.ElementMaterials.Palladium, 15.0F, 15.0F),
             new Spec("iridium", 15, gregtech.content.material.generated.ElementMaterials.Iridium, 15.0F, 15.0F),
             new Spec("osmium", 29, gregtech.content.material.generated.ElementMaterials.OsmiumElemental, 9.0F, 9.0F),
-            new Spec(
-                    "elven_elementium",
-                    41,
-                    gregtech.content.material.generated.CompoundMaterials.ElvenElementium,
-                    30.0F,
-                    30.0F),
             new Spec("tritanium", 32, gregtech.content.material.generated.CompoundMaterials.Tritanium, 30.0F, 30.0F),
             new Spec(
                     "adamantium", 33, gregtech.content.material.generated.ElementMaterials.Adamantium, 100.0F, 100.0F));

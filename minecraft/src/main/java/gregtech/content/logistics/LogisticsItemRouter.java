@@ -72,7 +72,7 @@ public final class LogisticsItemRouter {
             if (hostBlockEntity instanceof gregtech.content.cover.PanelCoverHost panelHost
                     && panelHost.panels().stopped()) continue;
             for (Direction face : Direction.values()) {
-                ItemStack cover = host.logisticsCovers().get(face);
+                ItemStack cover = host.logisticsCovers().active(face);
                 LogisticsCoverType type = LogisticsCoverType.of(cover);
                 if (type == null || !type.routesItems() || type.role() == LogisticsCoverType.Role.DISPLAY) continue;
                 ItemStack filter = type.filtered()

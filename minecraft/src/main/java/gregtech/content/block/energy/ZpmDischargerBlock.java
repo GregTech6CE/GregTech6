@@ -85,7 +85,7 @@ public final class ZpmDischargerBlock extends AutoToolBlock {
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState s, net.minecraft.world.level.storage.loot.LootParams.Builder b) {
         var stack = new net.minecraft.world.item.ItemStack(asItem());
         if (b.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)

@@ -97,17 +97,17 @@ public final class MaterialProcessingRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void manaDiamondIsAnAlternativeForDiamondDustAndGems(GameTestHelper helper) {
-        var mana = GTMaterialRegistry.get("ManaDiamond");
+    public static void pinkDiamondIsAnAlternativeForDiamondDustAndGems(GameTestHelper helper) {
+        var pink = GTMaterialRegistry.get("PinkDiamond");
         var tag = TagKey.create(Registries.ITEM, Mc.gregtechId("technology/any_diamond_dust"));
-        helper.assertTrue(GTItems.getStack(MaterialPrefix.dust, mana).is(tag),
-                "diamond dust tag must include ManaDiamond");
-        var gem = GTItems.getStack(MaterialPrefix.gem, mana);
+        helper.assertTrue(GTItems.getStack(MaterialPrefix.dust, pink).is(tag),
+                "diamond dust tag must include PinkDiamond");
+        var gem = GTItems.getStack(MaterialPrefix.gem, pink);
         var molten = GeneratedRecipeResolver.byRegistryName("molten.netherite", 36);
         var row = MachineRecipeMaps.Bath.findRecipe(List.of(gem), List.of(molten), false, 9, 9);
         var result = GTItems.getStack(MaterialPrefix.gem, GTMaterialRegistry.get("NetherizedDiamond"));
         helper.assertTrue(row != null && ItemStack.matches(row.itemOutputs[0], result),
-                "ManaDiamond must accept a netherite bath");
+                "PinkDiamond must accept a netherite bath");
         helper.succeed();
     }
 
@@ -132,9 +132,9 @@ public final class MaterialProcessingRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void fireleafDefaultsToABlazeHandle(GameTestHelper helper) {
-        helper.assertTrue(GTToolHelper.defaultHandle(GTMaterialRegistry.get("Fireleaf")) == GTMaterialRegistry.get("Blaze"),
-                "Fireleaf tools require a blaze handle");
+    public static void fierySteelDefaultsToABlazeHandle(GameTestHelper helper) {
+        helper.assertTrue(GTToolHelper.defaultHandle(GTMaterialRegistry.get("FierySteel")) == GTMaterialRegistry.get("Blaze"),
+                "FierySteel tools require a blaze handle");
         helper.succeed();
     }
 
@@ -148,7 +148,7 @@ public final class MaterialProcessingRecipeTests {
         var sticks = GTToolPatternRecipe.specialIngredient(type, pattern, 'S');
         helper.assertTrue(recipe.acceptsMaterial(wood) && sticks.test(GTItems.getStack(MaterialPrefix.stick, wood)),
                 "bamboo must work in a wooden rolling pin");
-        for (String name : List.of("Steeleaf", "Fireleaf")) {
+        for (String name : List.of("Steeleaf")) {
             var alloy = GTMaterialRegistry.get(name);
             var stick = GTItems.getStack(MaterialPrefix.stick, alloy);
             helper.assertTrue(!stick.isEmpty() && !GTItems.getStack(MaterialPrefix.plate, alloy).isEmpty(),

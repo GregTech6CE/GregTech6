@@ -20,7 +20,7 @@ public final class GTOtherRecipes {
     private static final String SOURCE = "gt6@3703e403/Loader_Recipes_Other:row/";
 
     /** The port's wax family; GT6's ANY.Wax loop covers every wax material. */
-    private static final String[] WAXES = {"Wax", "WaxBee", "WaxPlant", "WaxParaffin"};
+    private static final String[] WAXES = {"Wax", "WaxBee", "WaxParaffin"};
 
     /** The port's sapphire family; GT6's ANY.Sapphire loop covers every sapphire gem. */
     private static final String[] SAPPHIRES = {
@@ -199,15 +199,6 @@ public final class GTOtherRecipes {
         row(SOURCE, "Mixer", 16, 8, 60).item(dust("CoalCoke", U(1, 9))).item(dust("SoulSand", U(1, 9))).item(dust("S", U(1, 9))).out(dust("Gunpowder", U(1, 3))).add(rows);
         row(SOURCE, "Mixer", 16, 16, 61).item(dust("Redstone", thousandths(1000))).item(dust("Coal", thousandths(1000))).item(dust("S", thousandths(1000))).fluid(nativeFluid("Blaze", 144)).out(dust("Pyrotheum", thousandths(2000))).add(rows);
         row(SOURCE, "Mixer", 16, 16, 62).item(dust("Redstone", thousandths(1000))).item(dust("Blaze", U(1, 9))).item(dust("Coal", thousandths(1000))).item(dust("S", thousandths(1000))).out(dust("Pyrotheum", thousandths(2000))).add(rows);
-        row(SOURCE, "Mixer", 16, 32, 63).item(dust("Fe", thousandths(1000))).item(dust("LiveRoot", thousandths(1000))).item(dust("Au", U(1, 9))).out(dust("IronWood", thousandths(2000))).add(rows);
-        row(SOURCE, "Mixer", 16, 32, 64).item(dust("Steel", thousandths(1000))).item(dust("LiveRoot", thousandths(1000))).item(dust("Au", U(1, 9))).out(dust("IronWood", thousandths(2000))).add(rows);
-        row(SOURCE, "Mixer", 16, 32, 65).item(dust("Knightmetal", thousandths(1000))).item(dust("LiveRoot", thousandths(1000))).item(dust("Au", U(1, 9))).out(dust("IronWood", thousandths(2000))).add(rows);
-        row(SOURCE, "Mixer", 16, 32, 66).item(dust("BrownLimonite", thousandths(4000))).item(dust("LiveRoot", thousandths(1000))).item(dust("Au", U(1, 9))).out(dust("IronWood", thousandths(2000))).add(rows);
-        row(SOURCE, "Mixer", 16, 32, 67).item(dust("YellowLimonite", thousandths(4000))).item(dust("LiveRoot", thousandths(1000))).item(dust("Au", U(1, 9))).out(dust("IronWood", thousandths(2000))).add(rows);
-        row(SOURCE, "Mixer", 16, 64, 68).item(dust("Fe2O3", thousandths(5000))).item(dust("LiveRoot", thousandths(2000))).item(dust("Au", U(2, 9))).out(dust("IronWood", thousandths(4000))).add(rows);
-        row(SOURCE, "Mixer", 16, 96, 69).item(dust("Magnetite", thousandths(7000))).item(dust("LiveRoot", thousandths(3000))).item(dust("Au", U(1, 3))).out(dust("IronWood", thousandths(6000))).add(rows);
-        row(SOURCE, "Mixer", 16, 96, 70).item(dust("BasalticMineralSand", thousandths(7000))).item(dust("LiveRoot", thousandths(3000))).item(dust("Au", U(1, 3))).out(dust("IronWood", thousandths(6000))).add(rows);
-        row(SOURCE, "Mixer", 16, 96, 71).item(dust("GraniticMineralSand", thousandths(7000))).item(dust("LiveRoot", thousandths(3000))).item(dust("Au", U(1, 3))).out(dust("IronWood", thousandths(6000))).add(rows);
         row(SOURCE, "Lightning", 16, 2048, 72).kept(selector(1)).item(form("gem", "CertusQuartz", 1)).out(form("gem", "ChargedCertusQuartz", 1)).add(rows);
         row(SOURCE, "Press", 16, 16, 73).item(form("dust", "SiO2", 2)).item(form("dust", "Gunpowder", 2)).item(vanilla("string", 1)).out(tech("boomstick", 1)).add(rows);
         row(SOURCE, "Press", 16, 144, 74).item(form("blockDust", "SiO2", 2)).item(form("blockDust", "Gunpowder", 2)).item(vanilla("string", 9)).out(tech("boomstick", 9)).add(rows);

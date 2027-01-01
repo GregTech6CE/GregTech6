@@ -377,14 +377,14 @@ public final class DyeProcessingRecipes {
     /** GT6's rock-to-foam-colour partition; an empty first entry means the foam stays undyed. */
     private static final String[][] FOAM_ROCKS_BY_DYE = {
         {"", "Stone", "Concrete", "Asbestos", "Talc", "Chert", "Shale", "OilShale"},
-        {"White", "Diorite", "Marble", "Calcite", "Endstone", "Livingrock"},
+        {"White", "Diorite", "Marble", "Calcite", "Endstone"},
         {"Black", "Basalt", "GraniteBlack", "Deepslate"},
         {"Gray", "Slate"},
         {"LightGray", "Andesite", "Dacite"},
         {"LightBlue", "Blueschist"},
         {"Lime", "Greenschist", "Prismarine"},
         {"Green", "PrismarineDark"},
-        {"Red", "MarsSand", "Netherrack", "GraniteRed", "Granite"},
+        {"Red", "Netherrack", "GraniteRed", "Granite"},
         {"Yellow", "Komatiite"},
         {"Orange", "Limestone"},
         {"Pink", "Quartzite"},
@@ -402,11 +402,6 @@ public final class DyeProcessingRecipes {
         "CertusQuartz",
         "ChargedCertusQuartz",
         "Fluix",
-        "SunnyQuartz",
-        "RedQuartz",
-        "BlazeQuartz",
-        "SmokeyQuartz",
-        "ElvenQuartz",
         "MilkyQuartz",
         "Quartzite"
     };

@@ -137,7 +137,7 @@ public class DrawerQuadBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
@@ -149,6 +149,6 @@ public class DrawerQuadBlock extends CoveredDirectionalBlock
             contents.dropContents();
             level.updateNeighbourForOutputSignal(pos, this);
         }
-        super.onRemove(state, level, pos, next, moving);
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 }

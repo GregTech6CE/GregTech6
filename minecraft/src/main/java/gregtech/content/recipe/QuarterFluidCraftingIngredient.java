@@ -8,16 +8,22 @@ import gregtech.content.item.BottleItem;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 /** The original container250 torch ingredient consumes one finite quarter-bucket portion. */
 public final class QuarterFluidCraftingIngredient extends GTCustomIngredient {
+    private static volatile @Nullable Map<Fluid, List<Item>> bottlesByFluid;
     public static final Type<QuarterFluidCraftingIngredient> TYPE = Type.of(
             ResourceLocation.fromNamespaceAndPath("gt6ce", "finite_fluid_container_250"),
             Codec.STRING
@@ -67,10 +73,30 @@ public final class QuarterFluidCraftingIngredient extends GTCustomIngredient {
     @Override
     protected Stream<ItemStack> displayItems() {
         var fluid = GTDrinks.fluidForField(fluidKey);
-        var bottles = StreamSupport.stream(BuiltInRegistries.ITEM.spliterator(), false)
-                .filter(item -> item instanceof BottleItem bottle && fluid != null && bottle.fluid() == fluid)
-                .map(ItemStack::new);
+        var bottles = fluid == null
+                ? Stream.<ItemStack>empty()
+                : bottlesByFluid().getOrDefault(fluid, List.of()).stream().map(ItemStack::new);
         return Stream.concat(bottles, FiniteCraftingVessels.examples(250, fluid).stream());
+    }
+
+    static void clearCache() {
+        bottlesByFluid = null;
+    }
+
+    private static Map<Fluid, List<Item>> bottlesByFluid() {
+        var cached = bottlesByFluid;
+        if (cached != null) return cached;
+        var index = new IdentityHashMap<Fluid, List<Item>>();
+        for (var item : BuiltInRegistries.ITEM) {
+            if (item instanceof BottleItem bottle && bottle.fluid() != null) {
+                index.computeIfAbsent(bottle.fluid(), ignored -> new ArrayList<>())
+                        .add(item);
+            }
+        }
+        var frozen = new IdentityHashMap<Fluid, List<Item>>(index.size());
+        index.forEach((fluid, items) -> frozen.put(fluid, List.copyOf(items)));
+        if (!frozen.isEmpty()) bottlesByFluid = frozen;
+        return frozen;
     }
 
     @Override

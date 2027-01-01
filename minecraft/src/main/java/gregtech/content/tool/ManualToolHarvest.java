@@ -81,7 +81,12 @@ public final class ManualToolHarvest {
 
     public static List<ItemStack> convertDrops(BlockState state, ItemStack tool, List<ItemStack> drops) {
         if (GTToolHelper.matchesTool(tool, GTToolType.SPADE) && spadeCollectsIntact(state)) {
-            return List.of(new ItemStack(state.getBlock()));
+            int prefix = gregtech.content.cover.CoverDrops.smeltablePrefix(drops);
+            if (prefix >= drops.size()) return List.of(new ItemStack(state.getBlock()));
+            var converted = new java.util.ArrayList<ItemStack>(1 + drops.size() - prefix);
+            converted.add(new ItemStack(state.getBlock()));
+            for (int i = prefix; i < drops.size(); i++) converted.add(drops.get(i));
+            return converted;
         }
         return drops;
     }

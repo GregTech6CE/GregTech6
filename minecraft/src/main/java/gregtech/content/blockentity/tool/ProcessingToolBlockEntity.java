@@ -17,18 +17,24 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.recipe.*;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.PlungerTarget;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 bowl/bath/juicer: manual 32 GU recipes, finite tanks and atomic processing. */
-public final class ProcessingToolBlockEntity extends MachineBlockEntity implements BlockContents, CoverDrops.Machine {
+public final class ProcessingToolBlockEntity extends MachineBlockEntity
+        implements BlockContents, CoverDrops.Machine, PlungerTarget {
     private final RecipeMap recipes;
     private final boolean juicer;
     private final boolean wooden;
@@ -302,13 +308,24 @@ public final class ProcessingToolBlockEntity extends MachineBlockEntity implemen
         if (FluidContainerInteraction.canInteract(player, hand)
                 || held.isEmpty()
                 || held.getItem() instanceof gregtech.content.item.ElectricToolItem
-                || gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.PLUNGER)
+                || GTToolHelper.matchesTool(held, GTToolType.PLUNGER)
                 || juicer
                 || (side == Direction.UP && !player.isShiftKeyDown())
                 || recipes.itemInputSlots > 0) {
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
         return net.minecraft.world.InteractionResult.PASS;
+    }
+
+    @Override
+    public boolean handlesPlunger() {
+        return inputs.length > 0 || outputs.length > 0;
+    }
+
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide) interact(player, hand, hit.getDirection());
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     public void interact(Player player, InteractionHand hand, Direction side) {
@@ -320,12 +337,11 @@ public final class ProcessingToolBlockEntity extends MachineBlockEntity implemen
             if (side == Direction.UP) processMixer(player, held);
             return;
         }
-        if (gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.PLUNGER)) {
-            for (var tank : allTanks())
-                if (!tank.drain(1000, GTFluidHandler.FluidAction.EXECUTE).isEmpty()) {
-                    gregtech.engine.tool.GTToolHelper.damageForUse(held, 1, player);
-                    return;
-                }
+        if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
+            if (!permitsWorldTransfer(true)) return;
+            var drained = manualFluids.drain(1000, GTFluidHandler.FluidAction.EXECUTE);
+            PlungerTarget.recover(level, player, hand, drained);
+            return;
         }
         if (juicer) {
             if (!juiceHeld(player, hand)) FluidContainerInteraction.use(player, hand, manualFluids);

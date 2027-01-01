@@ -8,6 +8,7 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
+import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.SteamTurbineConversion;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -69,8 +70,12 @@ final class SteamTurbineNode implements MachineControl {
     }
 
     private void purgeWithTool(Player player, ItemStack tool) {
+        var steam = steamTank.getFluid();
         long removed = purge();
-        if (removed > 0) GTToolHelper.damageForToolClickReturn(tool, removed, player);
+        if (removed > 0) {
+            GarbageData.get(player.level()).trash(steam.withAmount(removed));
+            GTToolHelper.damageForToolClickReturn(tool, removed, player);
+        }
     }
 
     private void returnRotor(Player player, ItemStack tool) {

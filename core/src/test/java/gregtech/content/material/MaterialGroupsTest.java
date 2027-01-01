@@ -45,17 +45,7 @@ class MaterialGroupsTest {
     @Test
     void gemGroupsIncludeFactoryMembersAndExplicitRegistrations() {
         MaterialTestFixture.ensureInitialized();
-        assertGroupMembers(
-                MaterialGroups.Diamond,
-                Set.of(
-                        "BlueDiamond",
-                        "Diamond",
-                        "DiamondIndustrial",
-                        "GreenDiamond",
-                        "ManaDiamond",
-                        "PinkDiamond",
-                        "RedDiamond",
-                        "YellowDiamond"));
+        assertGroupMembers(MaterialGroups.Diamond, Set.of("Diamond", "DiamondIndustrial", "PinkDiamond"));
         assertGroupMembers(
                 MaterialGroups.Sapphire,
                 Set.of(
@@ -94,18 +84,7 @@ class MaterialGroupsTest {
     @Test
     void silicaIncludesEveryQuartzButQuartzExcludesOtherSilica() {
         MaterialTestFixture.ensureInitialized();
-        var quartz = Set.of(
-                "BlazeQuartz",
-                "CertusQuartz",
-                "ChargedCertusQuartz",
-                "ElvenQuartz",
-                "Fluix",
-                "MilkyQuartz",
-                "NetherQuartz",
-                "Quartzite",
-                "RedQuartz",
-                "SmokeyQuartz",
-                "SunnyQuartz");
+        var quartz = Set.of("CertusQuartz", "ChargedCertusQuartz", "Fluix", "MilkyQuartz", "NetherQuartz", "Quartzite");
         assertGroupMembers(MaterialGroups.Quartz, quartz);
         var silica = new HashSet<>(quartz);
         silica.addAll(Set.of("Flint", "Glass", "RedSand", "Sand", "SiliconDioxide"));
@@ -121,7 +100,7 @@ class MaterialGroupsTest {
         assertGroupMembers(MaterialGroups.Grains, Set.of("Rye", "Wheat"));
         assertGroupMembers(MaterialGroups.Flour, Set.of("Potato", "Rye", "Wheat"));
         assertGroupMembers(MaterialGroups.FlourGrains, Set.of("Potato", "Rye", "Wheat"));
-        assertGroupMembers(MaterialGroups.Wax, Set.of("Wax", "WaxBee", "WaxParaffin", "WaxPlant"));
+        assertGroupMembers(MaterialGroups.Wax, Set.of("Wax", "WaxBee", "WaxParaffin"));
         assertGroupMembers(MaterialGroups.Blaze, Set.of("Basalz", "Blaze", "Blitz", "Blizz", "Breeze"));
         assertGroupMembers(MaterialGroups.Glowstone, Set.of("Glowstone"));
     }

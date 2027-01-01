@@ -35,7 +35,6 @@ public enum PortableFluidContainerSpec {
             false),
     CELL_WAX("cell_wax", "Wax", 10, 0, false, false, false),
     CELL_WAX_BEE("cell_wax_bee", "WaxBee", 10, 0, false, false, false),
-    CELL_WAX_PLANT("cell_wax_plant", "WaxPlant", 10, 0, false, false, false),
     CELL_WAX_PARAFFIN("cell_wax_paraffin", "WaxParaffin", 10, 0, false, false, false),
     CELL_PLASTIC("cell_plastic", "Plastic", 10, 0, false, false, false),
     CELL_TIN("cell_tin", "Tin", 50, 0, false, false, false),
@@ -56,10 +55,6 @@ public enum PortableFluidContainerSpec {
     CELL_ADAMANTIUM("cell_adamantium", "Adamantium", 50, 0, true, true, true),
     CELL_EFRINE("cell_efrine", "Efrine", 50, 0, false, true, true),
     CELL_THAUMIUM("cell_thaumium", "Thaumium", 50, 0, true, true, false),
-    CELL_MANASTEEL("cell_manasteel", "Manasteel", 50, 0, true, true, false),
-    CELL_TERRASTEEL("cell_terrasteel", "Terrasteel", 50, 0, true, true, false),
-    CELL_ELVEN_ELEMENTIUM("cell_elven_elementium", "ElvenElementium", 50, 0, true, true, false),
-    CELL_GAIA_SPIRIT("cell_gaia_spirit", "GaiaSpirit", 50, 0, true, true, true),
     CELL_DURANIUM("cell_duranium", "Duranium", 50, 0, true, true, true);
 
     private final String id;

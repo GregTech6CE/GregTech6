@@ -1,6 +1,7 @@
 package gregtech.content.blockentity;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.IEnergyBlock;
@@ -263,7 +264,9 @@ public interface WithMachineEnergy extends IEnergyBlock {
 
     /** GT6 {@code TileEntityBase06Covers#isFireProof} family: an opaque cover shields its face. */
     private boolean hasOpaqueCover(@Nullable Direction side) {
-        return side != null && this instanceof PanelCoverHost host && CoverItems.isOpaque(host.getCover(side));
+        return side != null
+                && this instanceof PanelCoverHost host
+                && CoverItems.isOpaque(CoverAdmission.activeCover(host, side));
     }
 
     @Override

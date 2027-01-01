@@ -1,6 +1,9 @@
 package gregtech.engine.multiblock.tracking;
 
+import gregtech.engine.multiblock.MultiblockLayout.Role;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,7 +38,7 @@ public final class StructureTracker {
     private String claimError;
     private java.util.Map<BlockPos, gregtech.api.multiblock.StructurePorts> ports = java.util.Map.of();
     private java.util.List<BlockPos> energyOutputs = java.util.List.of();
-    private Set<BlockPos> interactionParts = Set.of();
+    private Map<BlockPos, Role> matchedCells = Map.of();
     private final gregtech.content.multiblock.StructureDesigns designs =
             new gregtech.content.multiblock.StructureDesigns();
 
@@ -53,24 +56,28 @@ public final class StructureTracker {
 
     /** Only cells in the actual match, excluding air and unused copies of a repeating layer. */
     public boolean containsFormedPart(BlockPos part) {
-        return formed && interactionParts.contains(part);
+        var role = matchedCells.get(part);
+        return formed && role != null && role != Role.AIR;
+    }
+
+    /** Unlike interaction targets, the shell encloses required air and the controller itself. */
+    boolean containsFormedCell(BlockPos cell) {
+        return formed && (pos().equals(cell) || matchedCells.containsKey(cell));
     }
 
     void ports(PatternMatch match) {
         var next = new java.util.HashMap<BlockPos, gregtech.api.multiblock.StructurePorts>();
         var outputs = new java.util.ArrayList<BlockPos>();
-        var parts = new HashSet<BlockPos>();
+        var cells = new HashMap<BlockPos, Role>();
         for (var cell : match.fixedCells()) {
-            if (cell.cell().role() != gregtech.engine.multiblock.MultiblockLayout.Role.AIR)
-                parts.add(cell.pos().immutable());
+            cells.put(cell.pos().immutable(), cell.cell().role());
             if (!cell.cell().ports().rules().isEmpty())
                 next.put(cell.pos().immutable(), cell.cell().ports());
             if (cell.cell().role().allows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT))
                 outputs.add(cell.pos().immutable());
         }
         for (var cell : match.repeatPlaced()) {
-            if (cell.cell().role() != gregtech.engine.multiblock.MultiblockLayout.Role.AIR)
-                parts.add(cell.pos().immutable());
+            cells.put(cell.pos().immutable(), cell.cell().role());
             if (!cell.cell().ports().rules().isEmpty())
                 next.put(cell.pos().immutable(), cell.cell().ports());
             if (cell.cell().role().allows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT))
@@ -78,7 +85,7 @@ public final class StructureTracker {
         }
         ports = java.util.Map.copyOf(next);
         energyOutputs = java.util.List.copyOf(outputs);
-        interactionParts = Set.copyOf(parts);
+        matchedCells = Map.copyOf(cells);
     }
 
     public String claimError() {
@@ -296,7 +303,7 @@ public final class StructureTracker {
     boolean markBroken(int currentEpoch) {
         ports = java.util.Map.of();
         energyOutputs = java.util.List.of();
-        interactionParts = Set.of();
+        matchedCells = Map.of();
         boolean was = formed;
         formed = false;
         state = State.BROKEN;

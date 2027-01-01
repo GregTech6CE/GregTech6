@@ -108,8 +108,8 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
-        var drops = super.getDrops(state, context);
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
+        var drops = super.baseDrops(state, context);
         if (!(context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
                 instanceof AdvancedCraftingTableBlockEntity table)) return drops;
         var data = new CompoundTag();
@@ -127,7 +127,7 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState next, boolean moving) {
         MachineRemoval.drop(
                 state,
@@ -136,7 +136,7 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
                 next,
                 AdvancedCraftingTableBlockEntity.class,
                 () -> level.updateNeighbourForOutputSignal(pos, this),
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override

@@ -3,6 +3,7 @@ package gregtech.engine.fluid;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.CreativeFluidTankBlock;
 import gregtech.content.block.tool.FluidAttachmentBlock;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.cover.PanelCoverHost;
@@ -106,7 +107,7 @@ public final class CreativeFluidTankInteraction {
     public static boolean passesToFilterCover(Level level, BlockPos pos, Direction face) {
         var entity = level.getBlockEntity(pos);
         if (entity instanceof PanelCoverHost host) {
-            var installed = host.getCover(face);
+            var installed = CoverAdmission.activeCover(host, face);
             var id = CoverItems.behavior(installed);
             if (CoverUtilityBehaviors.FILTER_FLUID.equals(id)) return true;
             if (CoverUtilityBehaviors.FILTER_ITEM.equals(id) || CoverUtilityBehaviors.RETRIEVER_ITEM.equals(id)) {
@@ -114,7 +115,7 @@ public final class CreativeFluidTankInteraction {
             }
         }
         if (entity instanceof LogisticsCoverHost host) {
-            var installed = host.logisticsCovers().get(face);
+            var installed = host.logisticsCovers().active(face);
             var type = LogisticsCoverType.of(installed);
             if (type != null && type.filtered()) {
                 return type.channel() == LogisticsCoverType.Channel.FLUID

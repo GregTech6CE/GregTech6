@@ -1041,20 +1041,6 @@ public final class SourceBlockProperties {
                 "crucible_faucet_nether_brick",
                 new Params(1704, "pickaxe", ImportedMaterialData.STONES.NetherBrick, -1, true));
 
-        BLOCKS.put(
-                "smelting_crucible_livingrock",
-                new Params(1007, "pickaxe", ImportedMaterialData.STONES.Livingrock, -1, false));
-        BLOCKS.put("mold_livingrock", new Params(1057, "pickaxe", ImportedMaterialData.STONES.Livingrock, -1, true));
-        BLOCKS.put(
-                "mold_basin_livingrock",
-                new Params(1757, "pickaxe", ImportedMaterialData.STONES.Livingrock, -1, false));
-        BLOCKS.put(
-                "crucible_crossing_livingrock",
-                new Params(1857, "pickaxe", ImportedMaterialData.STONES.Livingrock, -1, false));
-        BLOCKS.put(
-                "crucible_faucet_livingrock",
-                new Params(1707, "pickaxe", ImportedMaterialData.STONES.Livingrock, -1, true));
-
         BLOCKS.put("energy_storage_xv", new Params(10099, "wrench", ImportedMaterialData.Trinaquadalloy, -1, false));
     }
 }

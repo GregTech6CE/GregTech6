@@ -93,7 +93,7 @@ public class UsbSwitchBlock extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean movedByPiston) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean movedByPiston) {
         if (!state.is(next.getBlock())
                 && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof UsbSwitchBlockEntity machine) {
@@ -102,16 +102,12 @@ public class UsbSwitchBlock extends CoveredHorizontalDirectionalBlock
                 machine.items().setStackInSlot(slot, ItemStack.EMPTY);
                 if (!stack.isEmpty()) popResource(level, pos, stack.copy());
             }
-            for (Direction side : Direction.values()) {
-                ItemStack cover = machine.removeCover(side);
-                if (!cover.isEmpty()) gregtech.content.cover.CoverDrops.dropCover(machine, cover);
-            }
         }
-        super.onRemove(state, level, pos, next, movedByPiston);
+        super.baseOnRemove(state, level, pos, next, movedByPiston);
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return List.of(new ItemStack(this));
     }

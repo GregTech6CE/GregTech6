@@ -4,6 +4,7 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.RecipePanels;
 import gregtech.content.cover.ComponentCoverInteraction;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.MachineDefinition;
@@ -87,7 +88,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         // clears it (CoverFilterItem, CoverRetrieverItem). Nothing here fires when no such cover is on
         // the clicked face - the checks are all keyed on the face's cover id.
         if (be instanceof RecipePanels utilityBe) {
-            String coverId = gregtech.content.cover.CoverItems.behavior(utilityBe.getCover(side));
+            String coverId = gregtech.content.cover.CoverItems.behavior(CoverAdmission.activeCover(utilityBe, side));
 
             if (!utilityBe.consumesTool(held)
                     && gregtech.content.cover.CoverUtilityBehaviors.CRAFTING_TABLE.equals(coverId)) {
@@ -285,7 +286,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
@@ -295,7 +296,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         if (!state.is(next.getBlock())
                 && level.getBlockEntity(pos) instanceof MachineBlockEntity machine
                 && machine instanceof BlockContents contents) {
-            Runnable remove = () -> super.onRemove(state, level, pos, next, moving);
+            Runnable remove = () -> super.baseOnRemove(state, level, pos, next, moving);
             // Release adjacent sources before disabling the machine's ports and settling its contents.
             if (level.isClientSide) MachineRemoval.finish(machine::replaced, remove);
             else
@@ -311,11 +312,11 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             return;
         }
 
-        super.onRemove(state, level, pos, next, moving);
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
 
         return java.util.List.of(createMachineDrop(

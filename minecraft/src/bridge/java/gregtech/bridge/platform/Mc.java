@@ -140,6 +140,11 @@ public final class Mc {
         return BuiltInRegistries.ITEM.stream();
     }
 
+    /** Returns whether item tags have been bound to the built-in item registry. */
+    public static boolean itemTagsBound() {
+        return BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
+    }
+
     public static TagKey<Block> oresBlockTag() {
         return Tags.Blocks.ORES;
     }

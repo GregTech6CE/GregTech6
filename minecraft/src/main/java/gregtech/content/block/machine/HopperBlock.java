@@ -212,14 +212,14 @@ public class HopperBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         MachineRemoval.drop(
                 state,
                 level,
                 pos,
                 newState,
                 HopperBlockEntity.class,
-                () -> super.onRemove(state, level, pos, newState, isMoving));
+                () -> super.baseOnRemove(state, level, pos, newState, isMoving));
     }
 
     @Override

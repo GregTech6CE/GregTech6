@@ -234,13 +234,14 @@ public class BookShelfBlock extends CoveredHorizontalDirectionalBlock
      * too.
      */
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    protected void baseOnRemove(
+            BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BookShelfBlockEntity shelf) {
             for (ItemStack stack : shelf.contents()) popResource(level, pos, stack);
             gregtech.bridge.stack.HandlerNbt.load(
                     shelf.inventory(), new net.minecraft.nbt.CompoundTag(), level.registryAccess());
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.baseOnRemove(state, level, pos, newState, movedByPiston);
     }
 
     /** GT6's shelf tooltips: no GUI, pincers take the books out, the magnifying glass reads them. */

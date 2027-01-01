@@ -44,11 +44,6 @@ public final class OriginalSmelteryDefinitions {
         add("mold_basin_nether_brick", 1754, ImportedMaterialData.STONES.NetherBrick, 5.0F, 5.0F, false, 0L);
         add("crucible_crossing_nether_brick", 1854, ImportedMaterialData.STONES.NetherBrick, 5.0F, 5.0F, false, 0L);
         add("crucible_faucet_nether_brick", 1704, ImportedMaterialData.STONES.NetherBrick, 1.0F, 5.0F, false, 0L);
-        add("smelting_crucible_livingrock", 1007, ImportedMaterialData.STONES.Livingrock, 5.0F, 5.0F, false, 0L);
-        add("mold_livingrock", 1057, ImportedMaterialData.STONES.Livingrock, 1.0F, 5.0F, false, 0L);
-        add("mold_basin_livingrock", 1757, ImportedMaterialData.STONES.Livingrock, 5.0F, 5.0F, false, 0L);
-        add("crucible_crossing_livingrock", 1857, ImportedMaterialData.STONES.Livingrock, 5.0F, 5.0F, false, 0L);
-        add("crucible_faucet_livingrock", 1707, ImportedMaterialData.STONES.Livingrock, 1.0F, 5.0F, false, 0L);
         add("smelting_crucible_quartz", 1018, ImportedMaterialData.MilkyQuartz, 5.0F, 5.0F, false, 4540536000L);
         add("mold_quartz", 1068, ImportedMaterialData.MilkyQuartz, 1.0F, 5.0F, false, 3243240000L);
         add("mold_basin_quartz", 1768, ImportedMaterialData.MilkyQuartz, 5.0F, 5.0F, false, 3243240000L);

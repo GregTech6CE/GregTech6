@@ -5,9 +5,12 @@ import gregtech.api.addon.platform.StructureProblem;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
+import gregtech.content.cover.CoverAdmission;
+import gregtech.content.cover.CoverStackData;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
+import gregtech.engine.multiblock.tracking.StructurePlan;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import net.minecraft.core.BlockPos;
@@ -16,6 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //? if >=1.21.1 {
@@ -128,6 +132,14 @@ public final class MultiblockStructureApiTests {
         helper.assertTrue(block != Blocks.AIR, "Test addon did not register through the public API");
         level.setBlockAndUpdate(origin, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
         var machine = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
+        var state = machine.getBlockState();
+        var client = (LargeRecipeMachineBlockEntity) ((net.minecraft.world.level.block.EntityBlock) block)
+                .newBlockEntity(origin, state);
+        new ClientPreviewTestLevel(level).attach(origin, state, client);
+        var shutter = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "shutter_cover")));
+        CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
+        helper.assertTrue(machine.attachCover(Direction.EAST, shutter) && machine.isCoverShuttered(Direction.EAST),
+                "Unformed recipe controller refused its shutter");
         var steel = LargeMachineParts.block(18009).defaultBlockState();
         var titanium = LargeMachineParts.block(18006).defaultBlockState();
         for (int y = 0; y < 2; y++) {
@@ -138,13 +150,14 @@ public final class MultiblockStructureApiTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "API structure did not form"))
                 .thenExecute(() -> {
-                    assertMatchedLayers(helper, machine, 1);
+                    assertMatchedLayers(helper, machine, client, 1);
                     assertDesign(helper, origin.east(), 3);
                     assertDesign(helper, origin.east().above(), 3);
                     level.setBlockAndUpdate(origin.offset(2, 1, 0), Blocks.DIRT.defaultBlockState());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(!machine.isStructureOk(), "Wrong matched alternative count was accepted"))
                 .thenExecute(() -> {
+                    helper.assertTrue(machine.isCoverShuttered(Direction.EAST), "Broken machine did not restore its shutter");
                     assertDesign(helper, origin.east(), 0);
                     assertDesign(helper, origin.east().above(), 0);
                     helper.assertTrue(AddonStructures.diagnose(level, origin).stream().anyMatch(problem ->
@@ -179,7 +192,7 @@ public final class MultiblockStructureApiTests {
                             && AddonStructures.diagnose(level, origin.east()).isEmpty(), "Complete controller/part reported a false failure");
                     assertDesign(helper, origin.east(), 3);
                     assertDesign(helper, origin.east().above(2), 3);
-                    assertMatchedLayers(helper, machine, 2);
+                    assertMatchedLayers(helper, machine, client, 2);
                     level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
                     helper.assertTrue(WorldStructureClaims.owner(level, origin.east()) == null
                             && WorldStructureClaims.owner(level, origin.east().above(2)) == null,
@@ -190,18 +203,34 @@ public final class MultiblockStructureApiTests {
                 .thenSucceed();
     }
 
-    private static void assertMatchedLayers(GameTestHelper helper, LargeRecipeMachineBlockEntity machine, int repeats) {
+    private static void assertMatchedLayers(GameTestHelper helper, LargeRecipeMachineBlockEntity machine,
+                                            LargeRecipeMachineBlockEntity client, int repeats) {
         var tracker = StructureTracking.tracker(machine);
         var origin = machine.getBlockPos();
         helper.assertTrue(tracker.matchedLayers()[0] == repeats, "Unexpected repeat count");
+        helper.assertTrue(!CoverAdmission.allowCovers(machine, Direction.EAST)
+                        && !machine.isCoverShuttered(Direction.EAST)
+                        && CoverAdmission.allowCovers(machine, Direction.UP),
+                "A sparse layout must block the controller seam but not the gap above it");
         for (int y = 0; y <= repeats; y++) {
             for (int x = 1; x <= 3; x++)
                 helper.assertTrue(tracker.containsFormedPart(origin.offset(x, y, 0)), "Matched cell missing from the controller");
             var part = (MultiblockPortBlockEntity) helper.getLevel().getBlockEntity(origin.east().above(y));
+            helper.assertTrue(CoverAdmission.allowCovers(part, Direction.UP) == (y == repeats)
+                            && !CoverAdmission.allowCovers(part, Direction.EAST)
+                            && CoverAdmission.allowCovers(part, Direction.WEST) == (y > 0),
+                    "Cover mask included the unbuilt frontier or missed a plain cell at layer " + y);
             helper.assertTrue(part.isEnergyAcceptingFrom(GregTechTags.Energy.EU, Direction.NORTH, false),
                     "Lost the energy input role in layer " + y);
         }
         helper.assertTrue(!tracker.containsFormedPart(origin.east().above(repeats + 1)), "An unused layer was claimed");
+        var lookup = helper.getLevel().registryAccess();
+        ClientPreviewTestLevel.applyUpdateTag(client, NbtCompat.getUpdateTag(machine, lookup), lookup);
+        helper.assertTrue(!CoverAdmission.allowCovers(client, Direction.EAST)
+                        && CoverAdmission.allowCovers(client, Direction.UP)
+                        && StructurePlan.locate(client, origin.east().above(repeats)) == StructurePlan.Location.INSIDE
+                        && StructurePlan.locate(client, origin.east().above(repeats + 1)) == StructurePlan.Location.OUTSIDE,
+                "Client cover preview used a different repeat count");
     }
 
     private static void assertDesign(GameTestHelper helper, BlockPos pos, int expected) {

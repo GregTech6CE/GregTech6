@@ -64,15 +64,11 @@ class FuelParityTest {
         assertFuel(ImportedMaterialData.Bark, 100, ImportedMaterialData.Ash, GregTechConstants.U9, true, true);
         assertFuel(GT6Materials.Woods.WoodRubber, 50, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
         assertFuel(GT6Materials.Woods.Bamboo, 100, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
-        assertFuel(GT6Materials.Woods.Livingwood, 200, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
-        assertFuel(GT6Materials.Woods.Dreamwood, 400, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
-        assertFuel(GT6Materials.Woods.Greatwood, 400, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
-        assertFuel(GT6Materials.Woods.Silverwood, 800, null, 0, true, false);
     }
 
     @Test
     void onlyWoodenRodsReceiveTheWoodFuelMinimum() {
-        for (String name : List.of("Fireleaf", "Steeleaf")) {
+        for (String name : List.of("Steeleaf")) {
             var material = GTMaterialRegistry.get(name);
             assertEquals(0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stick, GregTechConstants.U2), name);
             assertEquals(

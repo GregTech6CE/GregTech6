@@ -98,7 +98,7 @@ public final class ComponentCoverRuntime {
     }
 
     public static void tick(PanelCoverHost host, Direction side, long serverTime) {
-        var stack = host.getCover(side);
+        var stack = CoverAdmission.activeCover(host, side);
         var kind = kind(stack);
         if (kind == null
                 || !ComponentCoverRules.due(

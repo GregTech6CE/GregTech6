@@ -14,18 +14,23 @@ import gregtech.engine.machine.DieselEngineSpec;
 import gregtech.engine.machine.EnergyBuffer;
 import gregtech.engine.machine.LiquidFuelCycle;
 import gregtech.engine.machine.MachineTanks;
+import gregtech.engine.tool.PlungerTarget;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** Liquid-fuel → RU motor. Preserves complete FM.Engine cycle credit and original one-packet waste semantics. */
 public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
-        implements gregtech.engine.fluid.FluidToolTarget {
+        implements gregtech.engine.fluid.FluidToolTarget, PlungerTarget {
     protected boolean emitted;
     private final MachineControl control = ControlPanel.switchable(
             context, () -> !isStopped(), value -> setStopped(!value), this::isActive, () -> emitted);
@@ -159,10 +164,20 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         return exhaustTank;
     }
 
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide) PlungerTarget.recover(level, player, hand, purgeExhaustOrFuel());
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     public long purgeFluid() {
-        if (level == null) return 0;
+        return purgeExhaustOrFuel().amount();
+    }
+
+    private FluidAmount purgeExhaustOrFuel() {
+        if (level == null) return FluidAmount.EMPTY;
         connect();
-        return tanks.purgeProcessTank();
+        return tanks.purgeProcessTank(false);
     }
 
     public boolean isStopped() {
