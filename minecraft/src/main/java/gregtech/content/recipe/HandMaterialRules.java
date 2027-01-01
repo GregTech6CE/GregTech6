@@ -29,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -36,6 +37,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
@@ -174,6 +177,63 @@ public final class HandMaterialRules {
     public static Ingredient toolIngredient(SlotMatcher.Tool tool) {
         Ingredient cached = snapshot().toolIngredients().get(tool);
         return cached != null ? cached : resolveToolIngredient(tool);
+    }
+
+    /** Builds a concrete transient {@link CraftingRecipe} for {@code entry} (used by MaterialAtlas previews). */
+    public static @Nullable CraftingRecipe displayRecipe(
+            Entry entry, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
+        if (entry == null || entry.output().isEmpty()) return null;
+        int slotCount = entry.slots().size();
+        NonNullList<Ingredient> ingredients = NonNullList.withSize(slotCount, Ingredient.EMPTY);
+        boolean anyNonEmpty = false;
+        for (int i = 0; i < slotCount; i++) {
+            SlotMatcher matcher = entry.slots().get(i);
+            Ingredient ingredient = matcherToIngredient(matcher, toolCache, tagCache);
+            if (ingredient == Ingredient.EMPTY && !(matcher instanceof SlotMatcher.Empty)) {
+                return null;
+            }
+            if (ingredient != Ingredient.EMPTY) anyNonEmpty = true;
+            ingredients.set(i, ingredient);
+        }
+        if (!anyNonEmpty) return null;
+        if (entry.shaped()) {
+            return RecipeLookupCompat.shaped(
+                    entry.id(),
+                    "gt.hand_material",
+                    CraftingBookCategory.MISC,
+                    entry.width(),
+                    entry.height(),
+                    ingredients,
+                    entry.output().copy());
+        }
+        return RecipeLookupCompat.shapeless(
+                entry.id(),
+                "gt.hand_material",
+                CraftingBookCategory.MISC,
+                entry.output().copy(),
+                ingredients);
+    }
+
+    private static Ingredient matcherToIngredient(
+            SlotMatcher matcher, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
+        if (matcher instanceof SlotMatcher.Empty) return Ingredient.EMPTY;
+        if (matcher instanceof SlotMatcher.ExactItem exact) {
+            return exact.item() == Items.AIR ? Ingredient.EMPTY : Ingredient.of(exact.item());
+        }
+        if (matcher instanceof SlotMatcher.Tag tag) {
+            return tagCache.computeIfAbsent(tag.tag(), key -> {
+                if (BuiltInRegistries.ITEM.getTagOrEmpty(key).iterator().hasNext()) {
+                    return Ingredient.of(key);
+                }
+                return tag.representative() != null && tag.representative() != Items.AIR
+                        ? Ingredient.of(tag.representative())
+                        : Ingredient.of(key);
+            });
+        }
+        if (matcher instanceof SlotMatcher.Tool tool) {
+            return toolCache.computeIfAbsent(tool, HandMaterialRules::toolIngredient);
+        }
+        return Ingredient.EMPTY;
     }
 
     /**

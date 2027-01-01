@@ -328,9 +328,10 @@ public final class MachineAndHandRecipeCleanupTests {
         var gridItems = List.of(slots);
         var matches = TestRecipeCompat.matchingCraftingIds(manager, side, side, gridItems, level);
         helper.assertTrue(
-                matches.equals(List.of(gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID)),
-                path + " expected dynamic gt6ce:original_hand_crafting as the only match, got " + matches);
-        var rawRecipe = requireRecipe(helper, gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID.getPath());
+                matches.size() == 1
+                        && gregtech.content.recipe.OriginalHandCraftingRules.isTemplateRecipe(manager, matches.get(0)),
+                path + " expected one dynamic gt6ce:original_hand_crafting/* template match, got " + matches);
+        var rawRecipe = requireRecipe(helper, matches.get(0).getPath());
         helper.assertTrue(
                 rawRecipe instanceof gregtech.content.recipe.OriginalHandCraftingRecipe,
                 path + " backed by OriginalHandCraftingRecipe");

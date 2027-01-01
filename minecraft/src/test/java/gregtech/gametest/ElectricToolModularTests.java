@@ -1155,10 +1155,12 @@ public final class ElectricToolModularTests {
                             + toolSample);
         }
 
-        // Monkey-wrench expanded crafting-tool slot includes electric wrenches in monkey-wrench mode
-        // and distinguishes wrench mode from monkey-wrench mode at Ingredient.test level.
+        // Matching original GT6 Loader_Tools, charged electric wrenches satisfy both wrench and
+        // monkey-wrench crafting slots regardless of mode while still rejecting 0-EU tools.
         var expandedMonkey = CraftingTools.expand(
                 net.minecraft.world.item.crafting.Ingredient.of(GTToolHelper.displayTool(GTToolType.MONKEY_WRENCH)));
+        var expandedWrench = CraftingTools.expand(
+                net.minecraft.world.item.crafting.Ingredient.of(GTToolHelper.displayTool(GTToolType.WRENCH)));
         boolean hasElectricMonkey = false;
         for (var candidate : expandedMonkey.getItems()) {
             if (candidate.getItem() instanceof ElectricToolItem electric && electric.monkeyWrenchMode(candidate)) {
@@ -1171,12 +1173,19 @@ public final class ElectricToolModularTests {
                 .assembledCharged(Materials.Steel, ElectricToolAssembly.WRENCH.defaultBattery());
         var monkeyWrench = normalWrench.copy();
         StackData.putBoolean(monkeyWrench, "gt.monkey_wrench", true);
-        helper.assertFalse(
-                expandedMonkey.test(normalWrench),
-                "expanded MONKEY_WRENCH ingredient must reject electric wrench in normal wrench mode");
+        var zeroEuMonkeyWrench = GTElectricItems.ELECTRIC_WRENCH
+                .get()
+                .assembled(Materials.Steel, ElectricToolAssembly.WRENCH.defaultBattery(), 0L);
+        StackData.putBoolean(zeroEuMonkeyWrench, "gt.monkey_wrench", true);
         helper.assertTrue(
-                expandedMonkey.test(monkeyWrench),
-                "expanded MONKEY_WRENCH ingredient must accept electric wrench in monkey-wrench mode");
+                expandedMonkey.test(normalWrench) && expandedMonkey.test(monkeyWrench),
+                "expanded MONKEY_WRENCH ingredient accepts charged electric wrench in either mode");
+        helper.assertTrue(
+                expandedWrench.test(normalWrench) && expandedWrench.test(monkeyWrench),
+                "expanded WRENCH ingredient accepts charged electric wrench in either mode");
+        helper.assertFalse(
+                expandedMonkey.test(zeroEuMonkeyWrench) || expandedWrench.test(zeroEuMonkeyWrench),
+                "expanded wrench ingredients reject 0-EU electric wrench");
 
         // Viewer focus split (shared by EMI and JEI through ElectricToolRecipeFamily):
         // 1. Concrete tool output or head input returns exact single-material shaped/shapeless rows.

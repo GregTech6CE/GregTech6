@@ -121,11 +121,16 @@ public final class CraftingOutputComponentTests {
         var earlyIds = firstById.keySet().stream()
                 .takeWhile(id -> !id.equals(FormConversionRules.RECIPE_ID))
                 .toList();
+        var rodTemplateId = gregtech.content.recipe.OriginalHandCraftingRules.templateRecipeId("rod/ingot");
+        var casingTemplateId =
+                gregtech.content.recipe.OriginalHandCraftingRules.templateRecipeId("machine_casing/casing_machine");
         helper.assertTrue(
-                earlyIds.contains(gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID)
-                        && firstById.get(gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID)
+                earlyIds.contains(rodTemplateId)
+                        && earlyIds.contains(casingTemplateId)
+                        && firstById.get(rodTemplateId) instanceof gregtech.content.recipe.OriginalHandCraftingRecipe
+                        && firstById.get(casingTemplateId)
                                 instanceof gregtech.content.recipe.OriginalHandCraftingRecipe,
-                "dynamic original_hand_crafting precedes material conversions");
+                "dynamic original_hand_crafting templates precede material conversions");
         helper.assertTrue(
                 earlyIds.stream().noneMatch(id -> id.getPath().startsWith("hand/")),
                 "unrelated static hand recipes stay after material conversions");
@@ -285,6 +290,31 @@ public final class CraftingOutputComponentTests {
                         .findFirst()
                         .orElseThrow(),
                 "FormConversionCraftingRecipe");
+        var wireRoundTrip = assertRoundTrip(
+                helper,
+                access,
+                (gregtech.content.recipe.OriginalHandCraftingRecipe)
+                        rows.get(gregtech.content.recipe.OriginalHandCraftingRules.templateRecipeId("wire")),
+                "OriginalHandCraftingRecipe(wire)");
+        helper.assertTrue(
+                "wire".equals(wireRoundTrip.templateId())
+                        && wireRoundTrip.disabledHeadMaterials().isEmpty(),
+                "OriginalHandCraftingRecipe(wire) preserves templateId and empty disabled list");
+        var disabledChainsaw = new gregtech.content.recipe.OriginalHandCraftingRecipe(
+                gregtech.content.recipe.OriginalHandCraftingRules.templateRecipeId("tool_head/chainsaw"),
+                CraftingBookCategory.MISC,
+                "tool_head/chainsaw",
+                3,
+                3,
+                List.of("Bronze"));
+        var disabledRoundTrip = assertRoundTrip(
+                helper, access, disabledChainsaw, "OriginalHandCraftingRecipe(tool_head/chainsaw, disabled=[Bronze])");
+        helper.assertTrue(
+                "tool_head/chainsaw".equals(disabledRoundTrip.templateId())
+                        && List.of("Bronze").equals(disabledRoundTrip.disabledHeadMaterials())
+                        && disabledRoundTrip.isMaterialDisabled(Materials.Bronze)
+                        && !disabledRoundTrip.isMaterialDisabled(Materials.Steel),
+                "OriginalHandCraftingRecipe preserves server-synced disabledHeadMaterials across STREAM_CODEC");
     }
 
     @SuppressWarnings("unchecked")

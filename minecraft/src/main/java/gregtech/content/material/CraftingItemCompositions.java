@@ -91,8 +91,8 @@ public final class CraftingItemCompositions {
         for (var entry : RecipeLookupCompat.entries(manager)) {
             var recipe = entry.recipe();
             var id = entry.id();
-            if (recipe instanceof OriginalHandCraftingRecipe) {
-                calculation.addOriginalHandCraftingRows();
+            if (recipe instanceof OriginalHandCraftingRecipe original) {
+                calculation.addOriginalHandCraftingTemplateRows(original);
                 continue;
             }
             if (!(recipe instanceof CraftingRecipe
@@ -233,9 +233,9 @@ public final class CraftingItemCompositions {
                 .add(row);
     }
 
-    private void addOriginalHandCraftingRows() {
-        for (var entry : OriginalHandCraftingRules.allEntries()) {
-            if (!accepts(entry.output())) continue;
+    private void addOriginalHandCraftingTemplateRows(OriginalHandCraftingRecipe original) {
+        for (var entry : OriginalHandCraftingRules.entriesForTemplate(original.templateId())) {
+            if (original.isMaterialDisabled(entry.material()) || !accepts(entry.output())) continue;
             var inputs = new ArrayList<List<ItemStack>>();
             boolean valid = true;
             for (var slot : entry.slots()) {

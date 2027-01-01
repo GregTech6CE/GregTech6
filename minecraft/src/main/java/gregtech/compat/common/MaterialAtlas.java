@@ -157,7 +157,11 @@ public final class MaterialAtlas {
                         .orElse(ingredients);
             for (int i = 0; i < ingredients.size(); i++) {
                 var choices = ingredients.get(i).getItems();
-                if (choices.length > 0) grid.set(i / width * 3 + i % width, choices[0]);
+                if (choices.length > 0) {
+                    grid.set(
+                            i / width * 3 + i % width,
+                            gregtech.content.recipe.CraftingTools.displayStackFor(choices[0]));
+                }
             }
             return grid;
         }
@@ -561,6 +565,48 @@ public final class MaterialAtlas {
                         entry.inputForm(),
                         ignored -> gregtech.content.recipe.FormConversionRules.inputIngredient(entry, aliases));
                 var recipe = gregtech.content.recipe.FormConversionRules.displayRecipe(entry, ingredient);
+                if (recipe != null) {
+                    previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
+                }
+            }
+        }
+        var activeOriginalTemplates = gregtech.content.recipe.OriginalHandCraftingRules.activeTemplates(manager);
+        if (!activeOriginalTemplates.isEmpty()) {
+            var toolCache = new HashMap<
+                    gregtech.content.recipe.OriginalHandCraftingRules.SlotMatcher.Tool,
+                    net.minecraft.world.item.crafting.Ingredient>();
+            var tagCache = new HashMap<net.minecraft.tags.TagKey<Item>, net.minecraft.world.item.crafting.Ingredient>();
+            for (var templateEntry : activeOriginalTemplates.entrySet()) {
+                var templateRecipe = templateEntry.getValue();
+                for (var entry :
+                        gregtech.content.recipe.OriginalHandCraftingRules.entriesForTemplate(templateEntry.getKey())) {
+                    if (templateRecipe.isMaterialDisabled(entry.material())) continue;
+                    var result = entry.output();
+                    if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
+                    var existing = previews.get(result.getItem());
+                    if (existing != null
+                            && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) {
+                        continue;
+                    }
+                    var recipe =
+                            gregtech.content.recipe.OriginalHandCraftingRules.displayRecipe(entry, toolCache, tagCache);
+                    if (recipe != null) {
+                        previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
+                    }
+                }
+            }
+        }
+        if (gregtech.content.recipe.HandMaterialRules.isActive(manager)) {
+            var toolCache = new HashMap<
+                    gregtech.content.recipe.HandMaterialRules.SlotMatcher.Tool,
+                    net.minecraft.world.item.crafting.Ingredient>();
+            var tagCache = new HashMap<net.minecraft.tags.TagKey<Item>, net.minecraft.world.item.crafting.Ingredient>();
+            for (var entry : gregtech.content.recipe.HandMaterialRules.allEntries()) {
+                var result = entry.output();
+                if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
+                var existing = previews.get(result.getItem());
+                if (existing != null && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) continue;
+                var recipe = gregtech.content.recipe.HandMaterialRules.displayRecipe(entry, toolCache, tagCache);
                 if (recipe != null) {
                     previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
                 }

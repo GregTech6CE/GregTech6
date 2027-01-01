@@ -38,12 +38,7 @@ public final class RuntimeRecipeLifecycle {
         ConstructionCraftingRecipeInjector.add(batch.sink());
         // Preserve datapack overrides first, then material-templated original hand crafting before
         // dynamic form conversion, and remaining hand rows after form conversion.
-        batch.sink()
-                .custom(
-                        OriginalHandCraftingRules.RECIPE_ID,
-                        new OriginalHandCraftingRecipe(
-                                OriginalHandCraftingRules.RECIPE_ID,
-                                net.minecraft.world.item.crafting.CraftingBookCategory.MISC));
+        OriginalHandCraftingRules.registerTemplates(batch.sink());
         FormConversionCraftingRecipeInjector.apply(batch, access);
         batch.sink()
                 .custom(

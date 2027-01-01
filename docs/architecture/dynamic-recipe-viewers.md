@@ -102,7 +102,8 @@
 - 对 `DISPLAY_ONLY` 轮播页，EMI `getBackingRecipe()` 返回 `SyntheticRecipeFactory.createDisplayOnlyMarker(id)`（`canCraftInDimensions(3, 3) == false`），使 AE2 样板编码终端与合成终端在转移入口直接拒绝，而非回落到处理样板编码。
   - **AE2 上游已知提示限制**：AE2（19.2.18）的 `EmiUseCraftingRecipeHandler` / `EmiEncodePatternHandler` 对所有 `CRAFTING` 配方均渲染禁用态 `+` 按钮，且其 `AbstractRecipeHandler$Result$Error` 未重写 `getTooltip`，导致拒绝转移后悬停在禁用 `+` 上时回落显示 EMI 默认文案（“材料不足，无法填充配方”）。按钮本身处于禁用状态、无法转移或误编样板，属 AE2 上游缺陷。
 - `SyntheticRecipeFactory` 经 `RecipeLookupCompat.shaped` / `shapeless` 为确定性规格构造携带真实 `Ingredient` 与精确输出 `ItemStack` 的瞬态原版配方：`SlotSpec.Tag` 保留为 `Ingredient.of(tag)`（维持标签展示与 AE2 模糊匹配），`GridShape.Shaped#forceFullGrid` 保留完整 3×3 矩阵不做紧凑裁剪（防止位置敏感配方偏移回 `(0, 0)`）。
-- AE2 合成终端遇到客户端瞬态 ID 时会自动清空未知 `recipeId` 并按 `templateItems` 填格，实际合成仍由服务端 `RecipeManager` 命中真实后端 `CustomRecipe`。
+- AE2 合成终端遇到客户端瞬态 ID 时会自动清空未知 `recipeId` 并按 `templateItems` 填格，实际合成仍由服务端 `RecipeManager` 命中真实后端动态配方。
+  - **AE2 合成终端上游已知限制**：样板编码终端直接执行瞬态配方的 `CraftingToolIngredient#test`，可准确过滤 0 EU 电动工具；但在合成终端点击 `+` 时，因客户端瞬态 ID 不在服务端 `RecipeManager` 中，AE2 服务端 `FillCraftingGridFromRecipePacket` 在 `recipeId == null` 分支会将 `templateItems` 降级为普通 `Ingredient.of(ItemStack)` 并以 `FuzzyMode.IGNORE_ALL` 检索库存。当 ME 网络中**同时**存有同款有电与 0 EU 电动工具时，合成终端可能拉入 0 EU 变体；此为所有带瞬态查看器 ID 的动态配方与 AE2 上游的共性限制，不引入 AE2 内部类 Mixin 干预。
 
 **标签与候选去重边界**：固定材料槽优先消费单一 [GT 标签](../decisions/resource-tags.md)，由标签加载器合并重复来源。数据包增删成员后，匹配和展示都应反映当前标签；不拦截全局 `Ingredient#getItems()`，也不根据预览列表把 `SlotSpec.Tag` 改写成物品枚举。
 
@@ -223,7 +224,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 | 裸导线合/拆（`WireMerge` / `WireSplit`） | `WireSizeRecipeFamily` | EMI 最多预注册 2 条紧凑摘要；确定性单解（如 `2x = 1x + 1x`、单源拆分、`>1x -> N × 1x` 拆分及唯一合并样本）支持 `+` 与 AE2 样板编码，多方案/多规格展示为 `DISPLAY_ONLY` 同步轮播，`allowBomTree = false` |
 | 材料形态转换（`FormConversion`） | `FormConversionRecipeFamily` | 声明 `staticSpecsAreComplete() == true`：EMI 预注册完整确定性规格并保留 `allowBomTree = true` 静态配方树与单条 ID 资源包过滤；JEI 按焦点懒查并实体化为原版 3×3 / 无序配方 |
 | 材料手工零件与工具加工（`HandMaterial`） | `HandMaterialRecipeFamily` | 替代约 5,400 条静态 `hand_material/*` 数据包配方；EMI 仅按模板预注册约 40 条紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确 `FULL_CRAFTING_AND_PATTERN` 规格（保留单一消费者标签与实时后端工具余料），按共享工具/组件 `U` 返回锁定所查工具的紧凑摘要并绑定 `requiredStaticSummaryId` 尊重 EMI 模板过滤，`allowBomTree = false` |
-| 原版风格材料手工加工（`OriginalHandCrafting`） | `OriginalHandCraftingRecipeFamily` | 替代 `OriginalHandCraftingRows` 中约 5,700 条逐材料运行时静态配方（粗工具头精修、4 档机器外壳、金属杆、圆锯片、电动工具头、金属仓储方块、1x 裸导线与材料铁砧）；EMI 按模板预注册约 36 条紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确 `FULL_CRAFTING_AND_PATTERN` 规格，按共享工具/钢系/通用组件 `U` 返回锁定所查工具材质的紧凑摘要并绑定 `requiredStaticSummaryId`，`allowBomTree = false` |
+| 原版风格材料手工加工（`OriginalHandCrafting`） | `OriginalHandCraftingRecipeFamily` | 按模板注册约 36 条特殊 `ShapedRecipe`（`gt6ce:original_hand_crafting/*`，`isSpecial() == true`，随网络同步携带服务端 `toolheadrecipe.disabled_materials`）替代 `OriginalHandCraftingRows` 中约 5,150 条逐材料运行时静态配方（粗工具头精修、4 档机器外壳、金属杆、圆锯片、电动工具头、金属仓储方块、1x 裸导线与材料铁砧）；零 Mixin 原生向 AE2 暴露每槽工具族、共享标签与跨模组多别名替代候选，并回填 `MaterialAtlas` 预览；EMI 按活跃模板预注册紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确 `FULL_CRAFTING_AND_PATTERN` 规格，按共享工具/钢系/通用组件 `U` 经真实工具槽校验模式后返回锁定焦点工具材质的紧凑摘要并绑定 `requiredStaticSummaryId`，`allowBomTree = false` |
 | 装液木桶查空桶合成（`WoodenBucketLookup`） | `WoodenBucketLookupFamily` | 双端对装液木桶 `R` 暂沿用对应箍的精确空木桶合成页（因未为 9 箍 × 13 种非空装液内容展开独立灌装机机器配方；保留工具余料、`+` 填格与 AE2 空桶样板，禁用 BoM），EMI 静态兜底为 1 条紧凑摘要 |
 | 可选手工工具合并修复（`GTToolRepair`） | `ToolRepairRecipeFamily` | 服务端 `ConfiguredRecipeRules` 按 `recipes.allow_tool_merging` 控制 `gt6ce:tools/repair` 是否加载并同步到 `RecipeManager`，前端仅以同步后的 `RecipeManager` 为激活依据；保留真实输入物品（含口袋工具展开态）并直接复用 `GTToolRepairRecipe.mergePair` 产出与 R/U 相关性判定（`DISPLAY_ONLY`，禁用 `+` 与 BoM） |
 

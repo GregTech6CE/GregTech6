@@ -19,10 +19,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Crafting-tool ingredient that preserves exact runtime electric-tool eligibility (head, charge,
- * wear, and monkey-wrench mode) across vanilla RecipeManager matching and AE2/viewer transfers.
- * Encodes only static item IDs and monkey-wrench flags so JSON/network serialization stays compact
- * and independent of dynamic registries during reloads.
+ * Crafting-tool ingredient that preserves exact runtime electric-tool eligibility (head and
+ * charge/wear) across vanilla RecipeManager matching and AE2/viewer transfers. Matching original
+ * GT6 {@code Loader_Tools}, electric wrenches in either normal or monkey-wrench mode satisfy both
+ * wrench crafting tool roles while world/machine interaction keeps modes distinct. Encodes only
+ * static item IDs and display flags so JSON/network serialization stays compact and independent of
+ * dynamic registries during reloads.
  */
 public final class CraftingToolIngredient extends GTCustomIngredient {
     public static final Codec<Entry> ENTRY_CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -109,9 +111,8 @@ public final class CraftingToolIngredient extends GTCustomIngredient {
         if (stack == null || stack.isEmpty()) return false;
         for (var entry : entries) {
             if (entry.item() != stack.getItem()) continue;
-            if (stack.getItem() instanceof ElectricToolItem electric) {
-                if (!electric.canInteract(stack)) continue;
-                if (electric.monkeyWrenchMode(stack) != entry.monkeyWrench()) continue;
+            if (stack.getItem() instanceof ElectricToolItem electric && !electric.canInteract(stack)) {
+                continue;
             }
             return true;
         }

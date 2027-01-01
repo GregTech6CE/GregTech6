@@ -221,8 +221,8 @@ public final class MaterialTagConvergenceTests {
                 gregtech.content.recipe.HandMaterialRules.isActive(manager),
                 "found dynamic gt6ce:hand_material crafting recipe");
         helper.assertTrue(
-                gregtech.content.recipe.OriginalHandCraftingRules.isActive(manager),
-                "found dynamic gt6ce:original_hand_crafting crafting recipe");
+                gregtech.content.recipe.OriginalHandCraftingRules.isAnyActive(manager),
+                "found dynamic gt6ce:original_hand_crafting/* crafting recipes");
         var originalHandFamily = new gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily();
         var steelChestSpecs = originalHandFamily
                 .lookup(

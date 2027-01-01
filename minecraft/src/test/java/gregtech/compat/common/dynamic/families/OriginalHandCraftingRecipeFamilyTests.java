@@ -3,6 +3,8 @@ package gregtech.compat.common.dynamic.families;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackData;
+import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.SlotSpec;
@@ -13,6 +15,7 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.OriginalHandCraftingRules;
+import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTElectricItems;
@@ -23,8 +26,10 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,6 +40,7 @@ import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -61,11 +67,17 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
-        // Single dynamic gt6ce:original_hand_crafting replaces ~5,700 static runtime rows.
+        // Per-template dynamic gt6ce:original_hand_crafting/* ShapedRecipes replace ~5,150 static rows.
+        var activeTemplates = OriginalHandCraftingRules.activeTemplates(manager);
         helper.assertTrue(
-                RecipeLookupCompat.byKey(manager, OriginalHandCraftingRules.RECIPE_ID)
-                        instanceof OriginalHandCraftingRecipe,
-                "gt6ce:original_hand_crafting dynamic recipe is registered");
+                activeTemplates.size() >= 30 && activeTemplates.size() <= 45,
+                "expected ~36 dynamic original_hand_crafting template recipes, got " + activeTemplates.size());
+        for (var entry : activeTemplates.entrySet()) {
+            var recipe = entry.getValue();
+            helper.assertTrue(
+                    recipe.isSpecial() && !recipe.isIncomplete() && recipe.getResultItem(access).isEmpty(),
+                    "template recipe is special, complete, and has empty base result: " + entry.getKey());
+        }
         long leakedStaticCount = RecipeLookupCompat.craftingEntries(manager).stream()
                 .filter(e -> "gt6ce".equals(e.id().getNamespace()))
                 .filter(e -> {
@@ -108,9 +120,10 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var rawGrid = grid(2, 2, rawAxeCopper, ItemStack.EMPTY, ItemStack.EMPTY, file);
         var rawQuery = RecipeLookupCompat.craftingQuery(rawGrid);
         var rawMatch = rawQuery.find(manager, level);
+        var rawTemplateId = OriginalHandCraftingRules.templateRecipeId("raw_tool_heads/tool_head_raw_axe");
         helper.assertTrue(
                 rawMatch != null
-                        && OriginalHandCraftingRules.RECIPE_ID.equals(rawMatch.id())
+                        && rawTemplateId.equals(rawMatch.id())
                         && rawQuery.assemble(rawMatch, access).is(axeHeadCopper.getItem()),
                 "raw copper axe head + file finishes into copper axe head");
         var rawRemains = rawQuery.positionedRemainingItems(rawMatch);
@@ -121,13 +134,13 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var mirroredRaw = grid(2, 2, ItemStack.EMPTY, rawAxeCopper, file, ItemStack.EMPTY);
         var mirroredMatch = RecipeLookupCompat.craftingQuery(mirroredRaw).find(manager, level);
         helper.assertTrue(
-                mirroredMatch == null || !OriginalHandCraftingRules.RECIPE_ID.equals(mirroredMatch.id()),
+                mirroredMatch == null || !OriginalHandCraftingRules.isTemplateRecipe(manager, mirroredMatch.id()),
                 "mirrored raw tool head finishing must not match");
         var bareFile = new ItemStack(GTToolItems.get(GTToolType.FILE));
         var bareRaw = grid(2, 2, rawAxeCopper, ItemStack.EMPTY, ItemStack.EMPTY, bareFile);
         var bareRawMatch = RecipeLookupCompat.craftingQuery(bareRaw).find(manager, level);
         helper.assertTrue(
-                bareRawMatch == null || !OriginalHandCraftingRules.RECIPE_ID.equals(bareRawMatch.id()),
+                bareRawMatch == null || !OriginalHandCraftingRules.isTemplateRecipe(manager, bareRawMatch.id()),
                 "bare uninitialized file must not craft original_hand_crafting");
 
         // 2) Circular saw blade (4 plates + wrench, hammer, file, wire cutter); coated SteelGalvanized excluded.
@@ -152,9 +165,10 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                 wireCutter);
         var buzzQuery = RecipeLookupCompat.craftingQuery(buzzGrid);
         var buzzMatch = buzzQuery.find(manager, level);
+        var buzzTemplateId = OriginalHandCraftingRules.templateRecipeId("buzzsaw/plate");
         helper.assertTrue(
                 buzzMatch != null
-                        && OriginalHandCraftingRules.RECIPE_ID.equals(buzzMatch.id())
+                        && buzzTemplateId.equals(buzzMatch.id())
                         && buzzQuery.assemble(buzzMatch, access).is(steelBuzzsaw.getItem()),
                 "4x steel plate + 4 tools crafts steel buzzsaw blade");
         var galvPlate = GTItems.getStack(MaterialPrefix.plate, Materials.SteelGalvanized, 1);
@@ -172,7 +186,7 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                 wireCutter);
         var galvBuzzMatch = RecipeLookupCompat.craftingQuery(galvBuzzGrid).find(manager, level);
         helper.assertTrue(
-                galvBuzzMatch == null || !OriginalHandCraftingRules.RECIPE_ID.equals(galvBuzzMatch.id()),
+                galvBuzzMatch == null || !OriginalHandCraftingRules.isTemplateRecipe(manager, galvBuzzMatch.id()),
                 "coated SteelGalvanized is excluded from buzzsaw crafting");
 
         // 3) Electric tool head: chainsaw head (steel plates + steel rings + bronze chain + hammer).
@@ -196,9 +210,9 @@ public final class OriginalHandCraftingRecipeFamilyTests {
             var chainMatch = chainQuery.find(manager, level);
             helper.assertTrue(
                     chainMatch != null
-                            && OriginalHandCraftingRules.RECIPE_ID.equals(chainMatch.id())
+                            && OriginalHandCraftingRules.templateRecipeId("tool_head/chainsaw").equals(chainMatch.id())
                             && chainQuery.assemble(chainMatch, access).is(bronzeChainsawHead.getItem()),
-                    "bronze chainsaw head crafts via gt6ce:original_hand_crafting");
+                    "bronze chainsaw head crafts via gt6ce:original_hand_crafting/tool_head/chainsaw");
         }
 
         // 4) 1x Wire (2x1 shaped: copper plate + wire cutter -> 1x copper wire; mirrored rejected).
@@ -206,15 +220,16 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var wireGrid = grid(2, 2, copperPlate, wireCutter, ItemStack.EMPTY, ItemStack.EMPTY);
         var wireQuery = RecipeLookupCompat.craftingQuery(wireGrid);
         var wireMatch = wireQuery.find(manager, level);
+        var wireTemplateId = OriginalHandCraftingRules.templateRecipeId("wire");
         helper.assertTrue(
                 wireMatch != null
-                        && OriginalHandCraftingRules.RECIPE_ID.equals(wireMatch.id())
+                        && wireTemplateId.equals(wireMatch.id())
                         && wireQuery.assemble(wireMatch, access).is(copperWire1x),
                 "copper plate + wire cutter crafts 1x copper wire");
         var mirroredWire = grid(2, 2, wireCutter, copperPlate, ItemStack.EMPTY, ItemStack.EMPTY);
         var mirroredWireMatch = RecipeLookupCompat.craftingQuery(mirroredWire).find(manager, level);
         helper.assertTrue(
-                mirroredWireMatch == null || !OriginalHandCraftingRules.RECIPE_ID.equals(mirroredWireMatch.id()),
+                mirroredWireMatch == null || !OriginalHandCraftingRules.isTemplateRecipe(manager, mirroredWireMatch.id()),
                 "mirrored wire cutting must not match");
 
         // 5) Material anvil: 7x iron ingot + hammer -> iron anvil.
@@ -237,9 +252,9 @@ public final class OriginalHandCraftingRecipeFamilyTests {
             var anvilMatch = anvilQuery.find(manager, level);
             helper.assertTrue(
                     anvilMatch != null
-                            && OriginalHandCraftingRules.RECIPE_ID.equals(anvilMatch.id())
+                            && OriginalHandCraftingRules.templateRecipeId("anvil").equals(anvilMatch.id())
                             && anvilQuery.assemble(anvilMatch, access).is(ironAnvil),
-                    "iron anvil crafts via gt6ce:original_hand_crafting");
+                    "iron anvil crafts via gt6ce:original_hand_crafting/anvil");
         }
 
         // 6) Metal storage: steel chest (3x3 with saw + wrench) and steel bottle crate (3x2 with screwdriver).
@@ -253,9 +268,9 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var chestMatch = chestQuery.find(manager, level);
         helper.assertTrue(
                 chestMatch != null
-                        && OriginalHandCraftingRules.RECIPE_ID.equals(chestMatch.id())
+                        && OriginalHandCraftingRules.templateRecipeId("storage/chest").equals(chestMatch.id())
                         && chestQuery.assemble(chestMatch, access).is(steelChest),
-                "steel chest crafts via gt6ce:original_hand_crafting");
+                "steel chest crafts via gt6ce:original_hand_crafting/storage/chest");
 
         var steelSmallCasing = GTItems.getStack(MaterialPrefix.itemCasing, Materials.Steel, 1);
         var steelScrew = GTItems.getStack(MaterialPrefix.screw, Materials.Steel, 1);
@@ -276,9 +291,9 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var crateMatch = crateQuery.find(manager, level);
         helper.assertTrue(
                 crateMatch != null
-                        && OriginalHandCraftingRules.RECIPE_ID.equals(crateMatch.id())
+                        && OriginalHandCraftingRules.templateRecipeId("storage/bottle_crate").equals(crateMatch.id())
                         && crateQuery.assemble(crateMatch, access).is(steelCrate),
-                "steel bottle crate crafts via gt6ce:original_hand_crafting");
+                "steel bottle crate crafts via gt6ce:original_hand_crafting/storage/bottle_crate");
 
         helper.succeed();
     }
@@ -290,10 +305,11 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var access = level.registryAccess();
         var family = new OriginalHandCraftingRecipeFamily();
 
+        var wireTemplateId = OriginalHandCraftingRules.templateRecipeId("wire");
         helper.assertTrue(
-                family.hidesNativeRecipe(OriginalHandCraftingRules.RECIPE_ID, manager)
-                        && family.hidesNativeRecipeInJei(OriginalHandCraftingRules.RECIPE_ID, manager),
-                "OriginalHandCraftingRecipeFamily hides native gt6ce:original_hand_crafting in EMI and JEI");
+                family.hidesNativeRecipe(wireTemplateId, manager)
+                        && family.hidesNativeRecipeInJei(wireTemplateId, manager),
+                "OriginalHandCraftingRecipeFamily hides native template recipes in EMI and JEI");
 
         // Compact EMI static summaries (~36 templates instead of ~5,700 static rows).
         var statics = family.staticEmiSpecs(manager, access);
@@ -406,6 +422,311 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                         && family.lookup(FocusQuery.inputItem(rawAxeCopper), emptyManager, access)
                                 .isEmpty(),
                 "inactive RecipeManager suppresses all original_hand_crafting viewer specs");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void ae2ShapedSubstitutionsExposeToolFamiliesSharedSlotsAndRejectWrongMaterials(
+            GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var access = level.registryAccess();
+
+        // 1) Wire template (2x1 ShapedRecipe): slot 1 exposes regular, pocket, and electric wire cutters.
+        var wireRecipe = OriginalHandCraftingRules.activeRecipe(manager, "wire");
+        helper.assertTrue(
+                wireRecipe != null && wireRecipe.getWidth() == 2 && wireRecipe.getHeight() == 1,
+                "wire template is registered as a 2x1 ShapedRecipe");
+        var wireIngredients = wireRecipe.getIngredients();
+        helper.assertTrue(wireIngredients.size() == 2, "wire template exposes 2 shaped ingredient slots");
+        Item regularCutter = GTToolItems.get(GTToolType.WIRE_CUTTER);
+        Item pocketCutter = GTToolItems.get(GTToolType.POCKET_WIRE_CUTTER);
+        helper.assertTrue(pocketCutter != null && pocketCutter != Items.AIR, "pocket wire cutter must be registered");
+        var toolCandidates = wireIngredients.get(1).getItems();
+        helper.assertTrue(
+                Arrays.stream(toolCandidates).anyMatch(s -> s.is(regularCutter))
+                        && Arrays.stream(toolCandidates).anyMatch(s -> s.is(pocketCutter)),
+                "wire template slot 1 exposes both regular and pocket wire cutters for AE2 substitution");
+
+        // Substituting pocket wire cutter in the 2x1 grid crafts 1x copper wire and returns worn pocket tool.
+        var copperPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Copper, 1);
+        var pocketStack = GTToolItem.create(GTToolType.POCKET_WIRE_CUTTER, Materials.Steel, Materials.Steel);
+        helper.assertFalse(pocketStack.isEmpty(), "pocket wire cutter must be creatable");
+        var pocketGrid = grid(2, 1, copperPlate, pocketStack);
+        var pocketQuery = RecipeLookupCompat.craftingQuery(pocketGrid);
+        var pocketMatch = pocketQuery.find(manager, level);
+        Item copperWire1x = WireSizeRules.wireItem("copper", 1);
+        helper.assertTrue(
+                pocketMatch != null
+                        && OriginalHandCraftingRules.templateRecipeId("wire").equals(pocketMatch.id())
+                        && pocketQuery.assemble(pocketMatch, access).is(copperWire1x),
+                "pocket wire cutter substitutes in wire template to craft 1x copper wire");
+        var pocketRemains = pocketQuery.positionedRemainingItems(pocketMatch);
+        helper.assertTrue(
+                pocketRemains.get(1).is(pocketCutter)
+                        && pocketRemains.get(1).getDamageValue() == GTToolHelper.craftDamage(pocketStack),
+                "pocket wire cutter returns worn remainder");
+
+        // Wrong-material substitution produces a different output so AE2 isItemValid rejects it.
+        var ironPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Iron, 1);
+        var wrongGrid = grid(2, 1, ironPlate, pocketStack);
+        var wrongQuery = RecipeLookupCompat.craftingQuery(wrongGrid);
+        var wrongMatch = wrongQuery.find(manager, level);
+        helper.assertTrue(
+                wrongMatch == null || !wrongQuery.assemble(wrongMatch, access).is(copperWire1x),
+                "iron plate must not assemble into 1x copper wire");
+
+        // 2) Reinforced wooden chest template (3x3): center slot exposes wooden chests tag, corners expose tools.
+        var reinforcedRecipe = OriginalHandCraftingRules.activeRecipe(manager, "storage/reinforced_wood_chest");
+        helper.assertTrue(
+                reinforcedRecipe != null
+                        && reinforcedRecipe.getWidth() == 3
+                        && reinforcedRecipe.getHeight() == 3,
+                "reinforced_wood_chest template is a 3x3 ShapedRecipe");
+        var reinforcedIngredients = reinforcedRecipe.getIngredients();
+        helper.assertTrue(
+                reinforcedIngredients.size() == 9
+                        && reinforcedIngredients.get(4).test(new ItemStack(Items.CHEST))
+                        && reinforcedIngredients.get(0).getItems().length >= 2
+                        && reinforcedIngredients.get(2).getItems().length >= 2,
+                "reinforced_wood_chest exposes wooden chest tag and expanded saw/wrench tools");
+
+        // 3) Electric chainsaw head template (3x3): steel plate slots expose ANY.Steel variants.
+        var chainsawRecipe = OriginalHandCraftingRules.activeRecipe(manager, "tool_head/chainsaw");
+        helper.assertTrue(chainsawRecipe != null, "tool_head/chainsaw template is active");
+        var steelPlateIngredient = chainsawRecipe.getIngredients().get(0);
+        helper.assertTrue(
+                steelPlateIngredient.test(GTItems.getStack(MaterialPrefix.plate, Materials.Steel, 1))
+                        && steelPlateIngredient.test(
+                                GTItems.getStack(MaterialPrefix.plate, Materials.SteelMagnetic, 1)),
+                "tool_head/chainsaw exposes ANY.Steel plate variants for AE2 substitution");
+
+        // 4) Every active template keeps all occupied pattern slots non-empty so EMI shaped
+        // remainder scanning preserves exact width x height without cropping or OOB errors.
+        for (var templateEntry : OriginalHandCraftingRules.activeTemplates(manager).entrySet()) {
+            var recipe = templateEntry.getValue();
+            var ingredients = recipe.getIngredients();
+            int expectedSize = recipe.getWidth() * recipe.getHeight();
+            helper.assertTrue(
+                    ingredients.size() == expectedSize,
+                    "template ingredients size matches width*height for " + templateEntry.getKey());
+            var sampleEntry = OriginalHandCraftingRules.entriesForTemplate(templateEntry.getKey())
+                    .get(0);
+            var sampleItems = new ItemStack[expectedSize];
+            for (int i = 0; i < expectedSize; i++) {
+                boolean occupied = !(sampleEntry.slots().get(i) instanceof OriginalHandCraftingRules.SlotMatcher.Empty);
+                var items = ingredients.get(i).getItems();
+                if (occupied) {
+                    helper.assertTrue(
+                            items.length > 0,
+                            "occupied slot " + i + " must have non-empty ingredient for " + templateEntry.getKey());
+                    sampleItems[i] = items[0].copy();
+                } else {
+                    sampleItems[i] = ItemStack.EMPTY;
+                }
+            }
+            var sampleGrid = grid(recipe.getWidth(), recipe.getHeight(), sampleItems);
+            for (int i = 0; i < expectedSize; i++) {
+                CraftingRecipeCompat.remainingItemAt(recipe, sampleGrid, i);
+            }
+        }
+
+        // 5) Transient viewer recipe for reinforced wooden chest uses CraftingToolIngredient on its
+        // electric-capable tool slots so AE2 '+' encoding skips 0-EU electric wrenches.
+        var family = new OriginalHandCraftingRecipeFamily();
+        Item reinforcedSteel = BuiltInRegistries.ITEM.get(Mc.gregtechId("reinforced_wood_chest_steel"));
+        var reinforcedSpec = family.lookup(FocusQuery.outputItem(new ItemStack(reinforcedSteel)), manager, access)
+                .specs()
+                .get(0);
+        var transientReinforced = SyntheticRecipeFactory.create(reinforcedSpec);
+        helper.assertTrue(transientReinforced instanceof ShapedRecipe, "transient reinforced chest is ShapedRecipe");
+        var wrenchAssembly = ElectricToolAssembly.WRENCH;
+        var zeroEuWrench = wrenchAssembly.item().assembled(Materials.Steel, wrenchAssembly.defaultBattery(), 0L);
+        var chargedWrench = wrenchAssembly.item().assembledCharged(Materials.Steel, wrenchAssembly.defaultBattery());
+        var wrenchSlotIngredient = transientReinforced.getIngredients().get(2);
+        helper.assertFalse(
+                wrenchSlotIngredient.test(zeroEuWrench),
+                "transient reinforced chest wrench slot must reject 0-EU electric wrench for AE2 encoding");
+        helper.assertTrue(
+                wrenchSlotIngredient.test(chargedWrench),
+                "transient reinforced chest wrench slot accepts charged electric wrench");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void materialAtlasRestoresOriginalHandAndHandMaterialPreviews(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), level);
+        var pages = atlas.pages(MaterialAtlas.Kind.MATERIAL);
+        var aluminiumEntry = pages.stream()
+                .map(MaterialAtlas.Page::entry)
+                .filter(e -> e.material.resolve() == Materials.Aluminium.resolve())
+                .findFirst()
+                .orElse(null);
+        var steelEntry = pages.stream()
+                .map(MaterialAtlas.Page::entry)
+                .filter(e -> e.material.resolve() == Materials.Steel.resolve())
+                .findFirst()
+                .orElse(null);
+        var copperEntry = pages.stream()
+                .map(MaterialAtlas.Page::entry)
+                .filter(e -> e.material.resolve() == Materials.Copper.resolve())
+                .findFirst()
+                .orElse(null);
+
+        // Aluminium machine casing (OriginalHandCraftingRules) must regain its crafting preview.
+        var aluminiumCasing = GTBlocks.getStack(BlockMaterialPrefix.casingMachine, Materials.Aluminium);
+        helper.assertFalse(aluminiumCasing.isEmpty(), "casing_machine_aluminium is registered");
+        helper.assertTrue(aluminiumEntry != null, "MaterialAtlas has Aluminium entry");
+        var casingPreview = aluminiumEntry.preview(aluminiumCasing);
+        helper.assertTrue(
+                casingPreview instanceof MaterialAtlas.Assembly casingAssembly
+                        && casingAssembly.grid().stream().anyMatch(s -> !s.isEmpty()),
+                "MaterialAtlas restores crafting preview for gt6ce:casing_machine_aluminium");
+
+        // Steel buzzsaw blade (OriginalHandCraftingRules) and copper screw (HandMaterialRules) have previews.
+        var steelBuzzsaw = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, Materials.Steel, 1);
+        helper.assertTrue(
+                steelEntry != null && steelEntry.preview(steelBuzzsaw) instanceof MaterialAtlas.Assembly,
+                "MaterialAtlas restores crafting preview for gt6ce:tool_head_buzzsaw_steel");
+
+        var copperScrew = GTItems.getStack(MaterialPrefix.screw, Materials.Copper, 1);
+        helper.assertTrue(
+                copperEntry != null && copperEntry.preview(copperScrew) instanceof MaterialAtlas.Assembly,
+                "MaterialAtlas restores crafting preview for gt6ce:screw_copper");
+
+        // Direct manual tool head preview keeps directHead priority over raw tool head finishing.
+        var copperAxeHead = GTItems.getStack(MaterialPrefix.toolHeadAxe, Materials.Copper, 1);
+        var axeHeadPreview = copperEntry.preview(copperAxeHead);
+        helper.assertTrue(
+                axeHeadPreview instanceof MaterialAtlas.Assembly axeAssembly
+                        && axeAssembly.tool() != null
+                        && axeAssembly.tool().producesHead(),
+                "MaterialAtlas preserves direct manual tool head preview priority");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void electricWrenchMonkeyModeAndSyncedDisabledHeadMaterialsAreEnforced(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var access = level.registryAccess();
+        var family = new OriginalHandCraftingRecipeFamily();
+
+        // 1) Matching original GT6, charged electric wrenches in both normal and monkey-wrench modes
+        // satisfy wrench crafting slots and hit the 4 metal storage templates, while 0-EU returns empty.
+        var wrenchAssembly = ElectricToolAssembly.WRENCH;
+        var normalWrench = wrenchAssembly.item().assembledCharged(Materials.Steel, wrenchAssembly.defaultBattery());
+        var monkeyWrench = normalWrench.copy();
+        StackData.putBoolean(monkeyWrench, "gt.monkey_wrench", true);
+        var zeroEuMonkey = wrenchAssembly.item().assembled(Materials.Steel, wrenchAssembly.defaultBattery(), 0L);
+        StackData.putBoolean(zeroEuMonkey, "gt.monkey_wrench", true);
+
+        var normalHits = family.lookup(FocusQuery.inputItem(normalWrench), manager, access).specs();
+        var monkeyHits = family.lookup(FocusQuery.inputItem(monkeyWrench), manager, access).specs();
+        var storageSummaryIds = List.of(
+                OriginalHandCraftingRecipeFamily.summaryId("storage/reinforced_wood_chest"),
+                OriginalHandCraftingRecipeFamily.summaryId("storage/chest"),
+                OriginalHandCraftingRecipeFamily.summaryId("storage/mass_storage"),
+                OriginalHandCraftingRecipeFamily.summaryId("storage/logistics_mass_storage"));
+        for (ResourceLocation id : storageSummaryIds) {
+            helper.assertTrue(
+                    normalHits.stream().anyMatch(s -> id.equals(s.id())),
+                    "normal electric wrench U hits " + id);
+            helper.assertTrue(
+                    monkeyHits.stream().anyMatch(s -> id.equals(s.id())),
+                    "monkey-wrench mode electric wrench U also hits " + id + " per original GT6 crafting parity");
+        }
+        helper.assertTrue(
+                family.lookup(FocusQuery.inputItem(zeroEuMonkey), manager, access).isEmpty(),
+                "0-EU monkey-wrench mode electric wrench returns empty on U");
+
+        // Backend crafting also accepts charged monkey-wrench mode electric wrench for metal storage.
+        var steelPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Steel, 1);
+        var steelRing = GTItems.getStack(MaterialPrefix.ring, Materials.Steel, 1);
+        var steelStick = GTItems.getStack(MaterialPrefix.stick, Materials.Steel, 1);
+        var saw = GTToolHelper.displayTool(GTToolType.SAW);
+        Item steelChest = BuiltInRegistries.ITEM.get(Mc.gregtechId("chest_steel"));
+        var monkeyChestGrid = grid(
+                3,
+                3,
+                saw,
+                steelPlate,
+                monkeyWrench,
+                steelRing,
+                steelStick,
+                steelRing,
+                steelPlate,
+                steelPlate,
+                steelPlate);
+        var monkeyChestQuery = RecipeLookupCompat.craftingQuery(monkeyChestGrid);
+        var monkeyChestMatch = monkeyChestQuery.find(manager, level);
+        helper.assertTrue(
+                monkeyChestMatch != null
+                        && OriginalHandCraftingRules.templateRecipeId("storage/chest").equals(monkeyChestMatch.id())
+                        && monkeyChestQuery.assemble(monkeyChestMatch, access).is(steelChest),
+                "charged monkey-wrench mode electric wrench crafts steel chest");
+
+        // 2) Server-synced disabledHeadMaterials on tool_head/chainsaw filters backend and viewer.
+        var chainsawId = OriginalHandCraftingRules.templateRecipeId("tool_head/chainsaw");
+        var restrictedRecipe = new OriginalHandCraftingRecipe(
+                chainsawId, CraftingBookCategory.MISC, "tool_head/chainsaw", 3, 3, List.of("Bronze"));
+        var customManager = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var batch = RecipeLookupCompat.MutableBatch.empty();
+        batch.add(chainsawId, restrictedRecipe);
+        batch.replaceDeduped(customManager, null, ignored -> {});
+
+        var hammer = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
+        var bronzeChain = GTItems.getStack(MaterialPrefix.chain, Materials.Bronze, 1);
+        var steelChain = GTItems.getStack(MaterialPrefix.chain, Materials.Steel, 1);
+        var bronzeHead = GTItems.getStack(MaterialPrefix.toolHeadChainsaw, Materials.Bronze, 1);
+        var steelHead = GTItems.getStack(MaterialPrefix.toolHeadChainsaw, Materials.Steel, 1);
+
+        var bronzeGrid = grid(
+                3,
+                3,
+                steelPlate,
+                steelRing,
+                steelPlate,
+                bronzeChain,
+                hammer,
+                bronzeChain,
+                steelPlate,
+                steelRing,
+                steelPlate);
+        var steelGrid = grid(
+                3,
+                3,
+                steelPlate,
+                steelRing,
+                steelPlate,
+                steelChain,
+                hammer,
+                steelChain,
+                steelPlate,
+                steelRing,
+                steelPlate);
+        helper.assertTrue(
+                RecipeLookupCompat.craftingQuery(bronzeGrid).find(customManager, level) == null,
+                "synced disabledHeadMaterials=[Bronze] rejects Bronze chainsaw head crafting");
+        var steelQuery = RecipeLookupCompat.craftingQuery(steelGrid);
+        var steelMatch = steelQuery.find(customManager, level);
+        helper.assertTrue(
+                steelMatch != null && steelQuery.assemble(steelMatch, access).is(steelHead.getItem()),
+                "synced disabledHeadMaterials=[Bronze] still crafts Steel chainsaw head");
+
+        helper.assertTrue(
+                family.lookup(FocusQuery.outputItem(bronzeHead), customManager, access).isEmpty(),
+                "viewer hides Bronze chainsaw head when disabled by server-synced recipe");
+        helper.assertTrue(
+                family.lookup(FocusQuery.outputItem(steelHead), customManager, access)
+                                .specs()
+                                .size()
+                        == 1,
+                "viewer still serves Steel chainsaw head when only Bronze is disabled");
 
         helper.succeed();
     }

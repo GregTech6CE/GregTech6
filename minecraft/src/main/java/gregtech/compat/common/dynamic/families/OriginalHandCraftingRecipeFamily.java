@@ -1,6 +1,5 @@
 package gregtech.compat.common.dynamic.families;
 
-import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.DynamicRecipeFamily;
@@ -10,6 +9,7 @@ import gregtech.compat.common.dynamic.RemainderSpec;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.OriginalHandCraftingRules;
 import gregtech.content.recipe.OriginalHandCraftingRules.Entry;
 import gregtech.content.recipe.OriginalHandCraftingRules.SlotMatcher;
@@ -23,6 +23,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -36,15 +37,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Unified dynamic crafting family for {@link OriginalHandCraftingRules}
- * ({@code gt6ce:original_hand_crafting}).
+ * ({@code gt6ce:original_hand_crafting/*}).
  *
- * <p>EMI pre-registers one compact synchronized {@code DISPLAY_ONLY} summary per template (~36
- * templates) instead of ~5,700 per-material runtime recipes. Both EMI and JEI resolve concrete
+ * <p>EMI pre-registers one compact synchronized {@code DISPLAY_ONLY} summary per active template
+ * (~36 templates) instead of ~5,150 per-material runtime recipes. Both EMI and JEI resolve concrete
  * material outputs and inputs to exact {@code FULL_CRAFTING_AND_PATTERN} specs backed by transient
  * vanilla recipes (preserving single consumer tags for AE2 fuzzy encoding and live backend tool
  * remainders), while shared inputs (tools, steel groups, crafting tables, chests, circuits, gold
  * cables) resolve to compact template summaries bound to their static summary IDs with focused-slot
- * pinning.</p>
+ * pinning and electric tool mode validation.</p>
  */
 public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFamily {
     public static final String FAMILY_ID = "original_hand_crafting";
@@ -61,6 +62,8 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
             long generation,
             WeakReference<RecipeManager> owner,
             Map<String, List<Entry>> templateSnapshot,
+            Map<String, Set<String>> activeDisabledSets,
+            Map<String, List<Entry>> activeEntriesByTemplate,
             Map<String, CraftingDisplaySpec> summaries,
             Map<Item, List<GroupHit>> byInput) {}
 
@@ -74,7 +77,7 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
 
     @Override
     public boolean hidesNativeRecipe(ResourceLocation id, @Nullable RecipeManager manager) {
-        return OriginalHandCraftingRules.RECIPE_ID.equals(id) && OriginalHandCraftingRules.isActive(manager);
+        return OriginalHandCraftingRules.isTemplateRecipe(manager, id);
     }
 
     @Override
@@ -85,10 +88,11 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
 
     @Override
     public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
-        if (!OriginalHandCraftingRules.isActive(manager)) {
+        Map<String, OriginalHandCraftingRecipe> activeTemplates = OriginalHandCraftingRules.activeTemplates(manager);
+        if (activeTemplates.isEmpty()) {
             return List.of();
         }
-        ViewerIndex index = viewerIndex(manager);
+        ViewerIndex index = viewerIndex(manager, activeTemplates);
         return index.summaries().isEmpty()
                 ? List.of()
                 : List.copyOf(index.summaries().values());
@@ -96,18 +100,18 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
 
     @Override
     public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager) {
-        if (!OriginalHandCraftingRules.isActive(manager)) {
-            return LookupResult.EMPTY;
-        }
         ItemStack focus = ToolFamilySupport.singleItemFocus(query);
         if (focus == null) {
             return LookupResult.EMPTY;
         }
-        CraftingRecipe backing = backingRecipe(manager);
-        if (backing == null) {
+        if (query.isOutput()) {
+            return lookupOutput(focus.getItem(), manager);
+        }
+        Map<String, OriginalHandCraftingRecipe> activeTemplates = OriginalHandCraftingRules.activeTemplates(manager);
+        if (activeTemplates.isEmpty()) {
             return LookupResult.EMPTY;
         }
-        return query.isOutput() ? lookupOutput(focus.getItem(), backing) : lookupInput(focus, manager, backing);
+        return lookupInput(focus, manager, activeTemplates);
     }
 
     /** Deterministic static summary ID for {@code templateId} (used for EMI filter binding). */
@@ -115,7 +119,7 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
         return ToolFamilySupport.syntheticId("original_hand_crafting/summary/" + templateId);
     }
 
-    private static LookupResult lookupOutput(Item focusItem, CraftingRecipe backing) {
+    private static LookupResult lookupOutput(Item focusItem, @Nullable RecipeManager manager) {
         List<Entry> matches = OriginalHandCraftingRules.entriesForOutput(focusItem);
         if (matches.isEmpty()) {
             return LookupResult.EMPTY;
@@ -125,25 +129,29 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
         var specs = new ArrayList<CraftingDisplaySpec>(matches.size());
         var seen = new HashSet<ResourceLocation>(matches.size());
         for (Entry entry : matches) {
+            OriginalHandCraftingRecipe backing = OriginalHandCraftingRules.activeRecipe(manager, entry.templateId());
+            if (backing == null || backing.isMaterialDisabled(entry.material())) continue;
             CraftingDisplaySpec spec = exactSpec(entry, backing, toolCache, tagPreviewCache);
             if (spec != null && seen.add(spec.id())) {
                 specs.add(spec);
             }
         }
-        return LookupResult.exact(specs);
+        return specs.isEmpty() ? LookupResult.EMPTY : LookupResult.exact(specs);
     }
 
-    private LookupResult lookupInput(ItemStack focus, @Nullable RecipeManager manager, CraftingRecipe backing) {
+    private LookupResult lookupInput(
+            ItemStack focus, @Nullable RecipeManager manager, Map<String, OriginalHandCraftingRecipe> activeTemplates) {
         // Empty/unpowered electric tools cannot act as crafting catalysts.
         if (focus.getItem() instanceof ElectricToolItem electric && !electric.isPoweredUsable(focus)) {
             return LookupResult.EMPTY;
         }
-        ViewerIndex index = viewerIndex(manager);
+        ViewerIndex index = viewerIndex(manager, activeTemplates);
         Item focusItem = focus.getItem();
         List<GroupHit> hits = index.byInput().get(focusItem);
         if (hits == null || hits.isEmpty()) {
             return LookupResult.EMPTY;
         }
+        boolean validateElectricMode = focus.getItem() instanceof ElectricToolItem;
         var toolCache = new HashMap<SlotMatcher.Tool, SlotSpec>();
         var tagPreviewCache = new HashMap<TagKey<Item>, List<ItemStack>>();
         var exact = new ArrayList<CraftingDisplaySpec>();
@@ -152,12 +160,43 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
 
         for (GroupHit hit : hits) {
             if (hit instanceof GroupHit.Exact exactHit) {
+                if (validateElectricMode && !matchesFocusedInput(exactHit.entry(), focus)) continue;
+                OriginalHandCraftingRecipe backing =
+                        activeTemplates.get(exactHit.entry().templateId());
+                if (backing == null
+                        || backing.isMaterialDisabled(exactHit.entry().material())) continue;
                 CraftingDisplaySpec spec = exactSpec(exactHit.entry(), backing, toolCache, tagPreviewCache);
                 if (spec != null) {
                     spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
                     if (seen.add(spec.id())) exact.add(spec);
                 }
             } else if (hit instanceof GroupHit.FullSummary full) {
+                if (validateElectricMode) {
+                    List<Entry> groupEntries =
+                            index.activeEntriesByTemplate().getOrDefault(full.templateId(), List.of());
+                    List<Entry> filtered = filterMatchingEntries(groupEntries, focus);
+                    if (filtered.isEmpty()) continue;
+                    if (filtered.size() == 1) {
+                        OriginalHandCraftingRecipe backing = activeTemplates.get(full.templateId());
+                        if (backing != null) {
+                            CraftingDisplaySpec spec = exactSpec(filtered.get(0), backing, toolCache, tagPreviewCache);
+                            if (spec != null) {
+                                spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
+                                if (seen.add(spec.id())) exact.add(spec);
+                            }
+                        }
+                        continue;
+                    }
+                    if (filtered.size() < groupEntries.size()) {
+                        CraftingDisplaySpec sub = buildSummary(
+                                full.templateId(), filtered, summaryId(full.templateId()), toolCache, tagPreviewCache);
+                        if (sub != null) {
+                            sub = ToolFamilySupport.pinFocusedSlot(sub, focus);
+                            if (seen.add(sub.id())) summaries.add(sub);
+                        }
+                        continue;
+                    }
+                }
                 CraftingDisplaySpec base = index.summaries().get(full.templateId());
                 if (base != null) {
                     CraftingDisplaySpec pinned = ToolFamilySupport.pinFocusedSlot(base, focus)
@@ -165,12 +204,22 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
                     if (seen.add(pinned.id())) summaries.add(pinned);
                 }
             } else if (hit instanceof GroupHit.SubsetSummary subset) {
+                List<Entry> matched =
+                        validateElectricMode ? filterMatchingEntries(subset.entries(), focus) : subset.entries();
+                if (matched.isEmpty()) continue;
+                if (matched.size() == 1) {
+                    OriginalHandCraftingRecipe backing = activeTemplates.get(subset.templateId());
+                    if (backing != null) {
+                        CraftingDisplaySpec spec = exactSpec(matched.get(0), backing, toolCache, tagPreviewCache);
+                        if (spec != null) {
+                            spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
+                            if (seen.add(spec.id())) exact.add(spec);
+                        }
+                    }
+                    continue;
+                }
                 CraftingDisplaySpec sub = buildSummary(
-                        subset.templateId(),
-                        subset.entries(),
-                        summaryId(subset.templateId()),
-                        toolCache,
-                        tagPreviewCache);
+                        subset.templateId(), matched, summaryId(subset.templateId()), toolCache, tagPreviewCache);
                 if (sub != null) {
                     sub = ToolFamilySupport.pinFocusedSlot(sub, focus);
                     if (seen.add(sub.id())) summaries.add(sub);
@@ -179,20 +228,54 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
         }
 
         exact.addAll(summaries);
-        return LookupResult.exact(exact);
+        return exact.isEmpty() ? LookupResult.EMPTY : LookupResult.exact(exact);
     }
 
-    private ViewerIndex viewerIndex(@Nullable RecipeManager manager) {
+    private static List<Entry> filterMatchingEntries(List<Entry> entries, ItemStack focus) {
+        var matched = new ArrayList<Entry>(entries.size());
+        for (Entry entry : entries) {
+            if (matchesFocusedInput(entry, focus)) matched.add(entry);
+        }
+        return matched;
+    }
+
+    private static boolean matchesFocusedInput(Entry entry, ItemStack focus) {
+        for (SlotMatcher slot : entry.slots()) {
+            if (slot instanceof SlotMatcher.Tool tool) {
+                if (OriginalHandCraftingRules.toolIngredient(tool).test(focus)) return true;
+            } else if (slot instanceof SlotMatcher.ExactItem exact) {
+                if (focus.is(exact.item())) return true;
+            } else if (slot instanceof SlotMatcher.Tag tag) {
+                if (focus.is(tag.tag())) return true;
+            } else if (slot instanceof SlotMatcher.TagWithExtras tagWithExtras) {
+                if (focus.is(tagWithExtras.tag()) || tagWithExtras.extraItems().contains(focus.getItem())) {
+                    return true;
+                }
+            } else if (slot instanceof SlotMatcher.Items items) {
+                if (items.items().contains(focus.getItem())) return true;
+            }
+        }
+        return false;
+    }
+
+    private ViewerIndex viewerIndex(
+            @Nullable RecipeManager manager, Map<String, OriginalHandCraftingRecipe> activeTemplates) {
         long generation = cacheGeneration.get();
         Map<String, List<Entry>> templateSnapshot = OriginalHandCraftingRules.entriesByTemplate();
+        var activeDisabledSets = new LinkedHashMap<String, Set<String>>(activeTemplates.size());
+        for (var entry : activeTemplates.entrySet()) {
+            activeDisabledSets.put(entry.getKey(), entry.getValue().disabledHeadMaterialSet());
+        }
         ViewerIndex cached = viewerIndex;
         if (cached != null
                 && cached.generation() == generation
                 && cached.owner().get() == manager
-                && cached.templateSnapshot() == templateSnapshot) {
+                && cached.templateSnapshot() == templateSnapshot
+                && cached.activeDisabledSets().equals(activeDisabledSets)) {
             return cached;
         }
-        ViewerIndex built = buildViewerIndex(generation, manager, templateSnapshot);
+        ViewerIndex built = buildViewerIndex(
+                generation, manager, templateSnapshot, Collections.unmodifiableMap(activeDisabledSets));
         if (cacheGeneration.get() == generation) {
             viewerIndex = built;
         }
@@ -200,17 +283,36 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
     }
 
     private static ViewerIndex buildViewerIndex(
-            long generation, @Nullable RecipeManager manager, Map<String, List<Entry>> byTemplate) {
+            long generation,
+            @Nullable RecipeManager manager,
+            Map<String, List<Entry>> byTemplate,
+            Map<String, Set<String>> activeDisabledSets) {
         var toolCache = new HashMap<SlotMatcher.Tool, SlotSpec>();
         var tagPreviewCache = new HashMap<TagKey<Item>, List<ItemStack>>();
-        var summaries = new LinkedHashMap<String, CraftingDisplaySpec>(byTemplate.size());
+        var summaries = new LinkedHashMap<String, CraftingDisplaySpec>(activeDisabledSets.size());
+        var activeEntriesByTemplate = new LinkedHashMap<String, List<Entry>>(activeDisabledSets.size());
         var byInputMutable = new HashMap<Item, List<GroupHit>>();
         var entryItems = new HashSet<Item>();
 
-        for (var group : byTemplate.entrySet()) {
-            String templateId = group.getKey();
-            List<Entry> entries = group.getValue();
+        for (var activeEntry : activeDisabledSets.entrySet()) {
+            String templateId = activeEntry.getKey();
+            Set<String> disabled = activeEntry.getValue();
+            List<Entry> rawEntries = byTemplate.get(templateId);
+            if (rawEntries == null || rawEntries.isEmpty()) continue;
+            List<Entry> entries;
+            if (disabled.isEmpty()) {
+                entries = rawEntries;
+            } else {
+                var filtered = new ArrayList<Entry>(rawEntries.size());
+                for (Entry entry : rawEntries) {
+                    if (!OriginalHandCraftingRules.isMaterialDisabled(entry.material(), disabled)) {
+                        filtered.add(entry);
+                    }
+                }
+                entries = filtered.isEmpty() ? List.of() : List.copyOf(filtered);
+            }
             if (entries.isEmpty()) continue;
+            activeEntriesByTemplate.put(templateId, entries);
 
             CraftingDisplaySpec summary = buildSummary(templateId, entries, null, toolCache, tagPreviewCache);
             if (summary != null) {
@@ -251,6 +353,8 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
                 generation,
                 new WeakReference<>(manager),
                 byTemplate,
+                activeDisabledSets,
+                Collections.unmodifiableMap(activeEntriesByTemplate),
                 Collections.unmodifiableMap(summaries),
                 Map.copyOf(frozenByInput));
     }
@@ -584,12 +688,5 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
                 }
             }
         }
-    }
-
-    private static @Nullable CraftingRecipe backingRecipe(@Nullable RecipeManager manager) {
-        if (manager == null) return null;
-        return RecipeLookupCompat.byKey(manager, OriginalHandCraftingRules.RECIPE_ID) instanceof CraftingRecipe crafting
-                ? crafting
-                : null;
     }
 }

@@ -195,11 +195,7 @@ final class ToolFamilySupport {
     }
 
     private static boolean matchesFocusedCandidate(ItemStack candidate, ItemStack focus) {
-        if (!candidate.is(focus.getItem())) return false;
-        if (focus.getItem() instanceof ElectricToolItem electric) {
-            return electric.monkeyWrenchMode(candidate) == electric.monkeyWrenchMode(focus);
-        }
-        return true;
+        return candidate.is(focus.getItem());
     }
 
     private static ItemStack resolvePinnedStack(ItemStack focus, ItemStack candidate) {

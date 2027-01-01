@@ -1,7 +1,10 @@
 package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.Mc;
@@ -13,11 +16,28 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Unit tests for {@link OriginalHandCraftingRules} write-time rule invariants. */
+/** Unit tests for {@link OriginalHandCraftingRules} write-time rule invariants and template metadata. */
 final class OriginalHandCraftingRulesTest {
     @BeforeAll
     static void init() {
         DynamicTestBootstrap.ensureBootstrapped();
+    }
+
+    @Test
+    void templateIdRoundTripAndDisabledMaterialNormalization() {
+        var wireId = OriginalHandCraftingRules.templateRecipeId("wire");
+        assertEquals("gt6ce:original_hand_crafting/wire", wireId.toString());
+        assertEquals("wire", OriginalHandCraftingRules.templateIdFromRecipeId(wireId));
+        assertNull(OriginalHandCraftingRules.templateIdFromRecipeId(Mc.gregtechId("hand/wire/copper")));
+        assertTrue(OriginalHandCraftingRules.isElectricToolHeadTemplate("tool_head/chainsaw"));
+        assertTrue(OriginalHandCraftingRules.isElectricToolHeadTemplate("tool_head/drill/plate"));
+        assertFalse(OriginalHandCraftingRules.isElectricToolHeadTemplate("wire"));
+
+        var disabled = OriginalHandCraftingRules.normalizeDisabledMaterials(List.of(" Bronze ", "", "Steel"));
+        var bronze = new GTMaterial(1, "Bronze", "Bronze", 0xFFFFFF);
+        var copper = new GTMaterial(2, "Copper", "Copper", 0xFFFFFF);
+        assertTrue(OriginalHandCraftingRules.isMaterialDisabled(bronze, disabled));
+        assertFalse(OriginalHandCraftingRules.isMaterialDisabled(copper, disabled));
     }
 
     @Test

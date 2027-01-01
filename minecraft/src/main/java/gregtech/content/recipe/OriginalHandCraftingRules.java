@@ -34,14 +34,19 @@ import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -49,6 +54,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
@@ -58,12 +65,16 @@ import org.jetbrains.annotations.Nullable;
  * raw tool head finishing, machine casings, rods, circular saw blades, electric tool heads,
  * metal storage blocks, 1x wires, and material anvils.
  *
- * <p>Shared by the dynamic {@link OriginalHandCraftingRecipe} backend and the unified EMI/JEI
- * {@code OriginalHandCraftingRecipeFamily}, replacing ~5,700 runtime-injected {@code ToolShapedRecipe}
- * rows with one unmirrored custom crafting recipe and O(1) anchor-item indexing.</p>
+ * <p>Shared by the per-template {@link OriginalHandCraftingRecipe} backend (~36 shaped template
+ * recipes in {@code RecipeManager}) and the unified EMI/JEI
+ * {@code OriginalHandCraftingRecipeFamily}, replacing ~5,150 runtime-injected static
+ * {@code ToolShapedRecipe} rows with O(1) per-template anchor-item indexing while keeping native
+ * AE2 shaped substitution ingredients intact.</p>
  */
 public final class OriginalHandCraftingRules {
-    public static final ResourceLocation RECIPE_ID = Mc.gregtechId("original_hand_crafting");
+    public static final String RECIPE_ID_PREFIX = "original_hand_crafting/";
+
+    private static final String ELECTRIC_TOOL_HEAD_TEMPLATE_PREFIX = "tool_head/";
 
     private static final TagKey<Item> CIRCUITS_TIER_4_PLUS = ItemTags.create(Mc.gregtechId("circuits_tier_4_plus"));
 
@@ -170,12 +181,41 @@ public final class OriginalHandCraftingRules {
 
     private record CacheKey(ItemMaterialRegistry.CompositionState compositionState, boolean tagsBound) {}
 
+    private static final class TemplateGroup {
+        final String templateId;
+        final int width;
+        final int height;
+        final int nonEmptyCount;
+        final List<Entry> entries;
+        final Map<Item, List<Entry>> shapedByAnchor;
+        final List<Entry> unboundShaped;
+        volatile @Nullable NonNullList<Ingredient> defaultIngredients;
+
+        TemplateGroup(
+                String templateId,
+                int width,
+                int height,
+                int nonEmptyCount,
+                List<Entry> entries,
+                Map<Item, List<Entry>> shapedByAnchor,
+                List<Entry> unboundShaped) {
+            this.templateId = templateId;
+            this.width = width;
+            this.height = height;
+            this.nonEmptyCount = nonEmptyCount;
+            this.entries = entries;
+            this.shapedByAnchor = shapedByAnchor;
+            this.unboundShaped = unboundShaped;
+        }
+    }
+
     private record Snapshot(
             CacheKey key,
             List<Entry> allEntries,
             Map<String, Entry> byPath,
             Map<Item, List<Entry>> byOutput,
             Map<String, List<Entry>> byTemplate,
+            Map<String, TemplateGroup> templates,
             Map<Item, List<Entry>> shapedByAnchor,
             List<Entry> unboundShaped,
             Map<SlotMatcher.Tool, Ingredient> toolIngredients) {}
@@ -187,9 +227,93 @@ public final class OriginalHandCraftingRules {
         cachedSnapshot = null;
     }
 
-    /** True when the dynamic original hand-crafting recipe is registered and enabled in {@code manager}. */
-    public static boolean isActive(@Nullable RecipeManager manager) {
-        return manager != null && RecipeLookupCompat.byKey(manager, RECIPE_ID) instanceof OriginalHandCraftingRecipe;
+    /** Deterministic {@code RecipeManager} ID for one dynamic template (e.g. {@code gt6ce:original_hand_crafting/wire}). */
+    public static ResourceLocation templateRecipeId(String templateId) {
+        return Mc.gregtechId(RECIPE_ID_PREFIX + templateId);
+    }
+
+    /** Extracts the template ID from a dynamic template recipe ID, or {@code null} for unrelated IDs. */
+    public static @Nullable String templateIdFromRecipeId(@Nullable ResourceLocation id) {
+        if (id == null || !"gt6ce".equals(id.getNamespace())) return null;
+        String path = id.getPath();
+        return path.startsWith(RECIPE_ID_PREFIX) ? path.substring(RECIPE_ID_PREFIX.length()) : null;
+    }
+
+    /** True when {@code templateId} belongs to electric tool heads gated by {@code toolheadrecipe.disabled_materials}. */
+    public static boolean isElectricToolHeadTemplate(String templateId) {
+        return templateId != null && templateId.startsWith(ELECTRIC_TOOL_HEAD_TEMPLATE_PREFIX);
+    }
+
+    /** Normalizes configured disabled material names into a lowercase immutable lookup set. */
+    public static Set<String> normalizeDisabledMaterials(@Nullable Collection<String> names) {
+        if (names == null || names.isEmpty()) return Set.of();
+        var normalized = new LinkedHashSet<String>(names.size());
+        for (String name : names) {
+            if (name == null) continue;
+            String trimmed = name.trim();
+            if (!trimmed.isEmpty()) normalized.add(trimmed.toLowerCase(Locale.ROOT));
+        }
+        return normalized.isEmpty() ? Set.of() : Set.copyOf(normalized);
+    }
+
+    /** True when {@code material} is excluded by a server-synced normalized disabled material set. */
+    public static boolean isMaterialDisabled(@Nullable GTMaterial material, Set<String> disabledMaterials) {
+        if (material == null || disabledMaterials.isEmpty()) return false;
+        return disabledMaterials.contains(material.getName().toLowerCase(Locale.ROOT));
+    }
+
+    /** Registers all per-template {@link OriginalHandCraftingRecipe} rows into {@code sink}. */
+    public static void registerTemplates(GeneratedCraftingSink sink) {
+        List<String> disabledHeads = GregTechConfig.disabledHeadMaterials();
+        for (TemplateGroup group : snapshot().templates().values()) {
+            ResourceLocation recipeId = templateRecipeId(group.templateId);
+            List<String> syncedDisabled = isElectricToolHeadTemplate(group.templateId) ? disabledHeads : List.of();
+            sink.custom(
+                    recipeId,
+                    new OriginalHandCraftingRecipe(
+                            recipeId,
+                            CraftingBookCategory.MISC,
+                            group.templateId,
+                            group.width,
+                            group.height,
+                            syncedDisabled));
+        }
+    }
+
+    /** Returns the active template recipe for {@code templateId} in {@code manager}, or {@code null}. */
+    public static @Nullable OriginalHandCraftingRecipe activeRecipe(
+            @Nullable RecipeManager manager, String templateId) {
+        if (manager == null || templateId == null) return null;
+        return RecipeLookupCompat.byKey(manager, templateRecipeId(templateId)) instanceof OriginalHandCraftingRecipe r
+                        && templateId.equals(r.templateId())
+                ? r
+                : null;
+    }
+
+    /** Returns all active template recipes currently present in {@code manager} in deterministic order. */
+    public static Map<String, OriginalHandCraftingRecipe> activeTemplates(@Nullable RecipeManager manager) {
+        if (manager == null) return Map.of();
+        var active = new LinkedHashMap<String, OriginalHandCraftingRecipe>();
+        for (String templateId : snapshot().templates().keySet()) {
+            OriginalHandCraftingRecipe recipe = activeRecipe(manager, templateId);
+            if (recipe != null) active.put(templateId, recipe);
+        }
+        return active.isEmpty() ? Map.of() : Collections.unmodifiableMap(active);
+    }
+
+    /** True when {@code id} is one of this family's active native template recipes in {@code manager}. */
+    public static boolean isTemplateRecipe(@Nullable RecipeManager manager, @Nullable ResourceLocation id) {
+        String templateId = templateIdFromRecipeId(id);
+        return templateId != null && activeRecipe(manager, templateId) != null;
+    }
+
+    /** True when at least one dynamic original hand-crafting template recipe is active in {@code manager}. */
+    public static boolean isAnyActive(@Nullable RecipeManager manager) {
+        if (manager == null) return false;
+        for (String templateId : snapshot().templates().keySet()) {
+            if (activeRecipe(manager, templateId) != null) return true;
+        }
+        return false;
     }
 
     /** All compiled entries in deterministic registration order. */
@@ -200,6 +324,12 @@ public final class OriginalHandCraftingRules {
     /** Entries grouped by template ID in deterministic registration order (for compact EMI summaries). */
     public static Map<String, List<Entry>> entriesByTemplate() {
         return snapshot().byTemplate();
+    }
+
+    /** Compiled entries belonging to {@code templateId}, or an empty list if unknown. */
+    public static List<Entry> entriesForTemplate(String templateId) {
+        if (templateId == null) return List.of();
+        return snapshot().byTemplate().getOrDefault(templateId, List.of());
     }
 
     /** Entries producing {@code outputItem} (for O(1) output focus lookups). */
@@ -217,6 +347,121 @@ public final class OriginalHandCraftingRules {
     public static Ingredient toolIngredient(SlotMatcher.Tool tool) {
         Ingredient cached = snapshot().toolIngredients().get(tool);
         return cached != null ? cached : resolveToolIngredient(tool);
+    }
+
+    /**
+     * Builds the live per-slot {@link Ingredient} list for one template's {@code ShapedRecipe}:
+     * invariant tool and shared slots keep their exact ingredients, while varying material slots
+     * aggregate only multi-alias material items (so AE2 crafting-pattern substitution supports tool
+     * families, shared tags/unions, and cross-mod material equivalents without bloating single-item
+     * materials).
+     */
+    public static NonNullList<Ingredient> templateIngredients(
+            String templateId, int width, int height, Set<String> disabledMaterials) {
+        Snapshot current = snapshot();
+        TemplateGroup group = current.templates().get(templateId);
+        if (group == null || group.width != width || group.height != height) {
+            return NonNullList.withSize(Math.max(1, width * height), Ingredient.EMPTY);
+        }
+        if (disabledMaterials == null || disabledMaterials.isEmpty()) {
+            NonNullList<Ingredient> cached = group.defaultIngredients;
+            if (cached != null) return cached;
+            NonNullList<Ingredient> built = buildTemplateIngredients(group, current, Set.of());
+            group.defaultIngredients = built;
+            return built;
+        }
+        return buildTemplateIngredients(group, current, disabledMaterials);
+    }
+
+    /**
+     * Builds a concrete transient {@link CraftingRecipe} for {@code entry} (used by MaterialAtlas
+     * crafting preview cards).
+     */
+    public static @Nullable CraftingRecipe displayRecipe(
+            Entry entry, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
+        if (entry == null || entry.output().isEmpty()) return null;
+        int slotCount = entry.width() * entry.height();
+        NonNullList<Ingredient> ingredients = NonNullList.withSize(slotCount, Ingredient.EMPTY);
+        boolean anyNonEmpty = false;
+        for (int i = 0; i < slotCount; i++) {
+            SlotMatcher matcher = entry.slots().get(i);
+            Ingredient ingredient = matcherToIngredient(matcher, toolCache, tagCache);
+            if (ingredient == Ingredient.EMPTY && !(matcher instanceof SlotMatcher.Empty)) {
+                return null;
+            }
+            if (ingredient != Ingredient.EMPTY) anyNonEmpty = true;
+            ingredients.set(i, ingredient);
+        }
+        if (!anyNonEmpty) return null;
+        return RecipeLookupCompat.shaped(
+                entry.id(),
+                "gt.original_hand_crafting",
+                CraftingBookCategory.MISC,
+                entry.width(),
+                entry.height(),
+                ingredients,
+                entry.output().copy());
+    }
+
+    /**
+     * Matches {@code grid} against a single template in O(1) average time via per-template
+     * dimension/count short-circuiting and anchor-item indexing.
+     */
+    public static @Nullable Entry matchTemplate(
+            String templateId, CraftingGridView grid, Set<String> disabledMaterials) {
+        Snapshot current = snapshot();
+        TemplateGroup group = current.templates().get(templateId);
+        if (group == null) return null;
+        int occupied = grid.occupiedCount();
+        if (occupied != group.nonEmptyCount) return null;
+        if (!toolsUsable(grid)) return null;
+
+        int gridWidth = grid.width();
+        int gridHeight = grid.height();
+        int minX = gridWidth;
+        int minY = gridHeight;
+        int maxX = -1;
+        int maxY = -1;
+        var presentItems = new ArrayList<Item>(occupied);
+
+        for (int y = 0; y < gridHeight; y++) {
+            for (int x = 0; x < gridWidth; x++) {
+                ItemStack stack = grid.getItem(x + y * gridWidth);
+                if (stack.isEmpty()) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                Item item = stack.getItem();
+                if (!presentItems.contains(item)) {
+                    presentItems.add(item);
+                }
+            }
+        }
+        if (maxX < minX) return null;
+        int cropWidth = maxX - minX + 1;
+        int cropHeight = maxY - minY + 1;
+        if (cropWidth != group.width || cropHeight != group.height) return null;
+
+        for (Item item : presentItems) {
+            List<Entry> candidates = group.shapedByAnchor.get(item);
+            if (candidates == null) continue;
+            for (Entry entry : candidates) {
+                if (!isMaterialDisabled(entry.material(), disabledMaterials)
+                        && matchesShaped(entry, grid, minX, minY, current)) {
+                    return entry;
+                }
+            }
+        }
+        if (!group.unboundShaped.isEmpty()) {
+            for (Entry entry : group.unboundShaped) {
+                if (!isMaterialDisabled(entry.material(), disabledMaterials)
+                        && matchesShaped(entry, grid, minX, minY, current)) {
+                    return entry;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -402,15 +647,185 @@ public final class OriginalHandCraftingRules {
         byTemplate.replaceAll((k, v) -> List.copyOf(v));
         shapedByAnchor.replaceAll((k, v) -> List.copyOf(v));
 
+        var templates = new LinkedHashMap<String, TemplateGroup>(byTemplate.size());
+        for (var groupEntry : byTemplate.entrySet()) {
+            String templateId = groupEntry.getKey();
+            List<Entry> groupEntries = groupEntry.getValue();
+            if (groupEntries.isEmpty()) continue;
+            Entry first = groupEntries.get(0);
+            var groupAnchor = new HashMap<Item, List<Entry>>();
+            var groupUnbound = new ArrayList<Entry>();
+            for (Entry entry : groupEntries) {
+                if (entry.width() != first.width()
+                        || entry.height() != first.height()
+                        || entry.nonEmptyCount() != first.nonEmptyCount()) {
+                    throw new IllegalStateException("Inconsistent shape within template " + templateId);
+                }
+                var anchorItems = resolveAnchorItems(entry.anchorSlot());
+                if (anchorItems.isEmpty()) {
+                    groupUnbound.add(entry);
+                } else {
+                    for (Item item : anchorItems) {
+                        groupAnchor
+                                .computeIfAbsent(item, ignored -> new ArrayList<>())
+                                .add(entry);
+                    }
+                }
+            }
+            groupAnchor.replaceAll((k, v) -> List.copyOf(v));
+            templates.put(
+                    templateId,
+                    new TemplateGroup(
+                            templateId,
+                            first.width(),
+                            first.height(),
+                            first.nonEmptyCount(),
+                            groupEntries,
+                            Map.copyOf(groupAnchor),
+                            List.copyOf(groupUnbound)));
+        }
+
         return new Snapshot(
                 key,
                 all,
                 Map.copyOf(entriesByPath),
                 Map.copyOf(byOutput),
                 Collections.unmodifiableMap(byTemplate),
+                Collections.unmodifiableMap(templates),
                 Map.copyOf(shapedByAnchor),
                 List.copyOf(unboundShaped),
                 Map.copyOf(toolIngredients));
+    }
+
+    private static NonNullList<Ingredient> buildTemplateIngredients(
+            TemplateGroup group, Snapshot current, Set<String> disabledMaterials) {
+        int slotCount = group.width * group.height;
+        NonNullList<Ingredient> result = NonNullList.withSize(slotCount, Ingredient.EMPTY);
+        List<Entry> entries = group.entries;
+        if (entries.isEmpty()) return result;
+
+        Entry first = entries.get(0);
+        var tagCache = new HashMap<TagKey<Item>, Ingredient>();
+        for (int slot = 0; slot < slotCount; slot++) {
+            SlotMatcher firstMatcher = first.slots().get(slot);
+            boolean varying = false;
+            for (int i = 1; i < entries.size(); i++) {
+                if (!Objects.equals(firstMatcher, entries.get(i).slots().get(slot))) {
+                    varying = true;
+                    break;
+                }
+            }
+            if (!varying) {
+                result.set(slot, matcherToIngredient(firstMatcher, current.toolIngredients(), tagCache));
+                continue;
+            }
+            var aliasItems = new LinkedHashSet<Item>();
+            Item representative = Items.AIR;
+            for (Entry entry : entries) {
+                if (isMaterialDisabled(entry.material(), disabledMaterials)) continue;
+                SlotMatcher slotMatcher = entry.slots().get(slot);
+                if (representative == Items.AIR) {
+                    representative = representativeItem(slotMatcher);
+                }
+                List<Item> matched = resolveAnchorItems(slotMatcher);
+                if (matched.size() >= 2) {
+                    aliasItems.addAll(matched);
+                }
+            }
+            if (!aliasItems.isEmpty()) {
+                result.set(slot, Ingredient.of(aliasItems.stream().map(ItemStack::new)));
+            } else if (representative != Items.AIR) {
+                // Keep every occupied template slot non-empty so vanilla/EMI shaped remainder
+                // scanning preserves the exact width x height bounding box without cropping.
+                result.set(slot, Ingredient.of(representative));
+            }
+        }
+        return result;
+    }
+
+    private static Item representativeItem(SlotMatcher matcher) {
+        if (matcher instanceof SlotMatcher.ExactItem exact) {
+            return exact.item();
+        }
+        if (matcher instanceof SlotMatcher.Tag tag) {
+            if (tag.representative() != null && tag.representative() != Items.AIR) {
+                return tag.representative();
+            }
+            List<Item> bound = boundTagItems(tag.tag());
+            return bound.isEmpty() ? Items.AIR : bound.get(0);
+        }
+        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
+            if (tagWithExtras.representative() != null && tagWithExtras.representative() != Items.AIR) {
+                return tagWithExtras.representative();
+            }
+            List<Item> bound = boundTagItems(tagWithExtras.tag());
+            if (!bound.isEmpty()) return bound.get(0);
+            for (Item extra : tagWithExtras.extraItems()) {
+                if (extra != Items.AIR && extra != Items.BARRIER) return extra;
+            }
+            return Items.AIR;
+        }
+        if (matcher instanceof SlotMatcher.Items items) {
+            for (Item item : items.items()) {
+                if (item != Items.AIR && item != Items.BARRIER) return item;
+            }
+            return Items.AIR;
+        }
+        return Items.AIR;
+    }
+
+    private static Ingredient matcherToIngredient(
+            SlotMatcher matcher, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
+        if (matcher instanceof SlotMatcher.Empty) {
+            return Ingredient.EMPTY;
+        }
+        if (matcher instanceof SlotMatcher.ExactItem exact) {
+            return exact.item() == Items.AIR ? Ingredient.EMPTY : Ingredient.of(exact.item());
+        }
+        if (matcher instanceof SlotMatcher.Tag tag) {
+            return tagCache.computeIfAbsent(tag.tag(), key -> {
+                List<Item> bound = boundTagItems(key);
+                if (!bound.isEmpty()) return Ingredient.of(key);
+                return tag.representative() != null && tag.representative() != Items.AIR
+                        ? Ingredient.of(tag.representative())
+                        : Ingredient.of(key);
+            });
+        }
+        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
+            var items = new LinkedHashSet<Item>(boundTagItems(tagWithExtras.tag()));
+            boolean addedExtra = false;
+            for (Item extra : tagWithExtras.extraItems()) {
+                if (extra != Items.AIR && extra != Items.BARRIER && items.add(extra)) {
+                    addedExtra = true;
+                }
+            }
+            if (!addedExtra && !items.isEmpty()) {
+                return tagCache.computeIfAbsent(tagWithExtras.tag(), Ingredient::of);
+            }
+            if (items.isEmpty()
+                    && tagWithExtras.representative() != null
+                    && tagWithExtras.representative() != Items.AIR) {
+                return Ingredient.of(tagWithExtras.representative());
+            }
+            return items.isEmpty()
+                    ? Ingredient.EMPTY
+                    : Ingredient.of(items.stream().map(ItemStack::new));
+        }
+        if (matcher instanceof SlotMatcher.Items items) {
+            var stacks = new ArrayList<ItemStack>(items.items().size());
+            for (Item item : items.items()) {
+                if (item != Items.AIR && item != Items.BARRIER) stacks.add(new ItemStack(item));
+            }
+            return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.stream());
+        }
+        if (matcher instanceof SlotMatcher.Tool tool) {
+            Ingredient cached = toolCache.get(tool);
+            if (cached != null) return cached;
+            Ingredient resolved = resolveToolIngredient(tool);
+            toolCache.put(tool, resolved);
+            return resolved;
+        }
+        return Ingredient.EMPTY;
     }
 
     private static List<Item> resolveAnchorItems(SlotMatcher anchor) {
@@ -563,9 +978,7 @@ public final class OriginalHandCraftingRules {
         SlotMatcher steelCurvedPlates = steelFormMatcher(MaterialPrefix.plateCurved);
         if (steelPlates == null || steelRings == null || steelCurvedPlates == null) return;
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
-            if (!isEligibleMaterial(material)
-                    || material.has(MaterialProperty.WOOD)
-                    || !GregTechConfig.toolRecipeEnabled(material.getName(), true)) continue;
+            if (!isEligibleMaterial(material) || material.has(MaterialProperty.WOOD)) continue;
             String matName = MaterialEquivalence.materialName(material);
             ItemStack chainsawHead = GTItems.getStack(MaterialPrefix.toolHeadChainsaw, material, 1);
             ItemStack chain = GTItems.getStack(MaterialPrefix.chain, material, 1);

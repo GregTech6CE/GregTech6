@@ -3,7 +3,12 @@ package gregtech.compat.common.dynamic;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+<<<<<<< HEAD
 import gregtech.bridge.stack.StackCompat;
+=======
+import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.CraftingToolIngredient;
+>>>>>>> 9da76a87d (fix(recipe): support AE2 template substitutions, MaterialAtlas previews, and synced head disables)
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -149,20 +154,36 @@ public final class SyntheticRecipeFactory {
             return Ingredient.EMPTY;
         }
         if (slot instanceof SlotSpec.Exact exact) {
-            return exact.stack().isEmpty()
-                    ? Ingredient.EMPTY
-                    : Ingredient.of(exact.stack().copyWithCount(1));
+            if (exact.stack().isEmpty()) return Ingredient.EMPTY;
+            ItemStack single = exact.stack().copyWithCount(1);
+            return exact.returnsRemainder()
+                            && single.getItem() instanceof ElectricToolItem electric
+                            && electric.hasHead(single)
+                    ? CraftingToolIngredient.of(List.of(single))
+                    : Ingredient.of(single);
         }
         if (slot instanceof SlotSpec.Tag tag) {
             return Ingredient.of(tag.tag());
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
             // Distinct display counts share one unit-sized crafting cell.
-            var stacks = StackCompat.createTypeAndDataSet();
+            var uniqueStacks = StackCompat.createTypeAndDataSet();
+            boolean hasElectricCatalyst = false;
             for (ItemStack stack : candidates.stacks()) {
-                stacks.add(stack.copyWithCount(1));
+                if (!stack.isEmpty()) {
+                    ItemStack single = stack.copyWithCount(1);
+                    if (candidates.returnsRemainder()
+                            && single.getItem() instanceof ElectricToolItem electric
+                            && electric.hasHead(single)) {
+                        hasElectricCatalyst = true;
+                    }
+                    uniqueStacks.add(single);
+                }
             }
-            return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.toArray(ItemStack[]::new));
+            if (uniqueStacks.isEmpty()) return Ingredient.EMPTY;
+            return hasElectricCatalyst
+                    ? CraftingToolIngredient.of(List.copyOf(uniqueStacks))
+                    : Ingredient.of(uniqueStacks.toArray(ItemStack[]::new));
         }
         return null;
     }

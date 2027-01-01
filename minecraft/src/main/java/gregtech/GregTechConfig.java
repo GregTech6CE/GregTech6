@@ -7,6 +7,7 @@ import gregtech.content.worldgen.SurfaceIndicatorSettings;
 import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import gregtech.engine.energy.MachineEnvironmentalRules;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -454,6 +455,19 @@ public final class GregTechConfig {
     public static boolean toolRecipeEnabled(String material, boolean head) {
         return (head ? DISABLED_HEADS : DISABLED_TOOLS)
                 .get().stream().noneMatch(name -> name.trim().equalsIgnoreCase(material));
+    }
+
+    /** Normalized copy of server-configured disabled tool-head material names for recipe sync. */
+    public static List<String> disabledHeadMaterials() {
+        var disabled = DISABLED_HEADS.get();
+        if (disabled.isEmpty()) return List.of();
+        var list = new ArrayList<String>(disabled.size());
+        for (String entry : disabled) {
+            if (entry == null) continue;
+            String trimmed = entry.trim();
+            if (!trimmed.isEmpty()) list.add(trimmed);
+        }
+        return list.isEmpty() ? List.of() : List.copyOf(list);
     }
 
     public static final ConfigSpecBridge.BuiltSpec SPEC = COMMON.build();

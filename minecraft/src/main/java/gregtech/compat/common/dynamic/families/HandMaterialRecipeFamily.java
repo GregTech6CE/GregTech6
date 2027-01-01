@@ -143,6 +143,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
         if (hits == null || hits.isEmpty()) {
             return LookupResult.EMPTY;
         }
+        boolean validateElectricMode = focus.getItem() instanceof ElectricToolItem;
         var toolCache = new HashMap<SlotMatcher.Tool, SlotSpec>();
         var tagPreviewCache = new HashMap<TagKey<Item>, List<ItemStack>>();
         var exact = new ArrayList<CraftingDisplaySpec>();
@@ -151,12 +152,35 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
 
         for (GroupHit hit : hits) {
             if (hit instanceof GroupHit.Exact exactHit) {
+                if (validateElectricMode && !matchesFocusedInput(exactHit.entry(), focus)) continue;
                 CraftingDisplaySpec spec = exactSpec(exactHit.entry(), backing, toolCache, tagPreviewCache);
                 if (spec != null) {
                     spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
                     if (seen.add(spec.id())) exact.add(spec);
                 }
             } else if (hit instanceof GroupHit.FullSummary full) {
+                if (validateElectricMode) {
+                    List<Entry> groupEntries = index.templateSnapshot().getOrDefault(full.templateId(), List.of());
+                    List<Entry> filtered = filterMatchingEntries(groupEntries, focus);
+                    if (filtered.isEmpty()) continue;
+                    if (filtered.size() == 1) {
+                        CraftingDisplaySpec spec = exactSpec(filtered.get(0), backing, toolCache, tagPreviewCache);
+                        if (spec != null) {
+                            spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
+                            if (seen.add(spec.id())) exact.add(spec);
+                        }
+                        continue;
+                    }
+                    if (filtered.size() < groupEntries.size()) {
+                        CraftingDisplaySpec sub = buildSummary(
+                                full.templateId(), filtered, summaryId(full.templateId()), toolCache, tagPreviewCache);
+                        if (sub != null) {
+                            sub = ToolFamilySupport.pinFocusedSlot(sub, focus);
+                            if (seen.add(sub.id())) summaries.add(sub);
+                        }
+                        continue;
+                    }
+                }
                 CraftingDisplaySpec base = index.summaries().get(full.templateId());
                 if (base != null) {
                     CraftingDisplaySpec pinned = ToolFamilySupport.pinFocusedSlot(base, focus)
@@ -164,12 +188,19 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                     if (seen.add(pinned.id())) summaries.add(pinned);
                 }
             } else if (hit instanceof GroupHit.SubsetSummary subset) {
+                List<Entry> matched =
+                        validateElectricMode ? filterMatchingEntries(subset.entries(), focus) : subset.entries();
+                if (matched.isEmpty()) continue;
+                if (matched.size() == 1) {
+                    CraftingDisplaySpec spec = exactSpec(matched.get(0), backing, toolCache, tagPreviewCache);
+                    if (spec != null) {
+                        spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
+                        if (seen.add(spec.id())) exact.add(spec);
+                    }
+                    continue;
+                }
                 CraftingDisplaySpec sub = buildSummary(
-                        subset.templateId(),
-                        subset.entries(),
-                        summaryId(subset.templateId()),
-                        toolCache,
-                        tagPreviewCache);
+                        subset.templateId(), matched, summaryId(subset.templateId()), toolCache, tagPreviewCache);
                 if (sub != null) {
                     sub = ToolFamilySupport.pinFocusedSlot(sub, focus);
                     if (seen.add(sub.id())) summaries.add(sub);
@@ -178,7 +209,28 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
         }
 
         exact.addAll(summaries);
-        return LookupResult.exact(exact);
+        return exact.isEmpty() ? LookupResult.EMPTY : LookupResult.exact(exact);
+    }
+
+    private static List<Entry> filterMatchingEntries(List<Entry> entries, ItemStack focus) {
+        var matched = new ArrayList<Entry>(entries.size());
+        for (Entry entry : entries) {
+            if (matchesFocusedInput(entry, focus)) matched.add(entry);
+        }
+        return matched;
+    }
+
+    private static boolean matchesFocusedInput(Entry entry, ItemStack focus) {
+        for (SlotMatcher slot : entry.slots()) {
+            if (slot instanceof SlotMatcher.Tool tool) {
+                if (HandMaterialRules.toolIngredient(tool).test(focus)) return true;
+            } else if (slot instanceof SlotMatcher.ExactItem exact) {
+                if (focus.is(exact.item())) return true;
+            } else if (slot instanceof SlotMatcher.Tag tag) {
+                if (focus.is(tag.tag())) return true;
+            }
+        }
+        return false;
     }
 
     private ViewerIndex viewerIndex(@Nullable RecipeManager manager) {
