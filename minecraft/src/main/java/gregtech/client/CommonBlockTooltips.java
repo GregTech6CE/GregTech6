@@ -152,9 +152,7 @@ public final class CommonBlockTooltips {
                                     Component.translatable(toolKey).withStyle(ChatFormatting.WHITE))
                             .withStyle(ChatFormatting.DARK_GRAY);
         }
-        MutableComponent row = Component.translatable(HARVEST)
-                .withStyle(ChatFormatting.DARK_GRAY)
-                .append(": ")
+        MutableComponent row = TooltipHelper.label(HARVEST, ChatFormatting.DARK_GRAY)
                 .append(
                         toolKey == null
                                 ? Component.translatable("tooltip.gt6ce.ui.unknown")
@@ -197,8 +195,12 @@ public final class CommonBlockTooltips {
     }
 
     private static boolean containsAnyKey(Component line, Set<String> keys) {
-        if (line.getContents() instanceof TranslatableContents contents && keys.contains(contents.getKey()))
-            return true;
+        if (line.getContents() instanceof TranslatableContents contents) {
+            if (keys.contains(contents.getKey())) return true;
+            for (Object arg : contents.getArgs()) {
+                if (arg instanceof Component child && containsAnyKey(child, keys)) return true;
+            }
+        }
         return line.getSiblings().stream().anyMatch(sibling -> containsAnyKey(sibling, keys));
     }
 }

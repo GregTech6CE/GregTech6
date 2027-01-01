@@ -25,7 +25,7 @@ public final class MultiblockTankTooltips {
             List<Component> lines,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         if (!GuideMeBridge.isLoaded()) {
-            add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             for (var key : OriginalTankTooltipData.structureKeys(size)) add(lines, key, ChatFormatting.WHITE);
         }
         long capacity = spec.capacity();

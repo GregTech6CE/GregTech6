@@ -7,7 +7,6 @@ import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.engine.mod.GregTechIdentity;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -48,11 +47,15 @@ public final class RecipePublishing {
     private static final Set<String> GENERATED_NAMESPACES = Set.of(GregTechIdentity.REGISTRY_NAMESPACE);
     private static final Layer OVERRIDES = new Layer(
             "GregTech original vanilla replacements",
+            "pack.gt6ce.recipe_overrides.title",
+            "pack.gt6ce.recipe_overrides.description",
             List.of(),
             List.of(new Entry("original vanilla replacements", VanillaCraftingRecipePack::contribute)),
             GregTechConfig.Rule.DISABLE_COAL_TORCHES::enabled);
     private static final Layer GENERATED = new Layer(
             "GregTech generated recipes",
+            "pack.gt6ce.generated_recipes.title",
+            "pack.gt6ce.generated_recipes.description",
             // These rows use fixed catalogs with item and tag IDs. Tags resolve when the pack reloads.
             List.of(
                     new Entry("clay molds", ClayMoldRecipePack::contribute),
@@ -94,11 +97,11 @@ public final class RecipePublishing {
             Layer layer,
             Set<String> namespaces,
             boolean top) {
-        String description = layer.description;
+        String titleKey = layer.titleKey;
         addRepositorySource.accept(output -> {
             Pack pack = BuiltInPackResources.createPack(
                     id,
-                    Component.literal(description),
+                    Component.translatable(titleKey),
                     PackType.SERVER_DATA,
                     top ? Pack.Position.TOP : Pack.Position.BOTTOM,
                     descriptor -> new NativeRecipePack(descriptor, layer, namespaces));
@@ -121,6 +124,8 @@ public final class RecipePublishing {
 
     private static final class Layer {
         private final String description;
+        private final String titleKey;
+        private final String descriptionKey;
         private final List<Entry> fixedEntries;
         private final List<Entry> dynamicEntries;
         private final Supplier<Object> cacheKey;
@@ -129,8 +134,15 @@ public final class RecipePublishing {
         private Contents dynamic;
 
         private Layer(
-                String description, List<Entry> fixedEntries, List<Entry> dynamicEntries, Supplier<Object> cacheKey) {
+                String description,
+                String titleKey,
+                String descriptionKey,
+                List<Entry> fixedEntries,
+                List<Entry> dynamicEntries,
+                Supplier<Object> cacheKey) {
             this.description = description;
+            this.titleKey = titleKey;
+            this.descriptionKey = descriptionKey;
             this.fixedEntries = fixedEntries;
             this.dynamicEntries = new ArrayList<>(dynamicEntries);
             this.cacheKey = cacheKey;
@@ -242,11 +254,9 @@ public final class RecipePublishing {
         @Override
         public IoSupplier<InputStream> getRootResource(String... path) {
             if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
-            return () -> new ByteArrayInputStream(("{\"pack\":{\"pack_format\":"
-                            + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
-                            + ",\"description\":\""
-                            + layer.description + "\"}}")
-                    .getBytes(StandardCharsets.UTF_8));
+            byte[] meta = BuiltInPackResources.packMcmetaBytes(
+                    SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), layer.descriptionKey);
+            return () -> new ByteArrayInputStream(meta);
         }
 
         @Override

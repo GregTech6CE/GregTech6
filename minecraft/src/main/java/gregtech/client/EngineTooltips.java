@@ -155,7 +155,7 @@ public final class EngineTooltips {
     }
 
     private static MutableComponent label(String key, ChatFormatting color) {
-        return Component.translatable(key).append(": ").withStyle(color);
+        return TooltipHelper.label(key, color);
     }
 
     private static MutableComponent white(String text) {

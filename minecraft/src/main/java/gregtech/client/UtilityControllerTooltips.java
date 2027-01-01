@@ -23,19 +23,13 @@ public final class UtilityControllerTooltips {
     private static void heat(gregtech.engine.multiblock.HeatExchangerRules.Settings settings, List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
         if (!GuideMeBridge.isLoaded()) structure(lines, OriginalUtilityControllerData.HEAT_STRUCTURE, false);
-        lines.add(Component.translatable("gt.lang.recipes")
-                .withStyle(ChatFormatting.AQUA)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(settings.fuelMap()).withStyle(ChatFormatting.WHITE)));
-        lines.add(Component.translatable("gt.lang.efficiency")
-                .withStyle(ChatFormatting.YELLOW)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.efficiency", ChatFormatting.YELLOW)
                 .append(Component.literal(MachineTooltips.formatEfficiencyPercent(settings.efficiency()) + "%")
                         .withStyle(ChatFormatting.WHITE)));
         // The source min/recommended/max are identical, so LH omits the otherwise supplied top-side suffix.
-        lines.add(Component.translatable("gt.lang.energy.output")
-                .withStyle(ChatFormatting.RED)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.energy.output", ChatFormatting.RED)
                 .append(Component.translatable(
                                 "tooltip.gt6ce.ui.value_unit_per_tick", settings.rate(), heatUnit(settings))
                         .withStyle(ChatFormatting.WHITE)));
@@ -63,9 +57,7 @@ public final class UtilityControllerTooltips {
     public static void lightning(List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.output")) return;
         if (!GuideMeBridge.isLoaded()) structure(lines, OriginalUtilityControllerData.LIGHTNING_STRUCTURE, true);
-        lines.add(Component.translatable("gt.lang.energy.output")
-                .withStyle(ChatFormatting.GREEN)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.energy.output", ChatFormatting.GREEN)
                 .append(Component.translatable(
                                 "tooltip.gt6ce.lightning_rod.packet_output",
                                 OriginalUtilityControllerData.LIGHTNING_PACKET,
@@ -85,17 +77,13 @@ public final class UtilityControllerTooltips {
     public static void vonDaGraagg(List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.input")) return;
         if (!GuideMeBridge.isLoaded()) {
-            lines.add(Component.translatable("gt.lang.structure")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(":"));
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             var keys = OriginalUtilityControllerData.VON_DA_GRAAGG_STRUCTURE;
             for (int i = 0; i < keys.size(); i++)
                 lines.add(Component.translatable(keys.get(i))
                         .withStyle(i == 3 ? ChatFormatting.AQUA : ChatFormatting.WHITE));
         }
-        lines.add(Component.translatable("gt.lang.energy.input")
-                .withStyle(ChatFormatting.GREEN)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.energy.input", ChatFormatting.GREEN)
                 .append(Component.translatable(
                                 "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
                                 gregtech.content.multiblock.VonDaGraaggRules.INPUT_RECOMMENDED,
@@ -110,9 +98,7 @@ public final class UtilityControllerTooltips {
     }
 
     private static void structure(List<Component> lines, List<String> keys, boolean lightning) {
-        lines.add(Component.translatable("gt.lang.structure")
-                .withStyle(ChatFormatting.AQUA)
-                .append(":"));
+        lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
         for (int i = 0; i < keys.size(); i++)
             lines.add(Component.translatable(keys.get(i))
                     .withStyle(

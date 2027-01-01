@@ -44,7 +44,7 @@ public final class BlockLootPack extends BuiltInPackResources {
         addRepositorySource.accept(output -> {
             var pack = BuiltInPackResources.createPack(
                     "gt6ce:block_loot",
-                    Component.literal("GregTech block loot and harvest tags"),
+                    Component.translatable("pack.gt6ce.block_loot.title"),
                     PackType.SERVER_DATA,
                     Pack.Position.BOTTOM,
                     BlockLootPack::new);
@@ -185,10 +185,10 @@ public final class BlockLootPack extends BuiltInPackResources {
 
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
-        return () -> new ByteArrayInputStream(("{\"pack\":{\"pack_format\":"
-                        + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
-                        + ",\"description\":\"GregTech block loot and harvest tags\"}}")
-                .getBytes(StandardCharsets.UTF_8));
+        byte[] meta = BuiltInPackResources.packMcmetaBytes(
+                SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA),
+                "pack.gt6ce.block_loot.description");
+        return () -> new ByteArrayInputStream(meta);
     }
 
     public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {

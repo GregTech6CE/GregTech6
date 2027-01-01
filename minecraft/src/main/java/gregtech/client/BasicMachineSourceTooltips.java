@@ -26,21 +26,19 @@ public final class BasicMachineSourceTooltips {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
         var map = spec.recipeMap();
         var fc = spec.faceConfig();
-        add(lines, "gt.lang.recipes", ChatFormatting.AQUA)
-                .append(": ")
+        addLabel(lines, "gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(map.internalName).withStyle(ChatFormatting.WHITE))
                 .append(TooltipHelper.parallel(spec.parallelLimit()).withStyle(ChatFormatting.WHITE));
         if (cheap) add(lines, "gt.lang.cheap.overclocking", ChatFormatting.YELLOW);
         if (efficiency != 10000)
-            add(lines, "gt.lang.efficiency", ChatFormatting.YELLOW)
-                    .append(": ")
+            addLabel(lines, "gt.lang.efficiency", ChatFormatting.YELLOW)
                     .append(Component.literal(MachineTooltips.formatEfficiencyPercent(efficiency) + "%")
                             .withStyle(ChatFormatting.WHITE));
         String energy = spec.energyType().equals("TU") ? chargedEnergy : spec.energyType();
         if (!energy.equals("TU")) {
             var unit = Component.translatable(OriginalBasicMachineRules.unitKey(energy))
                     .withStyle(energyColor(energy));
-            var line = add(lines, "gt.lang.energy.input", ChatFormatting.GREEN).append(": ");
+            var line = addLabel(lines, "gt.lang.energy.input", ChatFormatting.GREEN);
             if (spec.energyIn() != spec.energyInMin() || spec.energyIn() != spec.energyInMax()) {
                 var detail = TooltipHelper.range(spec.energyInMin(), spec.energyInMax());
                 if ((fc.energyInputs() & 63) != 63)
@@ -110,7 +108,7 @@ public final class BasicMachineSourceTooltips {
     private static void io(List<Component> lines, String key, int slots, int mask, int auto, ChatFormatting color) {
         var row = OriginalBasicMachineRules.io(slots, mask, auto);
         if (row == null) return;
-        var line = add(lines, key, color).append(": ");
+        var line = addLabel(lines, key, color);
         if (row.any()) {
             if (row.faces().isEmpty()) {
                 line.append(Component.translatable("gt.lang.face.any").withStyle(ChatFormatting.WHITE));
@@ -130,6 +128,12 @@ public final class BasicMachineSourceTooltips {
                 if (face.automatic())
                     line.append(Component.translatable("tooltip.gt6ce.ui.auto").withStyle(ChatFormatting.WHITE));
             }
+    }
+
+    private static MutableComponent addLabel(List<Component> lines, String key, ChatFormatting color) {
+        var line = TooltipHelper.label(key, color);
+        lines.add(line);
+        return line;
     }
 
     private static MutableComponent add(List<Component> lines, String key, ChatFormatting color) {
