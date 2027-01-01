@@ -9,9 +9,9 @@ import gregtech.content.recipe.GeneratedCraftingSink;
 import gregtech.content.recipe.TransportCraftingInputs;
 import gregtech.content.registry.*;
 import gregtech.engine.machine.*;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolType;
 import java.util.*;
@@ -731,7 +731,7 @@ public final class OriginalHandCraftingRows {
             return Ingredient.EMPTY;
         }
         ResourceLocation tagId = ResourceLocation.parse(
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material)));
+                MaterialTagNames.canonicalRecipeTag(prefix.getName(), MaterialTagNames.materialName(material)));
         return Ingredient.of(ItemTags.create(tagId));
     }
 
@@ -1018,8 +1018,8 @@ public final class OriginalHandCraftingRows {
                 var stack = GTItems.getStack(form, spec.material(), 1);
                 if (stack.isEmpty()) throw new IllegalStateException("Missing original axle material/tool");
                 Ingredient piece = (form == MaterialPrefix.stick || form == MaterialPrefix.stickLong)
-                        ? Ingredient.of(ItemTags.create(ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(
-                                form.getName(), MaterialEquivalence.materialName(spec.material())))))
+                        ? Ingredient.of(ItemTags.create(ResourceLocation.parse(MaterialTagNames.canonicalRecipeTag(
+                                form.getName(), MaterialTagNames.materialName(spec.material())))))
                         : Ingredient.of(stack);
                 keys.put('S', piece);
                 pattern = wood && spec.size() == 3

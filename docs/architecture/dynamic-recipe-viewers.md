@@ -201,6 +201,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
    - 实现 `lookup(FocusQuery, RecipeManager)`：同时处理 `Role.OUTPUT` 与 `Role.INPUT`；优先基于目录实际输入候选建反向索引，具体材料输入（含原版统一形态如金粒、铁粒、铁锭等）返回精确可合成规格，高频共享输入（如木棍、染料、燧石多材料配方、工具催化剂等）按配方组返回紧凑聚合摘要页，既避免展开成百上千条结果，又确保 JEI 无静态摘要时两侧原料 `U` 均可完整反查。
 3. **构造规范的 `CraftingDisplaySpec`**
    - 使用 `GridShape.toNineGrid` / `GridShape.emptyNineGrid` 构造有序 9 格输入；位置敏感配方设置 `forceFullGrid = true`；
+   - `HandMaterial` 与 `OriginalHandCrafting` 的普通标签槽直接以 `Ingredient.of(tag)` 构建瞬态配方，预览抽样不影响转移、编码或实际匹配。`TagWithExtras` 展示完整并集，不能冒充纯标签。成员有耐久不等于该槽是工具；只有需要实栈角色等无法表达的约束才限制转移。
    - 标签槽优先使用 `SlotSpec.Tag`，避免手工展开全部候选物品破坏标签语义与 AE2 模糊匹配；
    - 联动轮播统一使用 `CycleSpec.CorrelatedFrames`；
    - 涉及工具损耗或容器返还时，绑定真实后端配方的 `RemainderSpec.ofBacking(recipe)` 并仅在真实返还槽位设置 `returnsRemainder = true`。

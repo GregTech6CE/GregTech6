@@ -35,11 +35,6 @@ public final class NeoForgeClientGameEvents {
         ClientEvents.onRecipesUpdatedHighest(event.getRecipeManager());
     }
 
-    @SubscribeEvent
-    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
-        ClientEvents.onRecipesUpdated(event.getRecipeManager());
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onTagsUpdatedHighest(TagsUpdatedEvent event) {
         ClientEvents.onTagsUpdatedHighest(
@@ -61,7 +56,7 @@ public final class NeoForgeClientGameEvents {
 
     @SubscribeEvent
     public static void onClientDisconnected(ClientPlayerNetworkEvent.LoggingOut event) {
-        ClientEvents.onClientDisconnected();
+        ClientEvents.onClientDisconnected(event.getConnection());
     }
 
     @SubscribeEvent

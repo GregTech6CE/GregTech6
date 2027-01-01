@@ -128,7 +128,7 @@ final class FamilyRowTablesTest {
                 .toList();
         assertTrue(names.containsAll(List.of("gearGt", "ring", "bolt", "screw", "foil")));
         assertEquals("storage_blocks", ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP);
-        assertEquals("cables", ExternalMaterialForms.TAGGED_CABLE_GROUP);
+        assertFalse(ExternalMaterialForms.isCompositionForm("cableGt01"));
     }
 
     @Test
@@ -207,7 +207,7 @@ final class FamilyRowTablesTest {
                 .anyMatch(c -> c.input().equals("dustSmall")
                         && c.inputCount() == 8
                         && c.output().equals("dust")));
-        assertTrue(ExternalMaterialForms.isCompositionForm(ExternalMaterialForms.TAGGED_ORE_FORM));
+        assertFalse(ExternalMaterialForms.isCompositionForm("ore"));
     }
 
     private static int gcd(int a, int b) {

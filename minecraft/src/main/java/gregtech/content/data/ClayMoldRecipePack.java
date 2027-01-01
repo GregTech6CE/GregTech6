@@ -3,7 +3,7 @@ package gregtech.content.data;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.recipe.ClayMoldCatalog.Form;
 import gregtech.content.recipe.ClayMoldRecipeRules;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialUnification;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,14 +41,13 @@ public final class ClayMoldRecipePack {
         choices.put(new Form("stick", "AnyWoodPlastic"), new TreeSet<>(Set.of("minecraft:stick")));
         choices.put(new Form("ingot", "Brick"), new TreeSet<>(Set.of("minecraft:brick")));
         for (var item : Mc.items()) {
-            var source = MaterialEquivalence.registeredForm(item);
-            if (source == null) continue;
-            for (var form : byPrefix.getOrDefault(source.prefix(), List.of())) {
-                if (!form.accepts(source.prefix(), source.material())) continue;
-                var preferred = MaterialUnification.canonical(new ItemStack(item));
-                choices.computeIfAbsent(form, ignored -> new TreeSet<>())
-                        .add(Mc.itemId(preferred.getItem()).toString());
-            }
+            for (var source : ItemMaterialForms.registeredForms(item))
+                for (var form : byPrefix.getOrDefault(source.prefix(), List.of())) {
+                    if (!form.accepts(source.prefix(), source.material())) continue;
+                    var preferred = MaterialUnification.canonical(new ItemStack(item));
+                    choices.computeIfAbsent(form, ignored -> new TreeSet<>())
+                            .add(Mc.itemId(preferred.getItem()).toString());
+                }
         }
         return choices;
     }

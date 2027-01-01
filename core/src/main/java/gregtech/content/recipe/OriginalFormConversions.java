@@ -1,10 +1,7 @@
 /* Gregorius Techneticies / GregTech-6 Team source data, LGPL-3.0-or-later. */
 package gregtech.content.recipe;
 
-import static gregtech.engine.material.ItemMaterialForm.DENSE_ORES;
-import static gregtech.engine.material.ItemMaterialForm.STANDARD_ORES;
-
-import gregtech.engine.material.ItemMaterialForm;
+import gregtech.engine.material.FormIdentity;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -16,9 +13,75 @@ import java.util.stream.Collectors;
 public final class OriginalFormConversions {
     private OriginalFormConversions() {}
 
+    /** Historical GT6 processing prefixes, not separate identities for the host of a native ore. */
+    public static final Set<String> STANDARD_ORES = Set.of(
+            "ore",
+            "oreBlackgranite",
+            "oreRedgranite",
+            "oreVanillastone",
+            "oreVanillagranite",
+            "oreAndesite",
+            "oreDiorite",
+            "oreDeepslate",
+            "oreBlackstone",
+            "oreMoon",
+            "oreMars",
+            "oreSpace",
+            "orePhobos",
+            "oreDeimos",
+            "oreVenus",
+            "oreMercury",
+            "oreCeres",
+            "oreJupiter",
+            "oreIo",
+            "oreEuropa",
+            "oreGanymede",
+            "oreCallisto",
+            "oreSaturn",
+            "oreRhea",
+            "oreTitan",
+            "oreOberon",
+            "oreIapetus",
+            "oreUranus",
+            "oreTitania",
+            "oreNeptune",
+            "oreTriton",
+            "orePluto",
+            "oreEris",
+            "oreKepler22b",
+            "oreHolystone",
+            "oreLivingrock",
+            "oreDeadrock",
+            "oreBetweenstone",
+            "orePitstone",
+            "oreUmberstone",
+            "oreKomatiite",
+            "oreBasalt",
+            "oreMarble",
+            "oreLimestone",
+            "oreSiltstone",
+            "oreShale",
+            "oreSlate",
+            "oreGreenschist",
+            "oreBlueschist",
+            "orePinkschist",
+            "oreGrayschist",
+            "oreGneiss",
+            "oreKimberlite",
+            "oreQuartzite",
+            "oreNetherrack",
+            "oreEndstone",
+            "oreSandstone");
+
+    public static final Set<String> DENSE_ORES = Set.of("oreNether", "oreDense", "oreEnd");
+
+    public static int oreYield(String prefix) {
+        return STANDARD_ORES.contains(prefix) ? 1 : DENSE_ORES.contains(prefix) ? 2 : 0;
+    }
+
     public record Conversion(String input, int inputCount, String output, int outputCount, boolean single) {}
 
-    public static final ItemMaterialForm UNKNOWN = new ItemMaterialForm("", "");
+    public static final FormIdentity.Key UNKNOWN = new FormIdentity.Key("", "");
     public static final List<Conversion> FIXED = List.of(
             new Conversion("oreRaw", 1, "gem", 1, true),
             new Conversion("oreRaw", 1, "rawOreChunk", 3, true),
@@ -89,7 +152,7 @@ public final class OriginalFormConversions {
     }
 
     /** Checks for a possible conversion before any ingredient candidates are resolved. */
-    public static boolean canReplaceOutput(ItemMaterialForm output, int occupied) {
+    public static boolean canReplaceOutput(FormIdentity.Key output, int occupied) {
         if (output.material().isEmpty()) return false;
         for (var rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
             if (rule.inputCount() == occupied) return true;
@@ -99,16 +162,16 @@ public final class OriginalFormConversions {
 
     /** The source constructors replace plain shaped/shapeless recipes; their output count is irrelevant. */
     public static boolean replaces(
-            List<ItemMaterialForm> grid,
+            List<FormIdentity.Key> grid,
             int width,
             int height,
             boolean shapeless,
             boolean gtOwned,
-            ItemMaterialForm output) {
+            FormIdentity.Key output) {
         if (gtOwned || output == null || output.material().isEmpty()) return false;
         var occupied = grid.stream().filter(Objects::nonNull).toList();
         if (occupied.isEmpty()) return false;
-        ItemMaterialForm input = occupied.get(0);
+        FormIdentity.Key input = occupied.get(0);
         if (input.material().isEmpty()) return false;
         for (Conversion rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
             if (occupied.size() != rule.inputCount() || !input.prefix().equals(rule.input())) continue;

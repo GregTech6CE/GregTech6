@@ -1,7 +1,7 @@
 package gregtech.content.data;
 
 import com.google.gson.Gson;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.mod.GregTechIdentity;
 import java.io.ByteArrayInputStream;
@@ -17,9 +17,9 @@ public final class EmiTagExclusions {
     public static InputStream open() {
         var items = new TreeSet<String>();
         var fluids = new TreeSet<String>();
-        MaterialEquivalence.forEachPossibleMaterialTag(path -> items.add("gt6ce:" + path));
+        MaterialTagNames.forEachPossibleMaterialTag(path -> items.add("gt6ce:" + path));
         // This common rod group has no corresponding material named "wooden".
-        items.add("gt6ce:" + MaterialEquivalence.craftingInputPath(MaterialTagPack.WOODEN_RODS));
+        items.add("gt6ce:" + MaterialTagNames.craftingInputPath(MaterialTagPack.WOODEN_RODS));
         items.add("gt6ce:crates/screws");
         for (var method : MaterialViews.catalog().specialProcesses()) {
             var id = method.process().id();

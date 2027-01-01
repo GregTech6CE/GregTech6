@@ -2,6 +2,7 @@ package gregtech.compat.jei;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.client.gui.RecipeGuiLayout;
+import gregtech.compat.common.ViewerCandidates;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.*;
@@ -113,17 +114,13 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
             }
             var choices = input ? recipe.viewerInputAlternatives(i) : java.util.List.<ItemStack>of();
             boolean grouped = input && recipe.itemChoices(i) != null;
-            if (input && !grouped && !recipe.exactItemInputs && !recipe.hasItemInputGuard(i)) {
+            if (input && !grouped && recipe.allowsViewerAliases(i)) {
                 var displayed = choices.isEmpty() ? java.util.List.of(items[i]) : choices;
-                var expanded = new java.util.ArrayList<ItemStack>();
-                for (var candidate : displayed) {
-                    var preferred = gregtech.engine.material.MaterialUnification.canonical(candidate);
-                    if (preferred.getItem() != candidate.getItem()) expanded.add(preferred);
-                    expanded.add(candidate);
-                }
-                choices = expanded;
+                choices = ViewerCandidates.withPreferred(displayed);
+            } else {
+                choices = StackCompat.distinctNonEmpty(choices);
             }
-            if (!choices.isEmpty()) itemSlot.addItemStacks(StackCompat.distinctNonEmpty(choices));
+            if (!choices.isEmpty()) itemSlot.addItemStacks(choices);
             else if (!grouped) itemSlot.addItemStack(items[i]);
             if (!grouped) {
                 var aliases = gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map)

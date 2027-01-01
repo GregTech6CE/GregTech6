@@ -21,7 +21,8 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /** Native bow/crossbow ammunition retaining GT6's registered material identity. */
-public final class MaterialArrowItem extends GTArrowItem implements MaterialFormItem, TooltipItem {
+public final class MaterialArrowItem extends GTArrowItem
+        implements MaterialFormItem, gregtech.engine.material.MaterialTint, TooltipItem {
     private final MaterialPrefix prefix;
     private final GTMaterial material;
 
@@ -31,12 +32,9 @@ public final class MaterialArrowItem extends GTArrowItem implements MaterialForm
         this.material = material;
     }
 
-    public MaterialPrefix getPrefix() {
-        return prefix;
-    }
-
-    public GTMaterial getMaterial() {
-        return material;
+    @Override
+    public gregtech.engine.material.FormIdentity declaredForm() {
+        return gregtech.engine.material.FormIdentity.item(prefix, material);
     }
 
     @Override
@@ -97,5 +95,10 @@ public final class MaterialArrowItem extends GTArrowItem implements MaterialForm
     @Override
     public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         MaterialTooltips.append(stack, material, prefix, tooltip, flag);
+    }
+
+    @Override
+    public int getTintColor() {
+        return 0xFF000000 | (material.getColor() & 0xFFFFFF);
     }
 }

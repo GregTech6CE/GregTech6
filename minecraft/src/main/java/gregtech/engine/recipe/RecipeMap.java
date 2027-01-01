@@ -348,6 +348,8 @@ public class RecipeMap {
      */
     public final boolean instantRecipes;
 
+    private final boolean physicalItemInputs;
+
     /** Creates an empty recipe map and registers it under the specified internal name. */
     public RecipeMap(RecipeMapSpec spec) {
         internalName = spec.internalName;
@@ -382,6 +384,7 @@ public class RecipeMap {
         specialValueMultiplier = spec.specialValueMultiplier;
         specialValueSuffix = spec.specialValueSuffix;
         instantRecipes = spec.instantRecipes;
+        physicalItemInputs = spec.physicalItemInputs;
 
         if (RECIPE_MAPS_INTERNAL.containsKey(internalName))
             throw new IllegalArgumentException("Duplicate RecipeMap key: " + internalName);
@@ -520,8 +523,8 @@ public class RecipeMap {
 
     /** Unify explicit vanilla replacements before collision lookup, as viewers and live aliases do.
      * Exact recipes and identity-sensitive predicates keep their original representatives. */
-    private static void canonicalInputs(Recipe recipe) {
-        if (recipe.exactItemInputs || recipe.hasRuntimeResolver()) return;
+    private void canonicalInputs(Recipe recipe) {
+        if (physicalItemInputs || recipe.exactItemInputs || recipe.hasRuntimeResolver()) return;
         for (int i = 0; i < recipe.itemInputs.length; i++) {
             if (recipe.itemChoices(i) == null && !recipe.hasItemInputGuard(i) && !recipe.hasSameItemInputPredicate(i))
                 recipe.itemInputs[i] = gregtech.engine.material.MaterialUnification.canonical(recipe.itemInputs[i]);
@@ -607,6 +610,7 @@ public class RecipeMap {
                     internalName);
             return null;
         }
+        recipe.physicalItemInputs = physicalItemInputs;
         boolean inserted = recipeRows.add(recipe);
         if (inserted) {
             // The first publication order is kept when a baseline row is put back, so an equal-priority
@@ -621,6 +625,7 @@ public class RecipeMap {
             recipesByInputItem
                     .computeIfAbsent(in.getItem(), k -> new HashSet<>())
                     .add(recipe);
+            if (physicalItemInputs) continue;
             for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(in))
                 recipesByInputItem
                         .computeIfAbsent(color.getItem(), k -> new HashSet<>())
@@ -717,6 +722,7 @@ public class RecipeMap {
         for (ItemStack in : recipe.itemInputs) {
             if (empty(in)) continue;
             removeItemIndex(in.getItem(), recipe);
+            if (physicalItemInputs) continue;
             for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(in))
                 removeItemIndex(color.getItem(), recipe);
         }

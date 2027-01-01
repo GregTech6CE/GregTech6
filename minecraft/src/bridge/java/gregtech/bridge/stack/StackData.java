@@ -44,6 +44,33 @@ public final class StackData {
 //?}
     }
 
+    /** Cosmetic data a plain material process may discard. A rename also writes a zero repair cost. */
+    public static boolean hasOnlyCosmeticData(ItemStack stack) {
+//? if >=1.21.1 {
+        /*for (var entry : stack.getComponentsPatch().entrySet()) {
+            var type = entry.getKey();
+            if (type == DataComponents.CUSTOM_NAME || type == DataComponents.LORE) continue;
+            if (type == DataComponents.REPAIR_COST && entry.getValue().filter(Integer.valueOf(0)::equals).isPresent()) continue;
+            return false;
+        }
+*///?} else {
+        var tag = stack.getTag();
+        if (tag == null) return true;
+        for (var key : tag.getAllKeys()) {
+            if (key.equals("RepairCost") && tag.contains(key, 3) && tag.getInt(key) == 0) continue;
+            if (!key.equals("display") || !tag.contains(key, 10)) return false;
+            var display = tag.getCompound(key);
+            for (var field : display.getAllKeys()) {
+                if (field.equals("Name") && display.contains(field, 8)) continue;
+                if (field.equals("Lore") && display.get(field) instanceof net.minecraft.nbt.ListTag lines
+                        && (lines.isEmpty() || lines.getElementType() == 8)) continue;
+                return false;
+            }
+        }
+//?}
+        return true;
+    }
+
     /**
      * Whether two stacks carry the same whole non-default data payload (components patch on
      * 1.21.1, full NBT tag on 1.20.1), independent of item identity or count.

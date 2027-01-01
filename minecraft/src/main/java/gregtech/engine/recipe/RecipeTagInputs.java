@@ -65,7 +65,7 @@ final class RecipeTagInputs {
             if (StackData.hasAnyData(offered)) return true;
             // A concrete wildcard can combine differently marked stacks and accept equivalent forms.
             // The grouped slot needs one stack identity for its entire demand.
-            return required.getCount() == 1 && MaterialEquivalence.form(offered) == null;
+            return required.getCount() == 1 && MaterialEquivalence.substitutionForm(offered) == null;
         }
         if (!a.hasItemAlternatives(ai)
                 && RecipeInputs.requiresEmptyContainer(required)

@@ -3,7 +3,7 @@ package gregtech.util;
 import gregtech.api.energy.GTVoltageTiers;
 import gregtech.content.damage.GTDamageTypes;
 import gregtech.content.damage.GTHazmat;
-import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -68,15 +68,7 @@ public final class GTEntityHelper {
         if (stack.isEmpty()) {
             return 0.0F;
         }
-        // GT6 reads OM.anydata(stack).mPrefix, which covers both GT material items and unified vanilla
-        // ones; the port keeps material items off ItemMaterialRegistry (their prefix lives on the
-        // MaterialItem instance), so both paths are needed here.
-        gregtech.content.data.MaterialPrefix prefix =
-                stack.getItem() instanceof gregtech.engine.material.MaterialFormItem materialItem
-                        ? materialItem.getPrefix()
-                        : ItemMaterialRegistry.get(stack)
-                                .map(gregtech.engine.material.ItemComposition::prefix)
-                                .orElse(null);
+        var prefix = ItemMaterialForms.processingPrefix(stack.getItem());
         return prefix == null ? 0.0F : prefix.heatDamage();
     }
 

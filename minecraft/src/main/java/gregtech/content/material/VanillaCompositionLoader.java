@@ -22,6 +22,13 @@ public final class VanillaCompositionLoader {
 
     private VanillaCompositionLoader() {}
 
+    /** Read-only SDK projection of the original JSON declaration, not a live item identity. */
+    public static MaterialPrefix compositionPrefix(Item item) {
+        var id = Mc.itemId(item);
+        if (id == null || !id.getNamespace().equals("minecraft") || !TABLE.has(id.getPath())) return null;
+        return prefix(id.getPath(), TABLE.getAsJsonObject(id.getPath()), new ArrayList<>());
+    }
+
     public static void register() {
         var errors = new ArrayList<String>();
         for (var entry : TABLE.entrySet()) {
@@ -38,7 +45,12 @@ public final class VanillaCompositionLoader {
                 var material = GTMaterialRegistry.get(part.getKey());
                 components.add(MaterialComponent.of(material, part.getValue().getAsLong()));
             }
-            var prefix = prefix(entry.getKey(), row, errors);
+            // Inherited entries keep the separately declared unification identity.
+            if (row.has("prefix"))
+                ItemMaterialForms.register(
+                        item,
+                        prefix(entry.getKey(), row, errors),
+                        components.get(0).material());
             String source = row.has("source") ? row.get("source").getAsString() : "GT6CE vanilla item data";
             var authority = inheritsVanillaUnification(item)
                     ? ItemCompositionSource.MaterialProcessingAuthority.ALLOW
@@ -52,8 +64,7 @@ public final class VanillaCompositionLoader {
                     List.of(),
                     authority);
             ItemMaterialRegistry.registerDeclared(
-                    item,
-                    new ItemComposition(prefix, components, components.get(0).material(), List.of(provenance)));
+                    item, new ItemComposition(components, components.get(0).material(), List.of(provenance)));
         }
         if (!errors.isEmpty()) throw new IllegalStateException("Unresolved vanilla materials: " + errors);
     }

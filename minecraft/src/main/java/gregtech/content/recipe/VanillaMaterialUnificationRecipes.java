@@ -16,7 +16,20 @@ import net.minecraft.world.item.ItemStack;
 public final class VanillaMaterialUnificationRecipes {
     private VanillaMaterialUnificationRecipes() {}
 
+    private static final java.util.Set<Recipe> OWNED =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    static java.util.Set<Recipe> owned() {
+        return OWNED;
+    }
+
+    static void clear() {
+        MachineRecipeMaps.Generifier.removeAll(OWNED);
+        OWNED.clear();
+    }
+
     public static int register() {
+        clear();
         int count = 0;
         for (var target : VanillaUnificationDefinitions.blockTargets()) {
             var material = GTMaterialRegistry.get(target.materialName());
@@ -77,14 +90,14 @@ public final class VanillaMaterialUnificationRecipes {
         ItemStack output = MaterialUnification.canonical(input);
         if (output.isEmpty() || output.getItem() == input.getItem()) return 0;
         var recipe = new Recipe(new ItemStack[] {input}, new ItemStack[] {output}, null, null, null, 1, 0, 0)
-                .withItemInputGuard(0, candidate -> candidate.getItem() == input.getItem());
-        return MachineRecipeMaps.Generifier.addRecipe(
-                                recipe,
-                                RecipeMap.Registration.DEFAULT
-                                        .withCollisionCheck(false)
-                                        .withLogErrors(false))
-                        == null
-                ? 0
-                : 1;
+                .withItemInputGuard(
+                        0,
+                        candidate -> candidate.getItem() == input.getItem()
+                                && gregtech.engine.material.MaterialEquivalence.canSubstitute(candidate, output));
+        var added = MachineRecipeMaps.Generifier.addRecipe(
+                recipe, RecipeMap.Registration.DEFAULT.withCollisionCheck(false).withLogErrors(false));
+        if (added == null) return 0;
+        OWNED.add(added);
+        return 1;
     }
 }

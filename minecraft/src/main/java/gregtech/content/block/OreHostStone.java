@@ -4,6 +4,8 @@ import gregtech.content.block.stone.StoneType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,18 +32,18 @@ public enum OreHostStone implements StringRepresentable {
     DEEPSLATE("deepslate", "Deepslate", "oreDeepslate", "material.gt6ce.deepslate"),
     TUFF("tuff", "Tuff", "oreTuff", "material.gt6ce.tuff"),
     /** GT6 {@code ore.normal.sandstone}: sandstone-hosted ores carry no gangue output. */
-    SANDSTONE("sandstone", "Sand", "oreSandstone", "block.minecraft.sandstone"),
+    SANDSTONE("sandstone", "Sandstone", "oreSandstone", "block.minecraft.sandstone"),
     NETHERRACK("netherrack", "Netherrack", "oreNetherrack", "material.gt6ce.netherrack"),
     END_STONE("end_stone", "Endstone", "oreEndstone", "material.gt6ce.endstone"),
     /** Bedrock-background ores are unbreakable and drop nothing (GT6 bedrock deposits). */
-    BEDROCK("bedrock", null, "oreBedrock", "material.gt6ce.bedrock"),
+    BEDROCK("bedrock", "Bedrock", "oreBedrock", "material.gt6ce.bedrock"),
     // --- loose sediments: GT6's DUST_ORE hosts, carried by normal and small ores ---
     SAND("sand", "Sand", "oreSand", "material.gt6ce.sand"),
     RED_SAND("red_sand", "RedSand", "oreRedSand", "material.gt6ce.redsand"),
     /** GT6 {@code oreSmallGravel} drops plain stone dust, not a gravel material. */
-    GRAVEL("gravel", "Stone", "oreGravel", "block.minecraft.gravel"),
+    GRAVEL("gravel", "Gravel", "oreGravel", "block.minecraft.gravel"),
     /** GT6 {@code oreMud}/{@code oreSmallMud}: the mud ore has no secondary drop. */
-    MUD("mud", null, "oreMud", "material.gt6ce.mud"),
+    MUD("mud", "Mud", "oreMud", "material.gt6ce.mud"),
     // --- GT6's own rocks (StoneType.registryId(), e.g. stone_granite_black) ---
     GRANITE_BLACK("stone_granite_black", "GraniteBlack", "oreBlackgranite", "material.gt6ce.graniteblack"),
     GRANITE_RED("stone_granite_red", "GraniteRed", "oreRedgranite", "material.gt6ce.granitered"),
@@ -75,13 +77,13 @@ public enum OreHostStone implements StringRepresentable {
     }
 
     private final String id;
-    private final @Nullable String smallOreDust;
+    private final String materialName;
     private final @Nullable String orePrefix;
     private final String hostTranslationKey;
 
-    OreHostStone(String id, @Nullable String smallOreDust, @Nullable String orePrefix, String hostTranslationKey) {
+    OreHostStone(String id, String materialName, @Nullable String orePrefix, String hostTranslationKey) {
         this.id = id;
-        this.smallOreDust = smallOreDust;
+        this.materialName = materialName;
         this.orePrefix = orePrefix;
         this.hostTranslationKey = hostTranslationKey;
     }
@@ -97,7 +99,17 @@ public enum OreHostStone implements StringRepresentable {
      * ({@code oreSmallGravel} uses stone, {@code oreSmallSandstone} uses sand, mud has none).
      */
     public @Nullable String smallOreDustMaterial() {
-        return smallOreDust;
+        return switch (this) {
+            case GRAVEL -> "Stone";
+            case SANDSTONE -> "Sand";
+            case MUD, BEDROCK -> null;
+            default -> materialName;
+        };
+    }
+
+    /** Host identity, even for sediments without a matching material in the catalog. */
+    public String materialName() {
+        return materialName;
     }
 
     /** Host-specific ore naming prefix ({@code oreBasalt}, {@code oreRedSand}, …), or {@code null} for plain stone. */
@@ -182,23 +194,31 @@ public enum OreHostStone implements StringRepresentable {
         };
     }
 
-    /** Parse an id; retired host ids decode to their replacement host, unknown ids fall back to {@link #STONE}. */
-    public static OreHostStone byId(String id) {
-        if (id == null || id.isEmpty()) {
-            return STONE;
-        }
-        OreHostStone stone = BY_ID.get(id);
-        if (stone != null) {
-            return stone;
-        }
+    /** Accept known ids and their existing retired aliases, never guess a replacement for a bad id. */
+    public static @Nullable OreHostStone find(@Nullable String id) {
+        if (id == null || id.isEmpty()) return null;
         String retired = gregtech.content.block.stone.RetiredStoneIds.hostTarget(id);
-        if (retired != null) {
-            OreHostStone replacement = BY_ID.get(retired);
-            if (replacement != null) {
-                return replacement;
+        return BY_ID.get(retired == null ? id : retired);
+    }
+
+    public static OreHostStone byId(String id) {
+        var host = find(id);
+        return host == null ? STONE : host;
+    }
+
+    /** State precedes the legacy block-entity payload. Only an absent host implies ordinary stone. */
+    public static @Nullable OreHostStone stackHost(
+            @Nullable String property, @Nullable CompoundTag tag, @Nullable CompoundTag blockEntity) {
+        if (property != null) return find(property);
+        if (tag != null) {
+            for (String key : List.of("BlockStateTag", "BlockEntityTag")) {
+                if (!tag.contains(key)) continue;
+                if (!tag.contains(key, Tag.TAG_COMPOUND)) return null;
+                CompoundTag part = tag.getCompound(key);
+                if (part.contains("stone")) return find(part.getString("stone"));
             }
         }
-        return STONE;
+        return blockEntity != null && blockEntity.contains("stone") ? find(blockEntity.getString("stone")) : STONE;
     }
 
     /** Decode retired ore backgrounds while keeping the ore block and every other state property. */

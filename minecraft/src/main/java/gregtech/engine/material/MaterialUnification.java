@@ -2,13 +2,12 @@ package gregtech.engine.material;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.stack.StackData;
-import gregtech.content.block.MaterialBlockLike;
+import gregtech.content.data.MaterialPrefix;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,58 +36,46 @@ public final class MaterialUnification {
     }
 
     private static Item requestedTarget(ItemStack stack) {
-        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof MaterialBlockLike block) {
-            if (!BuiltInRegistries.ITEM
-                    .getKey(item)
-                    .getNamespace()
-                    .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return null;
-            String name = block.material().resolve().getName();
-            return VANILLA_BLOCK_TARGETS.get(block.prefix().getName() + "/" + name);
-        }
-        var form = MaterialEquivalence.form(stack);
-        if (form == null) return null;
-        return switch (form.prefix().getName() + "/" + form.material().getName()) {
-            case "ingot/Iron" -> Items.IRON_INGOT;
-            case "ingot/Gold" -> Items.GOLD_INGOT;
-            case "ingot/Copper" -> Items.COPPER_INGOT;
-            case "ingot/Netherite" -> Items.NETHERITE_INGOT;
-            case "ingot/AncientDebris" -> Items.NETHERITE_SCRAP;
-            case "ingot/Brick" -> Items.BRICK;
-            case "ingot/NetherBrick" -> Items.NETHER_BRICK;
-            case "nugget/Iron" -> Items.IRON_NUGGET;
-            case "nugget/Gold" -> Items.GOLD_NUGGET;
-            case "gem/Diamond" -> Items.DIAMOND;
-            case "gem/Emerald" -> Items.EMERALD;
-            case "gem/Flint" -> Items.FLINT;
-            case "gem/EnderPearl" -> Items.ENDER_PEARL;
-            case "gem/EnderEye" -> Items.ENDER_EYE;
-            case "gem/NetherQuartz" -> Items.QUARTZ;
-            case "gem/NetherStar" -> Items.NETHER_STAR;
-            case "stick/Wood" -> Items.STICK;
-            case "stick/Blaze" -> Items.BLAZE_ROD;
-            case "dustTiny/Blaze" -> Items.BLAZE_POWDER;
-            case "dust/Bone" -> Items.BONE_MEAL;
-            case "plate/Paper" -> Items.PAPER;
-            case "plate/Glass", "plateGem/Glass" -> Items.GLASS_PANE;
-            case "gem/Amethyst" -> Items.AMETHYST_SHARD;
-            case "gem/Coal" -> Items.COAL;
-            case "gem/Charcoal" -> Items.CHARCOAL;
-            case "gem/Lapis" -> Items.LAPIS_LAZULI;
-            case "dust/Redstone" -> Items.REDSTONE;
-            case "dust/Sugar" -> Items.SUGAR;
-            case "dust/Gunpowder" -> Items.GUNPOWDER;
-            case "dust/Glowstone" -> Items.GLOWSTONE_DUST;
-            // GT6 stores these food materials' ingot as the matching multi-item food bar.
-            case "ingot/Cheese" -> gtItem("cheese_bar");
-            case "ingot/Chocolate" -> gtItem("chocolate_bar");
-            case "ingot/SoylentGreen" -> gtItem("emerald_green_bar");
-            case "ingot/MeatRaw" -> gtItem("raw_meat_bar");
-            case "ingot/MeatCooked" -> gtItem("cooked_meat_bar");
-            case "ingot/FishRaw" -> gtItem("raw_fish_bar");
-            case "ingot/FishCooked" -> gtItem("cooked_fish_bar");
-            default -> null;
-        };
+        var target = target(stack);
+        return target != null
+                        && target != stack.getItem()
+                        && MaterialEquivalence.canSubstitute(stack, new ItemStack(target))
+                ? target
+                : null;
     }
+
+    private static Item target(ItemStack stack) {
+        var block = ItemMaterialForms.nativeBlockForm(stack.getItem());
+        if (block != null) {
+            if (!BuiltInRegistries.ITEM
+                            .getKey(stack.getItem())
+                            .getNamespace()
+                            .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                    || MaterialEquivalence.pureBlockForm(stack) == null) return null;
+            return VANILLA_BLOCK_TARGETS.get(
+                    block.name() + "/" + block.material().getName());
+        }
+        var form = MaterialEquivalence.pureForm(stack);
+        if (form == null) return null;
+        if (form.prefix() == MaterialPrefix.ingot) {
+            String bar = FOOD_BARS.get(form.material().getName());
+            if (bar != null) return gtItem(bar);
+        }
+        var preferred = ItemMaterialForms.preferred(form.key());
+        return preferred != null && ItemMaterialForms.origin(preferred) == ItemMaterialForms.Origin.UNIFICATION
+                ? preferred
+                : null;
+    }
+
+    /** These GT6 ingots are edible items rather than generic material stacks. */
+    public static final Map<String, String> FOOD_BARS = Map.of(
+            "Cheese", "cheese_bar",
+            "Chocolate", "chocolate_bar",
+            "SoylentGreen", "emerald_green_bar",
+            "MeatRaw", "raw_meat_bar",
+            "MeatCooked", "cooked_meat_bar",
+            "FishRaw", "raw_fish_bar",
+            "FishCooked", "cooked_fish_bar");
 
     /** A registered port item by id, or null when this runtime set does not have it. */
     private static Item gtItem(String id) {
@@ -140,10 +127,19 @@ public final class MaterialUnification {
         return target != null && target != stack.getItem();
     }
 
-    /** Its item mappings are requirement keys in {@code RecipeInputs.requireKeys}; change both together. */
     public static ItemStack canonical(ItemStack stack) {
         if (stack == null || stack.isEmpty() || StackData.hasAnyData(stack) || stack.isDamaged()) return stack;
         Item target = requestedTarget(stack);
         return target == null || target == stack.getItem() ? stack : new ItemStack(target, stack.getCount());
+    }
+
+    public static ItemStack canonicalOutput(ItemStack output) {
+        if (output.isEmpty() || StackData.hasAnyData(output) || output.isDamaged()) return output;
+        var form = ItemMaterialForms.usableFormOf(output);
+        var target = form == null ? null : ItemMaterialForms.preferred(form.key());
+        if (target == null || target == output.getItem()) return canonical(output);
+        return MaterialEquivalence.canSubstitute(output, new ItemStack(target))
+                ? new ItemStack(target, output.getCount())
+                : output;
     }
 }

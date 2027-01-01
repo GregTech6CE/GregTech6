@@ -1,11 +1,10 @@
 package gregtech.client;
 
 import gregtech.api.material.MaterialTextureSet;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.CreativeTabIconItem;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.material.MaterialItemDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -41,8 +40,9 @@ public final class MaterialSharedModelIndex {
     public static List<ItemModel> items(Predicate<String> resourceExists) {
         Set<ItemModel> models = new LinkedHashSet<>();
         for (var item : BuiltInRegistries.ITEM) {
-            if (item instanceof MaterialFormItem form && !form.getPrefix().isAddon()) {
-                models.add(new ItemModel(MaterialIcons.resolveTextureSet(form.getMaterial()), form.getPrefix()));
+            var form = ItemMaterialForms.nativeItemForm(item);
+            if (form != null && !form.prefix().isAddon()) {
+                models.add(new ItemModel(MaterialIcons.resolveTextureSet(form.material()), form.prefix()));
             } else if (item instanceof CreativeTabIconItem icon && icon.materialPrefix() != null) {
                 models.add(new ItemModel(MaterialTextureSet.NONE, icon.materialPrefix()));
             }
@@ -75,10 +75,11 @@ public final class MaterialSharedModelIndex {
         Set<BlockModel> models = new LinkedHashSet<>();
         for (var block : BuiltInRegistries.BLOCK) {
             // Ore blocks render through OreBakedModel, which paints the host stone itself.
-            if (!(block instanceof MaterialBlockLike like) || like.prefix().isAddon() || block instanceof OreBlock) {
+            var like = ItemMaterialForms.nativeBlockForm(block);
+            if (like == null || like.blockPrefix().isAddon() || block instanceof OreBlock) {
                 continue;
             }
-            models.add(new BlockModel(MaterialIcons.resolveTextureSet(like.material()), like.prefix()));
+            models.add(new BlockModel(MaterialIcons.resolveTextureSet(like.material()), like.blockPrefix()));
         }
         for (var item : BuiltInRegistries.ITEM) {
             if (item instanceof CreativeTabIconItem icon && icon.blockPrefix() != null) {

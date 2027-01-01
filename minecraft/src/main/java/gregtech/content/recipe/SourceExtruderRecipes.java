@@ -11,8 +11,9 @@ import gregtech.content.material.generated.StoneMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
-import gregtech.content.registry.GTWires;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -99,7 +100,6 @@ public final class SourceExtruderRecipes {
     private static final List<Entry> PENDING = new ArrayList<>();
     private static final Set<GTMaterial> VISITED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Map<GTMaterial, Map<String, Form>> FORMS = new IdentityHashMap<>();
-    private static Map<GTMaterial, Map<String, Form>> physical;
 
     public static List<Entry> entries() {
         return Collections.unmodifiableList(ENTRIES);
@@ -552,18 +552,22 @@ public final class SourceExtruderRecipes {
         }
         UNIT_RULES.clear();
         FORMS.clear();
-        physical = null;
         return ENTRIES.size();
     }
 
     private static Map<String, Form> forms(GTMaterial material) {
         return FORMS.computeIfAbsent(material, m -> {
-            if (physical == null) physical = physicalForms();
-            Map<String, Form> result = new LinkedHashMap<>(physical.getOrDefault(m, Map.of()));
+            Map<String, Form> result = new LinkedHashMap<>();
             Set<String> names = new LinkedHashSet<>(INPUTS);
             OUTPUTS.forEach(o -> names.add(o.form()));
             var blockPrefixes = MaterialPrefixes.all();
             for (String name : names) {
+                int size = FormIdentity.bareWireSize(name);
+                if (size > 0) {
+                    var wire = ItemMaterialForms.nativeWire(name, m);
+                    if (wire != null) result.put(name, new Form(name, GTValues.U2 * size, new ItemStack(wire)));
+                    continue;
+                }
                 // Forms the source stores as a vanilla item replace any GT stack of that form.
                 ItemStack vanilla = MaterialUnification.vanillaFormStack(name, m);
                 if (!vanilla.isEmpty()) {
@@ -606,23 +610,5 @@ public final class SourceExtruderRecipes {
             if (spec.shapeId().equals("cell") && spec.material().resolve() == material)
                 return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("gt6ce:fluid_" + spec.id())));
         return ItemStack.EMPTY;
-    }
-
-    private static Map<GTMaterial, Map<String, Form>> physicalForms() {
-        Map<GTMaterial, Map<String, Form>> result = new IdentityHashMap<>();
-        for (var holder : GTWires.allWires()) {
-            var block = holder.get();
-            int size = block.spec().size();
-            String name = String.format(Locale.ROOT, "wireGt%02d", size);
-            result.computeIfAbsent(block.spec().material().resolve(), k -> new LinkedHashMap<>())
-                    .put(name, new Form(name, GTValues.U2 * size, new ItemStack(block)));
-        }
-        for (var holder : gregtech.content.registry.GTSignalWires.all()) {
-            var block = holder.get();
-            if (!block.insulated())
-                result.computeIfAbsent(block.material().resolve(), k -> new LinkedHashMap<>())
-                        .putIfAbsent("wireGt01", new Form("wireGt01", GTValues.U2, new ItemStack(block)));
-        }
-        return result;
     }
 }

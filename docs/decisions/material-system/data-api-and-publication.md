@@ -24,7 +24,7 @@
 | **`MaterialCatalog` / `Material`**<br>（`GregTechMaterials.catalog()`） | 进程静态 `READY` 后发布，由 `revision()` 标定版本 | 提供已安装规范材料（不含替代组）及强类型 `MaterialMetadata`、`PropertyKey<T>`（熔点、沸点、密度、化学式等）、只读分类与单个材料的加工规则；禁止把配方来源列表、世界生成或 UI 数据堆砌在材料对象上 |
 | **`Material.tags()` / `MaterialGroup`** | 同 `MaterialCatalog` | 提供带命名空间隔离的分类 Tag 包含查询，以及取代 `Any*` 传统符号的材料替代组 `MaterialGroupKey` 成员与嵌套查询 |
 | **`Material.formRules()`** | 定义期规则（`READY` 后可读） | 按 `FormKey` 与 `MaterialFormKind`（`ITEM`、`BLOCK`、`FLUID`）暴露定义期形态规则 `MaterialFormRule`、默认材料单位与显式请求来源（`MaterialRegistrar.registerForm`） |
-| **`MaterialFormBindings`** | 平台注册及外部 Tag 裁决之后发布，随 Tag 重载同步刷新 | 通过 `MaterialFormBinding` 返回各材料在游戏中实际注册且经认证的物品、方块与流体绑定（包含经显式统一化或有效 `FORM_TAG` 吸纳的等效表示） |
+| **`MaterialFormBindings`** | 平台注册及外部 Tag 裁决之后发布，随 Tag 重载同步刷新 | 通过 `MaterialFormBinding` 返回各材料在游戏中实际注册且经认证的物品、方块与流体绑定（包含原版铁块等统一化别名、原版玻璃板唯一的本征绑定 `plate/Glass`（`plateGem/Glass` 仅是定向输入别名）和当前代通过形态仲裁的外部物品前缀；没有对应类型前缀的内部工艺键不冒充公共规则） |
 | **`AddonMaterialContributor` & `MaterialRegistrar`** | 材料声明期，在首个 `link()` 前关闭 | 附属声明自有命名空间的元数据、分类/组与过程规则（如 1.8 `MaterialProcessKeys.DECOMPOSITION`）；宿主通过 `MaterialProcessRule<T>` 保留自定义规则对象的扩展能力，自定义值按引用共享，提供方和读取方都必须遵守[只读范围](../../addon/contracts.md#材料与世界生成) |
 | **特殊工艺（API 1.9）** | 定义期注册，`READY` 后查询 | `SpecialProcessMethod` 关联 target／reagent 规则，`MaterialCatalog.specialProcesses()` 提供只读方法查询；具体机器行由宿主按已发布形态生成 |
 
@@ -36,4 +36,4 @@
 
 1. **进程定义提交**：`GTMaterialRegistry.init()` 到达 `READY` 时调用 `materialDefinitionsPublished(materialRevision)` 唯一一次写定基础材料版本，不允许二次改写。
 2. **平台代次提交**：每次启动装配或热重载在全部 Tag 候选裁决、有效成分构建、`MaterialFormContent` 绑定刷新以及回收/分解配方重建均成功后，先生成 `candidatePlatformGeneration(compositionRevision, recipeRevision)` 候选，再在服务端运行时配方发布完成（客户端为炉配方桥应用完成）后调用 `commit(candidate)`。
-3. **失败回滚不动旧印记**：重载任一环节报错触发回滚时，`MaterialPublication.current()` 维持上一成功 `Stamp` 不变，保证下游观测不到“成分切至新代但配方仍留旧代”的跨代撕裂。
+3. **可读代次不同于最后成功代次**：`MaterialPublication.current()` 只标记上次完整成功。重载失败也会发布新的可读版本，使用本次有效标签及机器安全基线；按材料事实缓存的消费者使用 `ItemMaterialForms.revision()` / `ItemMaterialRegistry.compositionRevision()`。一次快照切换只涵盖材料索引与目录，配方管理器和机器表仍依赖服务端同步发布边界。

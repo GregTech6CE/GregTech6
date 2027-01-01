@@ -5,18 +5,29 @@ import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.testcompat.TestGameCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
@@ -24,14 +35,20 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
@@ -44,7 +61,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Registration contracts of {@link RecipeMap}: the single deletion entry, added-row capture and
- * the collision candidates. Each case registers a scratch map and drops it again.
+ * the collision candidates. Temporary rows live on scratch maps, never on built-in maps.
  */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
@@ -179,10 +196,181 @@ public final class RecipeMapRegistrationTests {
                     && line.materialInputs().isEmpty(), "material registration preserves the original line");
             var batch = api.find(List.of(input), List.of(), false, 9, 9);
             helper.assertTrue(batch != null && batch.itemOutputs()[0].getCount() == 1, "material batch keeps the output");
+            assertMaterialSource(helper, host, input, Items.GOLD_INGOT, true);
         } finally {
             RecipeMap.unregister(host);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void materialUnitsAcceptGlassPaneAliasWithoutDiscardingData(GameTestHelper helper) {
+        var host = map(helper, "gt.test.recipe.addon.glass_alias");
+        try {
+            var api = AddonRecipes.map(host.internalName);
+            var pane = stack(Items.GLASS_PANE, 1);
+            var line = AddonRecipes.Line.builder().itemInputs(pane)
+                    .itemOutputs(stack(Items.FEATHER, 1)).duration(20).energyPerTick(16).build();
+            var glass = new MaterialUnitIngredient("Glass", GTValues.U, List.of("plateGem"),
+                    MaterialUnitIngredient.Rounding.EXACT_RATIO);
+            helper.assertTrue(api.addMaterial(line, 0, glass) != null && api.hasItemInput(pane)
+                            && api.find(List.of(pane), List.of(), false, 9, 9) != null,
+                    "a plateGem input explicitly accepts the vanilla glass pane");
+            assertMaterialSource(helper, host, pane, Items.FEATHER, true);
+        } finally {
+            RecipeMap.unregister(host);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void boxinatorPacksGlassPanesWithoutMakingThemSubstitutes(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Boxinator;
+        var pane = stack(Items.GLASS_PANE, 9);
+        var plate = GTItems.getStack(MaterialPrefix.plateGem, Materials.Glass, 9);
+        var block = GTBlocks.getStack(BlockMaterialPrefix.blockPlateGem, Materials.Glass);
+        var selector = stack(GTTechnological.selectorTag(9), 1);
+        var form = ItemMaterialForms.formOf(pane);
+        helper.assertTrue(form != null && form.prefix() == MaterialPrefix.plate && form.material() == Materials.Glass
+                        && !MaterialEquivalence.canSubstitute(pane, plate) && !MaterialEquivalence.canSubstitute(plate, pane),
+                "the pane remains plate/Glass even when used as a gem plate");
+        var templates = map.recipeRows.stream().filter(row -> row.materialInputDisplay(0) != null
+                && ItemStack.matches(row.getOutput(0), block)).toList();
+        helper.assertTrue(templates.size() == 1, "both inputs must share one displayed gem plate conversion");
+        var template = templates.get(0);
+        var sources = map.viewerMaterialInputs(template, template.materialInputDisplay(0));
+        for (var input : List.of(pane, plate, renamed(helper, pane))) {
+            var row = map.findRecipe(List.of(input, selector), List.of(), false, 2, 1);
+            helper.assertTrue(map.containsInput(input) && sources.stream().anyMatch(s -> s.is(input.getItem()))
+                            && row != null && ItemStack.matches(row.getOutput(0), block)
+                            && ItemStack.matches(row.itemInputs[0], input),
+                    "the built-in boxinator must accept and display " + input);
+        }
+        var marked = pane.copy();
+        StackData.putBoolean(marked, "marked", true);
+        helper.assertTrue(!map.containsInput(marked)
+                        && map.findRecipe(List.of(marked, selector), List.of(), false, 2, 1) == null
+                        && map.findRecipe(List.of(pane.copyWithCount(8), selector), List.of(), false, 2, 1) == null,
+                "the alias cannot discard business data or pack fewer than nine panes");
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var machineBlock = BuiltInRegistries.BLOCK.get(Mc.gregtechId("boxinator_galvanized_steel"));
+        // Keep the north-facing machine's right-hand outlet from ejecting into air.
+        level.setBlockAndUpdate(pos.west(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, machineBlock.defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var port = BlockCapabilities.itemHandler(machine, Direction.UP);
+        var items = machine.autoIOInventory().items();
+        for (var order : List.of(List.of(pane, selector), List.of(selector, pane))) {
+            for (int slot = 0; slot < order.size(); slot++)
+                helper.assertTrue(port != null && port.insertItem(slot, order.get(slot).copy(), false).isEmpty(),
+                        "the machine must accept panes and circuit 9 in either order: " + order);
+            for (int tick = 0; tick < 16 && items.getStackInSlot(machine.inputSlots()).isEmpty(); tick++) {
+                machine.doInject(machine.spec().energyTag(), Direction.DOWN, machine.spec().energyInMax(), 1, true);
+                BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+            }
+            helper.assertTrue(items.getStackInSlot(order.indexOf(pane)).isEmpty()
+                            && ItemStack.matches(items.getStackInSlot(order.indexOf(selector)), selector)
+                            && ItemStack.matches(items.getStackInSlot(machine.inputSlots()), block),
+                    "nine panes make one gem plate block without consuming the selector");
+            items.setStackInSlot(machine.inputSlots(), ItemStack.EMPTY);
+            items.setStackInSlot(order.indexOf(selector), ItemStack.EMPTY);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void unboxinatorReturnsCompositeCarriers(GameTestHelper helper) {
+        for (var prefix : List.of(MaterialPrefix.arrowGtWood, MaterialPrefix.bulletGtSmall)) {
+            var input = GTItems.getStack(prefix, Materials.Iron);
+            var carrier = GTItems.getStack(prefix, Materials.Empty);
+            var part = prefix == MaterialPrefix.arrowGtWood ? MaterialPrefix.toolHeadArrow : MaterialPrefix.dustTiny;
+            var row = MachineRecipeMaps.Unboxinator.findRecipe(List.of(input), List.of(), false, 1, 2);
+            helper.assertTrue(!carrier.isEmpty() && row != null && row.itemOutputs.length == 2
+                            && ItemStack.matches(row.getOutput(0), GTItems.getStack(part, Materials.Iron))
+                            && ItemStack.matches(row.getOutput(1), carrier),
+                    "composite unboxing returns the payload and carrier for " + input);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void materialUnitBlockAliasesMatchViewerAndBatch(GameTestHelper helper) {
+        var iron = GTMaterialRegistry.get("Iron");
+        var vanilla = stack(Items.IRON_BLOCK, 1);
+        var legacy = GTBlocks.getStack(BlockMaterialPrefix.blockIngot, iron);
+        var ingredient = new MaterialUnitIngredient("Iron", 9 * GTValues.U, List.of("blockIngot"),
+                MaterialUnitIngredient.Rounding.EXACT_RATIO);
+        for (boolean explicit : List.of(false, true)) {
+            var host = map(helper, "gt.test.recipe.block_alias." + explicit);
+            try {
+                var api = AddonRecipes.map(host.internalName);
+                if (explicit) {
+                    // A bootstrap rule may only list the canonical source, requiring alias lookup.
+                    var template = row(new ItemStack[] {GTItems.getStack(MaterialPrefix.unit, iron)}, NO_FLUIDS);
+                    new MaterialUnitRecipe(template, 0, iron, ingredient.amount(), ingredient.rounding())
+                            .source(vanilla, ingredient.amount()).publish(host);
+                } else {
+                    var line = AddonRecipes.Line.builder().itemInputs(vanilla)
+                            .itemOutputs(stack(Items.GOLD_INGOT, 1)).duration(20).energyPerTick(16).build();
+                    api.addMaterial(line, 0, ingredient);
+                }
+                var template = host.recipeRows.iterator().next();
+                var alternatives = host.viewerMaterialInputs(template, template.materialInputDisplay(0));
+                for (var block : List.of(vanilla, legacy)) {
+                    helper.assertTrue(api.hasItemInput(block) && api.find(List.of(block), List.of(), false, 9, 9) != null
+                                    && alternatives.stream().anyMatch(input -> input.is(block.getItem())),
+                            "both full iron block identities are accepted and displayed: " + block);
+                    assertMaterialSource(helper, host, block, Items.GOLD_INGOT, !explicit || block.is(Items.IRON_BLOCK));
+                }
+            } finally {
+                RecipeMap.unregister(host);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack renamed(GameTestHelper helper, ItemStack plain) {
+        var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
+        anvil.getSlot(0).set(plain.copy());
+        anvil.setItemName("Lucky");
+        var named = anvil.getSlot(2).getItem().copy();
+        helper.assertTrue(named.is(plain.getItem()) && named.getHoverName().getString().equals("Lucky"),
+                "the anvil really renamed " + plain);
+        return named;
+    }
+
+    private static void assertMaterialSource(
+            GameTestHelper helper, RecipeMap map, ItemStack plain, Item output, boolean direct) {
+        var named = renamed(helper, plain);
+        for (var input : List.of(plain, named)) {
+            var row = map.findRecipe(List.of(input), List.of(), false, 9, 9);
+            if (!direct && input == named) {
+                helper.assertTrue(!map.containsInput(input) && row == null, "implicit substitutes must be clean");
+                continue;
+            }
+            helper.assertTrue(map.containsInput(input) && row != null && row.durationTicks == 20
+                            && row.itemOutputs.length == 1 && ItemStack.matches(row.itemOutputs[0], stack(output, 1)),
+                    "admission, yield and timing for " + input);
+            var left = RecipeInputs.consume(row, List.of(input.copyWithCount(2)), List.of(), 1);
+            helper.assertTrue(left != null && ItemStack.matches(left.items().get(0), input),
+                    "consumption leaves the other material item intact");
+            helper.assertTrue(RecipeInputs.consume(row, List.of(input == plain ? named : plain), List.of(), 1) == null,
+                    "batches cannot mix blank and renamed inputs");
+        }
+        var marked = plain.copy();
+        StackData.putBoolean(marked, "marked", true);
+        var loaded = named.copy();
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(stack(Items.DIAMOND, 1), helper.getLevel().registryAccess()));
+        StackData.update(loaded, tag -> tag.put("Items", items));
+        var cached = map.findRecipe(List.of(plain), List.of(), false, 9, 9);
+        for (var rejected : List.of(marked, loaded)) {
+            helper.assertTrue(!map.containsInput(rejected)
+                            && map.findRecipe(List.of(rejected), List.of(), false, 9, 9) == null
+                            && RecipeInputs.consume(cached, List.of(rejected), List.of(), 1) == null,
+                    "admission and cached batches must not discard business data on " + rejected);
+        }
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)

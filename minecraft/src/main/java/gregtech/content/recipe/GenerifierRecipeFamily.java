@@ -1,7 +1,6 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.GenerificationTargets;
@@ -9,7 +8,7 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.VanillaUnificationDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -19,7 +18,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,7 +40,9 @@ public final class GenerifierRecipeFamily {
      * One row per distinct material item, which is the port's identity for a (form, material) pair.
      * An empty result is cached too: slot admission asks about every item a player or hopper offers.
      */
-    private static final Map<Item, java.util.Optional<Recipe>> RESOLVED = new ConcurrentHashMap<>();
+    private record Rows(long revision, Map<Item, java.util.Optional<Recipe>> items) {}
+
+    private static volatile Rows resolvedRows = new Rows(-1, Map.of());
 
     /** The storage and casing blocks the source generifies on this map. */
     private static final List<BlockMaterialPrefix> BLOCK_FORMS = List.of(
@@ -71,27 +71,30 @@ public final class GenerifierRecipeFamily {
         ItemStack input = null;
         for (ItemStack stack : items) {
             if (stack == null || stack.isEmpty()) continue;
-            if (input != null) return null;
+            if (input != null || stack.isDamaged()) return null;
             input = stack;
         }
-        return input == null ? null : rowFor(input.getItem());
-    }
-
-    private static Recipe rowFor(Item item) {
-        var cached = RESOLVED.get(item);
-        if (cached != null) return cached.orElse(null);
-        var resolved = java.util.Optional.ofNullable(build(new ItemStack(item)));
-        var previous = RESOLVED.putIfAbsent(item, resolved);
-        return (previous == null ? resolved : previous).orElse(null);
+        if (input == null) return null;
+        if (ItemMaterialForms.dynamic(input.getItem())) return build(input);
+        var rows = resolvedRows;
+        long revision = ItemMaterialForms.revision();
+        if (rows.revision() != revision) resolvedRows = rows = new Rows(revision, new ConcurrentHashMap<>());
+        return rows.items()
+                .computeIfAbsent(input.getItem(), item -> java.util.Optional.ofNullable(build(new ItemStack(item))))
+                .orElse(null);
     }
 
     private static Recipe build(ItemStack input) {
-        var form = MaterialEquivalence.formOrComposite(input);
-        if (form != null && GenerifyingRules.simplifiable(form.prefix())) return row(form.prefix(), form.material());
-        if (input.getItem() instanceof BlockItem item
-                && item.getBlock() instanceof MaterialBlockLike block
-                && GenerifyingRules.simplifiable(block.prefix()))
-            return row(block.prefix(), block.material().resolve());
+        // The source enumerates owned GT stacks only. A matching declaration is not an input row.
+        if (!ItemMaterialForms.isNative(input.getItem())) return null;
+        var form = ItemMaterialForms.usableFormOf(input);
+        if (form != null && form.hostId() == null) {
+            var material = form.material();
+            var item = form.prefix();
+            if (GenerifyingRules.simplifiable(item) && form.hasStandardStructure()) return row(item, material);
+            var block = form.blockPrefix();
+            if (GenerifyingRules.simplifiable(block) && form.hasStandardStructure()) return row(block, material);
+        }
         return null;
     }
 
@@ -111,7 +114,7 @@ public final class GenerifierRecipeFamily {
                         GenerifyingRules.duration(prefix.getMaterialWeight()),
                         0,
                         0)
-                .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem());
+                .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
     }
 
     private static Recipe row(BlockMaterialPrefix prefix, GTMaterial material) {
@@ -130,7 +133,7 @@ public final class GenerifierRecipeFamily {
                         GenerifyingRules.duration(prefix.getMaterialWeight()),
                         0,
                         0)
-                .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem());
+                .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
     }
 
     /**
@@ -165,7 +168,14 @@ public final class GenerifierRecipeFamily {
 
     private static ItemStack vanillaOutput(String formName, String materialName) {
         Item item = VANILLA_OUTPUTS.get(formName + "/" + materialName);
-        return item == null ? null : new ItemStack(item);
+        if (item == null) return null;
+        var stack = new ItemStack(item);
+        var identity = ItemMaterialForms.usableFormOf(stack);
+        return identity != null
+                        && identity.roles().isEmpty()
+                        && identity.key().equals(new gregtech.engine.material.FormIdentity.Key(formName, materialName))
+                ? stack
+                : null;
     }
 
     private static GTMaterial target(GTMaterial material) {

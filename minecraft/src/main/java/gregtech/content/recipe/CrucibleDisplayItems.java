@@ -21,7 +21,7 @@ public final class CrucibleDisplayItems {
 
     /** Search-only links; never offer informational unit items as usable machine ingredients. */
     public static List<ItemStack> aliases(ItemStack physical) {
-        var form = gregtech.engine.material.MaterialEquivalence.form(physical);
+        var form = gregtech.engine.material.MaterialEquivalence.pureForm(physical);
         if (form == null) return List.of();
         var unit = GTItems.getStack(MaterialPrefix.unit, form.material(), 1);
         if (unit.isEmpty()) return List.of();

@@ -7,7 +7,6 @@ import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialDataRules;
@@ -19,6 +18,7 @@ import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.GTToolHelper;
@@ -77,8 +77,9 @@ public final class MaterialAtlas {
                             && map != MachineRecipeMaps.Hammer
                             && map != MachineRecipeMaps.Centrifuge)) return false;
             var input = recipe.itemInputs[0];
-            if (!(input.getItem() instanceof net.minecraft.world.item.BlockItem block)) return false;
-            var host = block.getBlock() instanceof OreBlock ? OreBlock.stoneOfStack(input) : taggedHost(input);
+            var form = ItemMaterialForms.usableFormOf(input);
+            if (form == null || form.hostId() == null) return false;
+            var host = OreHostStone.find(form.hostId());
             if (host == null) return false;
             var profile = gregtech.content.block.stone.OreHostFacts.hostProfile(host.id());
             String gangue = profile == null
@@ -87,29 +88,11 @@ public final class MaterialAtlas {
             if (gangue == null) return false;
             var target = GTMaterialRegistry.get(gangue).getTargetCrushingMaterial();
             var output = recipe.itemOutputs[slot];
-            return output.getItem() instanceof gregtech.engine.material.MaterialFormItem form
-                    && form.getPrefix().getName().startsWith("dust")
-                    && (form.getMaterial().getName().equals(gangue)
-                            || target != null && form.getMaterial().resolve() == target.resolve());
-        }
-
-        private static OreHostStone taggedHost(ItemStack input) {
-            for (var tag : input.getTags().toList()) {
-                var id = tag.location();
-                if (!id.getNamespace().equals("forge") && !id.getNamespace().equals("c")) continue;
-                switch (id.getPath()) {
-                    case "ores_in_ground/stone" -> {
-                        return OreHostStone.STONE;
-                    }
-                    case "ores_in_ground/deepslate" -> {
-                        return OreHostStone.DEEPSLATE;
-                    }
-                    case "ores_in_ground/netherrack" -> {
-                        return OreHostStone.NETHERRACK;
-                    }
-                }
-            }
-            return null;
+            var dust = ItemMaterialForms.nativeItemForm(output);
+            return dust != null
+                    && dust.name().startsWith("dust")
+                    && (dust.material().getName().equals(gangue)
+                            || target != null && dust.material() == target.resolve());
         }
 
         public Component title() {
@@ -348,8 +331,8 @@ public final class MaterialAtlas {
 
     public Page variantPage(Kind kind, ItemStack stack) {
         GTMaterial material;
-        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem block
-                && block.getBlock() instanceof OreBlock ore) material = ore.material();
+        var ore = ItemMaterialForms.usableFormOf(stack);
+        if (ore != null && (ore.name().equals("ore") || ore.name().equals("oreSmall"))) material = ore.material();
         else if (kind == Kind.MATERIAL) material = toolMaterial(stack);
         else return null;
         var entry = material == null ? null : entries.get(material.resolve());
@@ -558,7 +541,7 @@ public final class MaterialAtlas {
         if (gregtech.content.recipe.FormConversionRules.isActive(manager)) {
             var aliases = gregtech.engine.material.ItemMaterialForms.aliases();
             var inputCache = new HashMap<
-                    gregtech.engine.material.ItemMaterialForm, net.minecraft.world.item.crafting.Ingredient>();
+                    gregtech.engine.material.FormIdentity.Key, net.minecraft.world.item.crafting.Ingredient>();
             for (var entry : gregtech.content.recipe.FormConversionRules.allEntries()) {
                 var result = entry.output();
                 if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
@@ -729,10 +712,11 @@ public final class MaterialAtlas {
         var feed = recipe.itemInputs[0];
         var form = oreInput(feed);
         if (form == null) return;
-        if (map == MachineRecipeMaps.Sifting
-                && feed.getItem() instanceof net.minecraft.world.item.BlockItem block
-                && block.getBlock() instanceof OreBlock
-                && OreBlock.stoneOfStack(feed).isSediment()) return;
+        if (map == MachineRecipeMaps.Sifting) {
+            var identity = ItemMaterialForms.usableFormOf(feed);
+            var host = identity == null ? null : OreHostStone.find(identity.hostId());
+            if (host != null && host.isSediment()) return;
+        }
         // Additional maps belong here when they actually refine an ore into a later intermediate.
         if (!ORE_MACHINES.contains(map)
                 && Arrays.stream(recipe.itemOutputs)
@@ -781,7 +765,9 @@ public final class MaterialAtlas {
         if (stack == null || stack.isEmpty()) return List.of();
         ensureOreOutputIndex();
         var item = stack.getItem();
-        if (item instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof OreBlock ore) {
+        var ore = ItemMaterialForms.nativeBlockForm(item);
+        if (ore != null && (ore.name().equals("ore") || ore.name().equals("oreSmall"))) {
+            if (ItemMaterialForms.usableFormOf(stack) == null) return List.of();
             var entry = entries.get(ore.material().resolve());
             return entry != null && entry.listed(Kind.ORE) ? List.of(new Page(Kind.ORE, entry)) : List.of();
         }

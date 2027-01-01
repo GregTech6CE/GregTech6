@@ -1,8 +1,17 @@
 package gregtech.content.recipe;
 
+import gregtech.engine.material.FormIdentity;
+import gregtech.content.data.MachineRecipeIngredients;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.content.material.Materials;
+import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreHostStone;
+import gregtech.bridge.stack.BlockStateData;
+import net.minecraft.core.registries.BuiltInRegistries;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.registry.GTToolItems;
-import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -41,22 +50,91 @@ public final class CraftingToolExpansionTests {
     private CraftingToolExpansionTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void machineTagsSurviveThePackAndNetwork(GameTestHelper helper) {
+        var iron = MachineRecipeIngredients.resolve("mat:stick@Iron", Materials.Iron, 1);
+        var clay = MachineRecipeIngredients.resolve("mat:dust@Clay", Materials.Iron, 1);
+        var explicit = Map.of("item", "minecraft:apple");
+        var rod = decode(iron);
+        var union = decode(List.of(iron, explicit));
+        var dusts = decode(clay);
+        var id = ResourceLocation.parse("gt6ce:material_form_transfer");
+        var source = new ToolShapelessRecipe(shapeless(id,
+                NonNullList.of(Ingredient.EMPTY, rod, union, dusts), new ItemStack(Items.IRON_NUGGET)));
+        var decoded = roundTripShapeless(helper, id, source);
+        var nativeRod = GTItems.getStack(MaterialPrefix.stick, Materials.Iron);
+        var redClay = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("ClayRed"));
+        for (var recipe : List.of(source, decoded)) {
+            var inputs = recipe.getIngredients();
+            helper.assertTrue(inputs.get(0).test(nativeRod) && inputs.get(0).test(new ItemStack(Items.STICK)),
+                    "ordinary machine crafting accepts every iron rod tag member");
+            helper.assertTrue(inputs.get(1).test(nativeRod) && inputs.get(1).test(new ItemStack(Items.APPLE))
+                    && inputs.get(1).test(new ItemStack(Items.STICK)), "unions preserve their explicit branches");
+            helper.assertTrue(inputs.get(2).test(redClay) && !inputs.get(2).test(nativeRod),
+                    "the declared clay family accepts other full clay dusts only");
+        }
+        for (int slot = 0; slot < source.getIngredients().size(); slot++) {
+            helper.assertTrue(ingredientItems(source.getIngredients().get(slot)).equals(ingredientItems(decoded.getIngredients().get(slot))),
+                    "the wire carries the server's exact candidates, slot " + slot);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void nativeOreSurvivesJsonAndNetworkWithoutLosingHostChecks(GameTestHelper helper) {
+        var sample = OreBlock.stackFor(Materials.Iron, OreHostStone.STONE);
+        var valid = OreBlock.stackFor(Materials.Iron, OreHostStone.BASALT);
+        var invalid = sample.copy();
+        BlockStateData.with(invalid, "stone", "unknown_host");
+        var id = BuiltInRegistries.ITEM.getKey(sample.getItem());
+        var type = NativeOreIngredient.TYPE.id().toString();
+        var ore = decode(Map.of("type", type, "item", id.toString()));
+        var source = new ToolShapelessRecipe(shapeless(id, NonNullList.of(Ingredient.EMPTY, ore), new ItemStack(Items.IRON_INGOT)));
+        var decoded = roundTripShapeless(helper, id, source);
+        for (var slot : List.of(ore, decoded.getIngredients().get(0))) {
+            helper.assertTrue(!slot.isEmpty() && !slot.isSimple() && slot.getItems().length == 1
+                            && slot.test(slot.getItems()[0]) && slot.test(sample) && slot.test(valid)
+                            && !slot.test(ItemStack.EMPTY) && !slot.test(invalid) && !slot.test(new ItemStack(Items.IRON_ORE)),
+                    "one native ore is required with a valid host");
+        }
+        for (String item : List.of("gt6ce:missing_ore", "minecraft:air", "minecraft:iron_ore")) {
+            boolean rejected = false;
+            try {
+                decode(Map.of("type", type, "item", item));
+            } catch (RuntimeException expected) {
+                rejected = true;
+            }
+            helper.assertTrue(rejected, "reject invalid native ore: " + item);
+        }
+        helper.succeed();
+    }
+
+    private static Ingredient decode(Object ingredient) {
+        var json = new com.google.gson.Gson().toJsonTree(ingredient);
+//? if >=1.21.1 {
+        /*return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+*///?} else {
+        return Ingredient.fromJson(json);
+//?}
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
     public static void craftingMaterialFormsBuildsCombinedTagAndItemIngredientWithoutJson(GameTestHelper helper) {
-        var ironForm = ItemMaterialForms.plainForm(new ItemStack(Items.IRON_INGOT));
+        var ironForm = ItemMaterialForms.usableFormOf(new ItemStack(Items.IRON_INGOT));
         helper.assertTrue(ironForm != null, "iron ingot resolves to a material form");
 
-        // An explicit alias item outside the canonical tag builds TagValue + ItemValue directly without JSON.
-        Map<ItemMaterialForm, List<Item>> customAliases =
-                Map.of(ironForm, List.of(Items.IRON_INGOT, Items.APPLE, Items.AIR));
-        var combined = CraftingMaterialForms.ingredient(
-                new ItemStack(Items.IRON_INGOT), customAliases, ironForm, id -> true);
+        // Explicit item alternatives preserve OR even when that item has no form binding.
+        Map<FormIdentity.Key, List<Item>> customAliases =
+                Map.of(ironForm.key(), List.of(Items.IRON_INGOT, Items.APPLE, Items.AIR));
+        var combined = CraftingMaterialForms.ingredient(new CraftingMaterialForms.IngredientChoice(
+                ResourceLocation.parse("gt6ce:crafting_inputs/ingots/iron"),
+                List.of(ResourceLocation.parse("minecraft:apple"), ResourceLocation.parse("minecraft:air"))));
         helper.assertTrue(
                 combined.test(new ItemStack(Items.IRON_INGOT)) && combined.test(new ItemStack(Items.APPLE)),
                 "combined TagValue + ItemValue ingredient must match both canonical tag members and uncovered aliases");
         helper.assertFalse(combined.test(ItemStack.EMPTY), "air entries must be filtered out of combined ingredients");
 
         var filtered = CraftingMaterialForms.conversionIngredient(
-                new ItemStack(Items.IRON_INGOT), customAliases, ironForm);
+                new ItemStack(Items.IRON_INGOT), customAliases, ironForm.key());
         helper.assertTrue(
                 filtered.test(new ItemStack(Items.IRON_INGOT)) && !filtered.test(new ItemStack(Items.APPLE)),
                 "conversionIngredient must still enforce material-form filtering");
@@ -219,14 +297,11 @@ public final class CraftingToolExpansionTests {
         var beforeTag = CraftingTools.expand(hammerTag);
         var beforeItem = CraftingTools.expand(hammerItem);
 
-        var checkpoint = ItemMaterialRegistry.beginTagGeneration();
-        try {
+        try (var generation = gregtech.engine.material.MaterialGeneration.begin()) {
             var duringTag = CraftingTools.expand(hammerTag);
             var duringItem = CraftingTools.expand(hammerItem);
             helper.assertTrue(duringTag != beforeTag, "forge tool tag cache must invalidate on new tag generation");
             helper.assertTrue(duringItem != beforeItem, "single tool item cache must invalidate on new tag generation");
-        } finally {
-            ItemMaterialRegistry.restoreTagGeneration(checkpoint);
         }
 
         var beforeClearTag = CraftingTools.expand(hammerTag);

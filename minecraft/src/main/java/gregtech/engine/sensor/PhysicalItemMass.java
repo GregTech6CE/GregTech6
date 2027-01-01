@@ -2,10 +2,10 @@ package gregtech.engine.sensor;
 
 import gregtech.api.material.MaterialComponent;
 import gregtech.content.block.BlockMaterialWeights;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
 import gregtech.content.block.stone.StoneMaterialWeights;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialMass;
 import net.minecraft.world.item.BlockItem;
@@ -30,8 +30,9 @@ public final class PhysicalItemMass {
         java.util.List<MaterialComponent> components = java.util.List.of();
         if (stack.getItem() instanceof BlockItem item) {
             var block = item.getBlock();
-            if (block instanceof MaterialBlockLike material)
-                components = BlockMaterialWeights.contained(material.material(), material.prefix());
+            var material = ItemMaterialForms.nativeBlockForm(item);
+            if (material != null)
+                components = BlockMaterialWeights.contained(material.material(), material.blockPrefix());
             else if (block instanceof GTStoneBlock stone)
                 components = StoneMaterialWeights.contained(stone.stoneMaterial(), stone.variant(), false);
             else if (block instanceof GTStoneSlabBlock slab)

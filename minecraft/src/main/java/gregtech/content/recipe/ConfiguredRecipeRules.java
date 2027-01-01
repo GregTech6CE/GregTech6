@@ -152,7 +152,10 @@ public final class ConfiguredRecipeRules {
 
     private static String vanillaItem(String name, Map<String, Optional<String>> aliases) {
         if (!name.startsWith(GregTechIdentity.REGISTRY_NAMESPACE + ":")) return null;
-        return aliases.computeIfAbsent(name, key -> Optional.ofNullable(findVanillaItem(key)))
+        return aliases.computeIfAbsent(
+                        name,
+                        key -> gregtech.engine.material.MaterialGeneration.fromStatic(
+                                () -> Optional.ofNullable(findVanillaItem(key))))
                 .orElse(null);
     }
 

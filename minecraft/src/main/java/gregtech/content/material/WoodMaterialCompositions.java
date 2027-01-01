@@ -30,8 +30,8 @@ public final class WoodMaterialCompositions {
     private static void registerNativeWoods() {
         for (String wood : WoodSlabCatalog.WOODS) {
             var material = GTMaterialRegistry.get(WoodSlabCatalog.material(wood));
-            ItemMaterialRegistry.register(item("gt6ce:planks_" + wood), MaterialPrefix.plate, material, GTValues.U);
-            ItemMaterialRegistry.register(item("gt6ce:slab_" + wood), null, material, GTValues.U / 2);
+            MaterialItemCompositions.registerForm(item("gt6ce:planks_" + wood), MaterialPrefix.plate, material);
+            ItemMaterialRegistry.register(item("gt6ce:slab_" + wood), material, GTValues.U / 2);
         }
         for (var species : WoodSpecies.values()) {
             var material = GTMaterialRegistry.get(WoodSlabCatalog.material(species.id()));
@@ -39,7 +39,6 @@ public final class WoodMaterialCompositions {
             ItemMaterialRegistry.register(
                     GTWoods.log(species).asItem(),
                     new ItemComposition(
-                            null,
                             List.of(
                                     MaterialComponent.of(material, 8 * GTValues.U),
                                     MaterialComponent.of(bark, GTValues.U)),
@@ -53,7 +52,7 @@ public final class WoodMaterialCompositions {
                     ItemCompositionSource.Kind.EXPLICIT,
                     "gt6ce:wood-log/" + species.id(),
                     "GT6 WoodEntry");
-            ItemMaterialRegistry.register(GTWoods.strippedLog(species).asItem(), null, material, 8 * GTValues.U);
+            ItemMaterialRegistry.register(GTWoods.strippedLog(species).asItem(), material, 8 * GTValues.U);
         }
     }
 
@@ -66,7 +65,6 @@ public final class WoodMaterialCompositions {
             ItemMaterialRegistry.register(
                     item("gt6ce:log_" + wood.kind()),
                     new ItemComposition(
-                            null,
                             components,
                             material,
                             List.of(new ItemCompositionSource(
@@ -78,8 +76,7 @@ public final class WoodMaterialCompositions {
                     ItemCompositionSource.Kind.EXPLICIT,
                     "gt6ce:wood-log/" + wood.kind(),
                     "GT6 WoodEntry Log1");
-            ItemMaterialRegistry.register(
-                    item("gt6ce:planks_" + wood.kind()), MaterialPrefix.plate, material, GTValues.U);
+            MaterialItemCompositions.registerForm(item("gt6ce:planks_" + wood.kind()), MaterialPrefix.plate, material);
         }
     }
 
@@ -105,17 +102,18 @@ public final class WoodMaterialCompositions {
             registerVanilla(
                     raw,
                     new ItemComposition(
-                            null,
                             List.of(
                                     MaterialComponent.of(material, 8 * GTValues.U),
                                     MaterialComponent.of(bark, GTValues.U)),
                             material,
                             List.of(source)));
-            registerVanilla("stripped_" + raw, new ItemComposition(null, material, 8 * GTValues.U));
+            registerVanilla("stripped_" + raw, new ItemComposition(material, 8 * GTValues.U));
         }
-        registerVanilla(wood + "_planks", new ItemComposition(MaterialPrefix.plate, material, GTValues.U));
-        registerVanilla(wood + "_stairs", new ItemComposition(null, material, 3 * GTValues.U / 4));
-        registerVanilla(wood + "_slab", new ItemComposition(null, material, GTValues.U / 2));
+        gregtech.engine.material.ItemMaterialForms.register(
+                item("minecraft:" + wood + "_planks"), MaterialPrefix.plate, material);
+        registerVanilla(wood + "_planks", new ItemComposition(material, GTValues.U));
+        registerVanilla(wood + "_stairs", new ItemComposition(material, 3 * GTValues.U / 4));
+        registerVanilla(wood + "_slab", new ItemComposition(material, GTValues.U / 2));
     }
 
     private static void registerVanilla(String path, ItemComposition composition) {

@@ -169,10 +169,14 @@ public final class StackCompat {
 
     public static boolean hasAttachedVanillaContents(ItemStack stack) {
         var container = stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        var bundle = stack.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
+        var bees = stack.get(net.minecraft.core.component.DataComponents.BEES);
         return stack.has(net.minecraft.core.component.DataComponents.ENTITY_DATA)
                 || stack.has(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA)
                 || stack.has(net.minecraft.core.component.DataComponents.CONTAINER_LOOT)
                 || stack.has(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES)
+                || (bundle != null && !bundle.isEmpty())
+                || (bees != null && !bees.isEmpty())
                 || (container != null && !container.equals(net.minecraft.world.item.component.ItemContainerContents.EMPTY));
     }
 

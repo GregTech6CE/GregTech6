@@ -91,6 +91,19 @@ final class MachineIngredientResolverTest {
             assertSame(pair, stacks.get(2));
             assertInstanceOf(EmiStack.class, EmiSlots.of(multiple, 0, 0).getStack());
 
+            var display = new Recipe(new ItemStack[] {iron.copyWithCount(4)}, null, null, null, null, 20, 16, 0)
+                    .withViewerInputAlternatives(0, List.of(iron.copyWithCount(4), marked.copyWithCount(4)));
+            var slot = RESOLVER.ingredient(MachineRecipeMaps.Mixer, display, 0);
+            assertEquals(4, slot.getAmount());
+            assertEquals(
+                    List.of(4L, 4L),
+                    slot.getEmiStacks().stream().map(EmiStack::getAmount).toList());
+            display.withViewerInputAlternatives(0, List.of(iron, iron.copyWithCount(4)));
+            var mixed = RESOLVER.ingredient(MachineRecipeMaps.Mixer, display, 0);
+            assertEquals(
+                    List.of(1L, 4L),
+                    mixed.getEmiStacks().stream().map(EmiStack::getAmount).toList());
+
             var recipe = new Recipe(new ItemStack[] {iron}, null, null, null, null, 20, 16, 0)
                     .withMaterialInputDisplay(
                             0,

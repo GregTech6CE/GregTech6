@@ -3,6 +3,7 @@ package gregtech.compat.common.dynamic.families;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
@@ -298,7 +299,21 @@ public final class HandMaterialRecipeFamilyTests {
                     "static summary must be DISPLAY_ONLY without BoM: " + summary.id());
         }
 
-        // Output R lookup on plate_tiny_copper -> exact shaped spec with consumer tag, remainder, and summary binding.
+        var boltSummary = statics.stream()
+                .filter(spec -> spec.id().equals(HandMaterialRecipeFamily.summaryId("craft/bolt")))
+                .findFirst().orElseThrow();
+        var ironRod = GTItems.getStack(MaterialPrefix.stick, Materials.Iron);
+        var ironBolt = GTItems.getStack(MaterialPrefix.bolt, Materials.Iron, 2);
+        var rods = (SlotSpec.Cycled) boltSummary.inputs().get(4);
+        helper.assertTrue(rods.indexStacks().stream().anyMatch(stack -> stack.is(ironRod.getItem()))
+                        && rods.indexStacks().stream().anyMatch(stack -> stack.is(Items.STICK)),
+                "bolt summary indexes all members of the iron rod tag");
+        var frames = (CycleSpec.CorrelatedFrames) boltSummary.cycle();
+        helper.assertTrue(frames.frames().stream().anyMatch(frame -> ItemStack.matches(ironBolt, frame.output())
+                        && frame.inputAt(rods.cycleSlotIndex()).is(ironRod.getItem())),
+                "bolt summary pairs iron bolts with their iron rod");
+
+        // Output R lookup on plate_tiny_copper -> exact shaped spec with remainder and summary binding.
         var copperPlateTiny = GTItems.getStack(MaterialPrefix.plateTiny, Materials.Copper, 1);
         var tinyR = family.lookup(FocusQuery.outputItem(copperPlateTiny), manager, access);
         helper.assertTrue(tinyR.replaceStaticSummaries() && tinyR.specs().size() == 1, "plate_tiny_copper R returns 1 exact spec");
@@ -332,9 +347,12 @@ public final class HandMaterialRecipeFamilyTests {
                                         && "gt6ce:technology/any_rubber_plate"
                                                 .equals(tag.tag().location().toString())),
                 "cable_01_copper preserves gt6ce:technology/any_rubber_plate tag slot");
-        helper.assertTrue(
-                SyntheticRecipeFactory.create(cableSpec) instanceof ShapelessRecipe,
-                "cable_01_copper synthesizes ShapelessRecipe");
+        var cableBacking = SyntheticRecipeFactory.create(cableSpec);
+        helper.assertTrue(cableBacking instanceof ShapelessRecipe && cableBacking.getIngredients().stream()
+                        .anyMatch(ingredient -> CraftingRecipeCompat.inspectPlainIngredient(ingredient, id -> false)
+                                instanceof CraftingRecipeCompat.PlainIngredientKind.SingleTag tag
+                                && tag.tagId().toString().equals("gt6ce:technology/any_rubber_plate")),
+                "cable_01_copper preserves the complete ordinary tag for transfer");
 
         // Input U lookup on concrete copper plate -> exact FULL_CRAFTING_AND_PATTERN recipes (plate_tiny, gear, gear_small).
         var copperPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Copper, 1);

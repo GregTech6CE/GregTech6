@@ -14,12 +14,10 @@ import gregtech.content.recipe.CraftingToolIngredient;
 import gregtech.content.recipe.CraftingTools;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -49,7 +47,7 @@ final class ToolFamilySupport {
     }
 
     /** Copies all non-empty stacks from {@code stacks}. */
-    static List<ItemStack> copyNonEmpty(List<ItemStack> stacks) {
+    private static List<ItemStack> copyNonEmpty(List<ItemStack> stacks) {
         var copies = new ArrayList<ItemStack>(stacks.size());
         for (var stack : stacks) {
             if (!stack.isEmpty()) copies.add(stack.copy());
@@ -77,41 +75,26 @@ final class ToolFamilySupport {
         }
         boolean toolCustom = CraftingRecipeCompat.customIngredientOf(ingredient) instanceof CraftingToolIngredient;
         if (toolCustom) {
-            var normalized = distinctValidStacks(ingredient.getItems(), true, true);
+            var normalized = validStacks(ingredient.getItems(), true);
             return slotOf(normalized, true);
         }
         var plainKind = CraftingRecipeCompat.inspectPlainIngredient(ingredient, id -> false);
         if (plainKind instanceof CraftingRecipeCompat.PlainIngredientKind.SingleTag singleTag) {
-            var previews = distinctValidStacks(ingredient.getItems(), false, false);
+            var previews = validStacks(ingredient.getItems(), false);
+            if (previews.isEmpty()) return SlotSpec.EMPTY;
             return new SlotSpec.Tag(ItemTags.create(singleTag.tagId()), previews, forceRemainder);
         }
-        var stacks = distinctValidStacks(ingredient.getItems(), true, false);
+        var stacks = validStacks(ingredient.getItems(), true);
         boolean returnsRemainder = forceRemainder || containsGtTool(stacks);
         return slotOf(stacks, returnsRemainder);
     }
 
-    /** Collects non-empty, non-barrier item stacks deduplicated by item (and monkey-wrench mode for tool slots). */
-    static List<ItemStack> distinctValidStacks(ItemStack[] raw, boolean normalizeTools, boolean preserveToolModes) {
-        if (raw == null || raw.length == 0) return List.of();
+    private static List<ItemStack> validStacks(ItemStack[] raw, boolean normalizeTools) {
         var stacks = new ArrayList<ItemStack>(raw.length);
-        var seenItems = new HashSet<Item>(raw.length);
-        var seenMonkeyWrenches = new HashSet<Item>(4);
         for (ItemStack candidate : raw) {
             if (candidate == null || candidate.isEmpty() || candidate.is(Items.BARRIER)) continue;
             ItemStack normalized = normalizeTools ? CraftingTools.displayStackFor(candidate) : candidate.copy();
-            if (normalized.isEmpty() || normalized.is(Items.BARRIER)) continue;
-            Item item = normalized.getItem();
-            if (preserveToolModes
-                    && item instanceof ElectricToolItem electric
-                    && electric.monkeyWrenchMode(normalized)) {
-                if (seenMonkeyWrenches.add(item)) {
-                    stacks.add(normalized);
-                }
-                continue;
-            }
-            if (seenItems.add(item)) {
-                stacks.add(normalized);
-            }
+            if (!normalized.isEmpty() && !normalized.is(Items.BARRIER)) stacks.add(normalized);
         }
         return stacks;
     }

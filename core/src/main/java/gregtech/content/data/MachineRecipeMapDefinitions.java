@@ -97,6 +97,7 @@ public final class MachineRecipeMapDefinitions {
             .build();
     public static final RecipeMapSpec Shredder = RecipeMapSpec.builder(
                     "gt.recipe.shredder", "Shredder", GUI + "Shredder")
+            .physicalItemInputs()
             .items(1, 12, 1)
             .fluids(0, 0, 0)
             .bucketInput(true)

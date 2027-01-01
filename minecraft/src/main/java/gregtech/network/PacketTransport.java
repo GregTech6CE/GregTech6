@@ -9,6 +9,11 @@ public interface PacketTransport {
 
     void sendFluids(ServerPlayer player, PacketSyncFluids packet);
 
+    void sendMaterialForms(ServerPlayer player, PacketSyncMaterialForms packet);
+
+    /** Forge already sends a play tag packet on login. */
+    default void refreshLoginTags(ServerPlayer player) {}
+
     void sendOreGeneration(ServerPlayer player, PacketSyncOreGeneration packet);
 
     void sendStructureLayouts(ServerPlayer player, PacketSyncStructureLayouts packet);

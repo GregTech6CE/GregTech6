@@ -172,7 +172,7 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity
         if (stack.isEmpty()) return false;
         if (prefixMode()) {
             var selected = selectedPrefix();
-            return !selected.isEmpty() && FilterPolicy.allows(blacklist, selected.equals(FilterRules.prefix(stack)));
+            return !selected.isEmpty() && FilterPolicy.allows(blacklist, FilterRules.matchesPrefix(selected, stack));
         }
         boolean found = false;
         for (int slot = 0; slot < FilterPolicy.TEMPLATES && !found; slot++)

@@ -171,6 +171,8 @@ public class Recipe {
     public boolean needsEmptyOutput;
     public boolean materialRecovery;
     public boolean requiresEmptyContainerInputs;
+    /** Unlike exactItemInputs this restricts identity, not custom names or other stack data. */
+    boolean physicalItemInputs;
     /** Blueprint recipes require exact stack data and only their explicit retained inputs. */
     public boolean exactItemInputs, explicitCatalystsOnly;
 
@@ -358,6 +360,14 @@ public class Recipe {
         return !sameItemInputPredicates.isEmpty();
     }
 
+    /** Viewers must not advertise automatic aliases for slots with their own acceptance policy. */
+    public boolean allowsViewerAliases(int index) {
+        return !physicalItemInputs
+                && !exactItemInputs
+                && !hasSameItemInputPredicate(index)
+                && !hasItemInputGuard(index);
+    }
+
     /** Identity check shared by the exact lookup stage and its candidate filter. */
     boolean acceptsItemIdentity(int index, ItemStack available) {
         var group = itemChoices(index);
@@ -374,6 +384,7 @@ public class Recipe {
         var predicate = sameItemInputPredicates.get(index);
         var choices = itemChoices(index);
         if (choices == null && predicate == null) {
+            if (physicalItemInputs && !available.is(required.getItem())) return false;
             if (!RecipeInputs.matches(required, available)) return false;
         } else {
             if (!acceptsItemIdentity(index, available)) return false;
@@ -408,9 +419,12 @@ public class Recipe {
         var group = itemChoices(index);
         if (group == null) return java.util.List.of(itemInputs[index]);
         var choices = new java.util.ArrayList<ItemStack>();
-        for (var item : group.members(BuiltInRegistries.ITEM))
-            if (item != net.minecraft.world.item.Items.AIR)
-                choices.add(new ItemStack(item, itemInputs[index].getCount()));
+        var guard = itemInputGuards.get(index);
+        for (var item : group.members(BuiltInRegistries.ITEM)) {
+            if (item == net.minecraft.world.item.Items.AIR) continue;
+            var stack = new ItemStack(item, itemInputs[index].getCount());
+            if (guard == null || guard.test(stack)) choices.add(stack);
+        }
         return java.util.List.copyOf(choices);
     }
 
@@ -418,7 +432,9 @@ public class Recipe {
         if (itemChoices.containsKey(index)) return itemInputMembers(index);
         var stored = viewerInputAlternatives.get(index);
         if (stored == null)
-            return gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(itemInputs[index]);
+            return allowsViewerAliases(index)
+                    ? gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(itemInputs[index])
+                    : java.util.List.of();
         return stored.stream().map(ItemStack::copy).toList();
     }
 

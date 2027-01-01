@@ -3,8 +3,10 @@ package gregtech.gametest;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
-import gregtech.api.sensor.CompressionSensorSource;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackData;
+import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
@@ -18,8 +20,8 @@ import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
-import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -27,12 +29,14 @@ import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineDirections;
 import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.testcompat.TestGameCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.testcompat.TestGameCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -40,10 +44,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -611,6 +616,75 @@ public final class MachineRecipeExecutionTests {
             RecipeMap.unregister(map);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void rollingAndSawingCastBlocksRespectContentsButNotNames(GameTestHelper helper) {
+        var copper = GTMaterialRegistry.get("Copper");
+        var block = GTBlocks.getStack(BlockMaterialPrefix.blockSolid, copper);
+        helper.assertTrue(!block.isEmpty() && !block.is(Items.COPPER_BLOCK), "Expected the GT cast copper block");
+        var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
+        anvil.getSlot(0).set(block.copy());
+        anvil.setItemName("Lucky");
+        var named = anvil.getSlot(2).getItem().copy();
+        var plain = MaterialEquivalence.pureBlockForm(block);
+        helper.assertTrue(named.is(block.getItem()) && named.getHoverName().getString().equals("Lucky")
+                        && plain != null && plain.equals(MaterialEquivalence.processingBlockForm(named))
+                        && MaterialEquivalence.pureBlockForm(named) == null,
+                "Anvil naming preserves the processing form but forbids plain substitution");
+        var loaded = named.copy();
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(new ItemStack(Items.DIAMOND), helper.getLevel().registryAccess()));
+        StackData.update(loaded, tag -> tag.put("Items", items));
+        assertCastCopperProcessing(helper, "rollingmill_steel", block, named, loaded, 0,
+                GTItems.getStack(MaterialPrefix.plateDense, copper));
+        assertCastCopperProcessing(helper, "buzzsaw_steel", block, named, loaded, 448,
+                GTItems.getStack(MaterialPrefix.plate, copper, 8), GTItems.getStack(MaterialPrefix.dust, copper));
+        helper.succeed();
+    }
+
+    private static void assertCastCopperProcessing(GameTestHelper helper, String id, ItemStack block, ItemStack named,
+            ItemStack loaded, int water, ItemStack... expected) {
+        List<FluidAmount> fluids = water == 0 ? List.of() : List.of(FluidAmount.of(Fluids.WATER, water));
+        int plainTicks = 0;
+        for (var input : List.of(block, named)) {
+            var machine = (BasicMachineBlockEntity) place(helper, id);
+            // Both machines eject finished stacks into air on the right before serverTick returns.
+            helper.getLevel().setBlockAndUpdate(machine.getBlockPos().west(), Blocks.STONE.defaultBlockState());
+            var map = machine.recipeMap();
+            var row = map.findRecipe(List.of(input), fluids, true, map.itemInputSlots, map.itemOutputSlots);
+            helper.assertTrue(row != null && !row.matchesItemInput(0, new ItemStack(Items.COPPER_BLOCK))
+                            && map.findRecipe(List.of(loaded), fluids, true, map.itemInputSlots, map.itemOutputSlots) == null,
+                    id + " must process the cast block, not a storage block or a block carrying contents");
+            var port = BlockCapabilities.itemHandler(machine, Direction.EAST);
+            helper.assertTrue(port != null && ItemStack.matches(port.insertItem(0, loaded.copy(), false), loaded)
+                            && port.insertItem(0, input.copy(), false).isEmpty(),
+                    id + " automation must reject stored contents and accept " + input);
+            if (water > 0) {
+                var top = BlockCapabilities.fluidHandler(machine, Direction.UP);
+                helper.assertTrue(top != null && top.fill(fluids.get(0), GTFluidHandler.FluidAction.EXECUTE) == water,
+                        id + " must accept the exact coolant amount");
+            }
+            var slots = machine.inventory();
+            int ticks = 0;
+            while (slots.getStackInSlot(machine.inputSlots()).isEmpty() && ticks < 600) {
+                machine.doInject(machine.spec().energyTag(), Direction.SOUTH, machine.spec().energyInMax(), 1, true);
+                BasicMachineBlockEntity.serverTick(helper.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+                ticks++;
+            }
+            helper.assertTrue(slots.getStackInSlot(0).isEmpty() && (water == 0 || machine.getTanksInput()[0].getAmount() == 0),
+                    id + " must consume one cast block and " + water + " mB water");
+            for (int i = 0; i < expected.length; i++) {
+                int slot = machine.inputSlots() + i;
+                helper.assertTrue(ItemStack.matches(slots.getStackInSlot(slot), expected[i]),
+                        id + " expected " + expected[i] + " in slot " + slot + " for " + input.getHoverName().getString()
+                                + ", got " + slots.getStackInSlot(slot) + " after " + ticks + " ticks");
+                slots.setStackInSlot(slot, ItemStack.EMPTY);
+            }
+            if (plainTicks == 0) plainTicks = ticks;
+            else helper.assertTrue(ticks == plainTicks, id + " processing time must not depend on the name");
+            helper.getLevel().removeBlock(machine.getBlockPos(), false);
+        }
     }
 
     private static void assertRefusedWithoutConsumption(GameTestHelper helper, BasicMachineBlockEntity machine, Recipe row) {

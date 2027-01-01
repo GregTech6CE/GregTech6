@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.api.addon.platform.AddonItems;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
@@ -11,7 +12,11 @@ import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackData;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
@@ -23,13 +28,21 @@ import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
+import gregtech.testcompat.TestGameCompat;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Item;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -42,6 +55,14 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecoveryRecipePublisherTests {
     private RecoveryRecipePublisherTests() {}
+
+    private static void assertInputIdentity(GameTestHelper helper, ItemStack stack, MaterialPrefix expected) {
+        var form = ItemMaterialForms.formOf(stack);
+        var composition = AddonItems.composition(stack);
+        helper.assertTrue(form != null && form.prefix() == expected
+                        && composition.prefix().isEmpty() && !composition.units().isEmpty(),
+                "input identity does not replace the SDK composition prefix: " + stack);
+    }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void vanillaPrismarineRecoversOnlyItsOriginalIngredients(GameTestHelper helper) {
@@ -57,18 +78,20 @@ public final class RecoveryRecipePublisherTests {
                         key, new FormKey("gem"), MaterialFormKind.ITEM, "minecraft:prismarine_crystals", GTValues.U)),
                 "only vanilla dust and gem should be bound: " + bindings);
         var block = new ItemStack(Items.PRISMARINE);
-        helper.assertTrue(ItemMaterialRegistry.base(Items.PRISMARINE).orElseThrow().prefix() == null
-                        && !ItemMaterialRegistry.hasMaterialProcessingRule(block)
-                        && ItemMaterialForms.forms(block).isEmpty() && ItemMaterialForms.plainForm(block) == null,
+        helper.assertTrue(ItemMaterialRegistry.base(Items.PRISMARINE).isPresent()
+                        && ItemMaterialForms.formOf(block) == null,
                 "prismarine blocks must have composition only");
+        assertInputIdentity(helper, new ItemStack(Items.GLASS_PANE), MaterialPrefix.plate);
         var unit = List.of(MaterialComponent.of(prismarine, GTValues.U));
         for (var input : List.of(shard, crystals)) {
             var prefix = input == shard ? MaterialPrefix.dust : MaterialPrefix.gem;
             var data = ItemMaterialRegistry.base(input.getItem()).orElseThrow();
-            helper.assertTrue(data.prefix() == prefix && data.components().equals(unit)
+            helper.assertTrue(ItemMaterialForms.formOf(input).prefix() == prefix && data.components().equals(unit)
                             && ItemMaterialForms.matches(prefix.getName(), "Prismarine", input),
                     "wrong one-unit form for " + input);
-            helper.assertTrue(map.findRecipe(List.of(input), List.of(), false, 1, map.itemOutputSlots) == null,
+            helper.assertTrue(AddonItems.composition(input).prefix().equals(prefix.getName()), "SDK form of " + input);
+            helper.assertTrue(map.findRecipe(List.of(input), List.of(), false, 1, map.itemOutputSlots) == null
+                            && map.findRecipe(List.of(renamed(helper, input)), List.of(), false, 1, map.itemOutputSlots) == null,
                     "native unit cannot be shredded into itself: " + input);
         }
         helper.assertTrue(map.findRecipe(List.of(new ItemStack(Items.TRIDENT)), List.of(), false, 1, map.itemOutputSlots) == null,
@@ -247,6 +270,117 @@ public final class RecoveryRecipePublisherTests {
                     "oak stick has a Bath recipe for " + name);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void coalShreddingKeepsRegisteredInputsSeparateDespiteUnification(GameTestHelper helper) {
+        var coal = GTMaterialRegistry.get("Coal");
+        var dust = GTItems.getStack(MaterialPrefix.dust, coal);
+        var vanilla = GTItems.getStack(MaterialPrefix.gem, coal);
+        var registered = GTItems.getObject(MaterialPrefix.gem, coal);
+        helper.assertTrue(registered != null && vanilla.is(Items.COAL) && registered.get() != Items.COAL,
+                "normal coal outputs are unified but the GT gem remains registered");
+        var gem = new ItemStack(registered.get());
+        for (var input : List.of(vanilla, gem)) {
+            int ticks = input.is(Items.COAL) ? 2 : 16;
+            var rejected = List.of(input.is(Items.COAL) ? gem : vanilla);
+            assertShredderRoute(helper, input, dust, ticks, rejected);
+            assertShredderRoute(helper, renamed(helper, input), dust, ticks, rejected);
+            assertBronzeShredding(helper, renamed(helper, input), dust, (ticks + 3) / 4);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void explicitGrindingOwnsOnlyItsPhysicalInput(GameTestHelper helper) {
+        var flint = GTMaterialRegistry.get("Flint");
+        var vanilla = new ItemStack(Items.FLINT);
+        var gem = GTItems.getCreativeStack(MaterialPrefix.gem, flint);
+        var dust = GTItems.getStack(MaterialPrefix.dust, flint);
+        helper.assertTrue(!gem.isEmpty() && !gem.is(Items.FLINT), "registered GT flint is distinct from vanilla flint");
+        for (var stack : List.of(vanilla, renamed(helper, vanilla)))
+            assertShredderRoute(helper, stack, dust, 16, List.of(gem));
+        for (var stack : List.of(gem, renamed(helper, gem)))
+            assertShredderRoute(helper, stack, dust, MaterialRecoveryRules.staticShredderWork(flint), List.of(vanilla));
+        var count = MachineRecipeMaps.Shredder.recipeRows.stream()
+                .filter(row -> row.enabled && !row.hidden && row.matchesItemInput(0, vanilla)).count();
+        helper.assertTrue(count == 1, "explicit flint grinding must not also show generic fallback rows: " + count);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void shearsShreddingConsumesOnlyThePlannedDurability(GameTestHelper helper) {
+        var iron = GTMaterialRegistry.get("Iron");
+        var full = new ItemStack(Items.SHEARS);
+        var worn = full.copy();
+        helper.assertTrue(worn.getMaxDamage() == 238, "the half-worn shears fixture needs 238 durability");
+        worn.setDamageValue(119);
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(new ItemStack(Items.DIAMOND), helper.getLevel().registryAccess()));
+        for (var input : List.of(full, worn)) {
+            int units = input == full ? 2 : 1;
+            var dust = GTItems.getStack(MaterialPrefix.dust, iron, units);
+            var named = renamed(helper, input);
+            var loaded = named.copy();
+            StackData.update(loaded, tag -> tag.put("Items", items));
+            helper.assertTrue(MachineRecipeMaps.Shredder.findRecipe(List.of(loaded), List.of(), true, 1, 1) == null,
+                    "shears with stored contents must not be recycled at damage " + input.getDamageValue());
+            var rejected = List.of(input == full ? worn : full, loaded);
+            long ticks = units * MaterialRecoveryRules.shredderWork(iron);
+            assertShredderRoute(helper, input, dust, ticks, rejected);
+            assertShredderRoute(helper, named, dust, ticks, rejected);
+        }
+        helper.succeed();
+    }
+
+    private static void assertShredderRoute(
+            GameTestHelper helper, ItemStack input, ItemStack dust, long ticks, List<ItemStack> rejected) {
+        var row = MachineRecipeMaps.Shredder.findRecipe(List.of(input), List.of(), true, 1, 1);
+        helper.assertTrue(row != null && row.durationTicks == ticks && row.energyPerTick == 16
+                        && row.itemOutputs.length == 1 && ItemStack.matches(row.getOutput(0), dust),
+                input + " must yield " + dust + " in " + ticks + " ticks at 16 EU/t");
+        var remaining = RecipeInputs.consume(row, List.of(input), List.of(), 1);
+        helper.assertTrue(remaining != null && remaining.items().get(0).isEmpty(), "the row must consume " + input);
+        for (var other : rejected) {
+            helper.assertTrue(RecipeInputs.consume(row, List.of(other), List.of(), 1) == null,
+                    "the resolved row for " + input + " must not consume " + other + " at damage " + other.getDamageValue());
+        }
+    }
+
+    private static ItemStack renamed(GameTestHelper helper, ItemStack input) {
+        var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
+        anvil.getSlot(0).set(input.copy());
+        anvil.setItemName("Lucky");
+        var named = anvil.getSlot(2).getItem().copy();
+        helper.assertTrue(named.is(input.getItem()) && named.getHoverName().getString().equals("Lucky"),
+                "the anvil renamed " + input);
+        return named;
+    }
+
+    private static void assertBronzeShredding(GameTestHelper helper, ItemStack input, ItemStack dust, int ticks) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var block = BuiltInRegistries.BLOCK.get(Mc.gregtechId("shredder_bronze"));
+        // The bottom outlet ejects into air on the same tick that completes the job.
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var port = BlockCapabilities.itemHandler(machine, Direction.UP);
+        helper.assertTrue(port != null && port.insertItem(0, input.copy(), false).isEmpty(),
+                "the bronze Shredder must accept " + input + " from above");
+        var items = machine.autoIOInventory().items();
+        for (int tick = 1; tick <= ticks; tick++) {
+            helper.assertTrue(machine.doInject(machine.spec().energyTag(), null, machine.spec().energyInMax(), 1, true) == 1,
+                    "the bronze Shredder must accept its rated energy packet");
+            BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+            var output = items.getStackInSlot(machine.inputSlots());
+            helper.assertTrue(tick < ticks ? output.isEmpty()
+                            : items.getStackInSlot(0).isEmpty() && ItemStack.matches(output, dust),
+                    "bronze Shredder must consume " + input + " and finish on tick " + ticks
+                            + "; tick " + tick + " has input " + items.getStackInSlot(0) + " and output " + output);
+        }
+        items.setStackInSlot(machine.inputSlots(), ItemStack.EMPTY);
+        level.removeBlock(pos, false);
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)

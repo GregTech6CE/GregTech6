@@ -1,5 +1,6 @@
 package gregtech.compat.common;
 
+import gregtech.engine.material.FormIdentity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
@@ -11,6 +12,8 @@ import gregtech.content.recipe.SharpeningRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.bridge.stack.EnchantmentCompat;
 import gregtech.bridge.stack.StackData;
@@ -146,17 +149,21 @@ public final class ToolAssemblyCatalogTests {
         helper.assertFalse(jadeHead.isEmpty() || oakStick.isEmpty() || plasticStick.isEmpty(),
                 "gem head and GT handle sticks must be registered");
 
-        // Preserve strict single-component semantics on MaterialEquivalence.form().
-        helper.assertTrue(MaterialEquivalence.form(jadeHead) == null,
-                "composite gem pickaxe head must not pass pure MaterialEquivalence.form()");
-        helper.assertTrue(MaterialEquivalence.form(steelDrillHead) == null,
-                "composite steel drill head must not pass pure MaterialEquivalence.form()");
-        helper.assertTrue(new MaterialEquivalence.Form(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade.resolve())
-                        .equals(MaterialEquivalence.formOrComposite(jadeHead)),
-                "composite gem pickaxe head must resolve through MaterialEquivalence.formOrComposite()");
-        helper.assertTrue(new MaterialEquivalence.Form(MaterialPrefix.toolHeadDrill, Materials.Steel.resolve())
-                        .equals(MaterialEquivalence.formOrComposite(steelDrillHead)),
-                "composite steel drill head must resolve through MaterialEquivalence.formOrComposite()");
+        // Same-metal parts merge in the composition, but their role is still composite.
+        var drillComposition = ItemMaterialRegistry.get(steelDrillHead).orElseThrow();
+        helper.assertTrue(drillComposition.components().size() == 1
+                        && drillComposition.amount() == 8 * gregtech.api.material.GTValues.U,
+                "Steel drill head must merge both roles in one 8U physical component");
+        helper.assertTrue(MaterialEquivalence.pureForm(jadeHead) == null,
+                "composite gem pickaxe head must not pass pure MaterialEquivalence.pureForm()");
+        helper.assertTrue(MaterialEquivalence.pureForm(steelDrillHead) == null,
+                "composite steel drill head must not pass pure MaterialEquivalence.pureForm()");
+        helper.assertTrue(FormIdentity.item(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade.resolve())
+                        .equals(ItemMaterialForms.itemForm(jadeHead)),
+                "composite gem pickaxe head must resolve through ItemMaterialForms.itemForm()");
+        helper.assertTrue(FormIdentity.item(MaterialPrefix.toolHeadDrill, Materials.Steel.resolve())
+                        .equals(ItemMaterialForms.itemForm(steelDrillHead)),
+                "composite steel drill head must resolve through ItemMaterialForms.itemForm()");
 
         // Jade gem-tipped pickaxe from crafting table (3x3) with vanilla wooden stick.
         var jadeQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick));
@@ -233,8 +240,12 @@ public final class ToolAssemblyCatalogTests {
         helper.assertTrue(coalGemHead.isEmpty(), "Coal must not register a gem pickaxe head");
         helper.assertTrue(redstoneGemHead.isEmpty(), "Non-tool Redstone must not register a gem pickaxe head");
         helper.assertFalse(glassGemHead.isEmpty(), "Glass (gemFlawed && typemin(1)) must register a gem pickaxe head");
-        helper.assertTrue(MaterialEquivalence.formOrComposite(emptyGemHead) == null,
-                "Empty gem pickaxe head must not resolve through MaterialEquivalence.formOrComposite()");
+        helper.assertTrue(!emptyGemHead.isEmpty() && ItemMaterialForms.registeredForms(emptyGemHead.getItem())
+                        .contains(FormIdentity.item(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty.resolve()))
+                        && ItemMaterialRegistry.get(emptyGemHead).isEmpty(),
+                "An unfilled gem head has a declaration even though it has no recovery components");
+        helper.assertTrue(ItemMaterialForms.itemForm(emptyGemHead) == null,
+                "Empty gem pickaxe head must not resolve through ItemMaterialForms.itemForm()");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, emptyGemHead, vanillaStick)).find(manager, level) == null,
                 "Empty gem pickaxe head must not craft");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, glassGemHead, vanillaStick)).find(manager, level) == null,
@@ -264,19 +275,23 @@ public final class ToolAssemblyCatalogTests {
             helper.assertFalse(rubyAmmo.isEmpty() || sapphireAmmo.isEmpty() || emptyAmmo.isEmpty(),
                     prefix.getName() + " Ruby/Sapphire/Empty items must be registered");
 
-            helper.assertTrue(MaterialEquivalence.form(rubyAmmo) == null,
-                    prefix.getName() + "/Ruby must not pass pure MaterialEquivalence.form()");
-            helper.assertTrue(new MaterialEquivalence.Form(prefix, Materials.Ruby.resolve())
-                            .equals(MaterialEquivalence.formOrComposite(rubyAmmo)),
-                    prefix.getName() + "/Ruby must resolve through MaterialEquivalence.formOrComposite()");
+            helper.assertTrue(MaterialEquivalence.pureForm(rubyAmmo) == null,
+                    prefix.getName() + "/Ruby must not pass pure MaterialEquivalence.pureForm()");
+            helper.assertTrue(FormIdentity.item(prefix, Materials.Ruby.resolve())
+                            .equals(ItemMaterialForms.itemForm(rubyAmmo)),
+                    prefix.getName() + "/Ruby must resolve through ItemMaterialForms.itemForm()");
             var generified = MachineRecipeMaps.Generifier.findRecipe(List.of(rubyAmmo), List.of(), true, 1, 1);
             helper.assertTrue(generified != null
                             && generified.itemOutputs.length == 1
                             && generified.itemOutputs[0].is(sapphireAmmo.getItem()),
                     prefix.getName() + "/Ruby must match Generifier recipe to Sapphire");
 
-            helper.assertTrue(MaterialEquivalence.form(emptyAmmo) == null
-                            && MaterialEquivalence.formOrComposite(emptyAmmo) == null,
+            helper.assertTrue(ItemMaterialForms.registeredForms(emptyAmmo.getItem())
+                            .contains(FormIdentity.item(prefix, Materials.Empty.resolve()))
+                            && ItemMaterialRegistry.get(emptyAmmo).isPresent(),
+                    "Empty projectile must retain a declared role and shaft/casing material");
+            helper.assertTrue(MaterialEquivalence.pureForm(emptyAmmo) == null
+                            && ItemMaterialForms.itemForm(emptyAmmo) == null,
                     prefix.getName() + "/Empty must not resolve as a material form");
             helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(emptyAmmo), List.of(), true, 1, 1) == null,
                     prefix.getName() + "/Empty must not match Generifier");
@@ -346,11 +361,11 @@ public final class ToolAssemblyCatalogTests {
                         && oreBindings.get(0).kind() == gregtech.api.material.form.MaterialFormKind.BLOCK,
                 "gt6ce:ore_redstone must publish once as BLOCK/ore without an oreVanillastone duplicate");
 
-        // Crucible ore melting still relies on ItemMaterialRegistry's oreVanillastone composition tag.
-        var oreComposition = gregtech.engine.material.ItemMaterialRegistry.get(oreStack).orElse(null);
+        var oreComposition = ItemMaterialRegistry.get(oreStack).orElse(null);
         helper.assertTrue(
-                oreComposition != null && oreComposition.prefix() == MaterialPrefix.oreVanillastone,
-                "ItemMaterialRegistry must keep oreVanillastone prefix on GT ore blocks");
+                oreComposition != null && oreComposition.amount() == 2 * gregtech.api.material.GTValues.U
+                        && ItemMaterialForms.processingPrefix(oreStack.getItem()) == MaterialPrefix.oreVanillastone,
+                "GT ore blocks must keep the stone-ore processing rule and independent 2U payload");
         helper.assertTrue(
                 !gregtech.engine.machine.crucible.CrucibleItemInput.parse(oreStack).isEmpty(),
                 "CrucibleItemInput must keep parsing GT ore blocks");

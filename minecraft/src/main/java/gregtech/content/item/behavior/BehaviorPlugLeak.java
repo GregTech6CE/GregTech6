@@ -18,10 +18,13 @@
  */
 package gregtech.content.item.behavior;
 
+import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.material.ItemMaterialForms;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.BlockHitResult;
@@ -44,9 +47,8 @@ public final class BehaviorPlugLeak {
         if (!liquid) return InteractionResult.PASS;
         for (int slot = player.getInventory().items.size() - 1; slot >= 0; slot--) {
             var stock = player.getInventory().items.get(slot);
-            if (!(stock.getItem() instanceof BlockItem blockItem)
-                    || stock.isEmpty()
-                    || stock.getItem() instanceof gregtech.engine.material.MaterialFormItem) continue;
+            if (!(stock.getItem() instanceof BlockItem blockItem) || stock.isEmpty() || protectedMaterial(stock))
+                continue;
             var block = blockItem.getBlock();
             var state = block.defaultBlockState();
             var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
@@ -59,16 +61,8 @@ public final class BehaviorPlugLeak {
                     || !(state.is(BlockTags.MINEABLE_WITH_PICKAXE) || state.is(BlockTags.MINEABLE_WITH_SHOVEL)))
                 continue;
             boolean valuable = false;
-            // Also protect GT forms that do not represent the material's common storage block.
-            for (String tag : new String[] {
-                "forge:ores",
-                "forge:storage_blocks",
-                "c:ores",
-                "c:storage_blocks",
-                "gt6ce:block_dust",
-                "gt6ce:block_ingot",
-                "gt6ce:block_gem"
-            })
+            // Preserve third-party valuables even when there is no known form for the item.
+            for (String tag : new String[] {"forge:ores", "forge:storage_blocks", "c:ores", "c:storage_blocks"})
                 valuable |= state.is(net.minecraft.tags.TagKey.create(
                         net.minecraft.core.registries.Registries.BLOCK,
                         net.minecraft.resources.ResourceLocation.parse(tag)));
@@ -83,5 +77,14 @@ public final class BehaviorPlugLeak {
             return result;
         }
         return InteractionResult.PASS;
+    }
+
+    private static boolean protectedMaterial(ItemStack stack) {
+        var item = stack.getItem();
+        if (ItemMaterialForms.nativeItemForm(item) != null) return true;
+        // Protect registered material blocks (including black sands), not vanilla aliases like gravel.
+        if (!ItemMaterialForms.isNative(item)) return false;
+        var form = ItemMaterialForms.registeredForm(item);
+        return form != null && (form.blockPrefix() != null || form.prefix() == MaterialPrefix.oreDense);
     }
 }

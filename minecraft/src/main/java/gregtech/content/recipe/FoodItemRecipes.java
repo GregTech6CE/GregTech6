@@ -94,7 +94,7 @@ public final class FoodItemRecipes {
         // Use recorded quantities (e.g. beef has 2U), not one dust for every cut of meat.
         for (var entry : gregtech.engine.material.ItemMaterialRegistry.entries().entrySet()) {
             var data = entry.getValue();
-            if (data.prefix() != null) continue;
+            if (gregtech.engine.material.ItemMaterialForms.processingPrefix(entry.getKey()) != null) continue;
             // A prepared dish that merely contains meat is not a raw cut of meat.
             if (data.components().stream()
                     .anyMatch(c -> !c.material().getName().equals("MeatRaw")

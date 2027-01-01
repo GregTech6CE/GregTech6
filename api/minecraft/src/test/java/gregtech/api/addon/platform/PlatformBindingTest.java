@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.addon.platform.internal.AddonPlatform;
 import gregtech.api.energy.EnergyType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -16,6 +18,10 @@ class PlatformBindingTest {
         var invalid = assertThrows(IllegalArgumentException.class, () -> AddonPlatform.bind(null));
         assertTrue(invalid.getMessage().contains("addon platform services"));
         assertUnbound(() -> AddonItems.stack("ingot", "Iron"));
+        assertUnbound(() -> AddonItems.formOf((Item) null));
+        assertUnbound(() -> AddonItems.formOf((ItemStack) null));
+        assertUnbound(() -> AddonItems.usableFormOf(null));
+        assertUnbound(() -> AddonItems.isNative(null));
         assertUnbound(() -> AddonFluids.still("Water", 1000));
         assertUnbound(() -> AddonRecipes.map("ElectricBlastFurnace"));
         assertUnbound(() -> AddonStructures.describe(new StructureProblem.Unloaded(BlockPos.ZERO)));

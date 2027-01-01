@@ -241,6 +241,10 @@ public final class ArcWelderTests {
                 stainlessWall != null
                         && stainlessWall.itemOutputs[0].is(GTMultiblocks.TANK_WALL.get().asItem()),
                 "ArcWelder welds non-dense StainlessSteel tank wall with Argon");
+        var namedWallPlates = GTItems.getStack(MaterialPrefix.plate, stainless, 4);
+        gregtech.bridge.platform.Mc.setCustomName(namedWallPlates, net.minecraft.network.chat.Component.literal("Wall stock"));
+        helper.assertTrue(find(arc, List.of(namedWallPlates, tag10), List.of(argon)) == stainlessWall,
+                "Named plate stock selects the same static wall recipe");
         helper.assertTrue(
                 find(arc, List.of(GTItems.getStack(MaterialPrefix.plate, stainless, 4), tag10), List.of(co2)) == null,
                 "StainlessSteel tank wall must reject CO2");
@@ -339,6 +343,24 @@ public final class ArcWelderTests {
         helper.assertTrue(
                 fallbackCo2 != null && fallbackCo2.fluidInputs[0].fluid() == co2.fluid(),
                 "insufficient inert gas falls back to CO2 when CO2 is also available");
+
+        var markedPlate = GTItems.getStack(MaterialPrefix.plate, steel, 2);
+        gregtech.bridge.stack.StackData.putBoolean(markedPlate, "marked", true);
+        helper.assertTrue(!fallbackCo2.matchesItemInput(0, markedPlate),
+                "slot consumption must skip marked plates even after finding a plain stack");
+
+        var named = GTItems.getStack(MaterialPrefix.plate, steel, 1);
+        gregtech.bridge.platform.Mc.setCustomName(named, net.minecraft.network.chat.Component.literal("Lucky"));
+        var plain = GTItems.getStack(MaterialPrefix.plate, steel, 1);
+        var namedWeld = find(arc, List.of(named, named.copy(), tag2), List.of(co2));
+        helper.assertTrue(arc.containsInput(named) && namedWeld != null
+                        && namedWeld.durationTicks == fallbackCo2.durationTicks
+                        && ItemStack.matches(namedWeld.getOutput(0), fallbackCo2.getOutput(0))
+                        && ArcWelderRecipes.recipesForInput(named).stream().anyMatch(row -> row.matchesItemInput(0, named)),
+                "equally named plates weld across slots without changing cost or output");
+        helper.assertTrue(find(arc, List.of(plain, named, tag2), List.of(co2)) == null
+                        && !fallbackCo2.matchesItemInput(0, named) && !namedWeld.matchesItemInput(0, plain),
+                "different stack data must not be pooled or consumed by another batch");
 
         // 7) Every ArcWelder row requires shielding gas; no Laser Welder row gained a shielding gas requirement.
         for (Recipe row : arc.recipeRows) {

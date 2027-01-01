@@ -4,21 +4,17 @@ import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTConstructionBlocks;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -37,10 +33,6 @@ import net.minecraft.world.phys.HitResult;
  */
 public class ConcreteBlock extends GTBlock implements InteractableBlock {
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
-    private static final TagKey<Item> IRON_RODS =
-            ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "rods/iron"));
-    private static final TagKey<Item> STEEL_RODS =
-            ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "rods/steel"));
     // GT6 ANY.Iron accepts these iron/steel material aliases for its stick form.
     private static final Set<String> IRON_FAMILY = gregtech.content.block.ConstructionRules.IRON_FAMILY;
     private final boolean reinforced;
@@ -109,8 +101,7 @@ public class ConcreteBlock extends GTBlock implements InteractableBlock {
     }
 
     private static boolean ironFamilyRod(ItemStack stack) {
-        if (stack.is(IRON_RODS) || stack.is(STEEL_RODS)) return true;
-        var form = MaterialEquivalence.form(stack);
+        var form = ItemMaterialForms.itemForm(stack);
         return form != null
                 && form.prefix() == MaterialPrefix.stick
                 && IRON_FAMILY.contains(form.material().getName());

@@ -3,18 +3,16 @@ package gregtech.engine.inventory;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.bridge.stack.StackData;
-import gregtech.content.block.MaterialBlockLike;
-import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
-import gregtech.content.registry.GTWires;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
 
 /** The deliberately narrow GT6 Mass Storage form families, not every form of one material. */
 public final class MassStorageMaterialForms {
@@ -49,10 +47,12 @@ public final class MassStorageMaterialForms {
                 || candidate.isDamaged()) return 0;
         Form stored = form(template);
         if (stored == null) return 0;
-        Form offered = form(candidate);
-        if (offered != null)
-            return stored.family == offered.family && stored.material == offered.material ? offered.units : 0;
-        return taggedUnits(stored, candidate);
+        // The stored primary fixes one family. Only the offered stack may use an input
+        // alias; a pane template must not bridge ordinary plates and gem plates.
+        Form offered = form(candidate, stored.family);
+        return offered != null && stored.family == offered.family && stored.material == offered.material
+                ? offered.units
+                : 0;
     }
 
     /** The stored form's own weight. Unknown items still support exact-item bulk storage. */
@@ -73,15 +73,8 @@ public final class MassStorageMaterialForms {
         if (form == null || units <= 0) return List.of();
         List<ItemStack> drops = new ArrayList<>();
         if (form.family == Family.WIRE) {
-            for (var registered : GTWires.allWires()) {
-                ElectricWireBlock wire = registered.get();
-                if (wire.spec() != null
-                        && wire.spec().size() == 1
-                        && wire.spec().material().resolve() == form.material) {
-                    appendPartial(drops, template, new ItemStack(wire), units);
-                    break;
-                }
-            }
+            var wire = ItemMaterialForms.nativeWire("wireGt01", form.material);
+            if (wire != null) appendPartial(drops, template, new ItemStack(wire), units);
             return drops;
         }
         if (form.family == Family.VANILLA_RAW) {
@@ -118,7 +111,10 @@ public final class MassStorageMaterialForms {
         };
         long remaining = units;
         for (MaterialPrefix prefix : candidates) {
-            ItemStack candidate = GTItems.getStack(prefix, form.material);
+            // Output policy is explicit. A pane may be returned as a fraction of glass gem plates.
+            var candidate =
+                    gregtech.engine.material.MaterialUnification.vanillaFormStack(prefix.getName(), form.material);
+            if (candidate.isEmpty()) candidate = GTItems.getStack(prefix, form.material);
             remaining -= appendPartial(drops, template, candidate, remaining);
         }
         return drops;
@@ -169,80 +165,48 @@ public final class MassStorageMaterialForms {
     }
 
     private static Form form(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        if (stack.is(net.minecraft.world.item.Items.RAW_COPPER)
-                || stack.is(net.minecraft.world.item.Items.RAW_IRON)
-                || stack.is(net.minecraft.world.item.Items.RAW_GOLD)) {
-            var data = ItemMaterialRegistry.base(stack.getItem()).orElse(null);
-            return data == null || data.components().size() != 1
-                    ? null
-                    : new Form(Family.VANILLA_RAW, data.material().resolve(), GTValues.U);
-        }
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem item)
-            return form(
-                    item.getPrefix().getName(),
-                    item.getMaterial().resolve(),
-                    item.getPrefix().getMaterialWeight());
-        if (stack.getItem() instanceof BlockItem blockItem) {
-            var block = blockItem.getBlock();
-            if (block instanceof MaterialBlockLike materialBlock)
-                return form(
-                        materialBlock.prefix().getName(),
-                        materialBlock.material().resolve(),
-                        materialBlock.prefix().getMaterialWeight());
-            if (block instanceof ElectricWireBlock wire
-                    && wire.spec() != null
-                    && !wire.spec().insulated()
-                    && wire.spec().size() >= 1
-                    && wire.spec().size() <= 16)
-                return new Form(
-                        Family.WIRE,
-                        wire.spec().material().resolve(),
-                        wire.spec().materialAmount());
-            Form vanillaBlock = vanillaBlock(block, stack);
-            if (vanillaBlock != null) return vanillaBlock;
-        }
-        var data = ItemMaterialRegistry.base(stack.getItem()).orElse(null);
-        if (data == null
-                || data.prefix() == null
-                || data.components().size() != 1
-                || data.amount() != data.prefix().getMaterialWeight()) return null;
-        return form(data.prefix().getName(), data.material().resolve(), data.amount());
+        return form(stack, null);
     }
 
-    private static Form vanillaBlock(net.minecraft.world.level.block.Block block, ItemStack stack) {
-        Family family;
-        long units = GTValues.U * 9;
-        if (block == Blocks.IRON_BLOCK
-                || block == Blocks.GOLD_BLOCK
-                || block == Blocks.COPPER_BLOCK
-                || block == Blocks.NETHERITE_BLOCK) family = Family.INGOT;
-        else if (block == Blocks.DIAMOND_BLOCK
-                || block == Blocks.EMERALD_BLOCK
-                || block == Blocks.LAPIS_BLOCK
-                || block == Blocks.COAL_BLOCK) family = Family.GEM;
-        else if (block == Blocks.REDSTONE_BLOCK) family = Family.DUST;
-        else if (block == Blocks.RAW_IRON_BLOCK || block == Blocks.RAW_GOLD_BLOCK || block == Blocks.RAW_COPPER_BLOCK)
-            family = Family.VANILLA_RAW;
-        else return null;
-        var data = ItemMaterialRegistry.base(stack.getItem()).orElse(null);
-        if (data == null || data.components().size() != 1) return null;
-        GTMaterial material = data.material().resolve();
-        return material.isValid() ? new Form(family, material, units) : null;
+    private static Form form(ItemStack stack, Family requested) {
+        if (stack.isEmpty()) return null;
+        var item = stack.getItem();
+        // Reservations deliberately ignore stack data; actual insertions reject it above.
+        var plain = stack.isDamaged() || StackData.hasAnyData(stack) ? new ItemStack(item) : stack;
+        var identity = MaterialEquivalence.pureForm(plain);
+        if (identity != null) {
+            if (requested == Family.GEM_PLATE && ItemMaterialForms.acceptsAlias(item, identity, "plateGem"))
+                return new Form(
+                        requested, identity.material(), identity.prefix().getMaterialWeight());
+            var prefix = identity.prefix();
+            var form = form(prefix.getName(), identity.material(), prefix.getMaterialWeight());
+            if (requested == null || form != null && form.family == requested) return form;
+        }
+        var key = ItemMaterialForms.usableFormOf(plain);
+        if (key == null || !key.roles().isEmpty()) return null;
+        String prefix = key.name();
+        if (prefix.equals("rawVanilla") || prefix.equals("blockRawVanilla") || prefix.startsWith("wireGt")) {
+            var data = ItemMaterialRegistry.base(item).orElse(null);
+            if (data == null || data.components().size() != 1 || key.material() != data.material()) return null;
+            if (prefix.startsWith("wireGt")) {
+                var wire = form(prefix, data.material(), data.amount());
+                return wire != null && wire.units == data.amount() ? wire : null;
+            }
+            long units = prefix.equals("rawVanilla") ? GTValues.U : 9 * GTValues.U;
+            return data.amount() == 2 * units ? new Form(Family.VANILLA_RAW, data.material(), units) : null;
+        }
+        if (!(item instanceof BlockItem)) return null;
+        var block = MaterialEquivalence.pureBlockForm(plain);
+        if (block == null) return null;
+        var blockPrefix = block.blockPrefix();
+        return form(block.name(), block.material(), blockPrefix.getMaterialWeight());
     }
 
     private static Form form(String prefix, GTMaterial material, long units) {
         if (material == null || !material.isValid() || units <= 0) return null;
-        // GT6 OP.wireGt01..16 are one WIRE_BASED family. In this port they are
-        // normally physical ElectricWireBlock items, but retain the prefix path
-        // for material bindings supplied by another registration.
-        if (prefix.length() == 8
-                && prefix.startsWith("wireGt")
-                && Character.isDigit(prefix.charAt(6))
-                && Character.isDigit(prefix.charAt(7))) {
-            int size = (prefix.charAt(6) - '0') * 10 + prefix.charAt(7) - '0';
-            return size >= 1 && size <= 16 ? new Form(Family.WIRE, material, size * GTValues.U2) : null;
-        }
+        // Bare wire sizes 01..16 share one family at half a unit per strand.
+        int size = FormIdentity.bareWireSize(prefix);
+        if (size > 0) return new Form(Family.WIRE, material, size * GTValues.U2);
         Family family = switch (prefix) {
             case "dust", "dustSmall", "dustTiny", "dustDiv72", "blockDust" -> Family.DUST;
             case "ingot", "nugget", "billet", "chunkGt", "blockIngot" -> Family.INGOT;
@@ -260,31 +224,5 @@ public final class MassStorageMaterialForms {
         if (prefix.equals("oreRaw")) units = GTValues.U;
         else if (prefix.equals("blockRaw")) units = GTValues.U * 9;
         return family == null ? null : new Form(family, material, units);
-    }
-
-    private static long taggedUnits(Form stored, ItemStack candidate) {
-        // Forge's form-specific tags admit another mod's equivalent item. Broad
-        // gt6ce:material/<name> and forge:storage_blocks tags are ambiguous.
-        String material = MaterialEquivalence.materialName(stored.material);
-        return switch (stored.family) {
-            case DUST ->
-                tagged(candidate, "dusts", material)
-                        ? GTValues.U
-                        : tagged(candidate, "small_dusts", material)
-                                ? GTValues.U4
-                                : tagged(candidate, "tiny_dusts", material) ? GTValues.U9 : 0;
-            case INGOT ->
-                tagged(candidate, "ingots", material)
-                        ? GTValues.U
-                        : tagged(candidate, "nuggets", material) ? GTValues.U9 : 0;
-            case GEM -> tagged(candidate, "gems", material) ? GTValues.U : 0;
-            case PLATE -> tagged(candidate, "plates", material) ? GTValues.U : 0;
-            case RAW -> tagged(candidate, "raw_materials", material) ? GTValues.U : 0;
-            default -> 0;
-        };
-    }
-
-    private static boolean tagged(ItemStack candidate, String form, String material) {
-        return MaterialEquivalence.hasForgeTag(candidate, form + "/" + material);
     }
 }

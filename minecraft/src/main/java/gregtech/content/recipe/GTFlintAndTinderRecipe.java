@@ -35,7 +35,7 @@ public final class GTFlintAndTinderRecipe extends GTToolPatternRecipe {
     @Override
     protected GTMaterial classify(ItemStack stack, char letter, @Nullable GTMaterial material) {
         if (letter != 'T') return super.classify(stack, letter, material);
-        var form = gregtech.engine.material.MaterialEquivalence.form(stack);
+        var form = gregtech.engine.material.ItemMaterialForms.itemForm(stack);
         if (form == null) return null;
         GTMaterial found = form.material().resolve();
         if (found == null

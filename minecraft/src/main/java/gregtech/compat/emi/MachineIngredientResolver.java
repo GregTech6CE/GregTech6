@@ -3,6 +3,7 @@ package gregtech.compat.emi;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.compat.common.ViewerCandidates;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.material.MaterialDisplayBinding;
@@ -87,18 +88,16 @@ final class MachineIngredientResolver {
             choices.forEach(stack -> stack.setCount(1));
             return EmiSlots.candidates(candidates.of(choices), recipe.itemInputs[index].getCount());
         }
-        if (choices.isEmpty() && (recipe.exactItemInputs || recipe.hasItemInputGuard(index)))
-            return EmiStack.of(recipe.itemInputs[index]);
+        if (choices.isEmpty() && !recipe.allowsViewerAliases(index)) return EmiStack.of(recipe.itemInputs[index]);
         if (choices.isEmpty()) return ingredient(recipe.itemInputs[index]);
-        var expanded = new ArrayList<ItemStack>();
-        for (var stack : choices) {
-            if (!recipe.exactItemInputs && !recipe.hasItemInputGuard(index)) {
-                var preferred = gregtech.engine.material.MaterialUnification.canonical(stack);
-                if (preferred.getItem() != stack.getItem()) expanded.add(preferred.copyWithCount(1));
-            }
-            expanded.add(stack.copyWithCount(1));
+        var expanded = recipe.allowsViewerAliases(index) ? ViewerCandidates.withPreferred(choices) : choices;
+        // EMI reads the slot amount for its tree. Mixed display amounts instead belong to each option.
+        int count = recipe.itemInputs[index].getCount();
+        if (count > 1 && expanded.stream().allMatch(stack -> stack.getCount() == count)) {
+            expanded.forEach(stack -> stack.setCount(1));
+            return EmiSlots.candidates(candidates.of(expanded), count);
         }
-        return EmiSlots.candidates(candidates.of(expanded), recipe.itemInputs[index].getCount());
+        return EmiSlots.candidates(candidates.of(expanded), 1);
     }
 
     EmiIngredient ingredient(ItemStack stack) {

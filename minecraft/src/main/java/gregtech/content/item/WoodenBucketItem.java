@@ -48,7 +48,6 @@ public final class WoodenBucketItem extends TechItem {
         ItemMaterialRegistry.registerDeclared(
                 this,
                 new ItemComposition(
-                        null,
                         List.of(
                                 MaterialComponent.of(GTMaterialRegistry.get("Wood"), 3 * GTValues.U),
                                 MaterialComponent.of(GTMaterialRegistry.get(band.material()), GTValues.U)),

@@ -21,6 +21,13 @@ final class ItemMaterialContentFacts implements ItemMaterialRuntimeFacts.StoredC
     private ItemMaterialContentFacts() {}
 
     @Override
+    public boolean hasInvalidPayload(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem item
+                && item.getBlock() instanceof OreBlock
+                && OreBlock.validHost(stack) == null;
+    }
+
+    @Override
     public boolean hasStoredContents(ItemStack stack) {
         if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof LootChestBlock) {
             var loot = gregtech.bridge.stack.BlockEntityData.read(stack);

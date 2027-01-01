@@ -25,9 +25,9 @@ import gregtech.content.registry.GTWires;
 import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.tool.GTToolHelper;
@@ -726,7 +726,7 @@ public final class OriginalHandCraftingRules {
                 List<Item> matched = resolveAnchorItems(slotMatcher);
                 if (!matched.isEmpty()) {
                     slotItems.addAll(matched);
-                } else {
+                } else if (!current.key().tagsBound()) {
                     Item representative = representativeItem(slotMatcher);
                     if (representative != Items.AIR && representative != Items.BARRIER) {
                         slotItems.add(representative);
@@ -780,33 +780,15 @@ public final class OriginalHandCraftingRules {
             return exact.item() == Items.AIR ? Ingredient.EMPTY : Ingredient.of(exact.item());
         }
         if (matcher instanceof SlotMatcher.Tag tag) {
-            return tagCache.computeIfAbsent(tag.tag(), key -> {
-                List<Item> bound = boundTagItems(key);
-                if (!bound.isEmpty()) return Ingredient.of(key);
-                return tag.representative() != null && tag.representative() != Items.AIR
-                        ? Ingredient.of(tag.representative())
-                        : Ingredient.of(key);
-            });
+            return tagCache.computeIfAbsent(tag.tag(), Ingredient::of);
         }
         if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            var items = new LinkedHashSet<Item>(boundTagItems(tagWithExtras.tag()));
-            boolean addedExtra = false;
+            var values = new ArrayList<Ingredient.Value>();
+            values.add(new Ingredient.TagValue(tagWithExtras.tag()));
             for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR && extra != Items.BARRIER && items.add(extra)) {
-                    addedExtra = true;
-                }
+                if (extra != Items.AIR) values.add(new Ingredient.ItemValue(new ItemStack(extra)));
             }
-            if (!addedExtra && !items.isEmpty()) {
-                return tagCache.computeIfAbsent(tagWithExtras.tag(), Ingredient::of);
-            }
-            if (items.isEmpty()
-                    && tagWithExtras.representative() != null
-                    && tagWithExtras.representative() != Items.AIR) {
-                return Ingredient.of(tagWithExtras.representative());
-            }
-            return items.isEmpty()
-                    ? Ingredient.EMPTY
-                    : Ingredient.of(items.stream().map(ItemStack::new));
+            return Ingredient.fromValues(values.stream());
         }
         if (matcher instanceof SlotMatcher.Items items) {
             var stacks = new ArrayList<ItemStack>(items.items().size());
@@ -884,7 +866,7 @@ public final class OriginalHandCraftingRules {
             if (!isEligibleMaterial(material) || isCoated(material)) continue;
             ItemStack output = GTItems.getStack(MaterialPrefix.stick, material, 1);
             if (output.isEmpty()) continue;
-            String matName = MaterialEquivalence.materialName(material);
+            String matName = MaterialTagNames.materialName(material);
             for (MaterialPrefix inputForm : List.of(MaterialPrefix.ingot, MaterialPrefix.billet)) {
                 ItemStack input = GTItems.getStack(inputForm, material, 1);
                 if (input.isEmpty()) continue;
@@ -910,7 +892,7 @@ public final class OriginalHandCraftingRules {
             if (rod.isEmpty()) continue;
             SlotMatcher rodSlot = formMatcher(rod);
             if (rodSlot == null) continue;
-            String matName = MaterialEquivalence.materialName(material);
+            String matName = MaterialTagNames.materialName(material);
             for (int grade = 0; grade < CASING_PLATES.length; grade++) {
                 ItemStack plate = GTItems.getStack(CASING_PLATES[grade], material, 1);
                 ItemStack output = GTBlocks.getStack(CASING_BLOCKS[grade], material);
@@ -934,7 +916,7 @@ public final class OriginalHandCraftingRules {
     private static void finishRawToolHeads(Map<String, Entry> rows) {
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (!isEligibleMaterial(material)) continue;
-            String matName = MaterialEquivalence.materialName(material);
+            String matName = MaterialTagNames.materialName(material);
             for (String head : RAW_TOOL_HEADS) {
                 var raw = PrefixRegistry.byName("toolHeadRaw" + head);
                 var finished = PrefixRegistry.byName("toolHead" + head);
@@ -963,7 +945,7 @@ public final class OriginalHandCraftingRules {
             if (!isEligibleMaterial(material) || isCoated(material)) continue;
             ItemStack output = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, material, 1);
             if (output.isEmpty()) continue;
-            String matName = MaterialEquivalence.materialName(material);
+            String matName = MaterialTagNames.materialName(material);
             for (MaterialPrefix prefix : List.of(MaterialPrefix.plate, MaterialPrefix.plateGem)) {
                 ItemStack plate = GTItems.getStack(prefix, material, 1);
                 if (plate.isEmpty()) continue;
@@ -990,7 +972,7 @@ public final class OriginalHandCraftingRules {
         if (steelPlates == null || steelRings == null || steelCurvedPlates == null) return;
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (!isEligibleMaterial(material) || material.has(MaterialProperty.WOOD)) continue;
-            String matName = MaterialEquivalence.materialName(material);
+            String matName = MaterialTagNames.materialName(material);
             ItemStack chainsawHead = GTItems.getStack(MaterialPrefix.toolHeadChainsaw, material, 1);
             ItemStack chain = GTItems.getStack(MaterialPrefix.chain, material, 1);
             if (!chainsawHead.isEmpty() && !chain.isEmpty()) {
@@ -1090,7 +1072,7 @@ public final class OriginalHandCraftingRules {
 
     private static ItemStack anvilIngredient(GTMaterial material) {
         if ("Stone".equals(material.getName())) return new ItemStack(Items.STONE);
-        String type = MaterialEquivalence.materialName(material);
+        String type = MaterialTagNames.materialName(material);
         for (String candidate : new String[] {type, type.replace("_", "")}) {
             Item item = BuiltInRegistries.ITEM.get(Mc.gregtechId("stone_" + candidate + "_stone"));
             if (item != Items.AIR) return new ItemStack(item);
@@ -1362,7 +1344,7 @@ public final class OriginalHandCraftingRules {
         ItemStack stack = GTItems.getStack(prefix, material, 1);
         if (stack.isEmpty()) return null;
         ResourceLocation tagId = ResourceLocation.parse(
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material)));
+                MaterialTagNames.canonicalRecipeTag(prefix.getName(), MaterialTagNames.materialName(material)));
         return new SlotMatcher.Tag(ItemTags.create(tagId), stack.getItem());
     }
 

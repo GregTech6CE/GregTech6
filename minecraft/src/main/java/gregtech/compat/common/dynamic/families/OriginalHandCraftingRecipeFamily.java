@@ -569,7 +569,7 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
             }
             return stacks.isEmpty() ? List.of() : List.copyOf(stacks);
         });
-        if (!bound.isEmpty()) {
+        if (!bound.isEmpty() || BuiltInRegistries.ITEM.getTagNames().findAny().isPresent()) {
             return bound;
         }
         return representative != null && representative != Items.AIR
@@ -583,14 +583,18 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
             return exact.item() == Items.AIR ? ItemStack.EMPTY : new ItemStack(exact.item());
         }
         if (matcher instanceof SlotMatcher.Tag tag) {
-            if (tag.representative() != null && tag.representative() != Items.AIR) {
+            if (tag.representative() != null
+                    && tag.representative() != Items.AIR
+                    && tag.representative().builtInRegistryHolder().is(tag.tag())) {
                 return new ItemStack(tag.representative());
             }
             List<ItemStack> previews = tagPreviews(tag.tag(), null, tagPreviewCache);
             return previews.isEmpty() ? ItemStack.EMPTY : previews.get(0).copy();
         }
         if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            if (tagWithExtras.representative() != null && tagWithExtras.representative() != Items.AIR) {
+            if (tagWithExtras.representative() != null
+                    && tagWithExtras.representative() != Items.AIR
+                    && tagWithExtras.representative().builtInRegistryHolder().is(tagWithExtras.tag())) {
                 return new ItemStack(tagWithExtras.representative());
             }
             List<ItemStack> previews = tagPreviews(tagWithExtras.tag(), null, tagPreviewCache);

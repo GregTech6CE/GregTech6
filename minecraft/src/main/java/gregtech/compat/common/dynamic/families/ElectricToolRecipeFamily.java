@@ -1,7 +1,6 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
@@ -19,14 +18,11 @@ import gregtech.content.recipe.CraftingTools;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -270,13 +266,11 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             boolean modular,
             boolean direct,
             @Nullable RecipeManager manager) {
-        ItemStack headStack = GTItems.getStack(assembly.inputHeadPrefix(), material, 1);
-        Ingredient headIngredient = assembly.headIngredient(material);
-        SlotSpec headSlot = slotOf(headIngredient, List.of(headStack), false);
+        SlotSpec headSlot = ToolFamilySupport.slotFromIngredient(assembly.headIngredient(material), false);
         SlotSpec batterySlot = focusedBattery != null
                 ? SlotSpec.Exact.of(new ItemStack(focusedBattery))
-                : slotOf(assembly.batteryIngredient(), null, false);
-        if (headStack.isEmpty() || headSlot == null || batterySlot == null) return List.of();
+                : ToolFamilySupport.slotFromIngredient(assembly.batteryIngredient(), false);
+        if (headSlot.isEmpty() || batterySlot.isEmpty()) return List.of();
         ChemicalBatteryItem outputBattery = focusedBattery != null ? focusedBattery : assembly.defaultBattery();
         ItemStack output = assembly.item().assembled(material, outputBattery, 0L);
 
@@ -370,9 +364,10 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
                 boolean toolSymbol = assembly.isCraftingToolSymbol(symbol);
                 boolean remainder = !summary && toolSymbol;
                 Ingredient fixedIngredient = assembly.fixedDisplayIngredient(symbol);
-                List<ItemStack> preview = toolSymbol ? displayTools(fixedIngredient) : null;
-                SlotSpec fixed = slotOf(fixedIngredient, preview, remainder);
-                if (fixed == null) return null;
+                SlotSpec fixed = toolSymbol
+                        ? ToolFamilySupport.slotOf(displayTools(fixedIngredient), remainder)
+                        : ToolFamilySupport.slotFromIngredient(fixedIngredient, false);
+                if (fixed.isEmpty()) return null;
                 slots.set(cell, fixed);
             }
         }
@@ -387,24 +382,5 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             if (!usable.isEmpty()) display.add(usable);
         }
         return display;
-    }
-
-    /**
-     * One slot for an ingredient. Single-tag ingredients keep their tag so pattern encoders see the
-     * same material semantics as the real recipe; everything else becomes explicit candidates.
-     */
-    private static @Nullable SlotSpec slotOf(
-            Ingredient ingredient, @Nullable List<ItemStack> preview, boolean returnsRemainder) {
-        if (ingredient == null || ingredient.isEmpty()) return null;
-        List<ItemStack> stacks = preview != null ? preview : Arrays.asList(ingredient.getItems());
-        var kind = CraftingRecipeCompat.inspectPlainIngredient(ingredient, id -> false);
-        if (kind instanceof CraftingRecipeCompat.PlainIngredientKind.SingleTag tag) {
-            return new SlotSpec.Tag(
-                    TagKey.create(Registries.ITEM, tag.tagId()),
-                    ToolFamilySupport.copyNonEmpty(stacks),
-                    returnsRemainder);
-        }
-        SlotSpec slot = ToolFamilySupport.slotOf(stacks, returnsRemainder);
-        return slot.isEmpty() ? null : slot;
     }
 }

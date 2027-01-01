@@ -15,9 +15,9 @@ import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
@@ -221,14 +221,7 @@ public final class HandMaterialRules {
             return exact.item() == Items.AIR ? Ingredient.EMPTY : Ingredient.of(exact.item());
         }
         if (matcher instanceof SlotMatcher.Tag tag) {
-            return tagCache.computeIfAbsent(tag.tag(), key -> {
-                if (BuiltInRegistries.ITEM.getTagOrEmpty(key).iterator().hasNext()) {
-                    return Ingredient.of(key);
-                }
-                return tag.representative() != null && tag.representative() != Items.AIR
-                        ? Ingredient.of(tag.representative())
-                        : Ingredient.of(key);
-            });
+            return tagCache.computeIfAbsent(tag.tag(), Ingredient::of);
         }
         if (matcher instanceof SlotMatcher.Tool tool) {
             return toolCache.computeIfAbsent(tool, HandMaterialRules::toolIngredient);
@@ -1135,7 +1128,7 @@ public final class HandMaterialRules {
 
     private static SlotMatcher.Tag form(String prefix, GTMaterial material, ItemStack representative) {
         ResourceLocation tagId = ResourceLocation.parse(
-                MaterialEquivalence.canonicalRecipeTag(prefix, MaterialEquivalence.materialName(material)));
+                MaterialTagNames.canonicalRecipeTag(prefix, MaterialTagNames.materialName(material)));
         return new SlotMatcher.Tag(ItemTags.create(tagId), representative.getItem());
     }
 

@@ -9,8 +9,9 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.recipe.Recipe;
@@ -338,7 +339,7 @@ public final class GTMaterialDataRecipes {
             if (scanned == null) scanned = stack;
         }
         if (usb == null || scanned == null) return null;
-        GTMaterial material = scannable(scanned);
+        GTMaterial material = scannable(ItemMaterialForms.itemForm(scanned));
         if (material == null) return null;
         long nucleons = (long) material.getProtons() + material.getNeutrons();
         Recipe recipe = new Recipe(
@@ -356,20 +357,10 @@ public final class GTMaterialDataRecipes {
         return recipe;
     }
 
-    /** The material a scanned item is made of, or null when it carries none. */
     @Nullable
-    private static GTMaterial scannable(ItemStack stack) {
-        MaterialPrefix prefix = gregtech.content.item.MaterialItem.getPrefix(stack);
-        GTMaterial material = gregtech.content.item.MaterialItem.getMaterial(stack);
-        if (material == null || !material.isValid() || prefix == null) {
-            var data = ItemMaterialRegistry.get(stack);
-            if (data.isEmpty()) return null;
-            prefix = data.get().prefix();
-            material = data.get().material();
-        }
-        if (prefix == null || !prefix.isScannable()) return null;
-        material = material.resolve();
-        return material.isValid() && material.getId() > 0 ? material : null;
+    static GTMaterial scannable(@Nullable FormIdentity form) {
+        if (form == null || !form.prefix().isScannable()) return null;
+        return form.material().getId() > 0 ? form.material() : null;
     }
 
     // ── the matter replicator ────────────────────────────────────────────

@@ -20,9 +20,10 @@ class VanillaUnificationDefinitionsTest {
     }
 
     @Test
-    void extraPrefixesExposeSecondaryForms() {
-        assertEquals(List.of(MaterialPrefix.plateGem), VanillaUnificationDefinitions.extraPrefixes("glass_pane"));
-        assertTrue(VanillaUnificationDefinitions.extraPrefixes("iron_ore").isEmpty());
+    void glassPaneHasOnlyOneDirectionalUse() {
+        assertTrue(VanillaUnificationDefinitions.acceptsPane("plate", "Glass", "plateGem"));
+        assertTrue(!VanillaUnificationDefinitions.acceptsPane("plateGem", "Glass", "plate"));
+        assertTrue(!VanillaUnificationDefinitions.acceptsPane("plate", "Diamond", "plateGem"));
     }
 
     @Test
