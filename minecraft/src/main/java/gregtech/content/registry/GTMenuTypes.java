@@ -8,6 +8,7 @@ import gregtech.content.block.inventory.UsbSwitchBlock;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.BumbliaryContainerMenu;
+import gregtech.engine.inventory.menu.CreativeEnergyMenu;
 import gregtech.engine.inventory.menu.CreativeFluidTankMenu;
 import gregtech.engine.inventory.menu.DataSwitchMenu;
 import gregtech.engine.inventory.menu.FilterMenu;
@@ -46,6 +47,10 @@ public final class GTMenuTypes {
     public static final Supplier<MenuType<CreativeFluidTankMenu>> CREATIVE_FLUID_TANK = MENU_TYPES.register(
             "creative_fluid_tank",
             () -> create((id, inventory, buffer) -> new CreativeFluidTankMenu(id, inventory, buffer.readBlockPos())));
+
+    public static final Supplier<MenuType<CreativeEnergyMenu>> CREATIVE_ENERGY = MENU_TYPES.register(
+            "creative_energy",
+            () -> create((id, inventory, buffer) -> new CreativeEnergyMenu(id, inventory, buffer.readBlockPos())));
 
     public static final Supplier<MenuType<HopperContainerMenu>> GARBAGE_DUMP = MENU_TYPES.register(
             "garbage_dump", () -> create((id, inventory, buffer) -> new GarbageDumpContainerMenu(id, inventory)));

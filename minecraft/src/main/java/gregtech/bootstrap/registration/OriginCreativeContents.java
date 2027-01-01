@@ -34,6 +34,9 @@ public final class OriginCreativeContents {
 
         if (item instanceof BlockItem b) {
             var block = b.getBlock();
+            if (block instanceof gregtech.content.block.energy.CreativeEnergyBlock creative) {
+                return creative.spec().creativeTabFamily();
+            }
             String type = block.getClass().getSimpleName();
             if (type.equals("GTStoneBlock") || type.equals("GTStoneSlabBlock")) return "stones";
             // Original tabDecorations content: flowers, lilies, saplings, leaves and bales.

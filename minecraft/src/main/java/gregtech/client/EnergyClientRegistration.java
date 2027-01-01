@@ -16,6 +16,7 @@ import gregtech.content.material.Materials;
 import gregtech.content.registry.GTAxles;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTChemicalBatteries;
+import gregtech.content.registry.GTCreativeEnergy;
 import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.registry.GTFuelRods;
 import gregtech.content.registry.GTGearboxes;
@@ -66,6 +67,12 @@ public final class EnergyClientRegistration {
             if (!holder.isPresent()) continue;
             var block = holder.get();
             colors.registerRgb(block.spec().material().getColor(), block);
+        }
+        for (var holder : GTCreativeEnergy.all()) {
+            if (!holder.isPresent()) continue;
+            var block = holder.get();
+            var spec = block.spec();
+            colors.register((state, level, pos, layer) -> creativeEnergyTint(spec, layer), block);
         }
         for (var holder : GTLasers.all()) {
             if (holder.get() instanceof LaserConverterBlock laser) {
@@ -148,6 +155,12 @@ public final class EnergyClientRegistration {
             var block = holder.get();
             colors.registerRgb(block.spec().material().getColor(), block);
         }
+        for (var holder : GTCreativeEnergy.all()) {
+            if (!holder.isPresent()) continue;
+            var block = holder.get();
+            var spec = block.spec();
+            colors.registerRgb((stack, layer) -> creativeEnergyTint(spec, layer), block);
+        }
         for (var holder : GTChemicalBatteries.allRegistered()) {
             colors.registerRgb(
                     (stack, layer) -> layer == 0
@@ -193,6 +206,7 @@ public final class EnergyClientRegistration {
         renderers.blockEntity(GTChemicalBatteries.CHEMICAL_BATTERY.get(), ChemicalBatteryRenderer::new);
         renderers.blockEntity(GTBlockEntities.REACTOR_CORE.get(), ReactorRodRenderer::new);
         renderers.blockEntity(GTBlockEntities.REACTOR_CORE_2X2.get(), ReactorRodRenderer::new);
+        renderers.blockEntity(GTBlockEntities.CREATIVE_ENERGY.get(), TankCoverRenderer::new);
     }
 
     public static void clientSetup(ClientRegistrar.ClientSetup setup) {
@@ -208,6 +222,20 @@ public final class EnergyClientRegistration {
 
     private static int wireColor(int wireTint, boolean insulated, int layer) {
         return layer == 0 ? wireTint : (insulated && layer == 1) ? RUBBER_TINT : 0xFFFFFF;
+    }
+
+    private static int creativeEnergyTint(gregtech.engine.energy.CreativeEnergySpec spec, int layer) {
+        return switch (spec.modelStyle()) {
+            case SCHEME_D -> layer == 0 ? gregtech.engine.energy.CreativeEnergySpec.HULL_TINT : 0xFFFFFF;
+            case ENGINE_R1 ->
+                layer == 0
+                        ? gregtech.engine.energy.CreativeEnergySpec.HULL_TINT
+                        : (layer == 1 ? gregtech.engine.energy.CreativeEnergySpec.ENGINE_CORE_TINT : 0xFFFFFF);
+            case CUTOUT_BEVEL ->
+                layer == 0
+                        ? spec.accentColor()
+                        : (layer == 1 ? gregtech.engine.energy.CreativeEnergySpec.HULL_TINT : 0xFFFFFF);
+        };
     }
 
     private static List<Block> zpmDischargers() {

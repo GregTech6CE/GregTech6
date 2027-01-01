@@ -7,6 +7,7 @@ import gregtech.network.PacketSyncMaterialForms;
 import gregtech.network.PacketSyncOreGeneration;
 import gregtech.network.PacketSyncStructureLayouts;
 import gregtech.network.PacketTransport;
+import gregtech.network.PacketUpdateCreativeEnergy;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -20,7 +21,7 @@ public final class MachinePayloads {
     private MachinePayloads() {}
 
     /** Bumped on breaking mod/recipe network format changes; rejects mismatched clients at handshake. */
-    public static final String PROTOCOL = "8";
+    public static final String PROTOCOL = "9";
 
     public record ComponentCoversPayload(PacketSyncComponentCovers data) implements CustomPacketPayload {
         public static final Type<ComponentCoversPayload> TYPE = new Type<>(PacketSyncComponentCovers.ID);
@@ -95,6 +96,19 @@ public final class MachinePayloads {
         }
     }
 
+    public record UpdateCreativeEnergyPayload(PacketUpdateCreativeEnergy data) implements CustomPacketPayload {
+        public static final Type<UpdateCreativeEnergyPayload> TYPE = new Type<>(PacketUpdateCreativeEnergy.ID);
+        public static final StreamCodec<RegistryFriendlyByteBuf, UpdateCreativeEnergyPayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, payload) -> PacketUpdateCreativeEnergy.encode(payload.data(), buf),
+                        buf -> new UpdateCreativeEnergyPayload(PacketUpdateCreativeEnergy.decode(buf)));
+
+        @Override
+        public Type<UpdateCreativeEnergyPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         var required = event.registrar(PROTOCOL);
         required.playToClient(
@@ -118,6 +132,14 @@ public final class MachinePayloads {
         required.playToServer(
                 SetCreativeTankFluidPayload.TYPE,
                 SetCreativeTankFluidPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        payload.data().apply(serverPlayer);
+                    }
+                }));
+        required.playToServer(
+                UpdateCreativeEnergyPayload.TYPE,
+                UpdateCreativeEnergyPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer serverPlayer) {
                         payload.data().apply(serverPlayer);
@@ -180,6 +202,11 @@ public final class MachinePayloads {
         @Override
         public void sendSetCreativeTankFluid(PacketSetCreativeTankFluid packet) {
             PacketDistributor.sendToServer(new SetCreativeTankFluidPayload(packet));
+        }
+
+        @Override
+        public void sendUpdateCreativeEnergy(PacketUpdateCreativeEnergy packet) {
+            PacketDistributor.sendToServer(new UpdateCreativeEnergyPayload(packet));
         }
     }
 }

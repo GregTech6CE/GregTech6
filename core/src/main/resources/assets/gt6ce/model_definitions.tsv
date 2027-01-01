@@ -1782,7 +1782,16 @@ item/creative_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/creative_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee
 item/creative_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/creative_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
+item/creative_cu_cooler	gt6ce:block/machine/creative_energy/creative_cu_cooler		
+item/creative_eu_dynamo	gt6ce:block/machine/energy/creative_eu_dynamo		
 item/creative_fluid_tank	gt6ce:block/machine/tank_creative		
+item/creative_hu_heater	gt6ce:block/machine/creative_energy/creative_hu_heater_item		
+item/creative_ku_engine	gt6ce:block/machine/engine/creative_ku_engine		
+item/creative_lu_laser	gt6ce:block/machine/creative_energy/creative_lu_laser		
+item/creative_mu_magnet	gt6ce:block/machine/creative_energy/creative_mu_magnet		
+item/creative_qu_energizer	gt6ce:block/machine/energy/creative_qu_energizer		
+item/creative_rf_engine	gt6ce:block/machine/engine/creative_rf_engine		
+item/creative_ru_motor	gt6ce:block/machine/creative_energy/creative_ru_motor		
 item/crusher_wheels	gt6ce:block/machine/multiblock/crusher_wheels		
 item/cryo_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
 item/cryo_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble

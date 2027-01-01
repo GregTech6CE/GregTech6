@@ -44,7 +44,8 @@ public final class BlockHarvestPolicy {
 
     public static boolean handHarvestable(Block block) {
         if (block instanceof gregtech.content.block.machine.TankBlock
-                || block instanceof gregtech.content.block.machine.CreativeFluidTankBlock) return true;
+                || block instanceof gregtech.content.block.machine.CreativeFluidTankBlock
+                || block instanceof gregtech.content.block.energy.CreativeEnergyBlock) return true;
         return source(block)
                 .map(SourceBlockProperties.Params::handHarvestable)
                 .orElse(!(block instanceof GTMachineBlock)
@@ -53,7 +54,8 @@ public final class BlockHarvestPolicy {
 
     public static Tool tool(Block block) {
         if (block instanceof gregtech.content.block.machine.TankBlock
-                || block instanceof gregtech.content.block.machine.CreativeFluidTankBlock) return Tool.WRENCH;
+                || block instanceof gregtech.content.block.machine.CreativeFluidTankBlock
+                || block instanceof gregtech.content.block.energy.CreativeEnergyBlock) return Tool.WRENCH;
         var original = source(block);
         if (original.isPresent()) return Tool.valueOf(original.get().tool().toUpperCase(java.util.Locale.ROOT));
         if (block instanceof MaterialPipeBlock pipe)
@@ -105,7 +107,8 @@ public final class BlockHarvestPolicy {
 
     public static int level(Block block) {
         if (block instanceof gregtech.content.block.machine.TankBlock
-                || block instanceof gregtech.content.block.machine.CreativeFluidTankBlock) return 0;
+                || block instanceof gregtech.content.block.machine.CreativeFluidTankBlock
+                || block instanceof gregtech.content.block.energy.CreativeEnergyBlock) return 0;
         var original = source(block);
         if (original.isPresent()) return original.get().level();
         if (block instanceof MaterialPipeBlock pipe) return pipe.harvestLevel();

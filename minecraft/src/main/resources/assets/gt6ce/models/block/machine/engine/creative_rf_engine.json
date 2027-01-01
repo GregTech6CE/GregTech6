@@ -1,0 +1,407 @@
+{
+  "loader": "forge:composite",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    }
+  },
+  "children": {
+    "back_plate_colored": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "hull": "gt6ce:block/machines/casing/hull"
+      },
+      "elements": [
+        {
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            16,
+            2
+          ],
+          "faces": {
+            "north": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "south": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "east": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "west": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "up": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "down": {
+              "texture": "#hull",
+              "tintindex": 0
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:solid"
+    },
+    "back_plate_overlay": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "front": "gt6ce:block/machines/shared_overlay/cryo_flux_overlay_side"
+      },
+      "elements": [
+        {
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            16,
+            2
+          ],
+          "faces": {
+            "north": {
+              "texture": "#front"
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:cutout"
+    },
+    "engine_hull_overlay": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "hull": "gt6ce:block/machines/creative_energy/rf_engine_hull_r1_crimson"
+      },
+      "elements": [
+        {
+          "from": [
+            3,
+            3,
+            0
+          ],
+          "to": [
+            13,
+            13,
+            16
+          ],
+          "faces": {
+            "east": {
+              "texture": "#hull",
+              "uv": [
+                3,
+                0,
+                13,
+                16
+              ],
+              "rotation": 90
+            },
+            "west": {
+              "texture": "#hull",
+              "uv": [
+                3,
+                0,
+                13,
+                16
+              ],
+              "rotation": 90
+            },
+            "up": {
+              "texture": "#hull",
+              "uv": [
+                3,
+                0,
+                13,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#hull",
+              "uv": [
+                3,
+                0,
+                13,
+                16
+              ]
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:cutout"
+    },
+    "engine_core_colored": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "engine": "gt6ce:block/machines/casing/kinetic_electric_colored_engine"
+      },
+      "elements": [
+        {
+          "from": [
+            4,
+            4,
+            0
+          ],
+          "to": [
+            12,
+            12,
+            16
+          ],
+          "faces": {
+            "east": {
+              "texture": "#engine",
+              "tintindex": 1
+            },
+            "west": {
+              "texture": "#engine",
+              "tintindex": 1
+            },
+            "up": {
+              "texture": "#engine",
+              "tintindex": 1
+            },
+            "down": {
+              "texture": "#engine",
+              "tintindex": 1
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:cutout"
+    },
+    "front_plate_colored": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "hull": "gt6ce:block/machines/casing/hull"
+      },
+      "elements": [
+        {
+          "from": [
+            0,
+            0,
+            14
+          ],
+          "to": [
+            16,
+            16,
+            16
+          ],
+          "faces": {
+            "north": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "south": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "east": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "west": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "up": {
+              "texture": "#hull",
+              "tintindex": 0
+            },
+            "down": {
+              "texture": "#hull",
+              "tintindex": 0
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:solid"
+    },
+    "cage_colored": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "cage": "gt6ce:block/machines/casing/kinetic_electric_colored_cage"
+      },
+      "elements": [
+        {
+          "from": [
+            1,
+            1,
+            1
+          ],
+          "to": [
+            15,
+            15,
+            15
+          ],
+          "faces": {
+            "east": {
+              "texture": "#cage",
+              "tintindex": 0
+            },
+            "west": {
+              "texture": "#cage",
+              "tintindex": 0
+            },
+            "up": {
+              "texture": "#cage",
+              "tintindex": 0
+            },
+            "down": {
+              "texture": "#cage",
+              "tintindex": 0
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:cutout"
+    },
+    "cage_overlay": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "cage": "gt6ce:block/machines/shared_overlay/kinetic_electric_overlay_cage"
+      },
+      "elements": [
+        {
+          "from": [
+            1,
+            1,
+            1
+          ],
+          "to": [
+            15,
+            15,
+            15
+          ],
+          "faces": {
+            "east": {
+              "texture": "#cage"
+            },
+            "west": {
+              "texture": "#cage"
+            },
+            "up": {
+              "texture": "#cage"
+            },
+            "down": {
+              "texture": "#cage"
+            }
+          }
+        }
+      ],
+      "render_type": "minecraft:cutout"
+    }
+  },
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "gt6ce:block/machines/casing/hull"
+  }
+}

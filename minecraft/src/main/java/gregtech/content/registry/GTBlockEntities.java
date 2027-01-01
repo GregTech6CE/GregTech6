@@ -221,6 +221,15 @@ public final class GTBlockEntities {
                                     GTTanks.CREATIVE_FLUID_TANK.get())
                             .build(null));
 
+    public static final Supplier<BlockEntityType<gregtech.content.blockentity.energy.CreativeEnergyBlockEntity>>
+            CREATIVE_ENERGY = BLOCK_ENTITIES.register(
+                    "creative_energy",
+                    () -> BlockEntityType.Builder.of(
+                                    MachineDefinition.fixed(
+                                            gregtech.content.blockentity.energy.CreativeEnergyBlockEntity::new),
+                                    GTCreativeEnergy.allBlocks())
+                            .build(null));
+
     public static final Supplier<BlockEntityType<CrucibleCrossingBlockEntity>> CRUCIBLE_CROSSING =
             BLOCK_ENTITIES.register(
                     "crucible_crossing",

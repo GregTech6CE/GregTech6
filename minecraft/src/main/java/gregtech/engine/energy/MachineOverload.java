@@ -31,25 +31,23 @@ public final class MachineOverload {
     public static void apply(BlockEntity machine, long size, EnergyType type) {
         var level = machine.getLevel();
         if (level == null || level.isClientSide) return;
+        // When overload breaking/explosions are disabled, stay completely silent and avoid log spam.
+        if (!GregTechConfig.breakByOverload()) return;
         var pos = machine.getBlockPos();
-        boolean exploded = false;
-        if (GregTechConfig.breakByOverload()) {
-            float power = type == null ? 0.1F : OriginalRotaryConverter.overloadPower(size, type);
-            exploded = tryExplode(machine, GregTechConfig.explodeByOverload() ? power : 0.1F);
+        float power = type == null ? 0.1F : OriginalRotaryConverter.overloadPower(size, type);
+        boolean exploded = tryExplode(machine, GregTechConfig.explodeByOverload() ? power : 0.1F, type);
+        if (!exploded) {
+            playOverloadSound(level, pos, type);
         }
-        // GT6 maps kinetic interruption to random.break, even with both damage options disabled.
-        boolean kinetic = type != null && GregTechTags.Energy.ALL_KINETIC.contains(type);
-        if (kinetic) level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1, 1);
-        else if (!exploded) playExplosionSound(level, pos);
         LOGGER.warn("Machine overcharged at {} with {} {}", pos, size, type == null ? "unknown energy" : type.name());
     }
 
     /** Direct source explode(), also used by the automatic hammer's deliberate overload exception. */
     public static void explode(BlockEntity machine, float power) {
-        tryExplode(machine, power);
+        tryExplode(machine, power, null);
     }
 
-    private static boolean tryExplode(BlockEntity machine, float power) {
+    private static boolean tryExplode(BlockEntity machine, float power, EnergyType type) {
         var level = machine.getLevel();
         if (level == null
                 || level.isClientSide
@@ -70,12 +68,18 @@ public final class MachineOverload {
                     power,
                     Level.ExplosionInteraction.BLOCK);
         } else {
-            playExplosionSound(level, pos);
+            playOverloadSound(level, pos, type);
         }
         return true;
     }
 
-    private static void playExplosionSound(Level level, BlockPos pos) {
-        level.playSound(null, pos, Mc.sound(SoundEvents.GENERIC_EXPLODE), SoundSource.BLOCKS, 1, 1);
+    private static void playOverloadSound(Level level, BlockPos pos, EnergyType type) {
+        if (type != null && GregTechTags.Energy.ALL_KINETIC.contains(type)) {
+            level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1, 1);
+        } else if (type != null && GregTechTags.Energy.ALL_ELECTRIC.contains(type)) {
+            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, 1);
+        } else {
+            level.playSound(null, pos, Mc.sound(SoundEvents.GENERIC_EXPLODE), SoundSource.BLOCKS, 1, 1);
+        }
     }
 }

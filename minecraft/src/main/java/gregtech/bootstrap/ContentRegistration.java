@@ -107,6 +107,7 @@ public final class ContentRegistration {
         gregtech.content.registry.GTGearboxes.registerAll(registrar);
         gregtech.content.registry.GTGearboxes.bootstrap();
         gregtech.content.registry.GTEnergyNodes.registerAll(registrar);
+        gregtech.content.registry.GTCreativeEnergy.registerAll(registrar);
         gregtech.content.registry.GTAxles.registerAll(registrar);
         gregtech.content.registry.GTAxles.bootstrap();
         gregtech.content.registry.GTEngines.registerAll(registrar);

@@ -20,6 +20,8 @@ public interface PacketTransport {
 
     void sendSetCreativeTankFluid(PacketSetCreativeTankFluid packet);
 
+    void sendUpdateCreativeEnergy(PacketUpdateCreativeEnergy packet);
+
     static void bind(PacketTransport transport) {
         Holder.bind(transport);
     }

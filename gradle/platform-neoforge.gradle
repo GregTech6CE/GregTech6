@@ -147,11 +147,13 @@ def modProperties = [
         api_version: project(':api').version.toString()
 ]
 
-// Rewrites composite model JSON documents from Forge's canonical loader id to NeoForge's
-// loader id while preserving original CRLF/LF line endings byte-for-byte across platforms.
+// Rewrites composite model JSON documents from Forge's canonical loader/face-data ids to NeoForge's
+// equivalents while preserving original CRLF/LF line endings byte-for-byte across platforms.
 class CompositeModelLoaderFilter extends java.io.FilterReader {
     private static final java.util.regex.Pattern COMPOSITE_LOADER_PATTERN = java.util.regex.Pattern.compile(
             '(?s)\\A(\\s*\\{.*?"loader"\\s*:\\s*")forge:composite(".*)\\z')
+    private static final java.util.regex.Pattern FORGE_DATA_PATTERN = java.util.regex.Pattern.compile(
+            '"forge_data"(\\s*:)')
 
     CompositeModelLoaderFilter(Reader input) {
         super(transform(input))
@@ -169,11 +171,18 @@ class CompositeModelLoaderFilter extends java.io.FilterReader {
             input.close()
         }
         String content = buffer.toString()
-        if (!content.contains('forge:composite')) {
+        boolean hasComposite = content.contains('forge:composite')
+        boolean hasForgeData = content.contains('"forge_data"')
+        if (!hasComposite && !hasForgeData) {
             return new StringReader(content)
         }
-        return new StringReader(
-                COMPOSITE_LOADER_PATTERN.matcher(content).replaceFirst('$1neoforge:composite$2'))
+        if (hasComposite) {
+            content = COMPOSITE_LOADER_PATTERN.matcher(content).replaceFirst('$1neoforge:composite$2')
+        }
+        if (hasForgeData) {
+            content = FORGE_DATA_PATTERN.matcher(content).replaceAll('"neoforge_data"$1')
+        }
+        return new StringReader(content)
     }
 }
 
@@ -184,7 +193,7 @@ apply from: rootProject.file('gradle/incremental-resources.gradle')
 tasks.named('processResources', ProcessResources).configure {
     filteringCharset = 'UTF-8'
     inputs.properties(modProperties)
-    inputs.property('compositeModelLoaderFilter', 'neoforge:composite:v1')
+    inputs.property('compositeModelLoaderFilter', 'neoforge:composite+neoforge_data:v2')
     filesMatching('META-INF/neoforge.mods.toml') {
         expand(modProperties)
     }

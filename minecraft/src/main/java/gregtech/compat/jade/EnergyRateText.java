@@ -25,6 +25,7 @@ final class EnergyRateText {
                 .withStyle(ChatFormatting.GRAY)
                 .append(" ")
                 .append(amount.copy().withStyle(ChatFormatting.WHITE))
+                .append(" ")
                 .append(unit)
                 .append(Component.literal("/t").withStyle(ChatFormatting.WHITE)));
         if (details && min != max) {

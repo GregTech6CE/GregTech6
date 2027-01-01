@@ -22,6 +22,35 @@ final class OmniEnergyInfo {
             info.line("axle_rating", axle.maxSpeed(), axle.maxPower());
         } else if (entity instanceof EnergyNodeBlockEntity node) {
             appendNode(info, node);
+        } else if (entity instanceof CreativeEnergyBlockEntity creative) {
+            var spec = creative.spec();
+            var control = creative.machineControl(null);
+            info.state(control.enabled(), control.running());
+            if (spec.dualParam()) {
+                info.leftLine(
+                        "creative_rate",
+                        new JadeInspection.Label(spec.rateLabelKey()),
+                        creative.rate(),
+                        spec.energyType().name());
+                info.leftLine(
+                        "creative_packets",
+                        new JadeInspection.Label(spec.packetLabelKey()),
+                        creative.packets(),
+                        spec.packetUnit());
+                info.energyRate(
+                        "creative_total",
+                        creative.totalOutput(),
+                        creative.totalOutput(),
+                        creative.totalOutput(),
+                        spec.energyType().name());
+            } else {
+                info.energyRate(
+                        "output",
+                        creative.totalOutput(),
+                        creative.rate(),
+                        creative.totalOutput(),
+                        spec.energyType().name());
+            }
         } else if (entity instanceof LaserConverterBlockEntity converter) {
             var spec = converter.spec();
             var control = converter.machineControl(null);

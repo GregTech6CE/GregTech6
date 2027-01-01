@@ -8,6 +8,7 @@ import gregtech.network.PacketSyncMaterialForms;
 import gregtech.network.PacketSyncOreGeneration;
 import gregtech.network.PacketSyncStructureLayouts;
 import gregtech.network.PacketTransport;
+import gregtech.network.PacketUpdateCreativeEnergy;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +24,7 @@ public final class GTPackets {
     private GTPackets() {}
 
     /** Bumped on breaking mod/recipe network format changes; rejects mismatched clients at handshake. */
-    public static final String PROTOCOL = "8";
+    public static final String PROTOCOL = "9";
 
     public static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(GregTech.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -72,6 +73,13 @@ public final class GTPackets {
                 PacketSyncMaterialForms::decode,
                 GTPackets::handleMaterialForms,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(
+                packetId++,
+                PacketUpdateCreativeEnergy.class,
+                PacketUpdateCreativeEnergy::encode,
+                PacketUpdateCreativeEnergy::decode,
+                GTPackets::handleUpdateCreativeEnergy,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         ORE_GENERATION.registerMessage(
                 0,
                 PacketSyncOreGeneration.class,
@@ -125,6 +133,14 @@ public final class GTPackets {
         network.setPacketHandled(true);
     }
 
+    private static void handleUpdateCreativeEnergy(
+            PacketUpdateCreativeEnergy packet, Supplier<NetworkEvent.Context> context) {
+        var network = context.get();
+        ServerPlayer sender = network.getSender();
+        network.enqueueWork(() -> packet.apply(sender));
+        network.setPacketHandled(true);
+    }
+
     private static final class ForgeTransport implements PacketTransport {
         @Override
         public void sendComponentCovers(ServerPlayer player, PacketSyncComponentCovers packet) {
@@ -155,6 +171,11 @@ public final class GTPackets {
 
         @Override
         public void sendSetCreativeTankFluid(PacketSetCreativeTankFluid packet) {
+            CHANNEL.sendToServer(packet);
+        }
+
+        @Override
+        public void sendUpdateCreativeEnergy(PacketUpdateCreativeEnergy packet) {
             CHANNEL.sendToServer(packet);
         }
     }

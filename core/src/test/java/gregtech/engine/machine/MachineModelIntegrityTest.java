@@ -40,14 +40,15 @@ import org.junit.jupiter.api.Test;
  */
 class MachineModelIntegrityTest {
     /** Rows in the shipped table: one per live orthogonal machine model. */
-    private static final int TABLE_ROWS = 846;
+    private static final int TABLE_ROWS = 850;
     /**
      * The machine art budget. The client builds some sprite paths itself, so those files keep
      * their own names and cannot be merged; with that pinned set (including {@code endergarbage/bin/overlay/},
      * the 45 restored original cover textures, the three-state {@code arcwelder} front overlays,
-     * and the 3 {@code tanks/creative/overlay/} cutouts) the merged folder stays inside the 999 target.
+     * the 3 {@code tanks/creative/overlay/} cutouts, and the 14 {@code creative_energy/} sprites)
+     * the merged folder stays inside the 1013 target.
      */
-    private static final int MAX_MACHINE_PNGS = 999;
+    private static final int MAX_MACHINE_PNGS = 1013;
 
     private static final int TABLE_COLUMNS = 15;
     private static final String TABLE = "machine_models.tsv";

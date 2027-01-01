@@ -232,6 +232,7 @@ public final class FamilyBlockstateGenerators {
                 addFluidAttachments(result);
                 addSensors(result);
                 addEnergyMachines(result);
+                addCreativeEnergyProducers(result);
                 addTracks(result);
                 addWoodSlabs(result);
                 current = Collections.unmodifiableMap(result);
@@ -350,6 +351,26 @@ public final class FamilyBlockstateGenerators {
                     List.of(MACHINE + "energy/" + machine.name(), MACHINE + "energy/" + machine.name() + "_active");
             for (String tier : machine.tiers()) {
                 put(out, machine.name() + "_" + tier, models, variants);
+            }
+        }
+    }
+
+    /** Creative infinite energy producers: six-way facing + active flag without uvlock so ∞ wraps the barrel. */
+    private static void addCreativeEnergyProducers(Map<String, String> out) {
+        List<Variant> twoModel = flagVariants("active", 1, false);
+        List<Variant> singleModel = flagVariants("active", 0, false);
+        for (gregtech.engine.energy.CreativeEnergySpec spec : gregtech.engine.energy.CreativeEnergySpec.values()) {
+            String id = spec.id();
+            switch (spec.modelStyle()) {
+                case SCHEME_D ->
+                    put(out, id, List.of(MACHINE + "energy/" + id, MACHINE + "energy/" + id + "_active"), twoModel);
+                case ENGINE_R1 -> put(out, id, List.of(MACHINE + "engine/" + id), singleModel);
+                case CUTOUT_BEVEL ->
+                    put(
+                            out,
+                            id,
+                            List.of(MACHINE + "creative_energy/" + id, MACHINE + "creative_energy/" + id + "_active"),
+                            twoModel);
             }
         }
     }
