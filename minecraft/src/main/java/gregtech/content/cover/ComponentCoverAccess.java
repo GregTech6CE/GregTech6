@@ -19,12 +19,14 @@
 package gregtech.content.cover;
 
 import gregtech.bridge.fluid.FluidAdapters;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.TransferSource;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -47,10 +49,7 @@ public final class ComponentCoverAccess {
 
     private static boolean itemFilter(PanelCoverHost host, Direction side, ItemStack stack) {
         return CoverUtilityBehaviors.itemFilterPermits(
-                CoverAdmission.activeCover(host, side),
-                host.isCoverStopped(),
-                stack,
-                host.coverOwner().getLevel().registryAccess());
+                CoverAdmission.activeCover(host, side), host.isCoverStopped(), stack, coverLookup(host));
     }
 
     public static boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount stack, boolean filling) {
@@ -65,10 +64,12 @@ public final class ComponentCoverAccess {
 
     private static boolean fluidFilter(PanelCoverHost host, Direction side, FluidAmount stack) {
         return CoverUtilityBehaviors.fluidFilterPermits(
-                CoverAdmission.activeCover(host, side),
-                host.isCoverStopped(),
-                stack,
-                host.coverOwner().getLevel().registryAccess());
+                CoverAdmission.activeCover(host, side), host.isCoverStopped(), stack, coverLookup(host));
+    }
+
+    private static HolderLookup.Provider coverLookup(PanelCoverHost host) {
+        var level = host.coverOwner().getLevel();
+        return level != null ? level.registryAccess() : RegistryContext.current();
     }
 
     public static GTItemHandler items(PanelCoverHost host, Direction side, GTItemHandler inner) {

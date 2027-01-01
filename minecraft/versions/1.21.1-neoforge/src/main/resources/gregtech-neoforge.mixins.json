@@ -8,7 +8,6 @@
     "AbstractMinecartSpeedCapMixin",
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
-    "ComponentCoverCapabilitiesMixin",
     "ConstructionRecipeMixin",
     "CraftingFormPositionMixin",
     "CrucibleCavityBaseFireMixin",

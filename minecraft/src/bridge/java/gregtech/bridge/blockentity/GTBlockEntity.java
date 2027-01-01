@@ -47,7 +47,7 @@ public abstract class GTBlockEntity extends BlockEntity {
         super(type, pos, state);
     }
 
-    /** Applied to the resolved provider, including handlers attached by other mods. */
+    /** Applied to sided item and fluid capabilities resolved through {@link GTBlockEntity}. */
     public interface SidedAccess {
         boolean filtersSide(Direction side);
 
@@ -138,7 +138,13 @@ public abstract class GTBlockEntity extends BlockEntity {
     /** Resolves item capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
     @Nullable
     public final IItemHandler resolveItemCapability(@Nullable Direction side) {
-        return isRemoved() ? null : ItemHandlerAdapters.toNative(getItemCapability(side));
+        if (isRemoved()) return null;
+        GTItemHandler handler = getItemCapability(side);
+        if (handler == null) return null;
+        if (side != null && this instanceof SidedAccess access && access.filtersSide(side)) {
+            handler = access.filterItems(side, handler);
+        }
+        return ItemHandlerAdapters.toNative(handler);
     }
 
     /** Resolves version-neutral fluid capability if live; returns {@code null} once removed. */
@@ -150,7 +156,13 @@ public abstract class GTBlockEntity extends BlockEntity {
     /** Resolves fluid capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
     @Nullable
     public final IFluidHandler resolveFluidCapability(@Nullable Direction side) {
-        return isRemoved() ? null : FluidAdapters.toNative(getFluidCapability(side));
+        if (isRemoved()) return null;
+        GTFluidHandler handler = getFluidCapability(side);
+        if (handler == null) return null;
+        if (side != null && this instanceof SidedAccess access && access.filtersSide(side)) {
+            handler = access.filterFluids(side, handler);
+        }
+        return FluidAdapters.toNative(handler);
     }
 
     /** Resolves energy capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
