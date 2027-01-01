@@ -72,6 +72,16 @@ public final class MaterialGeneration implements AutoCloseable {
         return view == null ? 0 : view.revision();
     }
 
+    static ItemMaterialRegistry.CompositionState compositionState(long bootstrapRevision, boolean explicitClosed) {
+        var view = read();
+        long generation = view == null ? 0 : view.revision();
+        return new ItemMaterialRegistry.CompositionState(
+                explicitClosed ? bootstrapRevision + generation : bootstrapRevision,
+                generation,
+                view != null && view.ready(),
+                explicitClosed);
+    }
+
     static boolean ready() {
         var view = read();
         return view != null && view.ready();

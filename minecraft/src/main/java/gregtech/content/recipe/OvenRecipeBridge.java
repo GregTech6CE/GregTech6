@@ -9,7 +9,9 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -54,6 +56,7 @@ public final class OvenRecipeBridge {
 
     static void mirror(RecipeManager manager, RegistryAccess access) {
         List<RecipeLookupCompat.RecipeEntry> rewritten = new ArrayList<>();
+        var replacements = cookingReplacementInputs();
         int mirrored = 0;
         int unsmelted = 0;
         int dropped = 0;
@@ -72,6 +75,7 @@ public final class OvenRecipeBridge {
                                                     && !stack.is(net.minecraft.world.item.Items.BARRIER)))) continue;
             ItemStack result = resultOf(recipe, access);
             boolean cooking = recipe.getType() == RecipeType.SMELTING || recipe.getType() == RecipeType.BLASTING;
+            var inputStack = cooking ? firstInput(recipe) : ItemStack.EMPTY;
             boolean retained = cooking && isRetainedVanillaSmelting(recipeId, recipe, result);
             // GT6 Loader_Recipes_Furnace removes every cooking row whose input and output both
             // carry GT material data; the listener rows add the proper ones back below. Without this a
@@ -81,13 +85,13 @@ public final class OvenRecipeBridge {
             if (cooking
                     && !retained
                     && !recipeId.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
-                    && oreDicted(firstInput(recipe))
-                    && oreDicted(result)
-                    && hasPublishedCookingReplacement(firstInput(recipe))) {
+                    && replacements.contains(inputStack.getItem())
+                    && oreDicted(inputStack)
+                    && oreDicted(result)) {
                 dropped++;
                 continue;
             }
-            boolean vanillaRawIron = retained && firstInput(recipe).is(net.minecraft.world.item.Items.RAW_IRON);
+            boolean vanillaRawIron = retained && inputStack.is(net.minecraft.world.item.Items.RAW_IRON);
             boolean neverFurnace = cooking && (MachineRecipeMaps.isNeverFurnace(result) || vanillaRawIron);
 
             if (neverFurnace) {
@@ -472,17 +476,16 @@ public final class OvenRecipeBridge {
         return gregtech.engine.material.ItemMaterialRegistry.hasMaterialProcessingRule(stack);
     }
 
-    /** A foreign cooking row is removable only when a concrete GT furnace row covers the same item. */
-    private static boolean hasPublishedCookingReplacement(ItemStack input) {
-        if (input == null || input.isEmpty()) return false;
+    /** Rows imported during this pass must not displace later smelting or blasting recipes. */
+    private static Set<Item> cookingReplacementInputs() {
+        var inputs = new HashSet<Item>();
         for (var row : MachineRecipeMaps.Furnace.recipeRows) {
             if (!row.enabled || row.hidden || hasFluidInput(row)) continue;
             ItemStack candidate = firstStack(row.itemInputs);
             ItemStack output = firstStack(row.itemOutputs);
-            if (!candidate.isEmpty() && candidate.getCount() == 1 && candidate.is(input.getItem()) && !output.isEmpty())
-                return true;
+            if (!candidate.isEmpty() && candidate.getCount() == 1 && !output.isEmpty()) inputs.add(candidate.getItem());
         }
-        return false;
+        return inputs;
     }
 
     /**

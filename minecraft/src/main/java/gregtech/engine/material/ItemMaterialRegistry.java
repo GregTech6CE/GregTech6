@@ -144,8 +144,8 @@ public final class ItemMaterialRegistry {
     }
 
     public static CompositionState compositionState() {
-        var revision = compositionRevision();
-        return new CompositionState(revision, MaterialGeneration.revision(), tagInputReady(), explicitClosed);
+        boolean closed = explicitClosed;
+        return MaterialGeneration.compositionState(bootstrapRevision, closed);
     }
 
     /** Validate deferred replacements before sealing process-static data. */

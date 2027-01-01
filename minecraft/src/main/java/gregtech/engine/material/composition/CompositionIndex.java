@@ -17,16 +17,19 @@ public final class CompositionIndex {
         this.diagnostics = Map.copyOf(resolved);
         var ordered = new LinkedHashMap<Item, ItemComposition>();
         var byMaterial = new IdentityHashMap<GTMaterial, List<Item>>();
-        resolved.keySet().stream()
-                .sorted(Comparator.comparing(item -> String.valueOf(BuiltInRegistries.ITEM.getKey(item))))
-                .forEach(item -> {
-                    var data = resolved.get(item).selected();
-                    ordered.put(item, data);
-                    if (data.components().size() == 1 && data.amount() > 0)
-                        byMaterial
-                                .computeIfAbsent(data.material().resolve(), ignored -> new ArrayList<>())
-                                .add(item);
-                });
+        record Row(String id, Item item, ItemComposition data) {}
+        var rows = new ArrayList<Row>(resolved.size());
+        resolved.forEach((item, resolution) ->
+                rows.add(new Row(String.valueOf(BuiltInRegistries.ITEM.getKey(item)), item, resolution.selected())));
+        rows.sort(Comparator.comparing(Row::id));
+        for (var row : rows) {
+            var data = row.data();
+            ordered.put(row.item(), data);
+            if (data.components().size() == 1 && data.amount() > 0)
+                byMaterial
+                        .computeIfAbsent(data.material().resolve(), ignored -> new ArrayList<>())
+                        .add(row.item());
+        }
         byMaterial.replaceAll((key, list) -> List.copyOf(list));
         this.byMaterial = Collections.unmodifiableMap(byMaterial);
         this.entries = Collections.unmodifiableMap(ordered);

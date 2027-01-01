@@ -122,13 +122,16 @@ public final class MachineRecipeOverlay {
         return build(manager, access, prepareRecipes, publishRecipes, true, false);
     }
 
-    /** The loader has already bound the incoming tags. Never recover a previous world's bindings. */
+    /**
+     * The loader has already bound the incoming tags. Never recover a previous world's bindings.
+     * Only a full publication includes the furnace bridge and commits a successful material stamp.
+     */
     private static synchronized Result build(
             RecipeManager manager,
             RegistryAccess access,
             Runnable prepareRecipes,
             Runnable publishRecipes,
-            boolean bridge,
+            boolean fullPublication,
             boolean degraded) {
         try (var materials = MaterialGeneration.begin()) {
             long current = ++generation;
@@ -137,35 +140,45 @@ public final class MachineRecipeOverlay {
                 ensureBaseline();
                 ExternalOreProcessing.bindTagForms(manager, access);
                 prepareRecipes.run();
-                if (degraded) recover(materials);
-                else {
-                    try {
-                        applyGeneration(manager, access, current);
-                    } catch (RuntimeException failure) {
-                        LOGGER.error(
-                                "[gregtech] Machine overlay {} failed; keeping current tags and baseline only",
-                                current,
-                                failure);
-                        recover(materials);
-                    }
+            } catch (RuntimeException failure) {
+                recover(materials, failure);
+                materials.publish();
+                throw failure;
+            }
+
+            RuntimeException overlayFailure = null;
+            if (!degraded) {
+                try {
+                    applyGeneration(manager, access, current);
+                } catch (RuntimeException failure) {
+                    LOGGER.error(
+                            "[gregtech] Machine overlay {} failed; keeping current tags and baseline only",
+                            current,
+                            failure);
+                    overlayFailure = failure;
+                    degraded = true;
                 }
-                if (bridge && !lastResult.failed()) publishFurnace(manager, access);
+            }
+            if (degraded) recover(materials, overlayFailure);
+
+            try {
+                if (fullPublication && !degraded) publishFurnace(manager, access);
                 publishRecipes.run();
             } catch (RuntimeException failure) {
                 // Even a failed final manager swap must invalidate the old tag-derived caches.
-                recover(materials);
+                if (!degraded) recover(materials, failure);
+                if (overlayFailure != null && overlayFailure != failure) failure.addSuppressed(overlayFailure);
                 materials.publish();
                 throw failure;
             }
             materials.publish();
-            if (bridge && !lastResult.failed()) MaterialPublication.commit(lastPublication);
+            if (fullPublication && !degraded) MaterialPublication.commit(lastPublication);
             return lastResult;
         }
     }
 
     private static Result applyGeneration(RecipeManager manager, RegistryAccess access, long current) {
         clearFurnace();
-        ensureBaseline();
         long started = System.nanoTime();
         int moved = restoreBaselines();
         long restoreMillis = (System.nanoTime() - started) / 1_000_000L;
@@ -217,8 +230,18 @@ public final class MachineRecipeOverlay {
         return lastResult;
     }
 
+    private static void recover(MaterialGeneration materials, RuntimeException cause) {
+        try {
+            restoreBaselineOnly(materials);
+        } catch (RuntimeException recoveryFailure) {
+            if (cause == null || cause == recoveryFailure) throw recoveryFailure;
+            cause.addSuppressed(recoveryFailure);
+            throw cause;
+        }
+    }
+
     /** Drops every overlay-owned row and returns the maps to their captured baseline. */
-    private static void recover(MaterialGeneration materials) {
+    private static void restoreBaselineOnly(MaterialGeneration materials) {
         materials.degrade();
         ArcWelderRecipes.invalidateMaterials();
         lastPublication = MaterialPublication.current();

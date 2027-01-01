@@ -37,7 +37,10 @@ import gregtech.engine.material.MaterialMass;
 import gregtech.engine.material.MaterialPublication;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.sensor.PhysicalItemMass;
+import gregtech.gametest.MaterialTagProbeFixture;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +60,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
@@ -282,6 +286,7 @@ public final class MaterialReloadTests {
     public static void twoRealReloadsPreserveOwnedRecipes(GameTestHelper helper) {
         assertIndependentTagForms(helper);
         assertAddonProcessTags(helper);
+        var materialTags = reloadInputs(helper);
         var server = helper.getLevel().getServer();
         var packs = List.copyOf(server.getPackRepository().getSelectedIds());
         int applications = MachineRecipeOverlay.applications();
@@ -296,8 +301,10 @@ public final class MaterialReloadTests {
         server.reloadResources(packs).thenCompose(ignored -> {
             helper.assertTrue(MachineRecipeOverlay.applications() == applications + 1,
                     "the first reload applies one overlay");
+            helper.assertTrue(materialTags.equals(reloadInputs(helper)), "first reload changed material tag members");
             return server.reloadResources(packs);
         }).thenRun(() -> {
+            helper.assertTrue(materialTags.equals(reloadInputs(helper)), "second reload changed material tag members");
             var current = GTMaterialRegistry.registeredNames();
             helper.assertTrue(current.size() == identities.size(), "reloads preserve the material and alias count");
             identities.forEach((name, material) -> helper.assertTrue(current.get(name) == material,
@@ -308,10 +315,51 @@ public final class MaterialReloadTests {
         await(helper, applications, owned, bath, previous, nativeForms, done, failure);
     }
 
+    private static Map<ResourceLocation, Set<Item>> reloadInputs(GameTestHelper helper) {
+        var result = new HashMap<ResourceLocation, Set<Item>>();
+        BuiltInRegistries.ITEM.getTagNames().filter(tag -> tag.location().toString().startsWith("gt6ce:material/"))
+                .forEach(tag -> {
+                    var members = new HashSet<Item>();
+                    for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) members.add(holder.value());
+                    if (!members.isEmpty()) result.put(tag.location(), members);
+                });
+        var level = helper.getLevel();
+        for (var type : List.of(RecipeType.SMELTING, RecipeType.BLASTING)) {
+            var output = TestRecipeCompat.assembleCooking(level.getRecipeManager(), type,
+                    new ItemStack(Items.NETHER_GOLD_ORE), level);
+            helper.assertTrue(output.is(Items.GOLD_INGOT) && output.getCount() == 1,
+                    type + " must retain the vanilla nether gold ore recipe");
+        }
+        var carbide = ResourceLocation.fromNamespaceAndPath("gt6ce", "material/tungsten_carbide");
+        helper.assertTrue(result.containsKey(carbide), "missing tungsten carbide material tag");
+        helper.assertFalse(result.get(carbide).contains(item("extruder_shape_plate")),
+                "recipe-derived mold composition must not feed back into material tags");
+        return result;
+    }
+
+    private static void assertCurrentIronTag(GameTestHelper helper) {
+        var id = MaterialTagProbeFixture.EXT_IRON_INGOT;
+        var item = BuiltInRegistries.ITEM.get(id);
+        var form = FormIdentity.item(MaterialPrefix.ingot, Materials.Iron);
+        helper.assertTrue(ItemMaterialForms.origin(item) == ItemMaterialForms.Origin.TAG
+                        && form.equals(ItemMaterialForms.formOf(item)),
+                "the degraded generation retains the external iron ingot form");
+        var data = ItemMaterialRegistry.base(item).orElseThrow();
+        helper.assertTrue(data.components().size() == 1 && data.material() == Materials.Iron && data.amount() == GTValues.U,
+                "the external ingot retains one unit of iron");
+        helper.assertTrue(ItemMaterialForms.aliases().getOrDefault(form.key(), List.of()).contains(item)
+                        && ItemMaterialRegistry.materialItems(Materials.Iron).contains(item),
+                "both reverse indexes include the external ingot");
+        var iron = new MaterialKey("Iron");
+        var binding = new MaterialFormBinding(iron, new FormKey("ingot"), MaterialFormKind.ITEM, id.toString(), GTValues.U);
+        helper.assertTrue(MaterialViews.catalog().formBindings().find(iron).contains(binding),
+                "the public catalog includes the external ingot");
+    }
+
     private static void assertIndependentTagForms(GameTestHelper helper) {
         var first = item("glowtus_white");
         var second = item("glowtus_red");
-        var before = ItemMaterialRegistry.compositionRevision();
+        var before = ItemMaterialRegistry.compositionState();
         var aliases = ItemMaterialForms.aliases();
         var sword = new ItemStack(Items.IRON_SWORD);
         var wrongAmount = FormIdentity.item(MaterialPrefix.dust, Materials.Glowstone);
@@ -323,7 +371,7 @@ public final class MaterialReloadTests {
                     Items.GLASS_PANE, wrongAmount, item("planks_treated"), wrongMaterial), Map.of()));
             var otherThread = java.util.concurrent.CompletableFuture.supplyAsync(() ->
                     ItemMaterialForms.aliases() == aliases && ItemMaterialForms.origin(first) == null
-                            && ItemMaterialRegistry.compositionRevision() == before);
+                            && ItemMaterialRegistry.compositionState().equals(before));
             helper.assertTrue(otherThread.join(), "an independent reader cannot observe the in-progress material build");
             helper.assertTrue(ItemMaterialForms.origin(first) == ItemMaterialForms.Origin.TAG
                     && ItemMaterialForms.registeredForms(first).isEmpty()
@@ -345,7 +393,7 @@ public final class MaterialReloadTests {
                     "damage preserves declared identity but excludes usable recipe forms");
         }
         helper.assertTrue(ItemMaterialForms.aliases() == aliases && ItemMaterialForms.origin(first) == null
-                && ItemMaterialRegistry.compositionRevision() == before,
+                && ItemMaterialRegistry.compositionState().equals(before),
                 "an unpublished build must not change either online index");
     }
 
@@ -396,6 +444,7 @@ public final class MaterialReloadTests {
             helper.assertTrue(MachineRecipeOverlay.generation() == failed, "sync does not retry a failed generation");
             helper.assertTrue(ItemMaterialForms.revision() > beforeFailure && ItemMaterialForms.formOf(screw) == null
                     && ItemMaterialRegistry.tagInputReady(), "failed overlay publishes this generation without the old screw alias");
+            assertCurrentIronTag(helper);
             var drill = gregtech.content.tool.ElectricToolAssembly.MINING_DRILL;
             var chassis = RecipeLookupCompat.byKey(manager, drill.chassisRecipeId());
             helper.assertTrue(chassis != null && chassis.getIngredients().stream().noneMatch(slot -> slot.test(screw)),
@@ -428,13 +477,41 @@ public final class MaterialReloadTests {
                             && ItemMaterialRegistry.compositionRevision() > committed.compositionRevision()
                             && ItemMaterialRegistry.tagInputReady() && ItemMaterialRegistry.base(mold).isEmpty(),
                     "a failed swap after furnace publication must publish a fresh baseline");
+            assertCurrentIronTag(helper);
         } finally {
             MachineRecipeLifecycle.tags(true);
         }
+        assertFailedDegradedSwap(helper);
         assertFurnaceMarkers(helper);
         assertCraftingCompositions(helper);
         assertProductionCompositions(helper);
         helper.succeed();
+    }
+
+    private static void assertFailedDegradedSwap(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var scratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/broken_marker");
+        RecipeLookupCompat.replaceUnique(scratch, List.of(RecipeLookupCompat.entry(id, MachineDatapackRecipe.addition(id, null))));
+        var committed = MaterialPublication.current();
+        var degraded = new AtomicReference<ItemMaterialRegistry.CompositionState>();
+        var abort = new IllegalStateException("failed degraded swap");
+        try {
+            MachineRecipeOverlay.publishPrepared(scratch, access, () -> {}, () -> {
+                degraded.set(ItemMaterialRegistry.compositionState());
+                throw abort;
+            });
+            helper.fail("degraded publication must attempt the final swap");
+        } catch (IllegalStateException failure) {
+            helper.assertTrue(failure == abort && failure.getSuppressed().length == 1,
+                    "a failed degraded swap retains the original overlay error");
+            helper.assertTrue(ItemMaterialRegistry.compositionState().equals(degraded.get())
+                            && MaterialPublication.current() == committed,
+                    "a failed degraded swap must not repeat recovery or commit a stamp");
+            assertCurrentIronTag(helper);
+        } finally {
+            MachineRecipeLifecycle.tags(true);
+        }
     }
 
     private static void assertCraftingCompositions(GameTestHelper helper) {

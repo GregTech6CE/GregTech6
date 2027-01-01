@@ -458,7 +458,7 @@ public final class MaterialViews {
         return published;
     }
 
-    /** Publishes registered native forms after the platform registry has finished binding content. */
+    /** Builds and validates the form bindings without publishing them to catalog readers. */
     public static MaterialFormBindings buildContent(List<MaterialFormBinding> bindings) {
         if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.READY || published == null)
             throw new IllegalStateException("Material definitions must be READY before content bindings");

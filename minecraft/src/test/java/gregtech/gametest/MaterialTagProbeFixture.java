@@ -44,11 +44,11 @@ import net.minecraftforge.registries.RegisterEvent;
  * machine-processing isolation. Lives only on the test classpath and is never packaged.
  */
 @EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
-final class MaterialTagProbeFixture extends AbstractPackResources {
+public final class MaterialTagProbeFixture extends AbstractPackResources {
     static final String NAMESPACE = "gt6ce_tag_probe";
     static final ResourceLocation EXT_IRON_ORE = id("ext_iron_ore");
     static final ResourceLocation EXT_IRON_BLOCK = id("ext_iron_block");
-    static final ResourceLocation EXT_IRON_INGOT = id("ext_iron_ingot");
+    public static final ResourceLocation EXT_IRON_INGOT = id("ext_iron_ingot");
     static final ResourceLocation EXT_UNPACKABLE_BLOCK = id("ext_unpackable_block");
     static final ResourceLocation EXT_COPPER_WIRE = id("ext_copper_wire");
     static final ResourceLocation EXT_IRON_ROD = id("ext_iron_rod");

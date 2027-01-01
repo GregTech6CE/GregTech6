@@ -241,7 +241,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
             if (registered.isEmpty()) {
                 // Physical-only declarations contribute a material tag, never a form inferred from their weight.
                 if (identity == null) {
-                    gregtech.engine.material.ItemMaterialRegistry.declared(item)
+                    gregtech.engine.material.ItemMaterialRegistry.explicit(item)
                             .filter(data -> data.components().size() == 1)
                             .ifPresent(data -> addMaterial(byMaterial, data.material(), id.toString()));
                 }

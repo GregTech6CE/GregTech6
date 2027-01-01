@@ -18,7 +18,7 @@
 
 ## 原版炉授权、纯形态识别与耐久缩放
 
-- **炉规则准入与成分描述分离**：拥有成分不代表有权改写原版熔炼或拆除原版高炉行。`CORRECTION`、`BLOCK_WEIGHT` 与常规描述性 `VANILLA_JSON` 的默认 `MaterialProcessingAuthority` 为 `DENY`（仅当 JSON 显式以 `inherit` 继承统一化规则时放行）；`hasMaterialProcessingRule(ItemStack)` 只考察**胜出来源**，被淘汰的底层候选不能激活炉规则。
+- **炉规则准入与成分描述分离**：拥有成分不代表有权改写原版熔炼或拆除原版高炉行。`CORRECTION`、`BLOCK_WEIGHT` 与常规描述性 `VANILLA_JSON` 的默认 `MaterialProcessingAuthority` 为 `DENY`（仅当 JSON 显式以 `inherit` 继承统一化规则时放行）；`hasMaterialProcessingRule(ItemStack)` 只考察**胜出来源**，被淘汰的底层候选不能激活炉规则。炉桥在开始镜像前固定可替代的 GT 炉输入，本轮导入的普通熔炉行不能据此删除高炉配方。
 - **物理成分不携带前缀**：`ItemComposition` 只保存组分、主材料和来源。注册时，`MaterialItemCompositions` 可用前缀的重量声明生成默认物理候选；回收覆盖与配方反推不能改变[部件身份](properties-forms-and-tags.md#物品形态与物理成分分离)。仅有成分也不会自动获得形态。
 - **耐久缩放边界**：`ItemCompositionScaling.scale()` 按现存耐久与最大耐久的比例使用防溢出整数算法缩算剩余组分。若损坏导致原主材料余量降为 0 而副金属仍有剩余，缩放结果保持“无有效主材料”标识，绝不把残余副金属提拔伪装为主材料。
 
@@ -55,7 +55,7 @@
 
 - **显式层一次性封闭**：显式成分与统一化绑定在进程生命周期内不可重载；全部显式生产端注册并验证通过后，设置 `explicitClosed` 锁死，之后拒绝任何显式层写入。
 - **代次发布**：`MaterialGeneration` 从静态基线开始，同步构建线程通过作用域读取本代形态、成分、反查和目录，其余线程只读已发布不可变快照。依次构建标签、工作台、机器制造、反推成分、回收和炉桥，在配方管理器替换后切换材料视图。机器 overlay 失败则清除半套动态行，以本次标签和安全机器基线降级，不复用上代标签或失败行反推成分。不可安全构建的动态回收、炉桥停用。下次正常重载恢复。
-- **视图拆分**：`base()` 与 `entries()` 面向日常消费与回收生成；`declared()` 排除外部 Tag 派生，用于不接受外部 Tag 回导的内部生产端；`compositionDiagnosis()` 暴露胜出、覆盖与降级落选原因供审计与诊断。
+- **视图拆分**：`base()` 与 `entries()` 面向日常消费与回收生成；`declared()` 排除外部 Tag 派生，但可能含配方反推成分。生成材料标签时，无形态的物品只读取 `explicit()`，避免把上代反推结果写回标签。`compositionState()` 的版本与就绪状态来自同一份视图；`compositionDiagnosis()` 暴露胜出、覆盖与降级落选原因供审计与诊断。
 
 ## 容器、库存内容物与纯形状区分
 
