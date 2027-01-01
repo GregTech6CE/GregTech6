@@ -132,9 +132,13 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide) {
-            level.sendBlockUpdated(pos, state, state, 3);
+        if (level.isClientSide) {
+            if (level.getBlockEntity(pos) instanceof CreativeFluidTankBlockEntity tank) {
+                tank.previewClientFluid(stack, level.registryAccess());
+            }
+            return;
         }
+        level.sendBlockUpdated(pos, state, state, 3);
     }
 
     @Nullable

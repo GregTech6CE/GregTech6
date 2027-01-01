@@ -1,6 +1,8 @@
 package gregtech.bridge.platform;
 
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.client.model.data.ModelData;
@@ -45,6 +47,20 @@ public final class ModelValues {
 
     public static boolean has(BlockEntity blockEntity, Key<?> key) {
         return blockEntity.getModelData().has(key.property);
+    }
+
+    /** Queries loader {@code ModelData} at {@code pos}, safe on chunk-meshing worker slices (e.g. Sodium). */
+    @Nullable
+    public static <T> T get(@Nullable BlockAndTintGetter level, @Nullable BlockPos pos, Key<T> key) {
+        if (level == null || pos == null) return null;
+//? if >=1.21.1 {
+        /*return level.getModelData(pos).get(key.property);
+*///?} else {
+        var manager = level.getModelDataManager();
+        if (manager == null) return null;
+        ModelData at = manager.getAt(pos);
+        return at == null ? null : at.get(key.property);
+//?}
     }
 
     public static ModelValues fromRaw(@Nullable Object raw) {

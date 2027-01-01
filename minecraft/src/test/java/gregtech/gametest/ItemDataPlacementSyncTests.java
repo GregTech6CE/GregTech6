@@ -1,21 +1,29 @@
 package gregtech.gametest;
 
 import gregtech.api.material.GTValues;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
+import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTStorageContainers;
+import gregtech.content.registry.GTTanks;
+import gregtech.engine.fluid.CreativeFluidTankData;
+import gregtech.engine.fluid.CreativeFluidTankTint;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.bridge.stack.BlockEntityData;
-import gregtech.bridge.stack.NbtCompat;
-import gregtech.bridge.platform.Mc;
 import gregtech.testcompat.TestGameCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -35,6 +43,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
@@ -242,6 +251,103 @@ public final class ItemDataPlacementSyncTests {
                         && missingModePreview.stored() == 0L
                         && missingModePreview.template().is(Items.IRON_INGOT),
                 "client preview merges default gt.mode=0 and preserves template like server");
+
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void creativeFluidTankPlacementCloneAndFluidChangeSync(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var player = mockPlayer(helper);
+        BlockPos floor = helper.absolutePos(new BlockPos(3, 0, 1));
+        BlockPos pos = floor.above();
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+
+        var tankBlock = GTTanks.CREATIVE_FLUID_TANK.get();
+        FluidAmount fuel = GTFluids.amount("Fuel", CreativeFluidTankData.CANONICAL_AMOUNT);
+        FluidAmount water = FluidAmount.of(Fluids.WATER, CreativeFluidTankData.CANONICAL_AMOUNT);
+        FluidAmount lava = FluidAmount.of(Fluids.LAVA, CreativeFluidTankData.CANONICAL_AMOUNT);
+        helper.assertTrue(!fuel.isEmpty(), "gt6ce:fuel must be registered");
+
+        // Pre-colored texture fluid (Fuel) keeps its semantic yellow representative color rather than 0xFFFFFFFF gray.
+        var fuelEntry = GTFluids.entryForFluid(fuel.fluid());
+        helper.assertTrue(
+                fuelEntry != null
+                        && FluidVisualPolicy.rawTint(fuelEntry) == 0xFFFFFF00
+                        && CreativeFluidTankTint.normalizeFluidTint(FluidVisualPolicy.rawTint(fuelEntry)) == 0xECEC2A,
+                "Fuel must resolve to yellow representative tint rather than neutral gray");
+
+        ItemStack fuelTankItem = CreativeFluidTankData.createStack(fuel, lookup);
+        ItemStack waterTankItem = CreativeFluidTankData.createStack(water, lookup);
+
+        // 1. Server placement preserves locked fluid, and client preview does not mutate server state.
+        placeItem(helper, level, player, tankBlock, floor, fuelTankItem);
+        BlockState placedState = level.getBlockState(pos);
+        var placed = (CreativeFluidTankBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(
+                placed != null && placed.lockedFluid().sameFluid(fuel),
+                "server placement must preserve fuel on creative fluid tank");
+        placed.previewClientFluid(waterTankItem, lookup);
+        helper.assertTrue(
+                placed.lockedFluid().sameFluid(fuel), "previewClientFluid must not mutate server creative tank state");
+
+        // 2. Pick-block clone (onGetCloneItemStack) preserves the locked fluid payload cleanly.
+        ItemStack cloned = TestGameCompat.cloneItemStack(placedState, level, pos, player);
+        helper.assertTrue(
+                CreativeFluidTankData.read(cloned, lookup).sameFluid(fuel),
+                "onGetCloneItemStack must preserve locked fuel on cloned creative fluid tank");
+
+        // 3. Client first-frame preview via setPlacedBy loads cloned fuel into lockedFluid + MODEL_FLUID without dirtying.
+        var clientLevel = new ClientPreviewTestLevel(level);
+        var preview = GTBlockEntities.CREATIVE_FLUID_TANK.get().create(pos, placedState);
+        clientLevel.attach(pos, placedState, preview);
+        tankBlock.setPlacedBy(clientLevel, pos, placedState, null, cloned);
+        helper.assertTrue(
+                preview.lockedFluid().sameFluid(fuel)
+                        && fuel.sameFluid(ModelValues.get(preview, CreativeFluidTankBlockEntity.MODEL_FLUID))
+                        && clientLevel.blockUpdates() > 0
+                        && clientLevel.blockEntityChanges() == 0
+                        && clientLevel.comparatorUpdates() == 0,
+                "CreativeFluidTankBlock#setPlacedBy must preview cloned fluid and refresh ModelData on frame 0");
+
+        // 4. Authoritative chunk snapshot (handleUpdateTag) corrects mismatched preview and updates MODEL_FLUID.
+        var snapshotReplica = GTBlockEntities.CREATIVE_FLUID_TANK.get().create(pos, placedState);
+        clientLevel.attach(pos, placedState, snapshotReplica);
+        tankBlock.setPlacedBy(clientLevel, pos, placedState, null, waterTankItem);
+        clientLevel.resetCounters();
+        ClientPreviewTestLevel.applyUpdateTag(snapshotReplica, NbtCompat.getUpdateTag(placed, lookup), lookup);
+        helper.assertTrue(
+                snapshotReplica.lockedFluid().sameFluid(fuel)
+                        && fuel.sameFluid(ModelValues.get(snapshotReplica, CreativeFluidTankBlockEntity.MODEL_FLUID))
+                        && clientLevel.blockUpdates() > 0,
+                "chunk snapshot must correct mismatched preview and trigger client redraw");
+
+        // 5. Server fluid change (Fuel -> Lava -> Empty) syncs via onDataPacket and refreshes MODEL_FLUID each time.
+        var packetReplica = GTBlockEntities.CREATIVE_FLUID_TANK.get().create(pos, placedState);
+        clientLevel.attach(pos, placedState, packetReplica);
+        tankBlock.setPlacedBy(clientLevel, pos, placedState, null, cloned);
+        clientLevel.resetCounters();
+
+        placed.setLockedFluid(lava);
+        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
+        helper.assertTrue(
+                packetReplica.lockedFluid().sameFluid(lava)
+                        && lava.sameFluid(ModelValues.get(packetReplica, CreativeFluidTankBlockEntity.MODEL_FLUID))
+                        && clientLevel.blockUpdates() > 0,
+                "onDataPacket after fluid change to lava must update client fluid, ModelData, and redraw");
+
+        clientLevel.resetCounters();
+        placed.setLockedFluid(FluidAmount.EMPTY);
+        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
+        FluidAmount clearedModelFluid = ModelValues.get(packetReplica, CreativeFluidTankBlockEntity.MODEL_FLUID);
+        helper.assertTrue(
+                packetReplica.lockedFluid().isEmpty()
+                        && clearedModelFluid != null
+                        && clearedModelFluid.isEmpty()
+                        && clientLevel.blockUpdates() > 0,
+                "onDataPacket after clearing fluid must reset client fluid and ModelData to empty and redraw");
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         helper.succeed();

@@ -1,7 +1,7 @@
 package gregtech.client;
 
-import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.material.Materials;
@@ -41,12 +41,14 @@ public final class LogisticsClientRegistration {
             colors.register(
                     (state, level, pos, layer) -> {
                         if (layer != 0) return 0xFFFFFF;
-                        if (level != null
+                        FluidAmount fluid = ModelValues.get(level, pos, CreativeFluidTankBlockEntity.MODEL_FLUID);
+                        if (fluid == null
+                                && level != null
                                 && pos != null
                                 && level.getBlockEntity(pos) instanceof CreativeFluidTankBlockEntity tank) {
-                            return creativeTankTint(tank.lockedFluid());
+                            fluid = tank.lockedFluid();
                         }
-                        return CreativeFluidTankTint.EMPTY_TINT;
+                        return creativeTankTint(fluid);
                     },
                     GTTanks.CREATIVE_FLUID_TANK.get());
         }
@@ -153,6 +155,6 @@ public final class LogisticsClientRegistration {
 
     private static int creativeTankTint(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return CreativeFluidTankTint.EMPTY_TINT;
-        return CreativeFluidTankTint.normalizeFluidTint(ClientFluidVisuals.tintColor(fluid));
+        return CreativeFluidTankTint.normalizeFluidTint(FluidAppearance.representativeTint(fluid));
     }
 }

@@ -10,6 +10,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,6 +31,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Test-only player and block-interaction compatibility helpers across Forge 1.20.1 and NeoForge 1.21.1.
@@ -134,6 +137,12 @@ public final class TestGameCompat {
             BlockHitResult hit) {
         return state.useItemOn(stack, level, player, hand, hit).consumesAction();
     }
+
+    public static ItemStack cloneItemStack(BlockState state, Level level, BlockPos pos, Player player) {
+        return state.getBlock()
+                .getCloneItemStack(
+                        state, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false), level, pos, player);
+    }
 *///?} else {
     /** Creates a mock player configured for {@code gameType} (survival or creative). */
     public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
@@ -187,6 +196,11 @@ public final class TestGameCompat {
             InteractionHand hand,
             BlockHitResult hit) {
         return state.use(level, player, hand, hit).consumesAction();
+    }
+
+    /** Invokes pick-block cloning across Forge 1.20.1 and NeoForge 1.21.1. */
+    public static ItemStack cloneItemStack(BlockState state, Level level, BlockPos pos, Player player) {
+        return state.getBlock().getCloneItemStack(level, pos, state);
     }
 //?}
 }
