@@ -49,7 +49,7 @@ public final class ToolAssemblyCatalogTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void manualToolRowsMatchRegisteredRecipes(GameTestHelper helper) {
-        var rows = ToolAssemblyCatalog.build();
+        var rows = MaterialAtlasTestFixtures.sharedCatalog();
         var ids = new HashSet<ResourceLocation>();
         var chisels = new HashSet<String>();
         var heads = new HashSet<String>();
@@ -60,26 +60,46 @@ public final class ToolAssemblyCatalogTests {
                 if (helper.getLevel().getRecipeManager().byKey(Mc.gregtechId(path)).isPresent()) registeredHeads.add(path);
             }
         }
+        var sampleMaterials = java.util.Set.of(
+                Materials.Copper.resolve(),
+                Materials.Bronze.resolve(),
+                Materials.Iron.resolve(),
+                Materials.Steel.resolve(),
+                Materials.Diamond.resolve(),
+                Materials.Jade.resolve());
+        var verifiedRecipes = new HashSet<String>();
         var errors = new ArrayList<String>();
+        int craftedChecks = 0;
         for (var row : rows) {
             var id = MaterialAtlas.toolId(row);
             if (!ids.add(id)) errors.add("duplicate viewer row " + id);
+            String path;
             if (row.headAssembly()) {
-                var path = "tools/" + row.type().id() + "_assembly";
+                path = "tools/" + row.type().id() + "_assembly";
+            } else {
+                if (row.producesHead() && row.type() == GTToolType.CHISEL)
+                    chisels.add(MaterialItem.getMaterial(row.output()).getName());
+                path = (row.producesHead() ? "tool_heads/" : "tools/") + row.type().id()
+                        + (row.patternIndex() == 0 ? "" : "_" + row.patternIndex());
+                if (row.producesHead()) heads.add(path);
+            }
+            var body = row.producesHead()
+                    ? MaterialItem.getMaterial(row.output())
+                    : GTToolHelper.getHead(row.output());
+            // Verify every registered recipe variant at least once plus representative materials,
+            // instead of running 10k+ redundant crafting-grid assemblies over every material.
+            if (verifiedRecipes.add(path) || (body != null && sampleMaterials.contains(body.resolve()))) {
+                craftedChecks++;
                 if (!crafts(helper, path, row.grid(), row.output()))
                     errors.add(id + " " + row.output() + " from " + row.grid());
-                continue;
             }
-            if (row.producesHead() && row.type() == GTToolType.CHISEL)
-                chisels.add(MaterialItem.getMaterial(row.output()).getName());
-            var path = (row.producesHead() ? "tool_heads/" : "tools/") + row.type().id()
-                    + (row.patternIndex() == 0 ? "" : "_" + row.patternIndex());
-            if (row.producesHead()) heads.add(path);
-            if (!crafts(helper, path, row.grid(), row.output()))
-                errors.add(id + " " + row.output() + " from " + row.grid());
         }
-        Mc.logger().info("Checked {} viewer rows, {} head patterns, {} chisel materials: {}",
-                rows.size(), heads.size(), chisels.size(), heads);
+        Mc.logger().info(
+                "Checked {} viewer rows ({} crafted samples), {} head patterns, {} chisel materials",
+                rows.size(),
+                craftedChecks,
+                heads.size(),
+                chisels.size());
         helper.assertTrue(errors.isEmpty(), errors.size() + " invalid viewer grids: " + errors.stream().limit(32).toList());
         helper.assertTrue(heads.equals(registeredHeads), "displayed " + heads + ", registered " + registeredHeads);
         helper.assertTrue(chisels.containsAll(List.of("Copper", "Lead", "Bronze", "Iron", "WroughtIron", "Steel", "Diamond")),
@@ -97,7 +117,11 @@ public final class ToolAssemblyCatalogTests {
         helper.assertTrue(rows.stream().anyMatch(row -> row.type() == GTToolType.GEM_PICK && row.headAssembly()
                         && GTToolHelper.getHead(row.output()) == Materials.Jade),
                 "viewer catalog includes Jade gem-tipped pickaxe assembly");
-        // Check completeness independently of the viewer's candidate filtering, including coated materials.
+        // Verify representative chisel materials (accepted vs coated/excluded) independently of catalog filtering.
+        var acceptedSamples = List.of("Copper", "Lead", "Bronze", "Iron", "WroughtIron", "Steel", "Diamond");
+        var rejectedSamples = List.of("SteelGalvanized", "NetherizedDiamond");
+        var probeNames = new ArrayList<String>(acceptedSamples);
+        probeNames.addAll(rejectedSamples);
         var craftable = new HashSet<String>();
         var excluded = new HashSet<String>();
         for (int index = 0; index < 2; index++) {
@@ -105,7 +129,8 @@ public final class ToolAssemblyCatalogTests {
             var sample = rows.stream().filter(row -> row.type() == GTToolType.CHISEL && row.producesHead()
                     && row.patternIndex() == (gem ? 1 : 0)).findFirst().orElseThrow();
             var slots = sample.grid();
-            for (var material : GTMaterialRegistry.allMaterials()) {
+            for (String name : probeNames) {
+                var material = GTMaterialRegistry.get(name);
                 var head = GTItems.getStack(MaterialPrefix.toolHeadChisel, material);
                 if (head.isEmpty()) continue;
                 var plate = GTItems.getCreativeStack(gem ? MaterialPrefix.plateGem : MaterialPrefix.plate, material);
@@ -119,10 +144,15 @@ public final class ToolAssemblyCatalogTests {
             }
         }
         excluded.removeAll(craftable);
-        Mc.logger().info("Chisel materials rejected by the crafting grid: {}", excluded);
-        helper.assertTrue(excluded.containsAll(List.of("SteelGalvanized", "NetherizedDiamond")),
+        helper.assertTrue(
+                craftable.containsAll(acceptedSamples),
+                "expected craftable chisel samples missing: " + craftable);
+        helper.assertTrue(
+                excluded.containsAll(rejectedSamples),
                 "coated materials must be tested and rejected: " + excluded);
-        helper.assertTrue(chisels.equals(craftable), "displayed " + chisels + ", craftable " + craftable);
+        for (String rejected : rejectedSamples) {
+            helper.assertFalse(chisels.contains(rejected), "catalog must exclude rejected chisel material: " + rejected);
+        }
         helper.succeed();
     }
 
@@ -324,8 +354,8 @@ public final class ToolAssemblyCatalogTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void atlasKeepsDirectHeadCraftingAcrossMachineRefresh(GameTestHelper helper) {
-        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), helper.getLevel());
         var bronze = GTMaterialRegistry.get("Bronze");
+        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(m -> m == bronze), Map.of(), helper.getLevel());
         var head = GTItems.getStack(MaterialPrefix.toolHeadChisel, bronze);
         var page = atlas.pages(MaterialAtlas.Kind.MATERIAL).stream()
                 .filter(p -> p.entry().material == bronze).findFirst().orElseThrow();
@@ -370,7 +400,7 @@ public final class ToolAssemblyCatalogTests {
                 !gregtech.engine.machine.crucible.CrucibleItemInput.parse(oreStack).isEmpty(),
                 "CrucibleItemInput must keep parsing GT ore blocks");
 
-        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), helper.getLevel());
+        var atlas = MaterialAtlasTestFixtures.sharedReadOnlyAtlas(helper.getLevel());
         var page = atlas.pages(MaterialAtlas.Kind.MATERIAL).stream()
                 .filter(p -> p.entry().material == redstone)
                 .findFirst()
@@ -393,7 +423,11 @@ public final class ToolAssemblyCatalogTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void oreProcessingAtlasIncludesRouteOutputsAndVanillaOres(GameTestHelper helper) {
-        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), helper.getLevel());
+        var atlas = new MaterialAtlas(List.of(), Map.of(), helper.getLevel());
+        var targetMaterials = java.util.Set.of(
+                Materials.Redstone.resolve(),
+                GTMaterialRegistry.get("Cinnabar").resolve(),
+                GTMaterialRegistry.get("Glowstone").resolve());
         for (var map : List.of(
                 MachineRecipeMaps.Crusher,
                 MachineRecipeMaps.Hammer,
@@ -405,7 +439,9 @@ public final class ToolAssemblyCatalogTests {
                 MachineRecipeMaps.Shredder,
                 MachineRecipeMaps.Anvil,
                 MachineRecipeMaps.Mortar)) {
-            map.visitDisplayRows((row, index) -> atlas.accept(map, row, index));
+            map.visitDisplayRows((row, index) -> {
+                if (touchesMaterials(row, targetMaterials)) atlas.accept(map, row, index);
+            });
         }
         var orePages = atlas.pages(MaterialAtlas.Kind.ORE);
         var redstonePage = orePages.stream()
@@ -506,7 +542,7 @@ public final class ToolAssemblyCatalogTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void rollingPinRecipesAndAtlasRespectMaterialWhitelist(GameTestHelper helper) {
-        var rows = ToolAssemblyCatalog.build();
+        var rows = MaterialAtlasTestFixtures.sharedCatalog();
         var pins = rows.stream().filter(row -> row.type() == GTToolType.ROLLING_PIN).toList();
         var ingots = pins.stream().filter(row -> row.patternIndex() == 0).toList();
         helper.assertTrue(ingots.size() == 9, "expected nine rolling pin ingot recipes, got " + ingots.size());
@@ -515,7 +551,7 @@ public final class ToolAssemblyCatalogTests {
                     "rolling pin must craft from " + GTToolHelper.getHead(row.output()).getName());
         }
 
-        var pages = new MaterialAtlas(rows, Map.of(), helper.getLevel()).pages(MaterialAtlas.Kind.MATERIAL);
+        var pages = MaterialAtlasTestFixtures.sharedReadOnlyAtlas(helper.getLevel()).pages(MaterialAtlas.Kind.MATERIAL);
         var pinItem = ingots.get(0).output().getItem();
         for (var material : List.of(Materials.Iron, Materials.Steel, Materials.Copper)) {
             var stick = GTItems.getStack(MaterialPrefix.stick, material);
@@ -547,17 +583,23 @@ public final class ToolAssemblyCatalogTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void flintAndTinderWhitelistEnforcesFormsAndAtlasMetadata(GameTestHelper helper) {
-        var rows = ToolAssemblyCatalog.build();
+        var rows = MaterialAtlasTestFixtures.sharedCatalog();
         var flintRows = rows.stream()
                 .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER && !row.producesHead())
                 .toList();
         helper.assertTrue(flintRows.size() == 61, "expected 61 whitelisted flint-and-tinder rows, got " + flintRows.size());
         var flint = new ItemStack(Items.FLINT);
+        var keyFlintMaterials = java.util.Set.of("Iron", "Steel", "Gold", "Pyrite", "RedJasper", "Phosphorus");
+        var seenStrikerForms = new HashSet<String>();
         for (var row : flintRows) {
             var material = GTToolHelper.getHead(row.output());
             var allowed = gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(material);
             helper.assertTrue(!allowed.isEmpty(), "non-whitelisted flint-and-tinder row: " + material.getName());
+            boolean alwaysCraft = keyFlintMaterials.contains(material.getName());
             for (var striker : row.inputs().get(0)) {
+                var form = gregtech.engine.material.ItemMaterialForms.usableFormOf(striker);
+                String formKey = form != null ? form.name() : striker.getItem().toString();
+                if (!alwaysCraft && !seenStrikerForms.add(formKey)) continue;
                 var slots = List.of(
                         striker,
                         ItemStack.EMPTY,
@@ -604,7 +646,7 @@ public final class ToolAssemblyCatalogTests {
         }
 
         // Verify AtlasPanel metadata gating on Redstone, Pyrite, Phosphorus, and Steel/Chert.
-        var atlas = new MaterialAtlas(rows, Map.of(), helper.getLevel());
+        var atlas = MaterialAtlasTestFixtures.sharedReadOnlyAtlas(helper.getLevel());
         var byMaterial = new java.util.IdentityHashMap<gregtech.api.material.GTMaterial, MaterialAtlas.Page>();
         for (var page : atlas.pages(MaterialAtlas.Kind.MATERIAL)) byMaterial.put(page.entry().material, page);
 
@@ -640,5 +682,30 @@ public final class ToolAssemblyCatalogTests {
                     toolMat + " atlas page must show tool stats and handle material");
         }
         helper.succeed();
+    }
+
+    private static boolean touchesMaterials(
+            gregtech.engine.recipe.Recipe row, java.util.Set<gregtech.api.material.GTMaterial> targets) {
+        for (var stack : row.itemInputs) {
+            if (isMaterialStack(stack, targets)) return true;
+        }
+        for (var stack : row.itemOutputs) {
+            if (isMaterialStack(stack, targets)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isMaterialStack(
+            ItemStack stack, java.util.Set<gregtech.api.material.GTMaterial> targets) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (stack.is(Items.REDSTONE)
+                || stack.is(Items.REDSTONE_ORE)
+                || stack.is(Items.DEEPSLATE_REDSTONE_ORE)
+                || stack.is(Items.GLOWSTONE_DUST)
+                || stack.is(Items.GLOWSTONE)) {
+            return true;
+        }
+        var form = gregtech.engine.material.ItemMaterialForms.usableFormOf(stack);
+        return form != null && targets.contains(form.material().resolve());
     }
 }

@@ -5,6 +5,7 @@ import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.MaterialAtlas;
+import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.SlotSpec;
@@ -16,7 +17,6 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.OriginalHandCraftingRules;
-import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTElectricItems;
@@ -626,7 +626,7 @@ public final class OriginalHandCraftingRecipeFamilyTests {
         var access = level.registryAccess();
         var originalFamily = new OriginalHandCraftingRecipeFamily();
         var handMaterialFamily = new HandMaterialRecipeFamily();
-        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), level);
+        var atlas = MaterialAtlasTestFixtures.sharedReadOnlyAtlas(level);
         var pages = atlas.pages(MaterialAtlas.Kind.MATERIAL);
         var aluminiumEntry = pages.stream()
                 .map(MaterialAtlas.Page::entry)

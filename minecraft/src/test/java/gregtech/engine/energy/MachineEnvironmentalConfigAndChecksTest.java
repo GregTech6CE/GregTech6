@@ -53,6 +53,7 @@ final class MachineEnvironmentalConfigAndChecksTest {
         GregTechConfig.overrideEnvironmentRulesForTesting(null);
         GregTechConfig.overrideOverloadRulesForTesting(null, null);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(null);
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(null);
     }
 
     @Test

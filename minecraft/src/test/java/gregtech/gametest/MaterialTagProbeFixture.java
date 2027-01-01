@@ -40,7 +40,7 @@ import net.minecraftforge.registries.RegisterEvent;
 
 /**
  * Test-only external items and server datapack used by {@link MaterialTagConvergenceTests} to
- * exercise real {@code TagLoader} resolution, first-load vs {@code /reload} lifecycle parity, and
+ * exercise real {@code TagLoader} resolution, startup form/consumer arbitration, and
  * machine-processing isolation. Lives only on the test classpath and is never packaged.
  */
 @EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
@@ -53,8 +53,11 @@ public final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_IRON_BLOCK = id("ext_iron_block");
     public static final ResourceLocation EXT_IRON_INGOT = id("ext_iron_ingot");
     static final ResourceLocation EXT_UNPACKABLE_BLOCK = id("ext_unpackable_block");
+    static final ResourceLocation EXT_CONFLICTING_IRON_BLOCK = id("ext_conflicting_iron_block");
     static final ResourceLocation EXT_COPPER_WIRE = id("ext_copper_wire");
     static final ResourceLocation EXT_IRON_ROD = id("ext_iron_rod");
+    static final ResourceLocation EXT_CONFLICTING_IRON_ROD = id("ext_conflicting_iron_rod");
+    static final ResourceLocation EXT_STEEL_PLATE_CONSUMER = id("ext_steel_plate_consumer");
     static final ResourceLocation EXT_AMBIGUOUS_DUST = id("ext_ambiguous_dust");
     static final ResourceLocation EXT_BAMBOO_DUST = id("ext_bamboo_dust");
     static final ResourceLocation EXT_BAMBOO_DUST_C = id("ext_bamboo_dust_c");
@@ -75,18 +78,6 @@ public final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_DT_BRANCH_BLOCK = id("ext_dt_branch_block");
     static final ResourceLocation EXT_DT_STRIPPED_BRANCH_BLOCK = id("ext_dt_stripped_branch_block");
     static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
-
-    private static volatile boolean includeReloadMembers;
-
-    static void setIncludeReloadMembers(boolean enabled) {
-        includeReloadMembers = enabled;
-    }
-
-    private static volatile List<ResourceLocation> marbleRocks = List.of();
-
-    static void setMarbleRocks(List<ResourceLocation> members) {
-        marbleRocks = List.copyOf(members);
-    }
 
     static ItemStack stack(ResourceLocation itemId) {
         return new ItemStack(BuiltInRegistries.ITEM.get(itemId));
@@ -122,8 +113,11 @@ public final class MaterialTagProbeFixture extends AbstractPackResources {
                 EXT_IRON_BLOCK,
                 EXT_IRON_INGOT,
                 EXT_UNPACKABLE_BLOCK,
+                EXT_CONFLICTING_IRON_BLOCK,
                 EXT_COPPER_WIRE,
                 EXT_IRON_ROD,
+                EXT_CONFLICTING_IRON_ROD,
+                EXT_STEEL_PLATE_CONSUMER,
                 EXT_IRON_ORE_RELOAD_TOGGLE,
                 EXT_AMBIGUOUS_DUST,
                 EXT_BAMBOO_DUST,
@@ -219,91 +213,88 @@ public final class MaterialTagProbeFixture extends AbstractPackResources {
 
         var resources = new LinkedHashMap<ResourceLocation, byte[]>();
         // The vanilla stick already has a higher-priority identity. This is not a two-tag conflict.
+        // EXT_CONFLICTING_IRON_ROD carries both rod and ingot tags to test conflict arbitration without /reload.
         put(resources, "c", tagDir + "rods/iron.json",
-                "{\"replace\":false,\"values\":[\"minecraft:stick\",\"" + EXT_IRON_ROD + "\"]}");
+                "{\"replace\":false,\"values\":[\"minecraft:stick\",\"" + EXT_IRON_ROD + "\",\""
+                        + EXT_CONFLICTING_IRON_ROD + "\"]}");
         put(resources, "gt6ce", tagDir + "plate_gem/glass.json", "{\"replace\":false,\"values\":[\"minecraft:paper\"]}");
         put(resources, "c", tagDir + "wires/copper.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_COPPER_WIRE + "\"]}");
         put(resources, "gt6ce", tagDir + "stick/iron.json",
-                "{\"replace\":false,\"values\":[\"" + EXT_IRON_ROD + "\"]}");
-        if (includeReloadMembers) {
-            put(resources, "c", tagDir + "plates/copper.json",
-                    "{\"values\":[\"" + EXT_COPPER_PLATE_TOGGLE + "\"]}");
-            put(resources, "gt6ce", tagDir + "crafting_inputs/plates/steel.json",
-                    "{\"values\":[\"minecraft:phantom_membrane\"]}");
-            // Consumer-only additions have no copper plate form. The external plate also arrives via the GT tag.
-            put(resources, "gt6ce", tagDir + "crafting_inputs/plates/copper.json",
-                    "{\"replace\":false,\"values\":[\"minecraft:wooden_hoe\",\"minecraft:disc_fragment_5\",\"gt6ce:match\",\""
-                            + EXT_COPPER_PLATE_GT_ONLY + "\"]}");
-            put(resources, "gt6ce", tagDir + "dust/bamboo.json",
-                    "{\"replace\":false,\"values\":[\"" + EXT_BAMBOO_DUST + "\"]}");
-            // As with steel rods below, this required edge wins over the optional Forge -> c edge.
-            put(resources, "c", tagDir + "dusts/bamboo.json",
-                    "{\"replace\":false,\"values\":[\"#forge:dusts/bamboo\",\"" + EXT_BAMBOO_DUST_C + "\",\"" + EXT_AMBIGUOUS_DUST + "\"]}");
-            put(resources, "gt6ce", tagDir + "tool_head_drill/steel.json",
-                    "{\"replace\":false,\"values\":[\"" + EXT_AMBIGUOUS_DUST + "\"]}");
-        }
-        // Keep the broad ore tag and the two override targets' ingot memberships stable across reloads.
+                "{\"replace\":false,\"values\":[\"" + EXT_IRON_ROD + "\",\"" + EXT_CONFLICTING_IRON_ROD + "\"]}");
+        put(resources, "c", tagDir + "plates/copper.json",
+                "{\"values\":[\"" + EXT_COPPER_PLATE_TOGGLE + "\"]}");
+        put(resources, "c", tagDir + "plates/steel.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_STEEL_PLATE_CONSUMER + "\"]}");
+        // Consumer-only additions have no copper plate form. The external plate also arrives via the GT tag.
+        put(resources, "gt6ce", tagDir + "crafting_inputs/plates/copper.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_COPPER_PLATE_TOGGLE + "\",\""
+                        + EXT_COPPER_PLATE_GT_ONLY + "\"]}");
+        put(resources, "gt6ce", tagDir + "dust/bamboo.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_BAMBOO_DUST + "\"]}");
+        // As with steel rods below, this required edge wins over the optional Forge -> c edge.
+        put(resources, "c", tagDir + "dusts/bamboo.json",
+                "{\"replace\":false,\"values\":[\"#forge:dusts/bamboo\",\"" + EXT_BAMBOO_DUST_C + "\",\""
+                        + EXT_AMBIGUOUS_DUST + "\"]}");
+        put(resources, "gt6ce", tagDir + "tool_head_drill/steel.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_AMBIGUOUS_DUST + "\"]}");
+        // Broad ore tag carries one plain external ore (no binding) plus two explicitly declared external ores.
         var ores = new JsonArray();
         ores.add(EXT_IRON_ORE.toString());
         ores.add(EXT_IRON_ORE_RELOAD_TOGGLE.toString());
         ores.add(EXT_DENSE_IRON_ORE.toString());
         put(resources, "c", tagDir + "ores/iron.json", "{\"replace\":false,\"values\":" + ores + "}");
-        if (includeReloadMembers) {
-            form(resources, EXT_IRON_ORE_RELOAD_TOGGLE, """
-                    {"bind":{"form":"ore","primary":"Iron","roles":{"gt6ce:host":{"id":"gt6ce:stone"}}}}
-                    """);
-            form(resources, EXT_DENSE_IRON_ORE, """
-                    {"bind":{"form":"oreDense","primary":"Iron"}}
-                    """);
-            form(resources, EXT_EXCLUDED_INGOT, "{\"exclude\":true}");
-            form(resources, EXT_INVALID_INGOT, """
-                    {"bind":{"form":"notARegisteredForm","primary":"Iron"}}
-                    """);
-        }
+        form(resources, EXT_IRON_ORE_RELOAD_TOGGLE, """
+                {"bind":{"form":"ore","primary":"Iron","roles":{"gt6ce:host":{"id":"gt6ce:stone"}}}}
+                """);
+        form(resources, EXT_DENSE_IRON_ORE, """
+                {"bind":{"form":"oreDense","primary":"Iron"}}
+                """);
+        form(resources, EXT_EXCLUDED_INGOT, "{\"exclude\":true}");
+        form(resources, EXT_INVALID_INGOT, """
+                {"bind":{"form":"notARegisteredForm","primary":"Iron"}}
+                """);
         put(resources, "c", tagDir + "storage_blocks/iron.json",
                 "{\"values\":[\"" + EXT_IRON_BLOCK + "\"]}");
         var ingots = new JsonArray();
         ingots.add(EXT_IRON_INGOT.toString());
         ingots.add(EXT_EXCLUDED_INGOT.toString());
         ingots.add(EXT_INVALID_INGOT.toString());
-        if (includeReloadMembers) {
-            ingots.add(EXT_AMBIGUOUS_DUST.toString());
-            ingots.add(EXT_IRON_ROD.toString());
-        }
+        ingots.add(EXT_AMBIGUOUS_DUST.toString());
+        ingots.add(EXT_CONFLICTING_IRON_ROD.toString());
         put(resources, "c", tagDir + "ingots/iron.json", "{\"values\":" + ingots + "}");
         put(resources, "forge", tagDir + "storage_blocks/iron.json",
-                "{\"values\":[\"" + EXT_UNPACKABLE_BLOCK + "\"]}");
-        // Change only the recipes, not the tags: 4 -> 9 units and reverse-only -> conflicting.
-        String pattern = includeReloadMembers ? "[\"xxx\",\"xxx\",\"xxx\"]" : "[\"xx\",\"xx\"]";
+                "{\"values\":[\"" + EXT_UNPACKABLE_BLOCK + "\",\"" + EXT_CONFLICTING_IRON_BLOCK + "\"]}");
+        // Three static storage-block shapes: 4U packing, 9U reverse-only unpacking, and conflicting (9U unpack + 4U pack).
         put(resources, NAMESPACE, recipeDir + "pack_iron.json", """
-                {"type":"minecraft:crafting_shaped","pattern":%s,"key":{"x":{"item":"%s"}},
+                {"type":"minecraft:crafting_shaped","pattern":["xx","xx"],"key":{"x":{"item":"%s"}},
                  "result":{"%s":"%s","count":1}}
-                """.formatted(pattern, EXT_IRON_INGOT, resultKey, EXT_IRON_BLOCK));
+                """.formatted(EXT_IRON_INGOT, resultKey, EXT_IRON_BLOCK));
         put(resources, NAMESPACE, recipeDir + "unpack_iron.json", """
                 {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"%s"}],
                  "result":{"%s":"minecraft:iron_ingot","count":9}}
                 """.formatted(EXT_UNPACKABLE_BLOCK, resultKey));
-        if (includeReloadMembers) {
-            put(resources, NAMESPACE, recipeDir + "conflicting_iron.json", """
-                    {"type":"minecraft:crafting_shaped","pattern":["xx","xx"],"key":{"x":{"item":"%s"}},
-                     "result":{"%s":"%s","count":1}}
-                    """.formatted(EXT_IRON_INGOT, resultKey, EXT_UNPACKABLE_BLOCK));
-        }
+        put(resources, NAMESPACE, recipeDir + "unpack_conflicting_iron.json", """
+                {"type":"minecraft:crafting_shapeless","ingredients":[{"item":"%s"}],
+                 "result":{"%s":"minecraft:iron_ingot","count":9}}
+                """.formatted(EXT_CONFLICTING_IRON_BLOCK, resultKey));
+        put(resources, NAMESPACE, recipeDir + "conflicting_iron.json", """
+                {"type":"minecraft:crafting_shaped","pattern":["xx","xx"],"key":{"x":{"item":"%s"}},
+                 "result":{"%s":"%s","count":1}}
+                """.formatted(EXT_IRON_INGOT, resultKey, EXT_CONFLICTING_IRON_BLOCK));
         put(resources, "c", tagDir + "long_rods/aluminum.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_ALUMINUM_LONG_ROD + "\"]}");
         put(resources, "c", tagDir + "raw_materials/coal.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_COAL_RAW + "\"]}");
 
-        var rocks = marbleRocks;
-        if (!rocks.isEmpty()) {
-            form(resources, EXT_MARBLE_ROCK, """
-                    {"bind":{"form":"rockGt","primary":"Marble"}}
-                    """);
-            var values = new JsonArray();
-            rocks.forEach(rock -> values.add(rock.toString()));
-            put(resources, "gt6ce", tagDir + "rock_gt/marble.json", "{\"replace\":true,\"values\":" + values + "}");
-        }
+        // External marble rock listed before GT's own marble rock to verify order-independent cobble resolution.
+        form(resources, EXT_MARBLE_ROCK, """
+                {"bind":{"form":"rockGt","primary":"Marble"}}
+                """);
+        var marbleValues = new JsonArray();
+        marbleValues.add(EXT_MARBLE_ROCK.toString());
+        marbleValues.add("gt6ce:rock_gt_marble");
+        put(resources, "gt6ce", tagDir + "rock_gt/marble.json", "{\"replace\":true,\"values\":" + marbleValues + "}");
 
         // Real TagLoader scenarios:
         // 1) Item added only to #gt6ce:plate/copper enters consumer tag without leaking to #forge:plates/copper.
@@ -313,9 +304,8 @@ public final class MaterialTagProbeFixture extends AbstractPackResources {
         //    alongside MaterialTagPack's optional #c:rods/steel edge must resolve cleanly with zero lost entries.
         put(resources, "forge", tagDir + "rods/steel.json",
                 "{\"replace\":false,\"values\":[\"#gt6ce:stick/steel\",\"" + EXT_STEEL_ROD_FORGE + "\"]}");
-        String extraRod = includeReloadMembers ? ",\"" + EXT_STEEL_ROD_TOGGLE + "\"" : "";
         put(resources, "c", tagDir + "rods/steel.json",
-                "{\"replace\":false,\"values\":[\"#forge:rods/steel\",\"" + EXT_STEEL_ROD_C + "\"" + extraRod + "]}");
+                "{\"replace\":false,\"values\":[\"#forge:rods/steel\",\"" + EXT_STEEL_ROD_C + "\"]}");
         // 3) Item added only to #forge:plates/tungstensteel enters consumer tag without leaking to #forge:plates/tungsten_steel.
         put(resources, "forge", tagDir + "plates/tungstensteel.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_TUNGSTENSTEEL_PLATE + "\"]}");

@@ -156,7 +156,8 @@ public final class ManualToolRecipeFamilyTests {
                                 && spec.remainder() != null),
                 "the one-piece wrench row binds the real recipe remainder");
 
-        var flint = ToolAssemblyCatalog.build().stream()
+        var iron = GTMaterialRegistry.get("Iron");
+        var flint = ToolAssemblyCatalog.build(m -> m == iron).stream()
                 .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER)
                 .findFirst()
                 .orElse(null);

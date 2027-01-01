@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bootstrap.registration.OriginCreativeContents;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
+import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.FocusQuery;
@@ -25,7 +26,6 @@ import gregtech.content.recipe.CraftingTools;
 import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
 import gregtech.content.recipe.ElectricToolModularRecipe;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTElectricItems;
@@ -808,7 +808,7 @@ public final class ElectricToolModularTests {
         helper.assertTrue(
                 MaterialAtlas.toolMaterial(drill.emptyChassis()) == null,
                 "empty chassis has no MaterialAtlas tool material");
-        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), level);
+        var atlas = MaterialAtlasTestFixtures.sharedReadOnlyAtlas(level);
         var materialPages = atlas.pages(MaterialAtlas.Kind.MATERIAL);
         var steelPage = materialPages.stream()
                 .filter(p -> p.entry().material.resolve() == Materials.Steel.resolve())

@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  */
 public final class MachineEnvironmentalChecks {
     private static volatile RandomSource hazardRandomOverride;
+    private static volatile Boolean checkPhaseOverride;
 
     interface WorldView {
         boolean isClientSide();
@@ -54,7 +55,7 @@ public final class MachineEnvironmentalChecks {
         if (machine == null || machine.isRemoved() || energy == null) return false;
         Level level = machine.getLevel();
         if (level == null || level.isClientSide) return true;
-        if (!MachineEnvironmentalRules.onCheckPhase(level.getGameTime())) return true;
+        if (!isCheckPhase(level.getGameTime())) return true;
         if (!GregTechConfig.anyEnvironmentalRuleEnabled()) return true;
         return check(
                 machine, energy, new LevelWorld(level), GregTechConfig.environmentalRules(), MachineOverload::explode);
@@ -64,7 +65,7 @@ public final class MachineEnvironmentalChecks {
             BlockEntity machine, IEnergyBlock energy, WorldView world, RuleState rules, DamageAction damage) {
         if (machine == null || machine.isRemoved() || energy == null) return false;
         if (world.isClientSide()) return true;
-        if (!MachineEnvironmentalRules.onCheckPhase(world.gameTime())) return true;
+        if (!isCheckPhase(world.gameTime())) return true;
         if (!rules.anyEnabled()) return true;
 
         BlockPos origin = machine.getBlockPos();
@@ -122,9 +123,22 @@ public final class MachineEnvironmentalChecks {
         return false;
     }
 
+    private static boolean isCheckPhase(long gameTime) {
+        Boolean override = checkPhaseOverride;
+        return override != null ? override : MachineEnvironmentalRules.onCheckPhase(gameTime);
+    }
+
     /** Runtime tests only: replace the hazard roll source without changing level randomness; {@code null} clears it. */
     public static void overrideHazardRandomForTesting(@Nullable RandomSource random) {
         hazardRandomOverride = random;
+    }
+
+    /**
+     * Runtime tests only: force the 600-tick environmental check phase on or off so GameTests do not idle for
+     * hundreds of ticks; {@code null} restores the production {@code gameTime % 600 == 5} schedule.
+     */
+    public static void overrideCheckPhaseForTesting(@Nullable Boolean active) {
+        checkPhaseOverride = active;
     }
 
     private static final class LevelWorld implements WorldView {

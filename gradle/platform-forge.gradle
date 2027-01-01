@@ -108,6 +108,29 @@ legacyForge {
     }
 }
 
+// Forge 1.20.1 boots GameTestServer via net.minecraft.server.Main, which reads server.properties
+// instead of GameTestServer.create()'s WorldPresets.FLAT and reuses any existing world/ at (0,0,0).
+// Pin flat world settings and start each run with a clean world/ so Forge stays fast (~1s) and hermetic.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        def runDir = project.file(project.findProperty('gameTestDirectory') ?: 'build/gametest-run')
+        runDir.mkdirs()
+        def worldDir = new File(runDir, 'world')
+        if (worldDir.exists()) {
+            project.delete(worldDir)
+        }
+        def propsFile = new File(runDir, 'server.properties')
+        propsFile.setText([
+                'level-type=minecraft\\:flat',
+                'generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}]}',
+                'generate-structures=false',
+                'level-seed=0',
+                'spawn-protection=0',
+                'max-tick-time=-1',
+        ].join('\n') + '\n', 'UTF-8')
+    }
+}
+
 dependencies {
     implementation project(':api')
     implementation project(platformApi.path)

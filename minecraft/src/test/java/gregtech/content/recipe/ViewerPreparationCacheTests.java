@@ -132,7 +132,10 @@ public final class ViewerPreparationCacheTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void toolAssemblyCatalogSharesReadOnlyHandleAndToolTemplates(GameTestHelper helper) {
-        var rows = ToolAssemblyCatalog.build();
+        var rows = ToolAssemblyCatalog.build(m -> m == Materials.Steel
+                || m == Materials.Iron
+                || m == Materials.Bronze
+                || m == Materials.Copper);
         helper.assertTrue(!rows.isEmpty(), "ToolAssemblyCatalog must produce rows");
 
         // Head-assembly rows for the same body material (Steel across distinct tool types) share handle lists.

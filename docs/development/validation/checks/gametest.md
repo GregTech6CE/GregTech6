@@ -68,7 +68,7 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 材料领域的运行时回归已不再依赖 `MaterialBaselineTests` 和一次性 TSV 快照。材料成分、回收与分解的纯规则由 JUnit 覆盖；资源重载、JEI／EMI 配方显示与双平台客户端行为仍按[游戏内人工验收](manual-ingame.md)执行。材料契约见[材料系统设计](../../../decisions/material-system/README.md)。
 
-`MaterialReloadTests` 通过两次真实资源重载检查所有材料和别名仍指向原对象、物品注册键与材料标签成员集合不变、下界金矿石在普通熔炉和高炉均产出一个金锭、特殊工艺和浸泡槽配方不累积以及印记代次更新。注入机器覆盖和最终替换失败时，核对本代外部铁锭的形态、成分、反查和公开目录，确认旧别名消失、基线只恢复一次且成功印记保留。
+`MaterialReloadTests` 在启动态检查材料标签成员与下界金矿石熔炉/高炉产出、本代外部铁锭的形态/成分/反查/公开目录、隔离 `MaterialGeneration` 暂存边界、同代次同步复用、配方推导成分与预提交去重；完整 `/reload` 回归按[游戏内人工验收](manual-ingame.md)执行，不在 GameTest 中触发全服资源重载。
 
 `OreHostFormTests` 遍历普通矿和小矿的全部宿主，核对形态、物性、工作台转换和查看器反查，并验证退役母岩 ID 的映射及损坏载荷不会被加工、冶炼或回收。
 
@@ -79,10 +79,10 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 `SpecialProcessRecipeTests` 检查特殊工艺的已发布流体绑定与不限形态试剂、缺失产物拒绝、王水配方完整发布和唯一归属、过硫酸盐四种投料组合与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的 `gt6ce:any_water` / `gt6ce:undistilled_water` 运行时匹配以及 IC2 冷却液的蒸馏水与未蒸馏水区分、汞浴浸洗与汞相／钛铁熔炼行，以及竹／橡胶木／处理木粉的造纸候选输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
 
 - `SpecialProcessRecipeTests` 还检查浸洗与木板候选、木粒产量与用胶量、木台阶石化不能混投、两种批量的泡沫颜色，以及面板染液的查找、展示成员和移除。检查注册表时区分已移除的私有路径和保留的石粉、面板标签。
-- `RecipeMapRegistrationTests` 检查空候选和缺失标签 ID 在构造时被拒绝、合法未绑定标签可保留，以及仅流体分组和混合输入行中的普通物品槽按物品标识移除。`MaterialTagConvergenceTests` 用数据包重载验证通用形态标签对造纸候选的影响。
+- `RecipeMapRegistrationTests` 检查空候选和缺失标签 ID 在构造时被拒绝、合法未绑定标签可保留，以及仅流体分组和混合输入行中的普通物品槽按物品标识移除。`MaterialTagConvergenceTests` 在启动数据包探针下验证通用形态标签与冲突仲裁对造纸候选的影响。
 - `CraftingRecipeIssueSmokeTests` 检查压印原料不发布全局模具标签，铁系小块可用而铜系不可用，砖块和木棍可用，长杆需要两个独立原料槽。`CraftingAlternativeTests` 进一步检查双槽原料的同族约束和形态转换的可合成范围。
 - `RecipeInputSourceTests` 检查发动机、长距离传输设备和活塞保留原配方 ID，槽内候选生效且旧分组停止发布。材料单位来源页与挤压机模具、液化炉回收配方的可用输入按实际查询结果对照。
-- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、储存块标签不声明形态、按装拆配方验证 4 U / 9 U，以及 GT 工具与原版采集等级的分离。仅贴矿石标签时保留第三方配方，重载普通矿与富集矿绑定后验证不同产量，撤销、排除或损坏覆盖时不残留旧身份，并检查分子扫描仪的候选同步增删。`AddonFormBindingTests` 验证附属的静态线材与动态小矿宿主、失效提取器和注册窗口。外部钢杆在初次加载、标签重载增删时，对照挤压机钢板配方和查看器来源列表。铜板消费标签在重载时增删唱片残片、火柴和带耐久的木锄；对照标签、预览、用途反查、瞬态原料和服务端实际产出，并检查重复路径只列一次。铁杆标签加入木棍后，普通锯切接受，精确转换拒绝。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
+- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、储存块标签不声明形态、按装拆配方验证 4 U / 9 U 与冲突归零，以及 GT 工具与原版采集等级的分离。外部探针在启动态同时覆盖仅贴矿石标签保留第三方配方、显式普通矿/富集矿声明与产量、排除/无效覆盖不回退并同步分子扫描仪候选、外部钢杆接纳与未标注钢杆拒绝、铜板/钢板消费标签去重与服务端产出、外部优先顺序大理石碎石，以及非冲突/冲突铁杆与木棍的锯切/精确转换仲裁。`AddonFormBindingTests` 验证附属的静态线材与动态小矿宿主、失效提取器和注册窗口。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
 
 材料测试附属还重复请求已有朱砂粉，验证碎解机仍发布三个源产物槽；特殊工艺用 `Fe` 和 `casingSmall` 检查规范化后的形态绑定与配方发布。
 
@@ -174,6 +174,9 @@ GameTest 只保留一份 canonical 模板 `minecraft/src/test/templates/test_emp
 - 生产 `jar`/`distributionJar` 不得包含测试类、NBT 或 TSV。
 - GameTest 类（`*Tests.java`）与 `META-INF/services/*` 测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`；JUnit 单元测试（`*Test.java`）不得携带 `@GameTestHolder`、`@EventBusSubscriber` 或 `@Mod`。
 - 共享测试放 `minecraft/src/test`；只有 loader API 差异才放版本节点。
+- 禁止在 GameTest 中调用 `server.reloadResources`（`/reload`）或反复触发全量 `MachineRecipeOverlay` / `RecipePublication` 重建；多分支状态用独立测试探针物品在启动态一次性覆盖，完整 `/reload` 回归按人工验收执行。
+- 禁止在 GameTest 中生成完整常规主世界或跨数百 tick 空等生产节拍：双平台 `runGameTestServer` 均运行于超平坦世界并关闭随机刻/刷怪/火焰蔓延/天气循环，周期性检查（如 600-tick 环境灾害）在测试期通过定向相位覆盖在数 tick 内完成。
+- 禁止在 GameTest 中对全量目录/全量材料/全量配方表做重复构建或万行级暴力穷举（如重复调用 `ToolAssemblyCatalog.build()`、`new MaterialAtlas(...)` 或对全量查看器行逐行执行工作台合成）：单/少量材料测试使用过滤构造或共享只读快照（`MaterialAtlasTestFixtures`），全量规则合法性交由 JUnit，GameTest 只校验代表性样本与真实运行时集成路径。
 
 ## 注意事项
 

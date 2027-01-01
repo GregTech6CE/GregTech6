@@ -72,34 +72,38 @@ public final class MachineEnvironmentalHazardTests {
 
     private MachineEnvironmentalHazardTests() {}
 
-    @GameTest(template = "test_empty", batch = BATCH_DISABLED, timeoutTicks = 720)
+    @GameTest(template = "test_empty", batch = BATCH_DISABLED, timeoutTicks = 60)
     public static void disabledRulesDoNotDamageOrBlockEnergyInRain(GameTestHelper helper) {
         var level = helper.getLevel();
         var weather = startRain(level);
         GregTechConfig.overrideEnvironmentRulesForTesting(false);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(new ZeroRandomSource());
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(false);
         var placed = placeMachineInRain(helper, new BlockPos(2, 1, 2));
         var machine = placed.machine();
         var pos = placed.pos();
         var recipe = startRecipe(helper, machine);
         var map = machine.recipeMap();
+        boolean[] checkPhaseActive = new boolean[1];
         long[] phaseAccepted = new long[1];
         boolean[] rainAtPhase = new boolean[1];
         helper.onEachTick(() -> {
-            long now = level.getGameTime();
             if (level.getBlockEntity(pos) == machine) {
                 long accepted = inject(machine);
-                if (now % 600 == 5) {
+                if (checkPhaseActive[0]) {
                     phaseAccepted[0] = accepted;
                     rainAtPhase[0] = level.isRainingAt(pos.above());
                 }
             }
         });
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(machine.isRunning(), "machine has not started running"))
                 .thenWaitUntil(() -> helper.assertTrue(
-                        level.getGameTime() % 600 == 5 && level.isRaining(), "waiting for a raining check phase"))
-                .thenIdle(2)
+                        machine.isRunning() && level.isRaining(), "machine has not started running in rain"))
+                .thenExecute(() -> {
+                    checkPhaseActive[0] = true;
+                    MachineEnvironmentalChecks.overrideCheckPhaseForTesting(true);
+                })
+                .thenIdle(3)
                 .thenExecute(() -> {
                     map.removeAll(List.of(recipe));
                     restoreWeather(level, weather);
@@ -124,12 +128,13 @@ public final class MachineEnvironmentalHazardTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH_EXPOSED, timeoutTicks = 720)
+    @GameTest(template = "test_empty", batch = BATCH_EXPOSED, timeoutTicks = 60)
     public static void exposedRunningMachineBreaksInRainWithOverride(GameTestHelper helper) {
         var level = helper.getLevel();
         var weather = startRain(level);
         GregTechConfig.overrideEnvironmentRulesForTesting(true);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(new ZeroRandomSource());
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(false);
         var placed = placeMachineInRain(helper, new BlockPos(2, 1, 2));
         var machine = placed.machine();
         var pos = placed.pos();
@@ -140,10 +145,10 @@ public final class MachineEnvironmentalHazardTests {
             if (level.getBlockEntity(pos) == machine) inject(machine);
         });
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(machine.isRunning(), "machine has not started running"))
                 .thenWaitUntil(() -> helper.assertTrue(
-                        level.getGameTime() % 600 == 5 && level.isRaining(), "waiting for a raining check phase"))
-                .thenIdle(2)
+                        machine.isRunning() && level.isRaining(), "machine has not started running in rain"))
+                .thenExecute(() -> MachineEnvironmentalChecks.overrideCheckPhaseForTesting(true))
+                .thenIdle(3)
                 .thenExecute(() -> {
                     map.removeAll(List.of(recipe));
                     restoreWeather(level, weather);
@@ -160,12 +165,13 @@ public final class MachineEnvironmentalHazardTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH_TOP_ONLY, timeoutTicks = 720)
+    @GameTest(template = "test_empty", batch = BATCH_TOP_ONLY, timeoutTicks = 60)
     public static void topOnlyPlatedMachineStillBreaksOnExposedSidesInRain(GameTestHelper helper) {
         var level = helper.getLevel();
         var weather = startRain(level);
         GregTechConfig.overrideEnvironmentRulesForTesting(true);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(new ZeroRandomSource());
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(false);
         var placed = placeMachineInRain(helper, new BlockPos(2, 1, 2));
         var machine = placed.machine();
         var pos = placed.pos();
@@ -180,10 +186,10 @@ public final class MachineEnvironmentalHazardTests {
             if (level.getBlockEntity(pos) == machine) inject(machine);
         });
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(machine.isRunning(), "machine has not started running"))
                 .thenWaitUntil(() -> helper.assertTrue(
-                        level.getGameTime() % 600 == 5 && level.isRaining(), "waiting for a raining check phase"))
-                .thenIdle(2)
+                        machine.isRunning() && level.isRaining(), "machine has not started running in rain"))
+                .thenExecute(() -> MachineEnvironmentalChecks.overrideCheckPhaseForTesting(true))
+                .thenIdle(3)
                 .thenExecute(() -> {
                     map.removeAll(List.of(recipe));
                     restoreWeather(level, weather);
@@ -200,12 +206,13 @@ public final class MachineEnvironmentalHazardTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH_PROTECTED, timeoutTicks = 720)
+    @GameTest(template = "test_empty", batch = BATCH_PROTECTED, timeoutTicks = 60)
     public static void fullyShieldedAndDrainedMachinesSurviveRainWithOverride(GameTestHelper helper) {
         var level = helper.getLevel();
         var weather = startRain(level);
         GregTechConfig.overrideEnvironmentRulesForTesting(true);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(new ZeroRandomSource());
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(false);
         var placedPlated = placeMachineInRain(helper, new BlockPos(1, 1, 1));
         var plated = placedPlated.machine();
         var platedPos = placedPlated.pos();
@@ -231,20 +238,20 @@ public final class MachineEnvironmentalHazardTests {
         }
         var recipe = startRecipe(helper, plated, drain);
         var map = plated.recipeMap();
+        boolean[] checkPhaseActive = new boolean[1];
         long[] phaseAccepted = new long[2];
         boolean[] rainAtPhase = new boolean[2];
         helper.onEachTick(() -> {
-            long now = level.getGameTime();
             if (level.getBlockEntity(platedPos) == plated) {
                 long accepted = inject(plated);
-                if (now % 600 == 5) {
+                if (checkPhaseActive[0]) {
                     phaseAccepted[0] = accepted;
                     rainAtPhase[0] = level.isRainingAt(platedPos.above());
                 }
             }
             if (level.getBlockEntity(drainPos) == drain) {
                 long accepted = inject(drain);
-                if (now % 600 == 5) {
+                if (checkPhaseActive[0]) {
                     phaseAccepted[1] = accepted;
                     rainAtPhase[1] = level.isRainingAt(drainPos.above());
                 }
@@ -252,10 +259,13 @@ public final class MachineEnvironmentalHazardTests {
         });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(
-                        plated.isRunning() && drain.isRunning(), "shielded machines have not started running"))
-                .thenWaitUntil(() -> helper.assertTrue(
-                        level.getGameTime() % 600 == 5 && level.isRaining(), "waiting for a raining check phase"))
-                .thenIdle(2)
+                        plated.isRunning() && drain.isRunning() && level.isRaining(),
+                        "shielded machines have not started running in rain"))
+                .thenExecute(() -> {
+                    checkPhaseActive[0] = true;
+                    MachineEnvironmentalChecks.overrideCheckPhaseForTesting(true);
+                })
+                .thenIdle(3)
                 .thenExecute(() -> {
                     map.removeAll(List.of(recipe));
                     restoreWeather(level, weather);
@@ -288,10 +298,11 @@ public final class MachineEnvironmentalHazardTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH_ZPM_WATER, timeoutTicks = 720)
+    @GameTest(template = "test_empty", batch = BATCH_ZPM_WATER, timeoutTicks = 160)
     public static void stoppedAdvancedZpmDischargerWaterBreakDropsZpmWithoutMiningDuplication(GameTestHelper helper) {
         var level = helper.getLevel();
         GregTechConfig.overrideEnvironmentRuleStateForTesting(WATER_BREAK_ONLY);
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(false);
         var wetPos = helper.absolutePos(new BlockPos(1, 1, 2));
         var dryPos = helper.absolutePos(new BlockPos(4, 1, 2));
         var block = GTLasers.ZPM_DISCHARGER_ADVANCED.get();
@@ -309,7 +320,6 @@ public final class MachineEnvironmentalHazardTests {
                 "charged ZPM fixtures must load into both dischargers");
 
         long[] expectedWetCharge = new long[1];
-        boolean[] waterPlaced = new boolean[1];
         long steadyCharge = ZpmEnergy.CAPACITY - ZpmEnergy.PACKET * 80;
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(
@@ -319,11 +329,9 @@ public final class MachineEnvironmentalHazardTests {
                 .thenExecute(() -> {
                     expectedWetCharge[0] = ZpmEnergy.stored(wet.inventory().getStackInSlot(0));
                     placeContainedTopWater(level, wetPos);
-                    waterPlaced[0] = true;
+                    MachineEnvironmentalChecks.overrideCheckPhaseForTesting(true);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(
-                        waterPlaced[0] && level.getGameTime() % 600 == 5, "waiting for water check phase"))
-                .thenIdle(2)
+                .thenIdle(3)
                 .thenExecute(() -> {
                     restoreEnvironmentOverrides();
                     try {
@@ -420,10 +428,11 @@ public final class MachineEnvironmentalHazardTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH_NODE_COVERS, timeoutTicks = 720)
+    @GameTest(template = "test_empty", batch = BATCH_NODE_COVERS, timeoutTicks = 60)
     public static void batteryBoxAndElectricTransformerAcceptOpaqueCoversAndSurviveTopWater(GameTestHelper helper) {
         var level = helper.getLevel();
         GregTechConfig.overrideEnvironmentRuleStateForTesting(WATER_BREAK_ONLY);
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(false);
         var plate = GTItems.getStack(MaterialPrefix.plate, GTMaterialRegistry.get("Steel"), 1);
         helper.assertTrue(!plate.isEmpty(), "the steel plate cover fixture is missing");
 
@@ -485,9 +494,8 @@ public final class MachineEnvironmentalHazardTests {
                                 && shieldedTx.machineControl(null).running()
                                 && bareTx.machineControl(null).running(),
                         "waiting for battery boxes and transformers to enter running state"))
-                .thenWaitUntil(() -> helper.assertTrue(
-                        level.getGameTime() % 600 == 5, "waiting for water check phase"))
-                .thenIdle(2)
+                .thenExecute(() -> MachineEnvironmentalChecks.overrideCheckPhaseForTesting(true))
+                .thenIdle(3)
                 .thenExecute(() -> {
                     restoreEnvironmentOverrides();
                     try {
@@ -727,6 +735,7 @@ public final class MachineEnvironmentalHazardTests {
         GregTechConfig.overrideEnvironmentRulesForTesting(null);
         GregTechConfig.overrideOverloadRulesForTesting(null, null);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(null);
+        MachineEnvironmentalChecks.overrideCheckPhaseForTesting(null);
     }
 
     private static void placeContainedTopWater(ServerLevel level, BlockPos machinePos) {
