@@ -333,29 +333,53 @@ project(':core') {
     }
 }
 
-// Composition and form snapshots may share the publication context, not each other's query APIs.
-// This supplements the admission tests; it does not infer behavior from method names or bytecode.
+// Check compiled type dependencies, not names in comments, literals or method calls.
+// Use each node's compiler JDK so the Gradle JVM need not read newer class files.
 def checkMaterialIndexes = tasks.register('checkMaterialIndexes') {
     group = 'verification'
-    def roots = ['core', 'minecraft'].collect { file("${it}/src/main/java/gregtech/engine/material") }
-    def forms = roots.collect { fileTree(it) { include 'form/**/*.java', 'ItemMaterialForms.java', 'ItemFormTags.java', 'FormIdentity.java' } }
-    def compositions = roots.collect { fileTree(it) { include 'composition/**/*.java', 'ItemMaterialRegistry.java', 'ItemComposition*.java' } }
-    inputs.files(forms, compositions).withPathSensitivity(PathSensitivity.RELATIVE)
-    doLast {
-        def verify = { trees, forbidden ->
-            trees.each { tree ->
-                tree.each { source ->
-                    def text = source.getText('UTF-8')
-                    if (forbidden.matcher(text).find()) {
-                        throw new GradleException("Material index boundary violation: ${normalizeRel(rootProject.projectDir, source)}")
-                    }
+    description = 'Checks material index dependencies in core and both loader nodes.'
+}
+[':core', ':minecraft:1.20.1-forge', ':minecraft:1.21.1-neoforge'].each { path ->
+    def node = project(path)
+    node.pluginManager.withPlugin('java') {
+        def compile = node.tasks.named('compileJava', JavaCompile)
+        def classes = compile.flatMap { it.destinationDirectory.dir('gregtech/engine/material') }
+        def verify = node.tasks.register('verifyMaterialIndexes') {
+            group = 'verification'
+            inputs.dir(classes).withPathSensitivity(PathSensitivity.RELATIVE)
+            doLast {
+                def javac = compile.get().javaCompiler.get().executablePath.asFile
+                def output = new ByteArrayOutputStream()
+                node.exec {
+                    executable new File(javac.parentFile, javac.name.replace('javac', 'jdeps'))
+                    args '-verbose:class', '-filter:none', classes.get().asFile
+                    standardOutput = output
                 }
+                def family = { String type ->
+                    def name = type.tokenize('$').first()
+                    if (name.startsWith('form.') || name in ['ItemMaterialForms', 'ItemFormTags', 'FormIdentity']) return 'form'
+                    if (name.startsWith('composition.') || name.startsWith('ItemComposition') || name == 'ItemMaterialRegistry') return 'composition'
+                    if (name in ['MaterialEquivalence', 'MaterialUnification']) return 'consumer'
+                    return null
+                }
+                def seen = [] as Set
+                def prefix = 'gregtech.engine.material.'
+                output.toString('UTF-8').eachLine { line ->
+                    def parts = line.trim().split(/\s+/, 4)
+                    if (parts.size() < 3 || parts[1] != '->' || !parts[0].startsWith(prefix)) return
+                    def source = family(parts[0].substring(prefix.length()))
+                    if (!(source in ['form', 'composition'])) return
+                    seen.add(source)
+                    if (!parts[2].startsWith(prefix)) return
+                    def target = family(parts[2].substring(prefix.length()))
+                    if (target && target != source)
+                        throw new GradleException("Material index boundary violation: ${parts[0]} -> ${parts[2]}")
+                }
+                if (seen.size() != 2) throw new GradleException("Missing material indexes in jdeps output for ${node.path}: ${seen}")
             }
         }
-        verify(forms, ~/\b(?:ItemMaterialRegistry|ItemComposition\w*|CompositionIndex|MaterialEquivalence|MaterialUnification)\b|gregtech\.engine\.material\.composition\./)
-        verify(compositions, ~/\b(?:ItemMaterialForms|ItemFormTags|FormIdentity|FormIndex|MaterialEquivalence|MaterialUnification)\b|gregtech\.engine\.material\.form\./)
+        // CI calls test directly for each loader rather than running the aggregate check.
+        node.tasks.named('test').configure { dependsOn verify }
+        checkMaterialIndexes.configure { dependsOn verify }
     }
-}
-project(':core') {
-    tasks.matching { it.name == 'check' }.configureEach { dependsOn checkMaterialIndexes }
 }

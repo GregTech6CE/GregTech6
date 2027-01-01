@@ -1,16 +1,37 @@
 package gregtech.engine.machine;
 
+import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.machine.MachineInputAverage;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
+import gregtech.engine.energy.EnergyGate;
+import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.energy.MachineOverload;
+import gregtech.engine.machine.BasicMachineSpec.AuxiliaryEnergy;
+import gregtech.engine.machine.BasicMachineSpec.Energy;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
-/** Per-tick energy buffers, auxiliary charge and the machine's energy contract. */
-public final class MachineEnergyPort {
+/**
+ * A rated per-tick input and an optional persistent startup buffer. The block entity remains the
+ * network endpoint: only its raw injection hook delegates here, after the native packet gate.
+ */
+public final class MachineEnergyPort implements WithMachineEnergy.InputView {
+    private static final String NBT_ENERGY = "gt.energy";
+    private static final String NBT_AUX_ENERGY = "gt.aux_energy";
+    private static final String NBT_STARTUP_ENERGY = "gt.startup_energy";
+
     /**
      * Job-scoped charge paid directly at a structure port, not from a per-tick buffer.
      * Accept the final whole packet but keep only the outstanding units.
@@ -62,112 +83,93 @@ public final class MachineEnergyPort {
         }
     }
 
-    public interface Host {
-        @Nullable
-        BasicMachineSpec spec();
+    private final BlockEntity owner;
+    private final EnergyBlock endpoint;
+    private final Supplier<Direction> facing;
+    private final BooleanSupplier stopped;
+    private final LongSupplier maximum;
+    private final LongSupplier recommended;
+    private final PartContext context;
+    private final Energy primary;
+    private final int primaryFaces;
+    private final AuxiliaryEnergy auxiliary;
+    private final List<EnergyType> types;
+    private Direction adjacentFacing;
 
-        @Nullable
-        EnergyType auxiliaryTag();
+    private final EnergyBuffer primaryBank;
 
-        Level getLevel();
+    @Nullable
+    private final EnergyBuffer auxiliaryBank;
 
-        long energyInputMaximum();
+    @Nullable
+    private EnergyBuffer reservedInput;
 
-        boolean usesAuxiliaryInput(EnergyType type, @Nullable Direction side);
-
-        boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical);
-
-        void markEnergyDataChanged();
-
-        void overloadEnergy(long size, EnergyType type);
-    }
-
-    private long stored;
-    private long auxStored;
     private long startup;
+    private boolean boundToLine;
     private final MachineInputAverage inputAverage = new MachineInputAverage();
     private long lastOverloadTick = Long.MIN_VALUE;
     private long lastInsufficientTick = Long.MIN_VALUE;
 
-    public long stored() {
-        return stored;
+    public MachineEnergyPort(
+            PartContext context,
+            Supplier<Direction> facing,
+            BooleanSupplier stopped,
+            LongSupplier maximum,
+            Energy primary,
+            int primaryFaces,
+            @Nullable AuxiliaryEnergy auxiliary) {
+        this(context, facing, stopped, maximum, primary, primaryFaces, auxiliary, primary::inputPerTick);
     }
 
-    public void setStored(long value) {
-        stored = value;
+    public MachineEnergyPort(
+            PartContext context,
+            Supplier<Direction> facing,
+            BooleanSupplier stopped,
+            LongSupplier maximum,
+            Energy primary,
+            int primaryFaces,
+            @Nullable AuxiliaryEnergy auxiliary,
+            LongSupplier recommended) {
+        this.recommended = recommended;
+        this.context = context;
+        this.owner = context.owner();
+        if (!(owner instanceof EnergyBlock energy)) throw new IllegalArgumentException("Expected an EnergyBlock host");
+        this.endpoint = energy;
+        this.facing = facing;
+        this.stopped = stopped;
+        this.maximum = maximum;
+        this.primary = primary;
+        this.primaryFaces = primaryFaces;
+        this.auxiliary = auxiliary;
+        primaryBank = new EnergyBuffer(context);
+        auxiliaryBank = auxiliary == null ? null : new EnergyBuffer(context, auxiliary.capacity());
+        types = auxiliary == null || primary.type() == auxiliary.type()
+                ? List.of(primary.type())
+                : List.of(primary.type(), auxiliary.type());
+    }
+
+    /** One job owns both startup debt and per-tick dissipation, including across reloads. */
+    void bindRecipeLine(BlockEntity host) {
+        if (host != owner) throw new IllegalArgumentException("Energy port belongs to another machine");
+        if (boundToLine) throw new IllegalStateException("Each MachineRecipeLine needs its own MachineEnergyPort");
+        boundToLine = true;
+    }
+
+    public long stored() {
+        return primaryBank.stored();
     }
 
     public void clearStored() {
-        stored = 0;
+        primaryBank.restore(0);
     }
 
-    public long addPackets(long capacity, long size, long packets) {
-        stored = BasicMachineEnergy.add(stored, capacity, size, packets);
-        return stored;
-    }
-
-    public long accepted(long size, long requested, long capacity) {
-        return BasicMachineEnergy.accepted(stored, capacity, size, requested);
-    }
-
-    public long addReceived(long size, long packets, long capacity, @Nullable Level level) {
-        long before = stored;
-        stored = BasicMachineEnergy.add(stored, capacity, size, packets);
-        if (level != null) inputAverage.record(level.getGameTime(), Math.max(0, stored - before));
-        return stored;
-    }
-
-    public long drain(long ratedMaximum) {
-        stored = BasicMachineEnergy.drain(stored, ratedMaximum);
-        return stored;
-    }
-
-    public double average(@Nullable Level level) {
-        return level == null ? 0 : inputAverage.average(level.getGameTime());
-    }
-
-    /** Rejected packets do not enter the input average, but must remain visible during inspection. */
-    public void recordOverload(@Nullable Level level) {
-        if (level != null) lastOverloadTick = level.getGameTime();
-    }
-
-    public boolean overloaded(@Nullable Level level) {
-        if (level == null || lastOverloadTick == Long.MIN_VALUE) return false;
-        long elapsed = level.getGameTime() - lastOverloadTick;
-        return elapsed >= 0 && elapsed < 20;
-    }
-
-    public void recordInsufficient(@Nullable Level level) {
-        if (level != null) lastInsufficientTick = level.getGameTime();
-    }
-
-    public boolean insufficient(@Nullable Level level) {
-        if (level == null || lastInsufficientTick == Long.MIN_VALUE) return false;
-        long elapsed = level.getGameTime() - lastInsufficientTick;
-        return elapsed >= 0 && elapsed < 20;
+    /** Unused primary energy dissipates; neither the auxiliary bank nor the debt expires. */
+    public void drain(long ratedMaximum) {
+        primaryBank.restore(BasicMachineEnergy.drain(stored(), ratedMaximum));
     }
 
     public long auxStored() {
-        return auxStored;
-    }
-
-    public void setAuxStored(long value) {
-        auxStored = value;
-    }
-
-    public long auxAccepted(long size, long requested, long capacity) {
-        return BasicMachineEnergy.accepted(auxStored, capacity, size, requested);
-    }
-
-    public long addAux(long size, long packets, long capacity) {
-        auxStored = BasicMachineEnergy.add(auxStored, capacity, size, packets);
-        return auxStored;
-    }
-
-    public void payStartup() {
-        var paid = BasicMachineEnergy.payStartup(auxStored, startup);
-        auxStored = paid.auxStored();
-        startup = paid.startup();
+        return auxiliaryBank == null ? 0 : auxiliaryBank.stored();
     }
 
     public long startup() {
@@ -175,112 +177,258 @@ public final class MachineEnergyPort {
     }
 
     public void setStartup(long value) {
-        startup = value;
+        startup = Math.max(0, value);
     }
 
     public void clearStartup() {
         startup = 0;
     }
 
-    public boolean isEnergyType(Host host, EnergyType energyType, @Nullable Direction side, boolean emitting) {
-        BasicMachineSpec spec = host.spec();
-        if (energyType == null || spec == null) return false;
-        return spec.energyTag() == energyType || (host.auxiliaryTag() != null && host.auxiliaryTag() == energyType);
+    /** The job cannot advance until its whole startup cost has been paid. */
+    public boolean payStartup() {
+        if (startup == 0) return true;
+        if (auxiliaryBank == null) return false;
+        var paid = BasicMachineEnergy.payStartup(auxStored(), startup);
+        auxiliaryBank.restore(paid.auxStored());
+        startup = paid.startup();
+        return startup == 0;
     }
 
-    public Collection<EnergyType> getEnergyTypes(Host host, @Nullable Direction side) {
-        BasicMachineSpec spec = host.spec();
-        if (spec == null) return Collections.emptyList();
-        var tags = new ArrayList<EnergyType>(2);
-        EnergyType tag = spec.energyTag();
-        if (tag != null) tags.add(tag);
-        EnergyType aux = host.auxiliaryTag();
-        if (aux != null && !tags.contains(aux)) tags.add(aux);
-        return tags;
+    public List<EnergyType> types() {
+        return types;
     }
 
-    public boolean isEnergyEmittingTo(Host host, EnergyType energyType, @Nullable Direction side, boolean theoretical) {
-        return false;
+    public boolean supports(EnergyType type) {
+        return type != null && types.contains(type);
     }
 
-    public long doInject(
-            Host host, EnergyType energyType, @Nullable Direction side, long size, long amount, boolean execute) {
-        if (size == 0 || size == Long.MIN_VALUE || amount <= 0 || !host.isEnergyAcceptingFrom(energyType, side, false))
-            return 0;
-        long sizeAbs = Math.abs(size);
-        if (host.usesAuxiliaryInput(energyType, side)) {
-            var auxiliary = host.spec().auxiliaryEnergy();
-            long capacity = auxiliary.capacity();
-            if (sizeAbs < auxiliary.min()) return 0;
-            if (sizeAbs > auxiliary.max()) {
-                if (execute) host.overloadEnergy(sizeAbs, energyType);
-                return amount;
-            }
-            long consumed = BasicMachineEnergy.accepted(auxStored, capacity, size, amount);
-            if (execute && consumed > 0) {
-                auxStored = BasicMachineEnergy.add(auxStored, capacity, size, consumed);
-                payStartup();
-                host.markEnergyDataChanged();
-            }
-            return consumed;
+    /** Equal energy types are distinguished by face. Legacy unsided calls prefer the auxiliary input. */
+    private boolean auxiliary(EnergyType type, @Nullable Direction side) {
+        return auxiliary != null
+                && auxiliary.type() == type
+                && (side == null
+                        || FaceConfig.has(auxiliary.faceMask(), MachineDirections.relative(facing.get(), side)));
+    }
+
+    public boolean accepts(EnergyType type, @Nullable Direction side, boolean theoretical) {
+        if (!supports(type)) return false;
+        if (!theoretical) {
+            if (owner.isRemoved() || stopped.getAsBoolean() || owner.getLevel() != null && !context.canRead())
+                return false;
+            if (reservedInput != null && reservedInput == (auxiliary(type, side) ? auxiliaryBank : primaryBank))
+                return false;
         }
-        if (sizeAbs > host.energyInputMaximum()) {
-            // GT6 consumes oversized packets without crediting them; damage is opt-in.
-            if (execute) host.overloadEnergy(sizeAbs, energyType);
+        return side == null
+                || (primary.type() == type
+                        && FaceConfig.has(primaryFaces, MachineDirections.relative(facing.get(), side)))
+                || auxiliary(type, side);
+    }
+
+    public long recommended(EnergyType type, @Nullable Direction side) {
+        return recommended(type, side, recommended.getAsLong());
+    }
+
+    public long recommended(EnergyType type, @Nullable Direction side, long primaryRating) {
+        return auxiliary(type, side) ? auxiliary.inputPerTick() : primaryRating;
+    }
+
+    public long minimum(EnergyType type, @Nullable Direction side) {
+        if (auxiliary(type, side)) return auxiliary.min();
+        return primary.range().min();
+    }
+
+    public long maximum(EnergyType type, @Nullable Direction side) {
+        if (auxiliary(type, side)) return auxiliary.max();
+        return maximum.getAsLong();
+    }
+
+    @Override
+    public long stored(EnergyType type, @Nullable Direction side) {
+        if (auxiliary(type, side)) return auxStored();
+        return type == primary.type() ? stored() : 0;
+    }
+
+    @Override
+    public long capacity(EnergyType type, @Nullable Direction side) {
+        if (auxiliary(type, side)) return auxiliary.capacity();
+        return type == primary.type() ? maximum.getAsLong() : 0;
+    }
+
+    public long demanded(EnergyType type, @Nullable Direction side, long size) {
+        if (size == 0 || size == Long.MIN_VALUE || !endpoint.isEnergyAcceptingFrom(type, side, false)) return 0;
+        return auxiliary(type, side)
+                ? BasicMachineEnergy.demanded(auxStored(), auxiliary.capacity(), size)
+                : BasicMachineEnergy.demanded(stored(), maximum.getAsLong(), size);
+    }
+
+    private boolean canInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+        // Consult the actual endpoint: e.g. a matter fabricator also requires a formed structure.
+        // A worldless preview can ask about capacity, but cannot pay a job or trigger an overload.
+        return amount > 0
+                && size != 0
+                && size != Long.MIN_VALUE
+                && endpoint.isEnergyAcceptingFrom(type, side, false)
+                && (!execute || context.canMutate());
+    }
+
+    /** Raw storage hook. The host has already checked its identity before the native packet gate. */
+    public long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+        if (!canInject(type, side, size, amount, execute)) return 0;
+        return injectPacket(type, size, amount, execute, auxiliary(type, side));
+    }
+
+    /** A structure input has its own faces and always addresses the primary bank, not the unsided route. */
+    public long injectPrimary(EnergyType type, long size, long amount, boolean execute) {
+        if (reservedInput == primaryBank
+                || type != primary.type()
+                || !canInject(type, null, size, amount, execute)
+                || owner.getLevel() != null && !context.revalidate()) return 0;
+        long minimum = primary.range().min();
+        if (execute && !GregTechTags.Energy.isSizeIrrelevant(type) && Math.abs(size) < minimum)
+            lastInsufficientTick = owner.getLevel().getGameTime();
+        return EnergyGate.gateInjection(
+                type, true, size, minimum, amount, () -> injectPacket(type, size, amount, execute, false));
+    }
+
+    private long injectPacket(EnergyType type, long size, long amount, boolean execute, boolean aux) {
+        if (reservedInput == (aux ? auxiliaryBank : primaryBank)) return 0;
+        long magnitude = Math.abs(size);
+        if (aux && magnitude < auxiliary.min()) return 0;
+        long limit = aux ? auxiliary.max() : maximum.getAsLong();
+        if (magnitude > limit) {
+            // GT consumes an oversized packet without crediting the buffer.
+            if (execute) {
+                Level level = owner.getLevel();
+                if (level != null) lastOverloadTick = level.getGameTime();
+                MachineOverload.apply(owner, magnitude, type);
+                context.revalidate();
+            }
             return amount;
         }
-        long consumed = BasicMachineEnergy.accepted(stored, host.energyInputMaximum(), size, amount);
-        if (execute && consumed > 0) {
-            addReceived(size, consumed, host.energyInputMaximum(), host.getLevel());
-            host.markEnergyDataChanged();
+        long capacity = aux ? auxiliary.capacity() : limit;
+        long accepted = BasicMachineEnergy.accepted(aux ? auxStored() : stored(), capacity, size, amount);
+        if (execute && accepted > 0)
+            receive(aux, size, accepted, capacity, owner.getLevel().getGameTime());
+        return accepted;
+    }
+
+    private void receive(boolean aux, long size, long packets, long capacity, long tick) {
+        // A stop or suspension during extraction blocks work, not settlement of an already paid packet.
+        if (aux) {
+            auxiliaryBank.creditPackets(capacity, size, packets);
+            if (context.canMutate() && !stopped.getAsBoolean() && context.revalidate()) payStartup();
+        } else {
+            long before = stored();
+            primaryBank.creditPackets(capacity, size, packets);
+            inputAverage.record(tick, stored() - before);
         }
-        return consumed;
+        context.changed(Change.SAVE);
     }
 
-    public long doExtract(
-            Host host, EnergyType energyType, @Nullable Direction side, long size, long amount, boolean execute) {
-        return 0;
+    public void adjacentSourcesChanged() {
+        adjacentFacing = null;
     }
 
-    public long getEnergyDemanded(Host host, EnergyType energyType, @Nullable Direction side, long size) {
-        if (size == 0 || size == Long.MIN_VALUE || !host.isEnergyAcceptingFrom(energyType, side, false)) return 0;
-        if (host.usesAuxiliaryInput(energyType, side))
-            return BasicMachineEnergy.demanded(
-                    auxStored, host.spec().auxiliaryEnergy().capacity(), size);
-        return BasicMachineEnergy.demanded(stored, host.energyInputMaximum(), size);
+    /** Callers can supply a structure-specific source layout instead of the six adjacent blocks. */
+    public boolean needsSourceRefresh() {
+        Direction current = facing.get();
+        if (current == adjacentFacing) return false;
+        adjacentFacing = current;
+        return true;
     }
 
-    public long getEnergyOffered(Host host, EnergyType energyType, @Nullable Direction side, long size) {
-        return 0;
+    public void updateAdjacentSources() {
+        Level level = owner.getLevel();
+        for (var side : Direction.values()) {
+            if (!context.canMutate()) return;
+            if (!endpoint.isEnergyAcceptingFrom(primary.type(), side, true)) continue;
+            var target = owner.getBlockPos().relative(side);
+            if (level.hasChunkAt(target)
+                    && AdjacentEnergyControl.update(
+                            level.getBlockEntity(target), primary.type(), side.getOpposite(), !stopped.getAsBoolean()))
+                context.revalidate();
+        }
     }
 
-    public long getEnergySizeInputRecommended(Host host, EnergyType energyType, @Nullable Direction side) {
-        if (host.usesAuxiliaryInput(energyType, side))
-            return host.spec().auxiliaryEnergy().inputPerTick();
-        return host.spec() != null ? host.spec().energyIn() : 1;
+    /** True admits the next local recipe step: check the host on entry and again after polling neighbours. */
+    public boolean supply(Level level, boolean timeEnergy, boolean pollNow) {
+        if (reservedInput != null || owner.getLevel() != level || !context.canMutate() || stopped.getAsBoolean())
+            return false;
+        if (timeEnergy) primaryBank.creditPackets(maximum.getAsLong(), 1, 1);
+        if (!pollNow && level.getGameTime() % 12 != 0) return true;
+        if (primaryFaces != 0) poll(primaryFaces, primary.type(), primary.inputPerTick(), maximum.getAsLong(), false);
+        if (auxiliary != null)
+            poll(auxiliary.faceMask(), auxiliary.type(), auxiliary.inputPerTick(), auxiliary.capacity(), true);
+        return !stopped.getAsBoolean() && context.canMutate();
     }
 
-    public long getEnergySizeInputMin(Host host, EnergyType energyType, @Nullable Direction side) {
-        if (host.usesAuxiliaryInput(energyType, side))
-            return host.spec().auxiliaryEnergy().min();
-        return host.spec() != null ? host.spec().energyInMin() : 1;
+    private void poll(int mask, EnergyType type, long size, long capacity, boolean aux) {
+        for (int dir = 0; dir < 6; dir++) {
+            if (!FaceConfig.has(mask, dir)) continue;
+            if (stopped.getAsBoolean() || !context.canMutate()) return;
+            int face = dir;
+            Direction side = MachineDirections.absolute(facing.get(), face);
+            long tick = owner.getLevel().getGameTime();
+            try {
+                EnergyTransfer.pullFromSide(
+                        context,
+                        type,
+                        side,
+                        size,
+                        () -> {
+                            if (stopped.getAsBoolean() || MachineDirections.absolute(facing.get(), face) != side)
+                                return 0;
+                            reservedInput = aux ? auxiliaryBank : primaryBank;
+                            return BasicMachineEnergy.demanded(reservedInput.stored(), capacity, size);
+                        },
+                        packets -> receive(aux, size, packets, capacity, tick));
+            } finally {
+                reservedInput = null;
+            }
+        }
     }
 
-    public long getEnergySizeInputMax(Host host, EnergyType energyType, @Nullable Direction side) {
-        if (host.usesAuxiliaryInput(energyType, side))
-            return host.spec().auxiliaryEnergy().max();
-        return host.spec() != null ? host.energyInputMaximum() : 1;
+    public double average(@Nullable Level level) {
+        return level == null ? 0 : inputAverage.average(level.getGameTime());
     }
 
-    public long getEnergySizeOutputRecommended(Host host, EnergyType energyType, @Nullable Direction side) {
-        return 1;
+    public void recordInsufficient(EnergyType type, @Nullable Direction side) {
+        if (!auxiliary(type, side) && context.canMutate())
+            lastInsufficientTick = owner.getLevel().getGameTime();
     }
 
-    public long getEnergySizeOutputMin(Host host, EnergyType energyType, @Nullable Direction side) {
-        return 1;
+    public boolean overloaded(@Nullable Level level) {
+        return recent(level, lastOverloadTick);
     }
 
-    public long getEnergySizeOutputMax(Host host, EnergyType energyType, @Nullable Direction side) {
-        return 1;
+    public boolean insufficient(@Nullable Level level) {
+        return recent(level, lastInsufficientTick);
+    }
+
+    private static boolean recent(@Nullable Level level, long tick) {
+        if (level == null || tick == Long.MIN_VALUE) return false;
+        long elapsed = level.getGameTime() - tick;
+        return elapsed >= 0 && elapsed < MachineInputAverage.WINDOW;
+    }
+
+    public void save(CompoundTag tag) {
+        primaryBank.save(tag, NBT_ENERGY);
+        if (auxiliaryBank != null) {
+            auxiliaryBank.save(tag, NBT_AUX_ENERGY);
+            tag.putLong(NBT_STARTUP_ENERGY, startup);
+        }
+    }
+
+    public void load(CompoundTag tag) {
+        primaryBank.load(tag, NBT_ENERGY);
+        if (auxiliaryBank != null) auxiliaryBank.load(tag, NBT_AUX_ENERGY);
+        startup = Math.max(0, tag.getLong(NBT_STARTUP_ENERGY));
+        adjacentSourcesChanged();
+    }
+
+    /** Clamp legacy balances after loading the job. */
+    public void sanitize(boolean hasJob) {
+        primaryBank.restore(Math.min(stored(), maximum.getAsLong()));
+        if (auxiliary == null || !hasJob) clearStartup();
     }
 }

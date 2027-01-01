@@ -6,6 +6,7 @@ import gregtech.content.cover.CoverConnections;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsHost;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -48,22 +49,19 @@ public final class LogisticsWireBlock extends CoveredBlock
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        ItemStack tool = player.getItemInHand(hand);
+        var spec = toolInteraction(state, tool);
+        if (hand != InteractionHand.MAIN_HAND && spec == null) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire) {
             var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(wire, level, player, hand, hit);
             if (coverResult != InteractionResult.PASS) return coverResult;
         }
-        ItemStack tool = player.getItemInHand(hand);
-        if (!GTToolHelper.isWireCutter(tool)) return InteractionResult.PASS;
+        if (spec == null) return InteractionResult.PASS;
         Direction side = ToolInteractions.selectedFace(hit);
+        if (!ToolInteractions.canApply(spec, state, level, pos, player, tool, side)) return InteractionResult.FAIL;
         BooleanProperty property = propFor(side);
         boolean open = !state.getValue(property);
         BlockPos neighborPos = pos.relative(side);
-        if (!player.mayBuild()
-                || !level.mayInteract(player, pos)
-                || !level.hasChunkAt(neighborPos)
-                || !level.mayInteract(player, neighborPos)) return InteractionResult.FAIL;
-        if (open && !canOpenToolConnection(level, pos, neighborPos, side)) return InteractionResult.FAIL;
         level.setBlockAndUpdate(pos, state.setValue(property, open));
         BlockState neighborState = level.getBlockState(neighborPos);
         boolean updatedNeighbor = false;
@@ -75,7 +73,7 @@ public final class LogisticsWireBlock extends CoveredBlock
             }
         }
         if (!level.isClientSide) {
-            GTToolHelper.damageForUse(tool, 1, player);
+            GTToolHelper.damageForUse(tool, 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
             // ServerGamePacketListenerImpl.handleUseItemOn only resends pos and clicked-face;
             // push neighborPos immediately so both wire ends update in the same tick.
             if (updatedNeighbor && side != hit.getDirection() && player instanceof ServerPlayer serverPlayer)
@@ -86,11 +84,11 @@ public final class LogisticsWireBlock extends CoveredBlock
 
     public static boolean hasBlockingCover(Level level, BlockPos pos, BlockPos neighborPos, Direction side) {
         if (level.getBlockEntity(pos) instanceof LogisticsCoverHost host
-                && !host.logisticsCovers().get(side).isEmpty()) return true;
+                && !host.logisticsCovers().active(side).isEmpty()) return true;
         if (!CoverConnections.canConnect(level, pos, side)) return true;
         return level.hasChunkAt(neighborPos)
                 && level.getBlockEntity(neighborPos) instanceof LogisticsCoverHost otherHost
-                && !otherHost.logisticsCovers().get(side.getOpposite()).isEmpty();
+                && !otherHost.logisticsCovers().active(side.getOpposite()).isEmpty();
     }
 
     public static boolean canOpenToward(Level level, BlockPos neighborPos, Direction opposite) {
@@ -140,16 +138,7 @@ public final class LogisticsWireBlock extends CoveredBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LogisticsWireBlockEntity(pos, state);
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire)
-            wire.logisticsCovers().dropAll();
-        super.onRemove(state, level, pos, next, moving);
+        return GTBlockEntities.LOGISTICS_WIRE.get().create(pos, state);
     }
 
     @Override
@@ -211,7 +200,7 @@ public final class LogisticsWireBlock extends CoveredBlock
     protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof Player player
-                && GTToolHelper.isWireCutter(player.getMainHandItem())) return Shapes.block();
+                && player.isHolding(GTToolHelper::isWireCutter)) return Shapes.block();
         var shape = Block.box(5, 5, 5, 11, 11, 11);
         for (Direction side : Direction.values())
             if (state.getValue(PipeConnections.propFor(side)))
@@ -234,7 +223,7 @@ public final class LogisticsWireBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }

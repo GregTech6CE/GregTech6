@@ -9,6 +9,7 @@ import gregtech.content.data.GeneratedRecipeJson;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Normal wooden torches from GT6 Loader_Recipes_Vanilla's explicit fuel roster, not furnace fuels. */
@@ -105,7 +107,13 @@ public final class TorchCraftingRecipes {
                 var byPrefix = index.get(form.material());
                 if (byPrefix == null) continue;
                 var ids = byPrefix.get(PrefixRegistry.sourceName(form.prefix().getName()));
-                if (ids != null) ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
+                if (ids == null) continue;
+                // Resolve the same GT aliases as ConfiguredRecipeRules before collecting alternatives.
+                var stack = new ItemStack(item);
+                var target = MaterialUnification.hiddenDuplicate(stack)
+                        ? MaterialUnification.canonical(stack).getItem()
+                        : item;
+                ids.add(BuiltInRegistries.ITEM.getKey(target).toString());
             }
         }
         return index;

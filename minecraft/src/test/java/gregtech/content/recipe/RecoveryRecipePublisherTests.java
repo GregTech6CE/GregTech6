@@ -1,6 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.api.addon.platform.AddonItems;
 import gregtech.api.material.DataKey;
+import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKey;
@@ -19,9 +21,12 @@ import gregtech.api.addon.material.*;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.testcompat.TestGameCompat;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,6 +50,101 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecoveryRecipePublisherTests {
     private RecoveryRecipePublisherTests() {}
+
+    private static void assertInputIdentity(GameTestHelper helper, ItemStack stack, MaterialPrefix expected) {
+        var form = ItemMaterialForms.formOf(stack);
+        var composition = AddonItems.composition(stack);
+        helper.assertTrue(form != null && form.prefix() == expected
+                        && composition.prefix().isEmpty() && !composition.units().isEmpty(),
+                "input identity does not replace the SDK composition prefix: " + stack);
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void shredderUsesExplicitYieldsRegardlessOfRegistrationOrder(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Shredder;
+        for (var item : List.of(Items.OAK_LOG, Items.BONE, Items.WHEAT)) {
+            var input = new ItemStack(item);
+            var actual = map.findRecipe(List.of(input), List.of(), false, map.itemInputSlots, map.itemOutputSlots);
+            var visible = new java.util.ArrayList<Recipe>();
+            map.visitDisplayRows((row, index) -> {
+                if (row.itemInputs.length == 1 && row.itemInputs[0].is(item) && row.fluidInputs.length == 0)
+                    visible.add(row);
+            });
+            int expected = item == Items.WHEAT ? 1 : item == Items.BONE ? 4 : 6;
+            helper.assertTrue(actual != null && actual.itemOutputs[0].getCount() == expected
+                            && visible.equals(List.of(actual)), "only the executable yield is shown for " + item);
+            if (item == Items.WHEAT) {
+                helper.assertTrue(actual.itemOutputs.length == 2
+                                && actual.itemOutputs[0].is(Mc.item(Mc.gregtechId("dust_wheat")))
+                                && actual.itemOutputs[1].is(Mc.item(Mc.gregtechId("grass_2")))
+                                && actual.itemOutputs[1].getCount() == 1 && actual.getOutputChance(1) == 10000,
+                        "a later dedicated wheat row owns the guaranteed grass byproduct");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void dedicatedRockAndPurifiedOreRecipesOwnTheirInputs(GameTestHelper helper) {
+        for (String stone : List.of("andesite", "diorite", "granite")) {
+            for (var prefix : List.of("", "polished_")) {
+                var input = new ItemStack(Mc.item(Mc.parseId("minecraft:" + prefix + stone)));
+                var row = soleOwner(helper, MachineRecipeMaps.Shredder, input);
+                helper.assertTrue(row.itemOutputs.length == 1
+                                && row.itemOutputs[0].is(Mc.item(Mc.gregtechId("block_dust_" + stone))),
+                        "shredding preserves the type of " + input);
+            }
+        }
+        for (var rock : List.of("stone", "basalt", "blackstone")) {
+            var module = new ItemStack(Mc.item(Mc.gregtechId(rock + "_generator_module")));
+            var row = soleOwner(helper, MachineRecipeMaps.Shredder, module);
+            helper.assertTrue(row.isCatalystInput(0) && row.itemOutputs[0].is(Mc.item(Mc.gregtechId("dust_" + rock))),
+                    "a generator produces dust without recycling the module: " + rock);
+        }
+        for (var rule : SourceOreSiftingRules.specialRows()) {
+            var material = GTMaterialRegistry.get(rule.input());
+            var input = SharedOreWashingRows.directForm(rule.size().input(), material, rule.inputCount());
+            if (input.isEmpty()) continue;
+            var row = soleOwner(helper, MachineRecipeMaps.Sifting, input);
+            helper.assertTrue(row.getOutputChance(0) == rule.chances().get(0),
+                    "dedicated sifting, not the generic graded gem roll: " + input);
+        }
+        helper.succeed();
+    }
+
+    private static Recipe soleOwner(GameTestHelper helper, gregtech.engine.recipe.RecipeMap map, ItemStack input) {
+        var registered = map.recipesByInputItem.getOrDefault(input.getItem(), List.of()).stream()
+                .filter(row -> row.enabled && !row.fakeRecipe && !RecoveryRecipePublisher.generic(row)
+                        && row.fluidInputs.length == 0
+                        && row.itemInputs.length == 1 && ItemStack.matches(input, row.itemInputs[0]))
+                .toList();
+        var selected = map.findStaticRecipe(List.of(input), List.of(), row -> true);
+        helper.assertTrue(selected != null && registered.equals(List.of(selected)),
+                "expected one dedicated registered owner, not only one visible page: " + input);
+        return selected;
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void visibleSingleInputsAgreeWithMachineYields(GameTestHelper helper) {
+        for (var map : List.of(MachineRecipeMaps.Shredder, MachineRecipeMaps.Centrifuge, MachineRecipeMaps.Sifting)) {
+            map.visitDisplayRows((row, index) -> {
+                if (row.fakeRecipe || row.hasGroupedInputs() || row.itemInputs.length + row.fluidInputs.length != 1)
+                    return;
+                var selected = map.findRecipe(Arrays.asList(row.itemInputs), Arrays.asList(row.fluidInputs),
+                        false, map.itemInputSlots, map.itemOutputSlots);
+                if (selected == null || selected == row || selected.hasGroupedInputs()
+                        || !Arrays.equals(row.fluidInputs, selected.fluidInputs)
+                        || row.itemInputs.length != selected.itemInputs.length
+                        || row.itemInputs.length == 1 && !ItemStack.matches(row.itemInputs[0], selected.itemInputs[0]))
+                    return;
+                helper.assertTrue(RecoveryRecipePublisher.sameOutputs(row, selected)
+                                && Arrays.equals(row.fluidOutputs, selected.fluidOutputs),
+                        map.internalName + " page " + index + " differs from execution for "
+                                + Arrays.toString(row.itemInputs) + Arrays.toString(row.fluidInputs));
+            });
+        }
+        helper.succeed();
+    }
 
     public static final class ExistingFormAddon implements AddonMaterialContributor {
         private static final String WOOD = "BathProbeWood";
@@ -104,6 +204,20 @@ public final class RecoveryRecipePublisherTests {
         var map = MachineRecipeMaps.Shredder;
         var shard = new ItemStack(Items.PRISMARINE_SHARD);
         var crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
+        helper.assertTrue(CraftingMaterialForms.ingredient(gem).test(crystals)
+                        && CraftingMaterialForms.ingredient(dust).test(shard),
+                "the declared prismarine forms are available to their crafting consumers");
+        for (var stack : List.of(shard, crystals)) {
+            var data = ItemMaterialRegistry.base(stack.getItem()).orElseThrow();
+            helper.assertTrue(data.components().size() == 1 && data.material() == material && data.amount() == GTValues.U,
+                    "prismarine inputs retain one physical unit: " + stack);
+        }
+        assertInputIdentity(helper, shard, MaterialPrefix.dust);
+        assertInputIdentity(helper, crystals, MaterialPrefix.gem);
+        assertInputIdentity(helper, new ItemStack(Items.GLASS_PANE), MaterialPrefix.plate);
+        helper.assertTrue("dust".equals(AddonItems.composition(dust).prefix())
+                        && "gem".equals(AddonItems.composition(gem).prefix()),
+                "native GT products keep their composition prefixes");
         for (var input : List.of(shard, crystals, gem)) {
             int ticks = input.is(gem.getItem()) ? 32 : 4;
             int visible = 0;

@@ -1,12 +1,15 @@
 package gregtech.content.blockentity.inventory;
 
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
-import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
+import gregtech.engine.machine.ItemDelivery;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -45,9 +47,8 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return level == null || level.isClientSide
-                    ? ItemStack.EMPTY
-                    : GarbageData.get(level).viewItem(slot);
+            var data = garbage();
+            return data == null ? ItemStack.EMPTY : data.viewItem(slot);
         }
 
         @Override
@@ -57,9 +58,8 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return level == null || level.isClientSide
-                    ? ItemStack.EMPTY
-                    : GarbageData.get(level).extractItem(slot, amount, simulate);
+            var data = garbage();
+            return data == null ? ItemStack.EMPTY : data.extractItem(slot, amount, simulate);
         }
 
         @Override
@@ -85,35 +85,42 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, EnderGarbageDumpBlockEntity dump) {
-        if (!gregtech.content.storage.GarbageStorageRules.dumpDue(level.getGameTime())) return;
-        BlockEntity below = level.getBlockEntity(pos.below());
-        // never feed garbage back into a bin (it would loop forever)
+        if (level.isClientSide
+                || !gregtech.content.storage.GarbageStorageRules.dumpDue(level.getGameTime())
+                || !current(level, pos, dump)) return;
+        var belowPos = pos.below();
+        var below = level.getBlockEntity(belowPos);
+        // Never feed garbage back into a bin.
         if (below == null || below instanceof EnderGarbageBlockEntity) return;
-        var itemTarget = gregtech.bridge.capability.BlockCapabilities.itemHandler(below, Direction.UP);
-        if (itemTarget != null) {
-            GarbageData garbage = GarbageData.get(level);
-            ItemStack taken = garbage.extractItem(0, 64, true);
-            if (!taken.isEmpty()) {
-                ItemStack leftover = GTItemHandlers.insertItemStacked(itemTarget, taken.copy(), false);
-                int moved = taken.getCount() - leftover.getCount();
-                if (moved > 0) garbage.extractItem(0, moved, false);
-            }
+        BooleanSupplier live =
+                () -> current(level, pos, dump) && !below.isRemoved() && level.getBlockEntity(belowPos) == below;
+        var garbage = dump.garbage();
+        if (garbage == null) return;
+        garbage.pushItem(64, offered -> {
+            var target = ItemDelivery.Peer.bind(live, () -> BlockCapabilities.itemHandler(below, Direction.UP));
+            return target == null ? 0 : target.insertStacked(offered, live);
+        });
+        if (!live.getAsBoolean()) return;
+        var fluidTarget = BlockCapabilities.fluidHandler(below, Direction.UP);
+        if (fluidTarget == null || !live.getAsBoolean()) return;
+        if (FluidNetworkSources.isTarget(below)) {
+            FluidNetworkSources.offerFrom(dump, below, Direction.UP, garbage.drain(16_000, true), garbage::trash);
+        } else {
+            garbage.pushFluid(fluidTarget, 16_000);
         }
-        var fluidTarget = gregtech.bridge.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
-        if (fluidTarget != null) {
-            GarbageData garbage = GarbageData.get(level);
-            FluidAmount available = garbage.drain(16000, true);
-            if (!available.isEmpty()) {
-                int filled = fluidTarget.fill(available, GTFluidHandler.FluidAction.EXECUTE);
-                if (filled > 0) garbage.drain(filled, false);
-            }
-        }
+    }
+
+    private static boolean current(Level level, BlockPos pos, EnderGarbageDumpBlockEntity dump) {
+        return !dump.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == dump;
     }
 
     // ── Fluid retrieval ──────────────────────────────────────────────────
 
-    private GarbageData garbage() {
-        return level == null || level.isClientSide ? null : GarbageData.get(level);
+    @Nullable
+    GarbageData garbage() {
+        return level == null || level.isClientSide || !current(level, worldPosition, this)
+                ? null
+                : GarbageData.get(level);
     }
 
     @Override
@@ -183,10 +190,9 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
         return new GarbageDumpContainerMenu(containerId, playerInv, view) {
             @Override
             public boolean stillValid(Player player) {
-                return !isRemoved()
-                        && level != null
+                return level != null
                         && player.level() == level
-                        && level.getBlockEntity(worldPosition) == EnderGarbageDumpBlockEntity.this
+                        && current(level, worldPosition, EnderGarbageDumpBlockEntity.this)
                         && player.distanceToSqr(
                                         worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5)
                                 <= 64;

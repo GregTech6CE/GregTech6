@@ -61,6 +61,27 @@ public abstract class CoveredBlockEntity extends GTBlockEntity implements Fallba
     }
 
     @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        if (!ComponentCoverFallback.uses(this)) {
+            FallbackCoverHost.super.clearCoversOnRemoval(emitDrops);
+            return;
+        }
+        if (components != null) components.clear(emitDrops);
+    }
+
+    @Override
+    public boolean isCoverShuttered(Direction side) {
+        if (!ComponentCoverFallback.uses(this)) return FallbackCoverHost.super.isCoverShuttered(side);
+        return components != null && components.panels().shuttered(side);
+    }
+
+    @Override
+    public boolean isCoverStopped() {
+        if (!ComponentCoverFallback.uses(this)) return FallbackCoverHost.super.isCoverStopped();
+        return components != null && components.panels().stopped();
+    }
+
+    @Override
     public final boolean filtersSide(Direction side) {
         return ComponentCoverFallback.gates(this, side);
     }
@@ -91,8 +112,7 @@ public abstract class CoveredBlockEntity extends GTBlockEntity implements Fallba
 
     /** Called before the block's onRemove, never for a chunk unload or a same-block state change. */
     public void beginBlockReplacement() {
-        CoverDrops.dropAll(this);
-        ComponentCoverFallback.breaking(this);
+        CoverDrops.clearAll(this, !CoverDrops.isDropSuppressed(this));
     }
 
     @Override

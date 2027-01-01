@@ -9,6 +9,7 @@ import gregtech.engine.fluid.MoltenFluidPlans;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.engine.machine.crucible.MoldCastingRules;
+import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
@@ -34,10 +35,31 @@ public final class MoldAutomation implements GTFluidHandler, GTItemHandler {
         }
     }
 
+    static <M extends MachineBlockEntity & Access> void install(M mold) {
+        var faces = new Faces(mold);
+        mold.exposeFluids(faces::view);
+        mold.exposeItems(faces::view);
+    }
+
+    private static final class Faces {
+        private final Access mold;
+        private final MoldAutomation[] views = new MoldAutomation[7];
+
+        private Faces(Access mold) {
+            this.mold = mold;
+        }
+
+        private MoldAutomation view(@Nullable Direction side) {
+            int slot = side == null ? 6 : side.ordinal();
+            if (views[slot] == null) views[slot] = new MoldAutomation(mold, side);
+            return views[slot];
+        }
+    }
+
     private final Access mold;
     private final int side;
 
-    public MoldAutomation(Access mold, Direction side) {
+    private MoldAutomation(Access mold, @Nullable Direction side) {
         this.mold = mold;
         this.side = (side == null ? Direction.UP : side).ordinal();
     }
@@ -111,6 +133,12 @@ public final class MoldAutomation implements GTFluidHandler, GTItemHandler {
         if (action.execute() && mold.fillMold(material, accepted, temperature, side, true) != accepted)
             throw new IllegalStateException("Casting input changed during fluid transfer");
         return amount;
+    }
+
+    @Override
+    public int minimumFillAmount(int simulatedFill) {
+        // Simulation already priced exactly one casting, including fluid ratios and basin redirects.
+        return simulatedFill;
     }
 
     @Override

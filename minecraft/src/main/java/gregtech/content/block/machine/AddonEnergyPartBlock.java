@@ -2,8 +2,9 @@ package gregtech.content.block.machine;
 
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.energy.EnergyInput;
-import gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,31 +57,29 @@ public class AddonEnergyPartBlock extends CoveredHorizontalDirectionalBlock impl
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AddonEnergyPartBlockEntity(pos, state);
+        return GTBlockEntities.ADDON_ENERGY_PART.get().create(pos, state);
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.ADDON_ENERGY_PART.get())
-            return null;
-        return (lvl, pos, blockState, be) ->
-                AddonEnergyPartBlockEntity.serverTick(lvl, pos, blockState, (AddonEnergyPartBlockEntity) be);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.ADDON_ENERGY_PART.get());
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock())
-                && !level.isClientSide
                 && level.getBlockEntity(pos)
-                        instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
-            part.logisticsCovers().dropAll();
-        super.onRemove(state, level, pos, next, moving);
+                        instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part) {
+            MachineRemoval.finish(part::replaced, () -> super.baseOnRemove(state, level, pos, next, moving));
+            return;
+        }
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(asItem()));
     }

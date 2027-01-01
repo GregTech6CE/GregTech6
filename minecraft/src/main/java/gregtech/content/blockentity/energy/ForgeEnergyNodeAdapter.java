@@ -16,7 +16,7 @@ final class ForgeEnergyNodeAdapter {
     }
 
     boolean exposes(@Nullable Direction side) {
-        return !host.isRemoved() && host.behavior().exposesRfInput(side);
+        return !host.isRemoved() && host.device.current().exposesRfInput(side);
     }
 
     GTEnergyStorage capability(@Nullable Direction side) {
@@ -32,19 +32,32 @@ final class ForgeEnergyNodeAdapter {
 
     void push() {
         var level = host.getLevel();
-        var neighbor = level.getBlockEntity(host.getBlockPos().relative(host.facing()));
+        var pos = host.getBlockPos().relative(host.facing());
+        if (!level.hasChunkAt(pos)) return;
+        var neighbor = level.getBlockEntity(pos);
         if (neighbor == null) return;
+        var source = host.device.current();
         var storage = BlockCapabilities.energyStorage(neighbor, host.facing().getOpposite());
-        if (storage == null || !storage.canReceive()) return;
+        if (storage == null) return;
+        boolean canReceive = storage.canReceive();
+        if (!source.canWrite() || !canReceive) return;
 
-        long inputCost = host.inputCostPerOutputPacket();
-        int packetSize = (int) host.effectiveOutputRate();
-        for (int packet = 0; packet < 64 && host.bufferedInput >= inputCost; packet++) {
-            if (storage.receiveEnergy(packetSize, true) < packetSize) break;
-            storage.receiveEnergy(packetSize, false);
-            host.conversionMeter().output(host.getLevel().getGameTime(), packetSize, 1);
-            host.bufferedInput -= inputCost;
-            host.setChanged();
+        long inputCost = host.device.inputCostPerOutputPacket();
+        int packetSize = (int) host.device.effectiveOutputRate();
+        for (int packet = 0; packet < 64 && host.device.input.available() >= inputCost; packet++) {
+            if (host.device.stopped) break;
+            // A partial FE receipt still consumes one indivisible input packet.
+            long received = host.device.input.dispatch(
+                    inputCost,
+                    reserved -> {
+                        int simulated = storage.receiveEnergy(packetSize, true);
+                        if (!source.canWrite() || host.device.stopped || simulated < packetSize) return 0;
+                        return Math.min(packetSize, storage.receiveEnergy(packetSize, false));
+                    },
+                    accepted -> accepted > 0 ? inputCost : 0);
+            if (received <= 0) break;
+            host.conversionMeter().output(level.getGameTime(), received, 1);
+            if (received < packetSize || !source.canContinueTick()) break;
         }
     }
 
@@ -58,7 +71,7 @@ final class ForgeEnergyNodeAdapter {
 
         @Override
         public int receiveEnergy(int maxReceive, boolean simulate) {
-            var device = host.behavior();
+            var device = host.device.current();
             return maxReceive > 0 && canReceive(device) ? device.receiveRf(maxReceive, simulate) : 0;
         }
 
@@ -69,7 +82,7 @@ final class ForgeEnergyNodeAdapter {
 
         @Override
         public int getEnergyStored() {
-            return exposes(side) ? (int) Math.min(Integer.MAX_VALUE, host.bufferedInput) : 0;
+            return exposes(side) ? (int) Math.min(Integer.MAX_VALUE, host.device.input.stored()) : 0;
         }
 
         @Override
@@ -84,7 +97,7 @@ final class ForgeEnergyNodeAdapter {
 
         @Override
         public boolean canReceive() {
-            return canReceive(host.behavior());
+            return canReceive(host.device.current());
         }
 
         private boolean canReceive(EnergyDeviceBehavior device) {

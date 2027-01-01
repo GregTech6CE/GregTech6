@@ -60,7 +60,6 @@ final class AlloyGuidePlanTest {
         assertTrue(routesByName.getOrDefault("BlackBronze", 0) >= 6);
         assertTrue(routesByName.getOrDefault("Signalum", 0) >= 4);
         assertTrue(routesByName.getOrDefault("YttriumBariumCuprate", 0) >= 2);
-        assertTrue(routesByName.getOrDefault("Alumite", 0) >= 2);
     }
 
     @Test
@@ -140,7 +139,6 @@ final class AlloyGuidePlanTest {
                         .toList());
         assertEquals(2, mergedByName.get("YttriumBariumCuprate").size());
         assertEquals(4, mergedByName.get("Signalum").size());
-        assertEquals(2, mergedByName.get("Alumite").size());
         assertEquals(2, mergedByName.get("ArsenicBronze").size());
         assertEquals(2, mergedByName.get("StainlessSteel").size());
         assertEquals(2, mergedByName.get("Ultimet").size());
@@ -204,8 +202,8 @@ final class AlloyGuidePlanTest {
         List<AlloyGuidePlan.DisplayRoute> wcRoutes = AlloyGuidePlan.mergeRoutes(tungstenCarbide.routes());
         assertTrue(AlloyGuidePlan.shouldShowRouteTemperature(tungstenCarbide.alloy(), wcRoutes, wcRoutes.get(0)));
 
-        // Alumite (1565 K / 2011 K) and Constantan (1542 K / 1728 K): sibling routes differ -> show on every route.
-        for (String varying : List.of("Alumite", "Constantan", "YttriumBariumCuprate", "BlackBronze", "Signalum")) {
+        // Constantan (1542 K / 1728 K): sibling routes differ -> show on every route.
+        for (String varying : List.of("Constantan", "YttriumBariumCuprate", "BlackBronze", "Signalum")) {
             GuideBookCatalog.AlloyGroup group = byName.get(varying);
             List<AlloyGuidePlan.DisplayRoute> routes = AlloyGuidePlan.mergeRoutes(group.routes());
             assertTrue(AlloyGuidePlan.hasVaryingRequiredTemperatures(routes), varying);

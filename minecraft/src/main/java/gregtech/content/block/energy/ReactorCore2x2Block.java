@@ -2,9 +2,12 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.energy.ReactorCore2x2BlockEntity;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.nuclear.ReactorPorts;
+import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,7 +76,7 @@ public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
-        return new ReactorCore2x2BlockEntity(pos, state);
+        return GTBlockEntities.REACTOR_CORE_2X2.get().create(pos, state);
     }
 
     /** GT6 {@code MultiTileEntityReactorCore} is the shared base of the 1x1 and the 2x2 core. */
@@ -90,10 +93,7 @@ public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (lvl, pos, st, be) -> {
-            if (be instanceof ReactorCore2x2BlockEntity r) ReactorCore2x2BlockEntity.serverTick(lvl, pos, st, r);
-        };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.REACTOR_CORE_2X2.get());
     }
 
     @Override
@@ -106,23 +106,24 @@ public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
-            contents.dropContents();
-            level.updateNeighbourForOutputSignal(pos, this);
-        }
-        super.onRemove(state, level, pos, next, moving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                ReactorCore2x2BlockEntity.class,
+                () -> level.updateNeighbourForOutputSignal(pos, this),
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var stack = new ItemStack(this);
         // GT6 keeps coolant, heat and rods out of the item; rods drop separately via BlockContents.

@@ -7,6 +7,7 @@ import gregtech.content.tool.ClubRockCrushing;
 import gregtech.content.tool.ElectricJackHammerHarvest;
 import gregtech.content.tool.ElectricToolWear;
 import gregtech.content.tool.ManualToolHarvest;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.ElectricToolWearRules;
@@ -230,9 +231,13 @@ public final class ToolBlockConversionEvents {
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             if (recipe.itemOutputs[i] == null || recipe.itemOutputs[i].isEmpty()) continue;
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
-            if (count > 0)
-                result.add(gregtech.engine.material.MaterialUnification.canonicalOutput(
-                        recipe.itemOutputs[i].copyWithCount((int) Math.min(count, 64))));
+            if (count <= 0) continue;
+            ItemStack output = MaterialUnification.canonicalOutput(recipe.itemOutputs[i]);
+            while (count > 0) {
+                int take = (int) Math.min(count, output.getMaxStackSize());
+                result.add(output.copyWithCount(take));
+                count -= take;
+            }
         }
         return result;
     }

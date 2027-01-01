@@ -106,7 +106,7 @@ public final class VanillaRecoveryRecipes {
         }
         // Mold shapes are catalysts in production recipes but are consumed during recycling.
         if (crafting) recipe.explicitCatalystsOnly = true;
-        recipe.withSource(crafting ? "recovery:crafting-composition" : "recovery:vanilla-generic");
+        recipe.withPriority(-1).withSource(crafting ? "recovery:crafting-composition" : "recovery:vanilla-generic");
         RecoveryRecipePublisher.generic(recipe, crafting ? "crafting-recovery" : "vanilla-recovery");
         if (RecoveryRecipePublisher.publishFallback(MachineRecipeMaps.Shredder, recipe, crafting) == null)
             skip(skipped, "existing-owner");

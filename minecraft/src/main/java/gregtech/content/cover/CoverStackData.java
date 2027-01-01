@@ -1,12 +1,17 @@
 package gregtech.content.cover;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackData;
+import gregtech.engine.fluid.FluidTankGT;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** Cover/filter item data on top of the shared {@link StackData} boundary. */
 public final class CoverStackData {
+    private static final String INTAKE_BATCH = "gt.cover.intake";
+
     private CoverStackData() {}
 
     /** GT6 AbstractCoverDefault.getCoverItem retains filter NBT without visuals; CE also keeps
@@ -35,6 +40,29 @@ public final class CoverStackData {
 
     public static boolean has(ItemStack stack) {
         return StackData.hasAnyData(stack);
+    }
+
+    public static boolean hasIntakeBatch(@Nullable CompoundTag tag) {
+        return tag != null
+                && tag.contains(INTAKE_BATCH)
+                && tag.getCompound(INTAKE_BATCH).getLong("Amount") > 0;
+    }
+
+    public static FluidTankGT intakeBatch(@Nullable CompoundTag tag, HolderLookup.Provider lookup) {
+        var tank = new FluidTankGT(CoverAttachmentBehaviors.FLUID_BLOCK_AMOUNT);
+        if (hasIntakeBatch(tag)) NbtCompat.readTank(tank, tag.getCompound(INTAKE_BATCH), lookup);
+        return tank;
+    }
+
+    public static void saveIntakeBatch(ItemStack stack, FluidTankGT tank, HolderLookup.Provider lookup) {
+        var tag = readOrEmpty(stack);
+        if (tank.isEmpty()) tag.remove(INTAKE_BATCH);
+        else {
+            var saved = new CompoundTag();
+            NbtCompat.writeTank(tank, saved, lookup);
+            tag.put(INTAKE_BATCH, saved);
+        }
+        write(stack, tag);
     }
 
     public static CompoundTag read(ItemStack stack) {

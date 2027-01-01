@@ -3,6 +3,8 @@ package gregtech.content.block.energy;
 import gregtech.content.block.misc.AutoToolBlock;
 import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
 import gregtech.content.energy.ZpmEnergy;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -74,20 +76,16 @@ public final class ZpmDischargerBlock extends AutoToolBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos p, BlockState s) {
-        return new ZpmDischargerBlockEntity(p, s);
+        return GTBlockEntities.ZPM_DISCHARGER.get().create(p, s);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return l.isClientSide
-                ? null
-                : (w, p, state, e) -> {
-                    if (e instanceof ZpmDischargerBlockEntity z) z.tick();
-                };
+        return MachineDefinition.serverTicker(l, t, GTBlockEntities.ZPM_DISCHARGER.get());
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState s, net.minecraft.world.level.storage.loot.LootParams.Builder b) {
         var stack = new net.minecraft.world.item.ItemStack(asItem());
         if (b.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)

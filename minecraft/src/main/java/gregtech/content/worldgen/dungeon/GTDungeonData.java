@@ -933,7 +933,7 @@ public final class GTDungeonData {
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
         BlockEntity entity = level.getBlockEntity(pos);
         if (entity instanceof TankBlockEntity tank) {
-            tank.getFluidTank().setFluid(fluid);
+            tank.initializeGeneratedFluid(level, fluid);
             return true;
         }
         if (entity != null) {

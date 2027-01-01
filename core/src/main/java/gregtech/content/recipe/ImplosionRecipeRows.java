@@ -10,13 +10,8 @@ public final class ImplosionRecipeRows {
 
     public static final List<Gem> GEMS = List.of(
             new Gem("Diamond", "DiamondIndustrial"),
-            new Gem("Blue Diamond", "DiamondIndustrial"),
-            new Gem("Green Diamond", "DiamondIndustrial"),
-            new Gem("Red Diamond", "DiamondIndustrial"),
-            new Gem("Yellow Diamond", "DiamondIndustrial"),
             new Gem("Pink Diamond", "DiamondIndustrial"),
             new Gem("DiamondIndustrial", "DiamondIndustrial"),
-            new Gem("Mana Diamond", "DiamondIndustrial"),
             new Gem("Emerald", "Emerald"),
             new Gem("Aquamarine", "Emerald"),
             new Gem("Morganite", "Emerald"),

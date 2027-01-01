@@ -3,6 +3,7 @@ package gregtech.gametest;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.cover.CoverStackData;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.mod.GregTechIdentity;
@@ -80,7 +81,7 @@ public final class CoverProviderTests {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
         var state = Mc.block(Mc.gregtechId("steam_boiler_bronze")).defaultBlockState();
-        var boiler = new TestBoiler(pos, state);
+        var boiler = MachineDefinition.finish(new TestBoiler(pos, state));
         boiler.setLevel(level);
         try {
             GTItemHandler handler = boiler.componentItems(Direction.NORTH);

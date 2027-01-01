@@ -14,6 +14,7 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
+import gregtech.content.material.VanillaCompositionLoader;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
@@ -22,6 +23,7 @@ import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemCompositionSource;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -176,9 +178,13 @@ public final class AddonPlatformServices extends AddonPlatform {
     public GregTechMaterials.StackComposition composition(ItemStack stack) {
         var data = ItemMaterialRegistry.get(stack).orElse(null);
         if (data == null || data.components().isEmpty()) return GregTechMaterials.StackComposition.EMPTY;
-        var itemPrefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(stack.getItem());
+        var item = stack.getItem();
+        var itemPrefix =
+                data.sources().stream().anyMatch(source -> source.kind() == ItemCompositionSource.Kind.VANILLA_JSON)
+                        ? VanillaCompositionLoader.compositionPrefix(item)
+                        : ItemMaterialForms.processingPrefix(item);
         String prefix = itemPrefix == null ? "" : itemPrefix.getName();
-        var block = ItemMaterialForms.nativeBlockForm(stack.getItem());
+        var block = ItemMaterialForms.nativeBlockForm(item);
         if (prefix.isEmpty() && block != null) prefix = block.blockPrefix().compositionName();
         var units = new ArrayList<GregTechMaterials.Component>();
         for (var component : data.components()) {

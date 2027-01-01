@@ -104,6 +104,12 @@
 - `SyntheticRecipeFactory` 经 `RecipeLookupCompat.shaped` / `shapeless` 为确定性规格构造携带真实 `Ingredient` 与精确输出 `ItemStack` 的瞬态原版配方：`SlotSpec.Tag` 仅在实时全集与规格候选一致时保留为 `Ingredient.of(tag)`（维持标签展示与 AE2 模糊匹配），子集用显式物品，不得让传输扩大后端允许的原料范围，`GridShape.Shaped#forceFullGrid` 保留完整 3×3 矩阵不做紧凑裁剪（防止位置敏感配方偏移回 `(0, 0)`）。
 - AE2 合成终端遇到客户端瞬态 ID 时会自动清空未知 `recipeId` 并按 `templateItems` 填格，实际合成仍由服务端 `RecipeManager` 命中真实后端 `CustomRecipe`。
 
+**标签与候选去重边界**：固定材料槽优先消费单一 [GT 标签](../decisions/resource-tags.md)，由标签加载器合并重复来源。数据包增删成员后，匹配和展示都应反映当前标签；不拦截全局 `Ingredient#getItems()`，也不根据预览列表把 `SlotSpec.Tag` 改写成物品枚举。
+
+- 直接暴露 `recipe.getIngredients()` 的工作台配方在生成每格原料时去重。火把燃料先解析统一化别名，擀面杖木杆保留原版木棍优先；不同格子的独立用量不合并。
+- `SlotSpec` 的独立候选、标签预览和轮播检索列表，以及 JEI / EMI 机器槽展开首选物和别名后的候选，按物品、完整 NBT/组件与数量去空、保留首次出现顺序。瞬态工作台原料按每格 1 件归一化后再去重。EMI 机器槽的展示候选若都等于槽位需求量，由槽位统一计量；不同用量的展示候选保留各自数量。
+- 联动帧不能按单列去重：同一输入可能对应不同输出。`CycleSpec` 保留每一帧，角标和可接受列表只统计不同候选。
+
 ### 3.3 `GridShape`、`CycleSpec` 与 `ViewerSubtypeSpecs`
 
 - **`GridShape`（几何与 9 格对齐单一真源）**：

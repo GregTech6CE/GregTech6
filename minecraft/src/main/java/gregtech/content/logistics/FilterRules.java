@@ -15,12 +15,12 @@ public final class FilterRules {
         return ignoreItemData ? ItemStack.isSameItem(template, candidate) : StackCompat.sameItem(template, candidate);
     }
 
-    /** A sample always selects the intrinsic form, never an input alias. */
+    /** Empty carriers still identify a family. A sample selects the intrinsic form, never an input alias. */
     public static String prefix(ItemStack sample) {
         if (sample.isEmpty()) return "";
         var shape = logisticsShape(sample);
         if (!shape.isEmpty()) return shape;
-        var form = ItemMaterialForms.usableFormOf(sample);
+        var form = ItemMaterialForms.formOf(sample);
         return form == null
                 ? ""
                 : form.prefix() == null ? form.name() : form.prefix().getName();
@@ -30,7 +30,7 @@ public final class FilterRules {
         if (selected.isEmpty() || candidate.isEmpty()) return false;
         var shape = logisticsShape(candidate);
         if (!shape.isEmpty()) return shape.equals(selected);
-        var form = ItemMaterialForms.usableFormOf(candidate);
+        var form = ItemMaterialForms.formOf(candidate);
         return form != null
                 && (selected.equals(form.name())
                         || form.prefix() != null

@@ -7,11 +7,14 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
+import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.SteamTurbineConversion;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -66,8 +69,12 @@ final class SteamTurbineNode implements MachineControl {
     }
 
     private void purgeWithTool(Player player, ItemStack tool) {
+        var steam = steamTank.getFluid();
         long removed = purge();
-        if (removed > 0) GTToolHelper.damageForToolClickReturn(tool, removed, player);
+        if (removed > 0) {
+            GarbageData.get(player.level()).trash(steam.withAmount(removed));
+            GTToolHelper.damageForToolClickReturn(tool, removed, player);
+        }
     }
 
     private void returnRotor(Player player, ItemStack tool) {
@@ -82,10 +89,8 @@ final class SteamTurbineNode implements MachineControl {
     }
 
     long purge() {
-        long removedSteam = steamTank.getAmount();
-        steamTank.remove(removedSteam);
-        host.setChanged();
-        return removedSteam;
+        if (host.getLevel() == null || !host.permitsTransfer(true) || detached) return 0;
+        return steamTank.remove(steamTank.getAmount());
     }
 
     void tick() {
@@ -97,25 +102,28 @@ final class SteamTurbineNode implements MachineControl {
         }
 
         var conversion = SteamTurbineConversion.step(
-                host.bufferedInput,
+                host.device.input.stored(),
                 pendingEnergy,
                 steamTank.getAmount(),
                 steamRemainder,
                 host.spec().inputRate());
-        host.bufferedInput = conversion.energy();
+        host.device.input.restore(conversion.energy());
         pendingEnergy = conversion.pending();
         steamRemainder = conversion.remainder();
         if (conversion.consumed() > 0) {
             steamTank.remove(conversion.consumed());
         }
         emitCondensate(conversion.condensate());
-        host.setChanged();
+        if (!detached && host.device.canMutate()) host.setChanged();
     }
 
     private void emitCondensate(long amount) {
         var distilledWater = GTFluids.still("DistW");
         if (host.getLevel() == null || amount <= 0 || distilledWater == null) return;
-        var condensate = FluidAmount.of(distilledWater.get(), Math.min(Integer.MAX_VALUE, amount));
+        // All lateral outlets draw from this conversion only. Direct receivers take
+        // their share now; networks may spend only what is left at level tick end.
+        var condensate = new FluidTankGT(amount);
+        condensate.setFluid(FluidAmount.of(distilledWater.get(), Math.min(Integer.MAX_VALUE, amount)));
         for (Direction side : Direction.values()) {
             if (side.getAxis() == host.facing().getAxis()) continue;
             var adjacentPos = host.getBlockPos().relative(side);
@@ -123,13 +131,15 @@ final class SteamTurbineNode implements MachineControl {
             if (!level.hasChunkAt(adjacentPos)) continue;
             var neighbor = level.getBlockEntity(adjacentPos);
             if (neighbor == null) continue;
+            if (FluidNetworkSources.offer(host, neighbor, side.getOpposite(), condensate, condensate.getAmount()))
+                continue;
             var receiver = BlockCapabilities.fluidHandler(neighbor, side.getOpposite());
+            if (!host.revalidateAfterCallback() || detached) break;
             if (receiver != null) {
-                int offered = condensate.amountInt();
-                int accepted = receiver.fill(condensate, GTFluidHandler.FluidAction.EXECUTE);
-                condensate = condensate.minus(Math.max(0, Math.min(offered, accepted)));
+                FluidDelivery.send(
+                        condensate, receiver, condensate.getFluid(), () -> host.revalidateAfterCallback() && !detached);
             }
-            if (condensate.isEmpty()) break;
+            if (condensate.isEmpty() || detached || !host.device.canMutate()) break;
         }
         // The turbine discards condensate that no adjacent tank recovers.
     }
@@ -143,17 +153,17 @@ final class SteamTurbineNode implements MachineControl {
         }
         long magnitude = Math.abs(packetSize);
         if (magnitude > host.spec().inputRate() * 2) {
-            if (execute) host.handleInputOverload(magnitude);
+            if (execute) host.device.handleInputOverload(magnitude);
             return packetCount;
         }
-        long freeCapacity = Math.max(0, host.capacity() - host.bufferedInput);
+        long freeCapacity = Math.max(0, host.capacity() - host.device.input.stored());
         long packetsToFill = freeCapacity / magnitude + (freeCapacity % magnitude == 0 ? 0 : 1);
         long acceptedPackets = Math.min(packetCount, packetsToFill);
         if (execute && acceptedPackets > 0) {
             long acceptedEnergy = magnitude * acceptedPackets;
             if (host.getLevel() != null)
                 host.conversionMeter().input(host.getLevel().getGameTime(), acceptedEnergy);
-            host.bufferedInput += acceptedEnergy;
+            host.device.input.add(acceptedEnergy);
             host.setChanged();
         }
         return acceptedPackets;
@@ -221,7 +231,7 @@ final class SteamTurbineNode implements MachineControl {
         public int fill(FluidAmount fluid, FluidAction action) {
             if (!exposesInlet(side)) return 0;
             int filled = 0;
-            if (!host.converterStopped && (side == null || side == host.facing().getOpposite()) && isSteam(fluid)) {
+            if (!host.device.stopped && (side == null || side == host.facing().getOpposite()) && isSteam(fluid)) {
                 filled = steamTank.fill(fluid, action);
             }
             if (action.execute() && host.getLevel() != null) {
@@ -243,25 +253,25 @@ final class SteamTurbineNode implements MachineControl {
 
     @Override
     public boolean available() {
-        return !detached && !host.isRemoved();
+        return !detached && host.permitsTransfer(false);
     }
 
     @Override
     public boolean enabled() {
-        return !host.converterStopped;
+        return !host.device.stopped;
     }
 
     @Override
     public boolean setEnabled(boolean enabled) {
-        if (!available()) return false;
-        host.converterStopped = !enabled;
+        if (detached || !host.permitsTransfer(true)) return false;
+        host.device.stopped = !enabled;
         host.setChanged();
         return enabled;
     }
 
     @Override
     public boolean running() {
-        return !host.converterStopped && (host.bufferedInput > 0 || pendingEnergy > 0);
+        return !host.device.stopped && (host.device.input.stored() > 0 || pendingEnergy > 0);
     }
 
     @Override
@@ -271,7 +281,7 @@ final class SteamTurbineNode implements MachineControl {
 
     @Override
     public long progress() {
-        return host.bufferedInput;
+        return host.device.input.stored();
     }
 
     @Override
@@ -303,7 +313,8 @@ final class SteamTurbineNode implements MachineControl {
     }
 
     void dropContents() {
-        BlockContents.drop(host, legacyRotor);
+        var rotor = legacyRotor;
         legacyRotor = ItemStack.EMPTY;
+        BlockContents.drop(host, rotor);
     }
 }

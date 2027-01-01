@@ -4,9 +4,11 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.energy.EnergyNodeBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverAdmission;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverHost;
@@ -19,24 +21,23 @@ import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import gregtech.engine.energy.GTEnergyStorage;
-import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.AdjacentEnergyControl;
+import gregtech.engine.tool.PlungerTarget;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -46,82 +47,43 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Hosts GT6 energy converters, solar panels and battery boxes. The block's specification
  * selects its energy types, packet sizes and device-specific behavior.
  */
-public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
-        implements EnergyNodeSpecProvider,
+public class EnergyNodeBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                PlungerTarget,
+                CoverDrops.Machine,
+                EnergyNodeSpecProvider,
                 AdjacentEnergyControl.Provider,
                 BlockContents,
                 MachineControl.Provider,
                 PanelCoverHost {
-    private EnergyNodeSpec spec;
+    final EnergyDeviceSlot device = new EnergyDeviceSlot(this, context);
     private final EnergyConversionMeter conversionMeter = new EnergyConversionMeter();
-    /** Stored in input units (litres of steam for turbines). */
-    long bufferedInput;
-
-    boolean converterStopped;
-    private long lastSyncedBuffer = -1;
-
-    private final EnumMap<Direction, ItemStack> covers = new EnumMap<>(Direction.class);
-    private PanelCoverRuntime controlPanels;
-
-    private int overloadCount;
-    private EnergyDeviceBehavior behavior;
-    private boolean inverted;
+    private final PanelCoverRuntime controlPanels = new PanelCoverRuntime(this);
     final ForgeEnergyNodeAdapter forgeEnergy = new ForgeEnergyNodeAdapter(this);
+    private final EnumMap<Direction, ItemStack> covers = new EnumMap<>(Direction.class);
+    private long lastSyncedBuffer = -1;
 
     public EnergyNodeBlockEntity(BlockPos pos, BlockState state) {
         this(GTEnergyNodes.ENERGY_NODE.get(), pos, state);
     }
 
     public EnergyNodeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
-        if (state.getBlock() instanceof EnergyNodeBlock node) {
-            setSpec(node.spec());
-        } else {
-            behavior = new BufferedEnergyNode.Pullable(this);
-        }
+        super(type, pos, state, StateFormat.FLAT);
+        device.bind(((EnergyNodeBlock) state.getBlock()).spec());
+        exposeEnergy(this::energyPort);
+        exposeItems(this::itemPort);
+        exposeFluids(this::fluidPort);
     }
 
-    /** An attached node may tune its existing device. Its block still supplies the spec on reload. */
-    public void setSpec(EnergyNodeSpec spec) {
-        Objects.requireNonNull(spec, "Energy node spec");
-        var previousSpec = this.spec;
-        if (spec.equals(previousSpec)) return;
-        boolean compatible = previousSpec != null
-                && previousSpec.deviceType() == spec.deviceType()
-                && previousSpec.kind() == spec.kind()
-                && previousSpec.inType() == spec.inType()
-                && previousSpec.outType() == spec.outType()
-                && previousSpec.batterySlots() == spec.batterySlots();
-        if (level != null && !compatible) {
-            throw new IllegalArgumentException(
-                    "Cannot change the device family, energy types or slot layout of an attached energy node");
-        }
-
-        var next = EnergyDeviceBehavior.create(this, spec);
-        var previous = behavior;
-        if (!compatible) {
-            bufferedInput = 0;
-            converterStopped = false;
-            inverted = false;
-            overloadCount = 0;
-            lastSyncedBuffer = -1;
-        }
-        this.spec = spec;
-        behavior = next;
-        next.onBound();
-        if (previous == null) return;
-
-        previous.detach();
-        if (level != null && !level.isClientSide) {
-            previous.dropContents();
-            setChanged();
-        }
-        invalidateBlockCapabilities();
+    /** Internal tuning only, not an SDK factory. The installed slot and its declared ports stay fixed. */
+    public void retuneDevice(EnergyNodeSpec spec) {
+        if (permitsTransfer(true)) device.bind(spec);
     }
 
     @Override
@@ -129,33 +91,24 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         Direction previousFacing = facing();
         super.setBlockState(state);
         if (facing() != previousFacing) {
-            invalidateBlockCapabilities();
+            refreshPortAccess();
         }
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        behavior.onLoad();
+        device.current().onLoad();
     }
 
     @Override
     public EnergyNodeSpec spec() {
-        return spec;
+        return device.spec();
     }
 
     @Override
-    public void setChanged() {
-        if (behavior != null) behavior.onHostChanged();
-        super.setChanged();
-    }
-
-    boolean isCurrent(EnergyDeviceBehavior candidate) {
-        return behavior == candidate && !isRemoved();
-    }
-
-    EnergyDeviceBehavior behavior() {
-        return behavior;
+    protected void onInventoryChanged() {
+        device.current().onHostChanged();
     }
 
     Direction facing() {
@@ -180,22 +133,22 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public long stored() {
-        return behavior.stored();
+        return device.current().stored();
     }
 
     long capacity() {
-        return behavior.capacity();
+        return device.current().capacity();
     }
 
     // Original converters
 
     @Nullable
     OriginalConverterNode originalConverter() {
-        return behavior instanceof OriginalConverterNode converter ? converter : null;
+        return device.current() instanceof OriginalConverterNode converter ? converter : null;
     }
 
     public boolean hasOriginalConverter() {
-        return behavior instanceof OriginalConverterNode;
+        return device.current() instanceof OriginalConverterNode;
     }
 
     public boolean reverseMotor() {
@@ -209,7 +162,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public boolean converterStopped() {
-        return converterStopped;
+        return device.stopped;
     }
 
     public boolean converterEmitted() {
@@ -223,7 +176,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public boolean magnetEnabled() {
-        return isMagnet() && !converterStopped;
+        return isMagnet() && !device.stopped;
     }
 
     public boolean toggleMagnetEnabled() {
@@ -232,39 +185,28 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public int magnetMode() {
-        return isMagnet() ? behavior.control().mode() : 0;
+        return isMagnet() ? device.current().control().mode() : 0;
     }
 
     // Transformers
 
     public boolean transformerInverted() {
-        return inverted;
+        return device.inverted();
     }
 
     /** @return the new mode (true for step-up). */
     public boolean toggleInverted() {
-        inverted = !inverted;
-        behavior.inversionChanged();
-        setChanged();
-        return inverted;
-    }
-
-    long effectiveInputRate() {
-        return inverted ? spec.outputRate() : spec.inputRate();
-    }
-
-    long effectiveOutputRate() {
-        return inverted ? spec.inputRate() : spec.outputRate();
+        return device.toggleInverted();
     }
 
     // Solar panels
 
     public boolean isSolar() {
-        return spec != null && spec.deviceType() == DeviceType.SOLAR;
+        return spec().deviceType() == DeviceType.SOLAR;
     }
 
     public boolean solarSkyVisible() {
-        return behavior.skyVisible();
+        return device.current().skyVisible();
     }
 
     public void checkSolarSky() {
@@ -272,17 +214,17 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public void onNeighborChanged() {
-        behavior.onNeighborChanged();
+        device.current().onNeighborChanged();
     }
 
     @Override
     public boolean isRainProof(Direction side) {
-        return behavior.weatherproof() || super.isRainProof(side);
+        return device.current().weatherproof() || WithMachineEnergy.super.isRainProof(side);
     }
 
     @Override
     public boolean isThunderProof(Direction side) {
-        return behavior.weatherproof() || super.isThunderProof(side);
+        return device.current().weatherproof() || WithMachineEnergy.super.isThunderProof(side);
     }
 
     // Steam turbines
@@ -291,17 +233,17 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Nullable
     public SteamStatus steamStatus() {
-        var turbine = behavior.turbine();
+        var turbine = device.current().turbine();
         return turbine == null ? null : new SteamStatus(turbine.steamAmount(), turbine.steamCapacity());
     }
 
     public long turbineSteamAmount() {
-        var turbine = behavior.turbine();
+        var turbine = device.current().turbine();
         return turbine == null ? 0 : turbine.steamAmount();
     }
 
     public long turbineSteamCapacity() {
-        var turbine = behavior.turbine();
+        var turbine = device.current().turbine();
         return turbine == null ? 0 : turbine.steamCapacity();
     }
 
@@ -310,7 +252,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public boolean hasRotor() {
-        var turbine = behavior.turbine();
+        var turbine = device.current().turbine();
         return turbine != null && turbine.hasRotor();
     }
 
@@ -320,12 +262,12 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     public ItemStack removeRotor() {
-        var turbine = behavior.turbine();
+        var turbine = device.current().turbine();
         return turbine == null ? ItemStack.EMPTY : turbine.removeRotor();
     }
 
     public long purgeTurbineSteam() {
-        var turbine = behavior.turbine();
+        var turbine = device.current().turbine();
         return turbine == null ? 0 : turbine.purge();
     }
 
@@ -347,7 +289,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Nullable
     private BatteryBoxNode battery() {
-        return behavior instanceof BatteryBoxNode battery ? battery : null;
+        return device.current() instanceof BatteryBoxNode battery ? battery : null;
     }
 
     public boolean isBatteryBox() {
@@ -396,17 +338,17 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Nullable
     public MenuProvider deviceMenu() {
-        return behavior.menu();
+        return device.current().menu();
     }
 
     // Covers and tool interactions
 
     public boolean hasControlPanels() {
-        return behavior.supportsControlPanels();
+        return device.current().supportsControlPanels();
     }
 
     public boolean allowsCovers() {
-        return behavior.allowsCovers();
+        return device.current().allowsCovers();
     }
 
     @Override
@@ -416,9 +358,6 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public PanelCoverRuntime panels() {
-        if (controlPanels == null) {
-            controlPanels = new PanelCoverRuntime(this);
-        }
         return controlPanels;
     }
 
@@ -429,16 +368,26 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean coverPossible(Direction side) {
-        return behavior.coverPossible();
+        return device.current().coverPossible();
     }
 
     @Override
     public boolean consumesTool(ItemStack tool) {
-        return PanelCoverHost.blockConsumesTool(this, tool) || behavior.toolAction(tool) != null;
+        return PanelCoverHost.blockConsumesTool(this, tool) || device.current().toolAction(tool) != null;
+    }
+
+    @Override
+    public boolean handlesPlunger() {
+        return device.current().turbine() != null;
+    }
+
+    @Override
+    public InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
+        return useDevice(player, player.getItemInHand(hand));
     }
 
     public InteractionResult useDevice(Player player, ItemStack tool) {
-        return behavior.use(player, tool);
+        return device.current().use(player, tool);
     }
 
     @Override
@@ -465,32 +414,59 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         return panels().removed(side, removedCover);
     }
 
+    @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        if (covers.isEmpty()) return;
+        for (Direction side : Direction.values()) {
+            ItemStack cover = covers.remove(side);
+            if (emitDrops && cover != null && !cover.isEmpty()) {
+                gregtech.content.cover.CoverDrops.dropCover(
+                        this, gregtech.content.cover.CoverStackData.detached(cover));
+            }
+        }
+        covers.clear();
+    }
+
     // Server tick
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, EnergyNodeBlockEntity node) {
-        if (node.spec == null) return;
-        node.behavior.tickCoversBeforeDevice(level);
-        // A cover can synchronously bind a different device.
-        node.behavior.tick(level, pos, state);
+    @Override
+    protected void tickServer(ServerLevel level) {
+        device.current().tickCoversBeforeDevice(level);
+        // A cover can synchronously replace the host or retune its active device.
+        if (canMutate()) device.current().tick(level, worldPosition, getBlockState());
     }
 
     void tickComponentCovers(Level level) {
-        if (covers.isEmpty()) return;
-        panels().beforeTick();
-        tickCoverComponents(level);
-        panels().afterTick();
+        if (!covers.isEmpty() && tickCoverComponents(level)) finishPanelTick();
     }
 
-    void tickCoverComponents(Level level) {
+    boolean beginPanelTick() {
+        boolean attached = !covers.isEmpty();
+        panels().beforeTick();
+        return !attached || context.revalidate();
+    }
+
+    boolean tickCoverComponents(Level level) {
+        if (!beginPanelTick()) return false;
+        if (covers.isEmpty()) return true;
         long time = level.getGameTime();
         for (Direction side : Direction.values()) {
+            if (!covers.containsKey(side)) continue;
             ComponentCoverRuntime.tick(this, side, time);
+            if (!context.revalidate()) return false;
         }
+        return true;
+    }
+
+    boolean finishPanelTick() {
+        boolean attached = !covers.isEmpty();
+        panels().afterTick();
+        return !attached || context.revalidate();
     }
 
     void syncBufferedInput(Level level, BlockPos pos, BlockState state) {
-        if (level.getGameTime() % 20 == 0 && lastSyncedBuffer != bufferedInput) {
-            lastSyncedBuffer = bufferedInput;
+        if (level.getGameTime() % 20 == 0 && lastSyncedBuffer != device.input.stored()) {
+            lastSyncedBuffer = device.input.stored();
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
     }
@@ -508,194 +484,147 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         loadFromTag(tag, lookup);
     }
 
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) {
-            loadFromTag(packet.getTag(), lookup);
-        }
-    }
-
     public int converterOverloads() {
-        return overloadCount;
-    }
-
-    void restoreOverloads(int count) {
-        overloadCount = Math.max(0, count);
-    }
-
-    void coolDownOverload(boolean conversionPossible) {
-        if (level.getGameTime() % 600 == 5 && !conversionPossible && overloadCount > 0) overloadCount--;
-    }
-
-    void handleConverterOverload(long packetSize, EnergyType energyType) {
-        if (overloadCount < 100) {
-            bufferedInput = 0;
-            overloadCount++;
-            setChanged();
-            return;
-        }
-        MachineOverload.apply(this, packetSize, energyType);
-        setChanged();
-    }
-
-    void handleInputOverload(long packetSize) {
-        handleConverterOverload(packetSize, spec.inType());
-        bufferedInput = 0;
-    }
-
-    /** Input units consumed per emitted packet (solar generates, so 1:1 on output units). */
-    long inputCostPerOutputPacket() {
-        return switch (spec.kind()) {
-            case SOLAR, STORAGE -> effectiveOutputRate();
-            default -> Math.max(1, effectiveInputRate());
-        };
+        return device.overloads();
     }
 
     // IEnergyBlock
 
     @Override
     public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
-        return emitting ? behavior.acceptsOutputType(energyType) : behavior.acceptsInputType(energyType);
+        return emitting
+                ? device.current().acceptsOutputType(energyType)
+                : device.current().acceptsInputType(energyType);
     }
 
     @Override
     public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
-        return behavior.types();
+        return device.current().types();
     }
 
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
-        return behavior.acceptsInputType(energyType) && behavior.acceptsFrom(side, theoretical);
+        return device.current().acceptsInputType(energyType) && device.current().acceptsFrom(side, theoretical);
     }
 
     @Override
     public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
-        return behavior.acceptsOutputType(energyType) && behavior.emitsTo(energyType, side, theoretical);
+        return device.current().acceptsOutputType(energyType)
+                && device.current().emitsTo(energyType, side, theoretical);
     }
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
-        return behavior.acceptsInputType(energyType) ? behavior.inputRate() : 0;
+        return device.current().acceptsInputType(energyType) ? device.current().inputRate() : 0;
     }
 
     @Override
     public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
-        return behavior.recommendedOutput(energyType, side);
+        return device.current().recommendedOutput(energyType, side);
     }
 
     @Override
     public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
-        return behavior.minInput(energyType, side);
+        return device.current().minInput(energyType, side);
     }
 
     @Override
     public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
-        return behavior.maxInput(energyType, side);
+        return device.current().maxInput(energyType, side);
     }
 
     @Override
     public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
-        return behavior.minOutput(energyType, side);
+        return device.current().minOutput(energyType, side);
     }
 
     @Override
     public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
-        return behavior.maxOutput(energyType, side);
+        return device.current().maxOutput(energyType, side);
     }
 
     @Override
     public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long packetSize) {
-        return behavior.demanded(energyType, side, packetSize);
+        return device.current().demanded(energyType, side, packetSize);
     }
 
     @Override
     public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long packetSize) {
-        return behavior.offered(energyType, side, packetSize);
+        return device.current().offered(energyType, side, packetSize);
     }
 
     @Override
     public long doInject(
             EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
-        return behavior.inject(energyType, side, packetSize, packetCount, execute);
+        return device.current().inject(energyType, side, packetSize, packetCount, execute);
     }
 
     @Override
     public long doExtract(
             EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
-        return behavior.extract(energyType, side, packetSize, packetCount, execute);
+        return device.current().extract(energyType, side, packetSize, packetCount, execute);
     }
 
     @Override
     public Collection<EnergyType> getEnergyCapacitorTypes(@Nullable Direction side) {
-        return behavior.capacitorTypes(side);
+        return device.current().capacitorTypes(side);
     }
 
     @Override
     public long getEnergyStored(EnergyType energyType, @Nullable Direction side) {
-        return behavior.energyStored(energyType);
+        return device.current().energyStored(energyType);
     }
 
     @Override
     public long getEnergyCapacity(EnergyType energyType, @Nullable Direction side) {
-        return behavior.energyCapacity(energyType);
+        return device.current().energyCapacity(energyType);
     }
 
     // Machine controls
 
     @Override
     public AdjacentEnergyControl adjacentEnergyControl() {
-        return behavior.adjacentEnergyControl();
+        connect();
+        return device.current().adjacentEnergyControl();
     }
 
     @Override
     public MachineControl machineControl(Direction side) {
-        return behavior.control();
+        connect();
+        return device.current().control();
     }
 
     Collection<EnergyType> defaultCapacitorTypes(@Nullable Direction side) {
-        return super.getEnergyCapacitorTypes(side);
+        return WithMachineEnergy.super.getEnergyCapacitorTypes(side);
     }
 
     // Platform capabilities
 
-    @Override
-    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    private @Nullable GTEnergyStorage energyPort(@Nullable Direction side) {
         return forgeEnergy.exposes(side) ? forgeEnergy.capability(side) : null;
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         var slots = batterySlots();
         return slots == null ? null : slots.capability(side);
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        var turbine = behavior.turbine();
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
+        var turbine = device.current().turbine();
         return turbine != null && turbine.exposesInlet(side) ? turbine.capability(side) : null;
     }
 
     // Saved state
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.forEach(
                 (side, stack) -> tag.put("gt.battery_cover_" + side.ordinal(), NbtCompat.saveItem(stack, lookup)));
-        tag.putBoolean("gt.inverted", inverted);
-        tag.putBoolean("gt.converter_stopped", converterStopped);
-        behavior.save(tag, lookup);
+        device.save(tag, lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.clear();
         for (Direction side : Direction.values()) {
             String coverKey = "gt.battery_cover_" + side.ordinal();
@@ -703,20 +632,18 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
                 covers.put(side, NbtCompat.readItem(tag.getCompound(coverKey), lookup));
             }
         }
-        inverted = tag.getBoolean("gt.inverted");
-        converterStopped = tag.getBoolean("gt.converter_stopped");
-        behavior.load(tag, lookup);
+        device.load(tag, lookup);
+        lastSyncedBuffer = -1;
         panels().loaded();
     }
 
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide) return;
-        for (ItemStack cover : covers.values()) {
-            BlockContents.drop(this, cover);
-        }
+        var drops = covers.values().toArray(ItemStack[]::new);
         covers.clear();
-        behavior.dropContents();
-        setChanged();
+        device.current().detach();
+        device.current().dropContents();
+        for (var cover : drops) BlockContents.drop(this, cover);
     }
 }

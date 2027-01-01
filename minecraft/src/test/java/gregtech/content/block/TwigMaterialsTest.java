@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 /** Unit tests for {@link TwigMaterials} without initializing Minecraft {@code Block} or {@code Bootstrap}. */
 class TwigMaterialsTest {
     private static final ResourceLocation OVERWORLD = ResourceLocation.parse("minecraft:overworld");
-    private static final ResourceLocation ALFHEIM = ResourceLocation.parse("alfheim:alfheim");
 
     @BeforeAll
     static void initMaterials() {
@@ -48,9 +47,6 @@ class TwigMaterialsTest {
         String taigaFirst = TwigMaterials.materialName(OVERWORLD, snowyTaiga, pos);
         assertEquals(taigaFirst, TwigMaterials.materialName(OVERWORLD, snowyTaiga, pos));
         assertTrue(Set.of("WoodSpruce", "WoodDead", "WoodMossy", "WoodRotten").contains(taigaFirst), taigaFirst);
-
-        String alfheimWood = TwigMaterials.materialName(ALFHEIM, mockBiome("minecraft:plains"), pos);
-        assertTrue(Set.of("Livingwood", "Dreamwood").contains(alfheimWood), alfheimWood);
     }
 
     @Test
@@ -77,8 +73,6 @@ class TwigMaterialsTest {
         assertSame(MaterialSentinels.INVALID, TwigMaterials.resolveMaterial("WoodNonexistentSpecies"));
 
         assertTrue(TwigMaterials.resolveMaterial("PetrifiedWood").isValid());
-        assertTrue(TwigMaterials.resolveMaterial("Livingwood").isValid());
-        assertTrue(TwigMaterials.resolveMaterial("Dreamwood").isValid());
 
         // Legacy GT6 Wood* names resolve either directly or by stripping the Wood prefix.
         for (String legacy : Set.of(

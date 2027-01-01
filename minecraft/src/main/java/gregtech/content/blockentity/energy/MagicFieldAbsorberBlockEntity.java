@@ -3,10 +3,11 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.machine.*;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.MagicFieldAbsorberBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.MagicFieldAbsorberRules;
 import gregtech.content.registry.GTBlockEntities;
@@ -17,17 +18,21 @@ import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class MagicFieldAbsorberBlockEntity extends GTEnergyBlockEntity implements MachineControl.Provider {
+public final class MagicFieldAbsorberBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider {
+    private final MachineControl control;
     private boolean stopped;
     private boolean check = true;
     private long timer;
     private MagicFieldAbsorberRules.Output output;
 
     public MagicFieldAbsorberBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.MAGIC_FIELD_ABSORBER.get(), pos, state);
+        super(GTBlockEntities.MAGIC_FIELD_ABSORBER.get(), pos, state, StateFormat.FLAT);
+        control = ControlPanel.switchable(context, this::enabled, this::setEnabled, this::active, this::active);
     }
 
     public Direction outputSide() {
@@ -58,11 +63,12 @@ public final class MagicFieldAbsorberBlockEntity extends GTEnergyBlockEntity imp
 
     @Override
     public MachineControl machineControl(Direction side) {
-        return MachineControls.switchable(this, this::enabled, this::setEnabled, this::active, this::active);
+        connect();
+        return control;
     }
 
-    public void serverTick() {
-        if (level == null || level.isClientSide) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
         timer++;
         if (check || timer % 600 == 5) {
             if (!level.hasChunkAt(worldPosition.above())) return;
@@ -72,8 +78,10 @@ public final class MagicFieldAbsorberBlockEntity extends GTEnergyBlockEntity imp
             check = false;
         }
         boolean active = active();
-        if (getBlockState().getValue(MagicFieldAbsorberBlock.ACTIVE) != active)
+        if (getBlockState().getValue(MagicFieldAbsorberBlock.ACTIVE) != active) {
             level.setBlock(worldPosition, getBlockState().setValue(MagicFieldAbsorberBlock.ACTIVE, active), 3);
+            if (!context.revalidate()) return;
+        }
         if (active)
             EnergyTransfer.emitEnergyToSide(
                     output.type(), outputSide(), output.packetSize(timer), output.packetCount(), this);
@@ -130,14 +138,12 @@ public final class MagicFieldAbsorberBlockEntity extends GTEnergyBlockEntity imp
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putBoolean("gt.stopped", stopped);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         stopped = tag.getBoolean("gt.stopped");
         check = true;
     }

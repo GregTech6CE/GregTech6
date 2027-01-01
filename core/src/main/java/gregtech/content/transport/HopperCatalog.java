@@ -212,14 +212,6 @@ public final class HopperCatalog {
             new Entry(
                     false,
                     HopperSpec.of(
-                            "hopper_manasteel",
-                            gregtech.content.material.generated.CompoundMaterials.Manasteel,
-                            9,
-                            9.0F,
-                            9.0F)),
-            new Entry(
-                    false,
-                    HopperSpec.of(
                             "hopper_titanium",
                             gregtech.content.material.generated.ElementMaterials.Titanium,
                             12,
@@ -249,14 +241,6 @@ public final class HopperCatalog {
                             18,
                             2.0F,
                             2.0F)),
-            new Entry(
-                    false,
-                    HopperSpec.of(
-                            "hopper_terrasteel",
-                            gregtech.content.material.generated.CompoundMaterials.Terrasteel,
-                            18,
-                            15.0F,
-                            15.0F)),
             new Entry(
                     false,
                     HopperSpec.of(
@@ -321,14 +305,6 @@ public final class HopperCatalog {
                             36,
                             9.0F,
                             9.0F)),
-            new Entry(
-                    false,
-                    HopperSpec.of(
-                            "hopper_elven_elementium",
-                            gregtech.content.material.generated.CompoundMaterials.ElvenElementium,
-                            36,
-                            30.0F,
-                            30.0F)),
             new Entry(
                     false,
                     HopperSpec.of(
@@ -564,14 +540,6 @@ public final class HopperCatalog {
             new Entry(
                     true,
                     HopperSpec.of(
-                            "queue_hopper_manasteel",
-                            gregtech.content.material.generated.CompoundMaterials.Manasteel,
-                            9,
-                            9.0F,
-                            9.0F)),
-            new Entry(
-                    true,
-                    HopperSpec.of(
                             "queue_hopper_titanium",
                             gregtech.content.material.generated.ElementMaterials.Titanium,
                             12,
@@ -601,14 +569,6 @@ public final class HopperCatalog {
                             18,
                             2.0F,
                             2.0F)),
-            new Entry(
-                    true,
-                    HopperSpec.of(
-                            "queue_hopper_terrasteel",
-                            gregtech.content.material.generated.CompoundMaterials.Terrasteel,
-                            18,
-                            15.0F,
-                            15.0F)),
             new Entry(
                     true,
                     HopperSpec.of(
@@ -673,14 +633,6 @@ public final class HopperCatalog {
                             36,
                             9.0F,
                             9.0F)),
-            new Entry(
-                    true,
-                    HopperSpec.of(
-                            "queue_hopper_elven_elementium",
-                            gregtech.content.material.generated.CompoundMaterials.ElvenElementium,
-                            36,
-                            30.0F,
-                            30.0F)),
             new Entry(
                     true,
                     HopperSpec.of(

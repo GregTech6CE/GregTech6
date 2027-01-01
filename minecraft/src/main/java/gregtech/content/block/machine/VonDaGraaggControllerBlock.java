@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.VonDaGraaggControllerBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -30,17 +31,14 @@ public final class VonDaGraaggControllerBlock extends CoveredBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new VonDaGraaggControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new VonDaGraaggControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.VON_DA_GRAAGG.get()) return null;
-        return (tickLevel, tickPos, tickState, machine) -> VonDaGraaggControllerBlockEntity.serverTick(
-                tickLevel, tickPos, tickState, (VonDaGraaggControllerBlockEntity) machine);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.VON_DA_GRAAGG.get());
     }
 
     @Override
@@ -49,7 +47,7 @@ public final class VonDaGraaggControllerBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }

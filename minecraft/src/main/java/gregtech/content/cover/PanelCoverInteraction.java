@@ -40,7 +40,7 @@ public final class PanelCoverInteraction {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         // Controller forwarding is only for tools that haven't already selected a grid cell.
-        if (PanelCover.of(host.getCover(side)) == PanelCover.CONTROLLER
+        if (PanelCover.of(CoverAdmission.activeCover(host, side)) == PanelCover.CONTROLLER
                 && !CoverPlacement.usesCoverToolGrid(level, owner.getBlockPos(), held)
                 && host.consumesTool(held)) side = ToolInteractions.selectedFace(hit);
         if (GTToolHelper.isMagnifyingGlass(held) && !host.getCover(side).isEmpty()) {

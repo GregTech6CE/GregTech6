@@ -13,17 +13,20 @@ import gregtech.content.cover.ComponentCoverEvents;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverDisplayInfo;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTTanks;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.EventBusBridge;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
@@ -42,6 +45,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -437,6 +442,34 @@ public final class FilterCoverTests {
     // ── Fluid filter ────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void cannerFilterOnlyGatesNewInputsAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = place(helper, 2, 2, "canner_galvanized_steel");
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var water = FluidAmount.of(Fluids.WATER, 375);
+        machine.getTanksInput()[0].setFluid(water);
+        var tag = NbtCompat.saveWithoutMetadata(machine, lookup);
+        NbtCompat.loadBlockEntity(machine, tag, lookup);
+        helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))), "attach filter");
+        level.setBlockAndUpdate(pos.above(), GTTanks.DRUM_BRONZE.get().defaultBlockState());
+        var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
+        helper.assertTrue(source.fill(water, FluidAction.EXECUTE) == 375, "prime source");
+        tickCanner(machine);
+        var inventory = machine.autoIOInventory();
+        helper.assertTrue(water.equals(machine.getFluidInTank(0)) && water.equals(inventory.inputFluids().get(0))
+                        && water.equals(source.getFluidInTank(0)),
+                "A closed filter must not hide existing input from recipes or admit a new transfer");
+        machine.clickFilterCover(Direction.UP, new ItemStack(Items.WATER_BUCKET));
+        tickCanner(machine);
+        tickCanner(machine);
+        helper.assertTrue(water.withAmount(750).equals(inventory.inputFluids().get(0))
+                        && source.getFluidInTank(0).isEmpty(),
+                "Reopening the filter should add only the new transfer");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void cannerChecksBothFacesBeforeMovingWater(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = place(helper, 2, 2, "canner_galvanized_steel");
@@ -503,15 +536,16 @@ public final class FilterCoverTests {
                 && sink.getFluidInTank(0).amount() == moved, mode + " auto output");
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 100)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 100)
     public static void fluidFilterOverwritesOnPipesAndMachines(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
-        var pipePos = place(helper, 1, 2, "pipe_large_steel");
+        var pipe = FluidNetworkTests.pipe(helper, 1, "pipe_large_steel", Direction.UP, Direction.DOWN);
+        var pipePos = pipe.getBlockPos();
+        var sink = FluidNetworkTests.drum(helper, pipePos.below());
         var machinePos = place(helper, 3, 2, "mixer_bronze");
-        var pipe = (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pipePos);
         var machine = (BasicMachineBlockEntity) helper.getLevel().getBlockEntity(machinePos);
-        helper.assertTrue(pipe != null && machine != null, "the fluid filter fixture is incomplete");
+        helper.assertTrue(sink != null && machine != null, "the fluid filter fixture is incomplete");
         helper.assertTrue(
                 pipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter")))
                         && machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
@@ -527,17 +561,26 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.WATER),
                 "the fluid pipe did not store the water sample");
+        var inlet = BlockCapabilities.fluidHandler(pipe, Direction.UP);
+        var bucket = FluidAmount.of(Fluids.WATER, 1000);
+        helper.assertTrue(inlet != null && inlet.fill(bucket, FluidAction.SIMULATE) == 1000
+                        && sink.getFluidInTank(0).isEmpty(),
+                "the matching filter must let water through without pouring the sample");
+        helper.assertTrue(click(player, pipePos, Direction.UP, water)
+                        && player.getMainHandItem().is(Items.WATER_BUCKET) && sink.getFluidInTank(0).isEmpty(),
+                "a repeated water sample must be intercepted even when the block is used directly");
 
         click(player, pipePos, Direction.UP, lava);
         helper.assertTrue(
                 isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.LAVA),
                 "a lava bucket did not overwrite the pipe filter");
-        helper.assertTrue(pipe.getFluidInTank(0).isEmpty(), "the lava sample leaked into the pipe tank");
+        helper.assertTrue(inlet.fill(bucket, FluidAction.EXECUTE) == 0 && sink.getFluidInTank(0).isEmpty(),
+                "overwriting the filter must block water without delivering either sample");
 
         // Repeating the same fluid leaves the filter unchanged and still blocks pouring into the pipe.
-        click(player, pipePos, Direction.UP, lavaDisplay);
-        helper.assertTrue(
-                isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.LAVA),
+        helper.assertTrue(click(player, pipePos, Direction.UP, lavaDisplay) && sink.getFluidInTank(0).isEmpty(),
+                "a creative tank matching the lava sample must not pour through the filter");
+        helper.assertTrue(isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.LAVA),
                 "a repeated lava click changed the pipe filter");
 
         var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
@@ -606,26 +649,29 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 100)
-    public static void fluidPipeChunkAndPacketSyncApplyTankAndCoverState(GameTestHelper helper) {
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 100)
+    public static void fluidPipeChunkAndPacketSyncApplyFlowAndCoverState(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
-        var pos = place(helper, 1, 2, "pipe_medium_steel");
-        var pipe = (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pos);
-        var replica = new FluidPipeBlockEntity(pos, pipe.getBlockState());
-        helper.assertTrue(pipe.fill(FluidAmount.of(Fluids.WATER, 80), FluidAction.EXECUTE) == 80
+        var pipe = FluidNetworkTests.pipe(helper, 1, "pipe_medium_steel", Direction.UP, Direction.DOWN);
+        var sink = FluidNetworkTests.drum(helper, pipe.getBlockPos().below());
+        var replica = new FluidPipeBlockEntity(pipe.getBlockPos(), pipe.getBlockState());
+        var water = FluidAmount.of(Fluids.WATER, 80);
+        helper.assertTrue(pipe.fill(water, FluidAction.EXECUTE) == 80 && sink.getFluidInTank(0).equals(water)
                         && pipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
-                "the fluid-pipe fixture contains water and a cover");
+                "the pipe delivered water and now has a filter");
         var snapshot = NbtCompat.getUpdateTag(pipe, lookup);
         TestSyncCompat.handleUpdateTag(replica, snapshot, lookup);
-        helper.assertTrue(replica.getFluidInTank(0).amount() == 80 && !replica.getCover(Direction.UP).isEmpty(),
-                "the chunk snapshot applies both the tank and cover");
+        helper.assertTrue(!snapshot.contains("gt.tank.0") && replica.progressValue(null) == 80
+                        && !replica.getCover(Direction.UP).isEmpty(),
+                "the chunk snapshot applies throughput and cover without inventing stored fluid");
 
-        pipe.drain(80, FluidAction.EXECUTE);
         pipe.removeCover(Direction.UP);
+        helper.assertTrue(pipe.fill(water, FluidAction.EXECUTE) == 80, "the uncovered pipe delivers another 80 mB");
         var packet = pipe.getUpdatePacket();
         TestSyncCompat.onDataPacket(replica, packet, lookup);
-        helper.assertTrue(replica.getFluidInTank(0).isEmpty() && replica.getCover(Direction.UP).isEmpty(),
-                "the incremental update clears both the tank and cover");
+        helper.assertTrue(replica.progressValue(null) == 160 && replica.getFluidInTank(0).isEmpty()
+                        && replica.getCover(Direction.UP).isEmpty() && sink.getFluidInTank(0).amount() == 160,
+                "the incremental update changes throughput and clears the cover, not the receiver");
         helper.succeed();
     }
 
@@ -842,6 +888,62 @@ public final class FilterCoverTests {
     // ── Broken hosts ────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void machineShellDataFollowsThePlacementPolicy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var data = new CompoundTag();
+        data.putLong("gt.energy", 32);
+        data.putLong("gt.tank", 3000);
+        data.putLong("gt.zpm.inventory", 1);
+        var module = new CompoundTag();
+        module.putLong("gt.zpm.inventory", 1);
+        var mode = new CompoundTag();
+        mode.putInt("gt.mode", 3);
+        var anvil = new CompoundTag();
+        anvil.putLong("gt.durability", 128);
+        var filter = new CompoundTag();
+        filter.putBoolean("gt.blacklist", true);
+        filter.put("gt.filter_templates", new ListTag());
+        data.merge(mode);
+        data.merge(anvil);
+        data.merge(filter);
+        data.putInt("gt.mold.shape", 1);
+        var empty = new CompoundTag();
+        record Shell(String path, CompoundTag kept) {}
+        for (var shell : List.of(
+                new Shell("advanced_crafting_table", empty),
+                new Shell("dust_funnel", mode),
+                new Shell("anvil_bronze", anvil),
+                new Shell("filter_items_fluids", filter),
+                new Shell("mixer_bronze", empty),
+                new Shell("bathing_pot_wood", empty),
+                new Shell("hopper_bronze", empty),
+                new Shell("zpm_discharger_advanced", module),
+                new Shell("drum_steel", data),
+                new Shell("logistics_tank", data),
+                new Shell("small_stainless_steel_tank_main_valve", data))) {
+            var pos = place(helper, 2, 2, shell.path());
+            var owner = level.getBlockEntity(pos);
+            var state = level.getBlockState(pos);
+            var stack = new ItemStack(state.getBlock());
+            helper.assertTrue(owner != null && !stack.isEmpty(), "missing shell for " + shell.path());
+            // Exercise the loot filter even for tables which already return a clean shell.
+            var payload = data.copy();
+            payload.putBoolean("gt.component_covers", true);
+            payload.putBoolean("gt.cover.stopped", true);
+            payload.put(coverKey(Direction.UP), new CompoundTag());
+            BlockEntityData.write(stack, payload, owner.getType());
+            CoverDrops.capture(state, level, owner, List.of(stack));
+            var kept = BlockEntityData.readOrEmpty(stack);
+            kept.remove("id");
+            helper.assertTrue(
+                    kept.equals(shell.kept()) && BlockEntityData.has(stack) != shell.kept().isEmpty(),
+                    shell.path() + " retained incorrect machine data " + kept);
+            level.removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void brokenHostsDropDetachedCovers(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
         var iron = new ItemStack(Items.IRON_INGOT);
@@ -851,6 +953,17 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 machine != null && machine.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "the machine filter cover did not attach");
+        helper.assertFalse(ComponentCoverFallback.uses(machine), "the native machine also ran fallback cover storage");
+        var saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        helper.assertTrue(
+                saved.contains(coverKey(Direction.UP)) && !saved.contains("gt.component_covers"),
+                "native and fallback storage must not both save a machine cover");
+        var packet = machine.getUpdatePacket();
+        var tracked = packet == null ? null : packet.getTag();
+        helper.assertTrue(
+                tracked != null && tracked.contains(coverKey(Direction.UP))
+                        && !tracked.contains("gt.inventory") && !tracked.contains("gt.energy"),
+                "tracking must send the native cover without the machine inventory or power");
         helper.assertTrue(
                 CoverUtilityBehaviors.setItemFilter(machine.getCover(Direction.UP), iron, lookup),
                 "the machine filter cover did not store its filter");
@@ -936,7 +1049,7 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 100)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 100)
     public static void renamedCoversAndCoverSampleUseItemOnPath(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
@@ -956,13 +1069,14 @@ public final class FilterCoverTests {
         var wirePos = place(helper, 1, 2, "logistics_wire");
         var machinePos = place(helper, 3, 2, "mixer_bronze");
         var itemPipePos = place(helper, 5, 2, "item_pipe_medium_brass");
-        var fluidPipePos = place(helper, 1, 4, "pipe_large_steel");
+        var fluidPipe = FluidNetworkTests.pipe(helper, 1, 4, "pipe_large_steel", Direction.UP, Direction.DOWN);
+        var fluidPipePos = fluidPipe.getBlockPos();
+        var sink = FluidNetworkTests.drum(helper, fluidPipePos.below());
         var wire = (LogisticsWireBlockEntity) level.getBlockEntity(wirePos);
         var machine = (BasicMachineBlockEntity) level.getBlockEntity(machinePos);
         var itemPipe = (ItemPipeBlockEntity) level.getBlockEntity(itemPipePos);
-        var fluidPipe = (FluidPipeBlockEntity) level.getBlockEntity(fluidPipePos);
         helper.assertTrue(
-                wire != null && machine != null && itemPipe != null && fluidPipe != null,
+                wire != null && machine != null && itemPipe != null && sink != null,
                 "the useItemOn fixture is incomplete");
         helper.assertTrue(
                 wire.logisticsCovers().attach(Direction.UP, new ItemStack(item("filtered_logistics_import_bus_item")))
@@ -999,14 +1113,19 @@ public final class FilterCoverTests {
             helper.assertTrue(
                     useItemOn(player, fluidPipePos, Direction.UP, waterBucket).consumesAction()
                             && isFluid(storedFluid(fluidPipe.getCover(Direction.UP), lookup), Fluids.WATER)
-                            && fluidPipe.getFluidInTank(0).isEmpty(),
+                            && sink.getFluidInTank(0).isEmpty() && player.getMainHandItem().is(Items.WATER_BUCKET),
                     "first water bucket click did not store sample cleanly");
             helper.assertTrue(
                     useItemOn(player, fluidPipePos, Direction.UP, waterBucket).consumesAction()
                             && isFluid(storedFluid(fluidPipe.getCover(Direction.UP), lookup), Fluids.WATER)
-                            && fluidPipe.getFluidInTank(0).isEmpty()
+                            && sink.getFluidInTank(0).isEmpty()
                             && player.getMainHandItem().is(Items.WATER_BUCKET),
                     "repeated water bucket click leaked into the pipe behind fluid_filter");
+            var water = FluidAmount.of(Fluids.WATER, 1000);
+            var inlet = BlockCapabilities.fluidHandler(fluidPipe, Direction.UP);
+            helper.assertTrue(inlet != null && inlet.fill(water, FluidAction.EXECUTE) == 1000
+                            && sink.getFluidInTank(0).equals(water),
+                    "the matching filter must still pass an actual transfer to the drum");
         } finally {
             player.discard();
         }
@@ -1333,13 +1452,19 @@ public final class FilterCoverTests {
                         path + " facing " + front + ": wrong shutter state after reload on " + side);
             table.removeCover(left);
             helper.assertTrue(cached.insertItem(1, stack, true).isEmpty(), path + " stayed closed after removal");
-            // The world still holds the now-open table. The restored instance must gate its own handler.
+            // A detached machine cannot borrow the open table's port at the same position.
             loaded.setLevel(level);
+            helper.assertTrue(loaded.componentItems(left) == null, path + " exposed a port before placement");
+            level.setBlockEntity(loaded);
             var restored = loaded.componentItems(left);
             helper.assertTrue(restored != null && restored.insertItem(1, stack, true).getCount() == 1,
                     path + " lost the item gate after reload on " + left);
+            loaded.removeCover(left);
+            helper.assertTrue(restored.insertItem(1, stack, true).isEmpty() && cached.getSlots() == 0,
+                    path + " did not reopen only the replacement's port");
         } finally {
-            loaded.setRemoved();
+            if (level.getBlockEntity(pos) == loaded) level.removeBlockEntity(pos);
+            else loaded.setRemoved();
         }
     }
 
@@ -1409,8 +1534,9 @@ public final class FilterCoverTests {
         var face = Direction.NORTH;
         var water = FluidAmount.of(Fluids.WATER, 1000);
         var open = BlockCapabilities.fluidHandler(level, pos, face);
-        helper.assertTrue(open == pot.fluidHandler() && open.fill(water, FluidAction.SIMULATE) == 1000,
-                "empty vessel must expose the original handler");
+        helper.assertTrue(open != null && open == pot.resolveGTFluidCapability(face)
+                        && open.fill(water, FluidAction.SIMULATE) == 1000,
+                "empty vessel must expose the machine port without a cover wrapper");
         var shutter = new ItemStack(item("shutter_cover"));
         CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
         helper.assertFalse(pot.attachCover(face, shutter), "new covers on vessels are forbidden");
@@ -1419,10 +1545,10 @@ public final class FilterCoverTests {
         legacy.put(coverKey(face), NbtCompat.saveItem(shutter, lookup));
         NbtCompat.loadBlockEntityWithComponents(pot, legacy, lookup);
         var gated = BlockCapabilities.fluidHandler(level, pos, face);
-        helper.assertTrue(pot.panels().shuttered(face) && gated != null && gated != pot.fluidHandler()
+        helper.assertTrue(pot.panels().shuttered(face) && gated != null && gated != open
                         && gated.fill(water, FluidAction.SIMULATE) == 0,
                 "a restored cover still gates its own face");
-        helper.assertTrue(BlockCapabilities.fluidHandler(level, pos, Direction.SOUTH) == pot.fluidHandler(),
+        helper.assertTrue(BlockCapabilities.fluidHandler(level, pos, Direction.SOUTH) == pot.resolveGTFluidCapability(Direction.SOUTH),
                 "the opposite face must stay unwrapped");
         var player = mockPlayer(helper);
         player.getAbilities().instabuild = false;
@@ -1437,7 +1563,7 @@ public final class FilterCoverTests {
                         && player.getInventory().countItem(shutter.getItem()) == 1,
                 "a crowbar must recover a legacy vessel cover");
         var reopened = BlockCapabilities.fluidHandler(level, pos, face);
-        helper.assertTrue(reopened == pot.fluidHandler() && reopened.fill(water, FluidAction.SIMULATE) == 1000,
+        helper.assertTrue(reopened == open && reopened.fill(water, FluidAction.SIMULATE) == 1000,
                 "the uncovered vessel exposes its original handler");
         var chestPos = helper.absolutePos(new BlockPos(3, 1, 2));
         level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
@@ -1502,7 +1628,7 @@ public final class FilterCoverTests {
                         "GT cover host sendBlockUpdated/signal query created a block entity during setLevel");
             }
         };
-        gtChunk.setBlockEntity(gtBe);
+        gtChunk.setBlockEntity(MachineDefinition.finish(gtBe));
         helper.assertTrue(gtDepth[0] == 1, "GT cover host setLevel should run once, ran " + gtDepth[0]);
         helper.assertTrue(
                 gtChunk.getBlockEntities().get(gtPos) == gtBe,
@@ -1732,6 +1858,1408 @@ public final class FilterCoverTests {
                 "cantilever scaffold physical collision must remain 14..16/16 while holding wrench");
 
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void coverHostsBindDropAndRemovalLifecycle(GameTestHelper helper) {
+        var missing = new ArrayList<String>();
+        for (var block : BuiltInRegistries.BLOCK) {
+            var id = BuiltInRegistries.BLOCK.getKey(block);
+            if (!"gt6ce".equals(id.getNamespace())
+                    || !(block instanceof gregtech.content.cover.CoverHostBlock)) continue;
+            try {
+                var onDestroyed = block.getClass()
+                        .getMethod(
+                                "onDestroyedByPlayer",
+                                BlockState.class,
+                                net.minecraft.world.level.Level.class,
+                                BlockPos.class,
+                                Player.class,
+                                boolean.class,
+                                net.minecraft.world.level.material.FluidState.class);
+                var canDropExplosion = block.getClass()
+                        .getMethod(
+                                "canDropFromExplosion",
+                                BlockState.class,
+                                net.minecraft.world.level.BlockGetter.class,
+                                BlockPos.class,
+                                net.minecraft.world.level.Explosion.class);
+                var onExploded = block.getClass()
+                        .getMethod(
+                                "onBlockExploded",
+                                BlockState.class,
+                                net.minecraft.world.level.Level.class,
+                                BlockPos.class,
+                                net.minecraft.world.level.Explosion.class);
+                var onRemove = block.getClass()
+                        .getMethod(
+                                "onRemove",
+                                BlockState.class,
+                                net.minecraft.world.level.Level.class,
+                                BlockPos.class,
+                                BlockState.class,
+                                boolean.class);
+                var playerDestroy = block.getClass()
+                        .getMethod(
+                                "playerDestroy",
+                                net.minecraft.world.level.Level.class,
+                                Player.class,
+                                BlockPos.class,
+                                BlockState.class,
+                                BlockEntity.class,
+                                ItemStack.class);
+                var getDrops = block.getClass()
+                        .getMethod(
+                                "getDrops",
+                                BlockState.class,
+                                net.minecraft.world.level.storage.loot.LootParams.Builder.class);
+                if (!gregtech.content.cover.CoverHostBlock.class.isAssignableFrom(onDestroyed.getDeclaringClass())
+                        || !gregtech.content.cover.CoverHostBlock.class.isAssignableFrom(
+                                canDropExplosion.getDeclaringClass())
+                        || !gregtech.content.cover.CoverHostBlock.class.isAssignableFrom(
+                                onExploded.getDeclaringClass())
+                        || !gregtech.content.cover.CoverHostBlock.class.isAssignableFrom(onRemove.getDeclaringClass())
+                        || !gregtech.content.cover.CoverHostBlock.class.isAssignableFrom(
+                                playerDestroy.getDeclaringClass())
+                        || !gregtech.content.cover.CoverHostBlock.class.isAssignableFrom(
+                                getDrops.getDeclaringClass())) {
+                    missing.add(id.toString());
+                }
+            } catch (NoSuchMethodException e) {
+                missing.add(id + ":" + e.getMessage());
+            }
+        }
+        helper.assertTrue(
+                missing.isEmpty(),
+                "CoverHostBlock implementations missing native drop/removal hooks: " + missing);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 100)
+    public static void coverRemovalAndDropLifecycleWithoutMixins(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shutter = item("shutter_cover");
+
+        // 1. Same-block state change (rotation) must not detach covers or spawn drops.
+        var rotatePos = place(helper, 1, 1, "mixer_bronze");
+        var rotateBe = (BasicMachineBlockEntity) level.getBlockEntity(rotatePos);
+        helper.assertTrue(
+                rotateBe != null && rotateBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                "mixer_bronze should accept shutter_cover");
+        var rotateState = level.getBlockState(rotatePos);
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(rotatePos).inflate(1.5D)).forEach(ItemEntity::discard);
+        level.setBlockAndUpdate(
+                rotatePos, rotateState.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        helper.assertTrue(
+                level.getBlockEntity(rotatePos) instanceof PanelCoverHost stillHost
+                        && stillHost.getCover(Direction.UP).is(shutter),
+                "same-block state update must keep attached cover");
+        helper.assertTrue(
+                level.getEntitiesOfClass(ItemEntity.class, new AABB(rotatePos).inflate(1.5D)).stream()
+                        .noneMatch(e -> e.getItem().is(shutter)),
+                "same-block state update must not drop attached cover");
+
+        // 2. Non-player block replacement drops attached cover and clears fallback tracking.
+        var boilerPos = place(helper, 1, 3, "steam_boiler_bronze");
+        var boilerBe = level.getBlockEntity(boilerPos);
+        helper.assertTrue(
+                boilerBe instanceof PanelCoverHost boilerHost
+                        && boilerHost.attachCover(Direction.NORTH, new ItemStack(shutter)),
+                "steam_boiler_bronze should accept shutter_cover");
+        helper.assertTrue(
+                ComponentCoverFallback.active().contains(boilerBe),
+                "covered steam_boiler_bronze should be tracked by ComponentCoverFallback");
+        level.setBlockAndUpdate(boilerPos, Blocks.AIR.defaultBlockState());
+        singleDrop(helper, boilerPos, shutter, "non-player replacement of steam_boiler_bronze");
+        helper.assertFalse(
+                ComponentCoverFallback.active().contains(boilerBe),
+                "non-player replacement must clear ComponentCoverFallback tracking");
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(boilerPos).inflate(2.0D)).forEach(ItemEntity::discard);
+
+        // 3. Survival bare-hand break (cannot harvest pickaxe-mined host) still drops detached cover to world.
+        var wrongToolPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        var wrongToolBlock = BuiltInRegistries.BLOCK.stream()
+                .filter(b -> b instanceof gregtech.content.block.inventory.MetalChestBlock
+                        && b.defaultBlockState().requiresCorrectToolForDrops())
+                .findFirst()
+                .orElseThrow();
+        level.setBlockAndUpdate(wrongToolPos, wrongToolBlock.defaultBlockState());
+        var wrongToolBe = level.getBlockEntity(wrongToolPos);
+        helper.assertTrue(
+                wrongToolBe instanceof PanelCoverHost wrongToolHost
+                        && wrongToolHost.attachCover(Direction.UP, new ItemStack(shutter)),
+                "MetalChestBlock for wrong-tool break should accept shutter_cover");
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            survival.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            helper.assertFalse(
+                    level.getBlockState(wrongToolPos).canHarvestBlock(level, wrongToolPos, survival),
+                    "bare hand must not harvest pickaxe-only MetalChestBlock");
+            helper.assertTrue(survival.gameMode.destroyBlock(wrongToolPos), "bare-hand break should remove block");
+            singleDrop(helper, wrongToolPos, shutter, "wrong-tool survival break");
+            helper.assertTrue(
+                    level.getEntitiesOfClass(ItemEntity.class, new AABB(wrongToolPos).inflate(2.0D)).stream()
+                            .noneMatch(e -> e.getItem().is(wrongToolBlock.asItem())),
+                    "wrong-tool survival break must not drop MetalChestBlock");
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(wrongToolPos).inflate(2.0D))
+                    .forEach(ItemEntity::discard);
+
+            // 4. Portable tank with fluid + cover: survival wrench break preserves fluid and strips cover NBT.
+            var filledTankPos = place(helper, 3, 3, "drum_bronze");
+            var filledTank =
+                    (gregtech.content.blockentity.machine.TankBlockEntity) level.getBlockEntity(filledTankPos);
+            helper.assertTrue(
+                    filledTank != null
+                            && filledTank.fill(FluidAmount.of(Fluids.WATER, 2000), FluidAction.EXECUTE) == 2000
+                            && filledTank.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "filled drum_bronze should accept water and shutter_cover");
+            var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+            survival.getInventory().clearContent();
+            survival.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+            helper.assertTrue(survival.gameMode.destroyBlock(filledTankPos), "wrench break should remove drum_bronze");
+            helper.assertTrue(
+                    survival.getInventory().countItem(shutter) == 1,
+                    "wrench break should auto-collect detached shutter_cover from drum_bronze");
+            ItemStack collectedDrum = ItemStack.EMPTY;
+            for (int i = 0; i < survival.getInventory().getContainerSize(); i++) {
+                var stack = survival.getInventory().getItem(i);
+                if (stack.is(item("drum_bronze"))) collectedDrum = stack;
+            }
+            helper.assertTrue(!collectedDrum.isEmpty(), "wrench break should collect drum_bronze");
+            var drumData = gregtech.bridge.stack.BlockEntityData.read(collectedDrum);
+            helper.assertTrue(drumData != null && drumData.contains("gt.tank"), "drum_bronze drop must keep fluid NBT");
+            helper.assertFalse(
+                    drumData.contains("gt_cover_" + Direction.UP.ordinal())
+                            || drumData.contains("gt.battery_cover_0")
+                            || drumData.contains("gt.logistics.cover.0")
+                            || drumData.contains("gt.component_covers")
+                            || drumData.contains("gt.cover.stopped"),
+                    "drum_bronze drop must strip cover NBT keys: " + drumData);
+            var syntheticDrop = new ItemStack(item("drum_bronze"));
+            var syntheticTag = drumData.copy();
+            syntheticTag.putString("gt.battery_cover_0", "x");
+            syntheticTag.putString("gt.logistics.cover.0", "x");
+            gregtech.bridge.stack.BlockEntityData.write(syntheticDrop, syntheticTag);
+            gregtech.content.cover.CoverDrops.capture(
+                    GTTanks.DRUM_BRONZE.get().defaultBlockState(), level, filledTank, List.of(syntheticDrop));
+            var cleanedTag = gregtech.bridge.stack.BlockEntityData.read(syntheticDrop);
+            helper.assertTrue(
+                    cleanedTag != null
+                            && cleanedTag.contains("gt.tank")
+                            && !cleanedTag.contains("gt.battery_cover_0")
+                            && !cleanedTag.contains("gt.logistics.cover.0"),
+                    "CoverDrops.capture must strip battery and logistics cover keys: " + cleanedTag);
+
+            // 5. Machine drop capture strips empty/runtime BlockEntityData on LaserConverterBlock.
+            var laserPos = helper.absolutePos(new BlockPos(5, 1, 1));
+            var laserBlock = BuiltInRegistries.BLOCK.stream()
+                    .filter(b -> b instanceof gregtech.content.block.energy.LaserConverterBlock)
+                    .findFirst()
+                    .orElseThrow();
+            level.setBlockAndUpdate(laserPos, laserBlock.defaultBlockState());
+            var laserBe = level.getBlockEntity(laserPos);
+            helper.assertTrue(
+                    laserBe instanceof PanelCoverHost laserHost
+                            && laserHost.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "LaserConverterBlock should accept shutter_cover");
+            var laserDrops = Block.getDrops(
+                    level.getBlockState(laserPos), level, laserPos, laserBe, survival, wrench);
+            helper.assertTrue(
+                    laserDrops.size() == 1 && !gregtech.bridge.stack.BlockEntityData.has(laserDrops.get(0)),
+                    "CoverDrops.capture must strip empty/id-only machine BlockEntityData");
+            level.setBlockAndUpdate(laserPos, Blocks.AIR.defaultBlockState());
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(laserPos).inflate(2.0D)).forEach(ItemEntity::discard);
+
+            // 6. FreshCFoamBlock hardening drops attached cover cleanly.
+            var foamPos = place(helper, 5, 3, "cfoam_fresh");
+            var foamBe = (gregtech.content.blockentity.CFoamBlockEntity) level.getBlockEntity(foamPos);
+            helper.assertTrue(
+                    foamBe != null && foamBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "cfoam_fresh should accept shutter_cover");
+            helper.assertTrue(foamBe.dry(), "cfoam_fresh should harden to cfoam");
+            singleDrop(helper, foamPos, shutter, "hardening cfoam_fresh");
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(foamPos).inflate(2.0D)).forEach(ItemEntity::discard);
+
+            // 7. Orphan onDestroyedByPlayer(willHarvest=true) without playerDestroy flushes on tick post.
+            var orphanPos = place(helper, 1, 5, "mixer_bronze");
+            var orphanBe = (BasicMachineBlockEntity) level.getBlockEntity(orphanPos);
+            helper.assertTrue(
+                    orphanBe != null && orphanBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "orphan mixer_bronze should accept shutter_cover");
+            var orphanState = level.getBlockState(orphanPos);
+            helper.assertTrue(
+                    orphanState.onDestroyedByPlayer(
+                            level, orphanPos, survival, true, level.getFluidState(orphanPos)),
+                    "direct onDestroyedByPlayer should remove block");
+            helper.assertTrue(
+                    level.getEntitiesOfClass(ItemEntity.class, new AABB(orphanPos).inflate(2.0D)).isEmpty(),
+                    "detached cover should be staged until playerDestroy or tick flush");
+            gregtech.content.cover.ComponentCoverFallbackEvents.onLevelTickPost(level);
+            singleDrop(helper, orphanPos, shutter, "stale harvest safety flush");
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(orphanPos).inflate(2.0D)).forEach(ItemEntity::discard);
+
+            // 8. Creative player break drops attached cover to world.
+            var creativePos = place(helper, 3, 5, "mixer_bronze");
+            var creativeBe = (BasicMachineBlockEntity) level.getBlockEntity(creativePos);
+            helper.assertTrue(
+                    creativeBe != null && creativeBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "creative mixer_bronze should accept shutter_cover");
+            var creative = ToolParityRegressionTests.survivalPlayer(helper);
+            try {
+                creative.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                helper.assertTrue(creative.gameMode.destroyBlock(creativePos), "creative break should remove block");
+                singleDrop(helper, creativePos, shutter, "creative break of mixer_bronze");
+                level.getEntitiesOfClass(ItemEntity.class, new AABB(creativePos).inflate(2.0D))
+                        .forEach(ItemEntity::discard);
+            } finally {
+                creative.discard();
+            }
+
+            // 9. Chunk unload (setRemoved) clears tracking without dropping covers; NBT retains cover.
+            var unloadPos = place(helper, 5, 5, "steam_boiler_bronze");
+            var unloadBe =
+                    (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(unloadPos);
+            helper.assertTrue(
+                    unloadBe != null && unloadBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "unload steam_boiler_bronze should accept shutter_cover");
+            helper.assertTrue(
+                    ComponentCoverFallback.active().contains(unloadBe),
+                    "covered steam_boiler_bronze should be tracked before unload");
+            var savedBeforeUnload = NbtCompat.saveWithoutMetadata(unloadBe, level.registryAccess());
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(unloadPos).inflate(2.0D))
+                    .forEach(ItemEntity::discard);
+            unloadBe.setRemoved();
+            helper.assertFalse(
+                    ComponentCoverFallback.active().contains(unloadBe),
+                    "setRemoved must stop tracking without dropping covers");
+            helper.assertTrue(
+                    level.getEntitiesOfClass(ItemEntity.class, new AABB(unloadPos).inflate(2.0D)).stream()
+                            .noneMatch(e -> e.getItem().is(shutter)),
+                    "setRemoved must not drop covers");
+            var reloadedBoiler = gregtech.content.multiblock.MachineDefinition.finish(
+                    new gregtech.content.blockentity.machine.BoilerTankBlockEntity(
+                            unloadPos, level.getBlockState(unloadPos)));
+            NbtCompat.loadBlockEntity(reloadedBoiler, savedBeforeUnload, level.registryAccess());
+            helper.assertTrue(
+                    reloadedBoiler.getCover(Direction.UP).is(shutter),
+                    "cover NBT must survive chunk unload/reload");
+
+            // 10. EnchantmentHarvestMixin smelts player-mined oak logs, while never smelting detached covers.
+            var fireTool = GTToolHelper.displayTool(GTToolType.WRENCH);
+            gregtech.bridge.stack.EnchantmentCompat.upgradeAll(
+                    fireTool,
+                    java.util.Map.of(ResourceLocation.parse("minecraft:fire_aspect"), 3),
+                    level.registryAccess());
+            var logPos = helper.absolutePos(new BlockPos(2, 1, 5));
+            level.setBlockAndUpdate(logPos, Blocks.OAK_LOG.defaultBlockState());
+            var smeltedLog = Block.getDrops(
+                    level.getBlockState(logPos), level, logPos, null, survival, fireTool);
+            helper.assertTrue(
+                    smeltedLog.size() == 1 && smeltedLog.get(0).is(Items.CHARCOAL),
+                    "EnchantmentHarvestMixin must still smelt oak logs with Fire Aspect III: " + smeltedLog);
+
+            var smeltPos = place(helper, 4, 5, "mixer_bronze");
+            var smeltBe = (BasicMachineBlockEntity) level.getBlockEntity(smeltPos);
+            helper.assertTrue(smeltBe != null, "smelt fixture mixer_bronze missing");
+            gregtech.content.cover.CoverDrops.beginPlayerHarvest(survival, smeltBe);
+            gregtech.content.cover.CoverDrops.dropCover(smeltBe, new ItemStack(Items.OAK_LOG));
+            gregtech.content.cover.CoverDrops.enterPlayerDestroy(level, smeltPos, smeltBe, survival);
+            var endToEndDrops = Block.getDrops(
+                    level.getBlockState(smeltPos), level, smeltPos, smeltBe, survival, fireTool);
+            helper.assertTrue(
+                    endToEndDrops.size() == 2
+                            && endToEndDrops.get(0).is(item("mixer_bronze"))
+                            && endToEndDrops.get(1).is(Items.OAK_LOG),
+                    "end-to-end Block.getDrops with Fire Aspect III must not smelt detached cover: " + endToEndDrops);
+
+            gregtech.content.cover.CoverDrops.beginPlayerHarvest(survival, smeltBe);
+            gregtech.content.cover.CoverDrops.dropCover(smeltBe, new ItemStack(Items.OAK_LOG));
+            gregtech.content.cover.CoverDrops.enterPlayerDestroy(level, smeltPos, smeltBe, survival);
+            var combined = gregtech.content.cover.CoverDrops.appendHarvestDrops(
+                    level, smeltPos, smeltBe, survival, List.of(new ItemStack(Items.OAK_LOG)));
+            var afterSmelt = gregtech.content.tool.EnchantmentHarvest.smelt(level, fireTool, combined);
+            helper.assertTrue(
+                    afterSmelt.size() == 2
+                            && afterSmelt.get(0).is(Items.CHARCOAL)
+                            && afterSmelt.get(1).is(Items.OAK_LOG),
+                    "Fire Aspect III must smelt base drop but leave appended detached cover untouched: " + afterSmelt);
+
+            // 11. Replacing a covered fluid pipe next to another fluid pipe must not trigger mid-onRemove neighbor crash.
+            var adjPipeA = place(helper, 2, 3, "pipe_large_steel");
+            var adjPipeB = place(helper, 3, 3, "pipe_large_steel");
+            var pipeABe = (FluidPipeBlockEntity) level.getBlockEntity(adjPipeA);
+            helper.assertTrue(
+                    pipeABe != null && pipeABe.attachCover(Direction.UP, new ItemStack(shutter)),
+                    "adjacent pipe_large_steel should accept shutter_cover");
+            level.setBlockAndUpdate(adjPipeA, Blocks.AIR.defaultBlockState());
+            singleDrop(helper, adjPipeA, shutter, "replacing covered fluid pipe next to neighbor pipe");
+            helper.assertTrue(
+                    level.getBlockEntity(adjPipeB) instanceof FluidPipeBlockEntity,
+                    "neighbor fluid pipe should remain intact");
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(adjPipeA).inflate(2.0D)).forEach(ItemEntity::discard);
+
+            // 12. Breaking a BasicMachineBlockEntity with a strong-signal cover notifies 2-block-away redstone dust.
+            var strongPos = place(helper, 1, 2, "mixer_bronze");
+            var solidPos = strongPos.east();
+            var dustPos = strongPos.east(2);
+            level.setBlockAndUpdate(solidPos, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(dustPos.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(dustPos, Blocks.REDSTONE_WIRE.defaultBlockState());
+            var strongBe = (BasicMachineBlockEntity) level.getBlockEntity(strongPos);
+            var detector = new ItemStack(item("activity_detector_running"));
+            CoverStackData.putBoolean(detector, INVERTED_KEY, true);
+            helper.assertTrue(
+                    strongBe != null
+                            && strongBe.attachCover(Direction.EAST, detector)
+                            && strongBe.panels().configure(Direction.EAST, true, false)
+                            && strongBe.getStrongRedstoneSignal(Direction.EAST) == 15,
+                    "strong inverted activity_detector_running should emit 15 on EAST");
+            helper.assertTrue(
+                    level.getBlockState(dustPos).getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER)
+                            == 15,
+                    "solid neighbor should conduct strong cover signal to redstone dust");
+            level.setBlockAndUpdate(strongPos, Blocks.AIR.defaultBlockState());
+            helper.assertTrue(
+                    level.getBlockState(dustPos).getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER) == 0,
+                    "removing strong-signal covered host must de-power redstone dust across solid neighbor");
+            singleDrop(helper, strongPos, item("activity_detector_running"), "strong-signal mixer_bronze removal");
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(strongPos).inflate(2.0D)).forEach(ItemEntity::discard);
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void dynamiteBatchRemovalOfControlledShutteredFluidPipeLeavesAirAndDropsAllCovers(
+            GameTestHelper helper) {
+        runControlledShutteredPipeBatchRemoval(helper, "pipe_tiny_steel", true);
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void dynamiteBatchRemovalOfControlledShutteredItemPipeLeavesAirAndDropsAllCovers(
+            GameTestHelper helper) {
+        runControlledShutteredPipeBatchRemoval(helper, "item_pipe_medium_brass", true);
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void fillStyleBatchRemovalOfControlledShutteredPipeLeavesAirAndDropsAllCovers(
+            GameTestHelper helper) {
+        runControlledShutteredPipeBatchRemoval(helper, "pipe_tiny_steel", false);
+    }
+
+    private static void runControlledShutteredPipeBatchRemoval(
+            GameTestHelper helper, String pipePath, boolean dynamite) {
+        var level = helper.getLevel();
+        var pipePos = place(helper, 2, 2, pipePath);
+        var redstonePos = pipePos.north();
+        var pipeBe = level.getBlockEntity(pipePos);
+        var controller = item("cover_controller");
+        var shutter = item("shutter_cover");
+        helper.assertTrue(
+                pipeBe instanceof PanelCoverHost host
+                        && host.attachCover(Direction.NORTH, new ItemStack(controller))
+                        && host.attachCover(Direction.DOWN, new ItemStack(shutter))
+                        && host.attachCover(Direction.EAST, new ItemStack(shutter)),
+                pipePath + " should accept cover_controller and two shutter_covers");
+        level.setBlockAndUpdate(redstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        helper.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            !((PanelCoverHost) pipeBe).panels().shuttered(Direction.EAST),
+                            pipePath + " east shutter should open under powered cover_controller");
+                    var box = new AABB(pipePos).inflate(4.0D);
+                    level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+                    if (dynamite) {
+                        gregtech.content.tool.DynamiteExplosion.detonate(level, pipePos.west(), 100f, 0);
+                    } else {
+                        level.setBlockAndUpdate(redstonePos, Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pipePos, Blocks.AIR.defaultBlockState());
+                    }
+
+                    helper.assertTrue(
+                            level.getBlockState(pipePos).isAir(),
+                            pipePath + " must stay air after batch removal, found " + level.getBlockState(pipePos));
+                    helper.assertTrue(
+                            level.getBlockState(redstonePos).isAir(),
+                            "north redstone block must be air after batch removal");
+                    int pipes = countItemEntities(level, box, item(pipePath));
+                    int controllers = countItemEntities(level, box, controller);
+                    int shutters = countItemEntities(level, box, shutter);
+                    helper.assertTrue(
+                            pipes == (dynamite ? 1 : 0) && controllers == 1 && shutters == 2,
+                            pipePath
+                                    + " batch removal drop mismatch: pipes="
+                                    + pipes
+                                    + ", controllers="
+                                    + controllers
+                                    + ", shutters="
+                                    + shutters);
+                    level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void pressurizedBoilerBreakDestroysCoversWithHost(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shutter = item("shutter_cover");
+        var steamFluid = gregtech.content.registry.GTFluids.still("Steam");
+        helper.assertTrue(
+                steamFluid != null && gregtech.content.registry.GTFluids.isPresent(steamFluid),
+                "Steam fluid must be registered");
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+
+            // 1. Single-block bronze boiler at barometer 5/31 (64,000 L steam): survival wrench break explodes host
+            // and destroys attached covers with it (live-or-die-with-host parity rule).
+            var boilerPos = place(helper, 2, 2, "steam_boiler_bronze");
+            var boilerBe = (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(boilerPos);
+            helper.assertTrue(
+                    boilerBe != null
+                            && boilerBe.attachCover(Direction.NORTH, new ItemStack(shutter))
+                            && boilerBe.attachCover(Direction.EAST, new ItemStack(shutter)),
+                    "steam_boiler_bronze should accept two shutter_covers");
+            boilerBe.steamTank().setFluid(FluidAmount.of(steamFluid.get(), 1), 64_000L);
+            helper.assertTrue(
+                    boilerBe.barometerValue() > 4,
+                    "steam_boiler_bronze should be pressurized above 4/31, got " + boilerBe.barometerValue());
+            var box = new AABB(boilerPos).inflate(5.0D);
+            level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+            survival.getInventory().clearContent();
+            survival.setItemInHand(InteractionHand.MAIN_HAND, wrench.copy());
+            survival.gameMode.destroyBlock(boilerPos);
+            helper.assertTrue(
+                    level.getBlockState(boilerPos).isAir(),
+                    "pressurized steam_boiler_bronze must be destroyed on survival break");
+            helper.assertTrue(
+                    survival.getInventory().countItem(shutter) == 0
+                            && countItemEntities(level, box, shutter) == 0
+                            && survival.getInventory().countItem(item("steam_boiler_bronze")) == 0
+                            && countItemEntities(level, box, item("steam_boiler_bronze")) == 0,
+                    "pressurized steam_boiler_bronze self-explosion must destroy both host and covers");
+
+            // 2. Large boiler controller (17201) pressurized above 4/31: survival break destroys covers with host.
+            var largePos = helper.absolutePos(new BlockPos(2, 1, 2));
+            var largeBlock = BuiltInRegistries.BLOCK.stream()
+                    .filter(b -> b instanceof gregtech.content.block.machine.OriginalLargeBoilerControllerBlock lb
+                            && lb.variant().originalId() == 17201)
+                    .findFirst()
+                    .orElseThrow();
+            level.setBlockAndUpdate(largePos, largeBlock.defaultBlockState());
+            var largeBe = (gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity)
+                    level.getBlockEntity(largePos);
+            helper.assertTrue(
+                    largeBe != null
+                            && largeBe.attachCover(Direction.NORTH, new ItemStack(shutter))
+                            && largeBe.attachCover(Direction.EAST, new ItemStack(shutter)),
+                    "large boiler 17201 should accept two shutter_covers");
+            var largeTag = NbtCompat.saveWithoutMetadata(largeBe, level.registryAccess());
+            var steamTank = new gregtech.engine.fluid.FluidTankGT(largeBe.variant().steamCapacity());
+            steamTank.setFluid(FluidAmount.of(steamFluid.get(), 1), largeBe.variant().steamCapacity() / 4);
+            var steamNbt = new net.minecraft.nbt.CompoundTag();
+            steamTank.writeToNBT(steamNbt, level.registryAccess());
+            largeTag.put("gt.steam", steamNbt);
+            NbtCompat.loadBlockEntity(largeBe, largeTag, level.registryAccess());
+            helper.assertTrue(
+                    largeBe.barometerValue() > 4,
+                    "large boiler 17201 should be pressurized above 4/31, got " + largeBe.barometerValue());
+            level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+            survival.getInventory().clearContent();
+            survival.setItemInHand(InteractionHand.MAIN_HAND, wrench.copy());
+            survival.gameMode.destroyBlock(largePos);
+            helper.assertTrue(
+                    level.getBlockState(largePos).isAir(),
+                    "pressurized large boiler 17201 must be destroyed on survival break");
+            helper.assertTrue(
+                    survival.getInventory().countItem(shutter) == 0
+                            && countItemEntities(level, box, shutter) == 0
+                            && survival.getInventory().countItem(largeBlock.asItem()) == 0
+                            && countItemEntities(level, box, largeBlock.asItem()) == 0,
+                    "pressurized large boiler self-explosion must destroy both host and covers");
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void externalExplosionAndOverloadFollowHostDropFateForCovers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shutter = item("shutter_cover");
+        var steamFluid = gregtech.content.registry.GTFluids.still("Steam");
+        helper.assertTrue(
+                steamFluid != null && gregtech.content.registry.GTFluids.isPresent(steamFluid),
+                "Steam fluid must be registered");
+
+        // 1. External explosion where host drops (GT dynamite on bronze mixer): covers drop alongside host.
+        var mixerPos = place(helper, 2, 2, "mixer_bronze");
+        var mixerBe = (BasicMachineBlockEntity) level.getBlockEntity(mixerPos);
+        helper.assertTrue(
+                mixerBe != null
+                        && mixerBe.attachCover(Direction.NORTH, new ItemStack(shutter))
+                        && mixerBe.attachCover(Direction.EAST, new ItemStack(shutter)),
+                "mixer_bronze should accept two shutter_covers");
+        var mixerBox = new AABB(mixerPos).inflate(4.0D);
+        level.getEntitiesOfClass(ItemEntity.class, mixerBox).forEach(ItemEntity::discard);
+        gregtech.content.tool.DynamiteExplosion.detonate(level, mixerPos.west(), 100f, 0);
+        helper.assertTrue(
+                level.getBlockState(mixerPos).isAir()
+                        && countItemEntities(level, mixerBox, item("mixer_bronze")) == 1
+                        && countItemEntities(level, mixerBox, shutter) == 2,
+                "external explosion that drops host must also drop attached covers");
+        level.getEntitiesOfClass(ItemEntity.class, mixerBox).forEach(ItemEntity::discard);
+
+        // 2. External explosion where host does not drop (GT dynamite on pressurized bronze boiler): covers vanish.
+        var boilerPos = place(helper, 2, 2, "steam_boiler_bronze");
+        var boilerBe = (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(boilerPos);
+        helper.assertTrue(
+                boilerBe != null
+                        && boilerBe.attachCover(Direction.NORTH, new ItemStack(shutter))
+                        && boilerBe.attachCover(Direction.EAST, new ItemStack(shutter)),
+                "steam_boiler_bronze should accept two shutter_covers");
+        boilerBe.steamTank().setFluid(FluidAmount.of(steamFluid.get(), 1), 64_000L);
+        gregtech.content.tool.DynamiteExplosion.detonate(level, boilerPos.west(), 100f, 0);
+        helper.assertTrue(
+                level.getBlockState(boilerPos).isAir()
+                        && countItemEntities(level, mixerBox, item("steam_boiler_bronze")) == 0
+                        && countItemEntities(level, mixerBox, shutter) == 0,
+                "external explosion that yields no host drop must also destroy attached covers");
+
+        // 3. MachineOverload low-power self-destruction (no world explosion entity damage): covers still vanish
+        // deterministically and strong-signal neighbor dust still de-powers.
+        var overloadPos = place(helper, 1, 2, "mixer_bronze");
+        var solidPos = overloadPos.east();
+        var dustPos = overloadPos.east(2);
+        level.setBlockAndUpdate(solidPos, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(dustPos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(dustPos, Blocks.REDSTONE_WIRE.defaultBlockState());
+        var overloadBe = (BasicMachineBlockEntity) level.getBlockEntity(overloadPos);
+        var detector = new ItemStack(item("activity_detector_running"));
+        CoverStackData.putBoolean(detector, INVERTED_KEY, true);
+        helper.assertTrue(
+                overloadBe != null
+                        && overloadBe.attachCover(Direction.EAST, detector)
+                        && overloadBe.panels().configure(Direction.EAST, true, false)
+                        && level.getBlockState(dustPos)
+                                        .getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER)
+                                == 15,
+                "overload fixture strong-signal cover should power dust across solid block");
+        var overloadBox = new AABB(overloadPos).inflate(4.0D);
+        level.getEntitiesOfClass(ItemEntity.class, overloadBox).forEach(ItemEntity::discard);
+        gregtech.engine.energy.MachineOverload.explode(overloadBe, 0.5F);
+        helper.assertTrue(
+                level.getBlockState(overloadPos).isAir()
+                        && level.getBlockState(dustPos)
+                                        .getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER)
+                                == 0
+                        && countItemEntities(level, overloadBox, item("mixer_bronze")) == 0
+                        && countItemEntities(level, overloadBox, item("activity_detector_running")) == 0,
+                "machine overload must destroy covers deterministically and de-power 2-block redstone dust");
+
+        // 4. Vanilla level.explode (ExplosionInteraction.BLOCK): pressurized boiler yields no drop -> covers vanish.
+        var vanillaBoilerPos = place(helper, 2, 2, "steam_boiler_bronze");
+        var vanillaBoiler =
+                (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(vanillaBoilerPos);
+        helper.assertTrue(
+                vanillaBoiler != null
+                        && vanillaBoiler.attachCover(Direction.NORTH, new ItemStack(shutter))
+                        && vanillaBoiler.attachCover(Direction.EAST, new ItemStack(shutter)),
+                "vanilla explosion boiler fixture should accept two shutter_covers");
+        vanillaBoiler.steamTank().setFluid(FluidAmount.of(steamFluid.get(), 1), 64_000L);
+        var vanillaBox = new AABB(vanillaBoilerPos).inflate(5.0D);
+        level.getEntitiesOfClass(ItemEntity.class, vanillaBox).forEach(ItemEntity::discard);
+        level.explode(
+                null,
+                vanillaBoilerPos.getX() + 0.5D,
+                vanillaBoilerPos.getY() + 0.5D,
+                vanillaBoilerPos.getZ() + 0.5D,
+                4.0F,
+                net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+        helper.assertTrue(
+                level.getBlockState(vanillaBoilerPos).isAir()
+                        && countItemEntities(level, vanillaBox, item("steam_boiler_bronze")) == 0
+                        && countItemEntities(level, vanillaBox, shutter) == 0,
+                "vanilla explosion destroying pressurized boiler without host drop must also destroy covers");
+
+        // 5. Same-tick non-explosion getDrops preview must never leak into a subsequent drop-less onBlockExploded.
+        var previewPos = place(helper, 4, 2, "mixer_bronze");
+        var previewBe = (BasicMachineBlockEntity) level.getBlockEntity(previewPos);
+        helper.assertTrue(
+                previewBe != null && previewBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                "preview-before-explosion fixture should accept shutter_cover");
+        var previewState = level.getBlockState(previewPos);
+        var previewDrops = previewState.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                        Vec3.atCenterOf(previewPos))
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY)
+                .withOptionalParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, previewBe));
+        helper.assertTrue(!previewDrops.isEmpty(), "non-explosion preview should see host drop");
+        var previewBox = new AABB(previewPos).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, previewBox).forEach(ItemEntity::discard);
+        var dummyExplosion = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                previewPos.getX() + 0.5D,
+                previewPos.getY() + 0.5D,
+                previewPos.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        previewState.onBlockExploded(level, previewPos, dummyExplosion);
+        helper.assertTrue(
+                level.getBlockState(previewPos).isAir() && countItemEntities(level, previewBox, shutter) == 0,
+                "non-explosion getDrops preview must not cause covers to pop on a drop-less onBlockExploded");
+
+        // 6. Interleaved getDrops on block B between block A's canDropFromExplosion/getDrops and onBlockExploded
+        // must not overwrite block A's explosion drop tracking.
+        var posA = place(helper, 1, 4, "mixer_bronze");
+        var posB = place(helper, 4, 4, "mixer_bronze");
+        var beA = (BasicMachineBlockEntity) level.getBlockEntity(posA);
+        var beB = (BasicMachineBlockEntity) level.getBlockEntity(posB);
+        helper.assertTrue(
+                beA != null && beB != null && beA.attachCover(Direction.UP, new ItemStack(shutter)),
+                "interleaved explosion fixture should accept shutter_cover");
+        var stateA = level.getBlockState(posA);
+        var stateB = level.getBlockState(posB);
+        var expA = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                posA.getX() + 0.5D,
+                posA.getY() + 0.5D,
+                posA.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        helper.assertTrue(stateA.canDropFromExplosion(level, posA, expA), "block A should allow explosion drops");
+        var dropsA = stateA.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                        Vec3.atCenterOf(posA))
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY)
+                .withOptionalParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, beA));
+        helper.assertTrue(!dropsA.isEmpty(), "block A should produce explosion drop");
+        // Interleave a non-explosion getDrops query on unrelated block B.
+        stateB.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                        Vec3.atCenterOf(posB))
+                .withParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY)
+                .withOptionalParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, beB));
+        var boxA = new AABB(posA).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, boxA).forEach(ItemEntity::discard);
+        stateA.onBlockExploded(level, posA, expA);
+        helper.assertTrue(
+                level.getBlockState(posA).isAir() && countItemEntities(level, boxA, shutter) == 1,
+                "interleaved getDrops on block B must not clobber block A's explosion cover drop");
+        level.getEntitiesOfClass(ItemEntity.class, boxA).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void dynamiteOnLargeBoilerPreservesCalcificationEfficiency(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var largeBlock = BuiltInRegistries.BLOCK.stream()
+                .filter(b -> b instanceof gregtech.content.block.machine.OriginalLargeBoilerControllerBlock lb
+                        && lb.variant().originalId() == 17201)
+                .findFirst()
+                .orElseThrow();
+        level.setBlockAndUpdate(pos, largeBlock.defaultBlockState());
+        var boiler =
+                (gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(boiler != null, "large boiler 17201 missing");
+        var cfg = new net.minecraft.nbt.CompoundTag();
+        cfg.putInt("gt.efficiency", 8700);
+        boiler.loadItemConfig(cfg);
+        var shutter = item("shutter_cover");
+        helper.assertTrue(
+                boiler.efficiency() == 8700 && boiler.attachCover(Direction.NORTH, new ItemStack(shutter)),
+                "large boiler 17201 should hold efficiency 8700 and accept shutter_cover");
+        var box = new AABB(pos).inflate(4.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        gregtech.content.tool.DynamiteExplosion.detonate(level, pos.west(), 100f, 0);
+        helper.assertTrue(level.getBlockState(pos).isAir(), "large boiler 17201 should be removed by dynamite");
+        var droppedController = singleDrop(helper, pos, largeBlock.asItem(), "dynamite large boiler 17201");
+        singleDrop(helper, pos, shutter, "dynamite large boiler 17201 cover");
+        var data = gregtech.bridge.stack.BlockEntityData.read(droppedController);
+        helper.assertTrue(
+                data != null
+                        && data.getInt("gt.efficiency") == 8700
+                        && !data.contains("gt.heat")
+                        && !data.contains("gt.steam")
+                        && !data.contains("gt.water")
+                        && !data.contains("gt_cover_" + Direction.NORTH.ordinal())
+                        && !data.contains("gt.component_covers"),
+                "dynamite large boiler drop must preserve gt.efficiency=8700 without runtime/cover tags: " + data);
+
+        var placedPos = helper.absolutePos(new BlockPos(4, 1, 2));
+        level.setBlockAndUpdate(placedPos, largeBlock.defaultBlockState());
+        largeBlock.setPlacedBy(level, placedPos, level.getBlockState(placedPos), null, droppedController);
+        var placedBoiler = (gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity)
+                level.getBlockEntity(placedPos);
+        helper.assertTrue(
+                placedBoiler != null && placedBoiler.efficiency() == 8700,
+                "re-placed large boiler 17201 must restore efficiency 8700, got "
+                        + (placedBoiler == null ? "null" : placedBoiler.efficiency()));
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void automatedBottleCrateStacksWithManualBottleCrate(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manualPos = place(helper, 1, 1, "bottle_crate");
+        var autoPos = place(helper, 5, 5, "bottle_crate");
+        var manualCrate =
+                (gregtech.content.blockentity.inventory.BottleCrateBlockEntity) level.getBlockEntity(manualPos);
+        var autoCrate = (gregtech.content.blockentity.inventory.BottleCrateBlockEntity) level.getBlockEntity(autoPos);
+        helper.assertTrue(manualCrate != null && autoCrate != null, "bottle crates missing");
+
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            // Manual crate: player right-click center cell (slot 4) with one glass bottle.
+            survival.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+            var centerHit = new BlockHitResult(
+                    new Vec3(manualPos.getX() + 0.5D, manualPos.getY() + 0.375D, manualPos.getZ() + 0.5D),
+                    Direction.UP,
+                    manualPos,
+                    false);
+            TestGameCompat.useItemOn(
+                    level.getBlockState(manualPos),
+                    survival.getMainHandItem(),
+                    level,
+                    survival,
+                    InteractionHand.MAIN_HAND,
+                    centerHit);
+            helper.assertTrue(
+                    manualCrate.items().getStackInSlot(4).is(Items.GLASS_BOTTLE),
+                    "manual right-click should place glass bottle into center slot 4");
+
+            // Automated crate: insert glass bottle via top item capability into slot 4 (no cover ever attached).
+            var topHandler = BlockCapabilities.itemHandler(level, autoPos, Direction.UP);
+            helper.assertTrue(
+                    topHandler != null && topHandler.insertItem(4, new ItemStack(Items.GLASS_BOTTLE), false).isEmpty(),
+                    "top item capability should insert glass bottle into center slot 4");
+            var savedAuto = NbtCompat.saveWithoutMetadata(autoCrate, level.registryAccess());
+            helper.assertFalse(
+                    savedAuto.contains("gt.component_covers"),
+                    "capability access on uncovered bottle crate must not allocate gt.component_covers: " + savedAuto);
+
+            // Harvest both with a diamond axe via real destroyBlock.
+            var axe = new ItemStack(Items.DIAMOND_AXE);
+            var manualBox = new AABB(manualPos).inflate(2.0D);
+            var autoBox = new AABB(autoPos).inflate(2.0D);
+            level.getEntitiesOfClass(ItemEntity.class, manualBox).forEach(ItemEntity::discard);
+            level.getEntitiesOfClass(ItemEntity.class, autoBox).forEach(ItemEntity::discard);
+            survival.setItemInHand(InteractionHand.MAIN_HAND, axe.copy());
+            helper.assertTrue(survival.gameMode.destroyBlock(manualPos), "diamond axe should break manual crate");
+            survival.setItemInHand(InteractionHand.MAIN_HAND, axe.copy());
+            helper.assertTrue(survival.gameMode.destroyBlock(autoPos), "diamond axe should break auto crate");
+
+            var manualDrop = singleDrop(helper, manualPos, item("bottle_crate"), "manual bottle_crate");
+            var autoDrop = singleDrop(helper, autoPos, item("bottle_crate"), "automated bottle_crate");
+            var autoData = gregtech.bridge.stack.BlockEntityData.read(autoDrop);
+            helper.assertTrue(
+                    autoData != null && !autoData.contains("gt.component_covers"),
+                    "automated bottle_crate drop must not contain gt.component_covers: " + autoData);
+            helper.assertTrue(
+                    StackCompat.mergeable(manualDrop, autoDrop),
+                    "manual and automated bottle crates with identical contents must stack");
+            level.getEntitiesOfClass(ItemEntity.class, manualBox).forEach(ItemEntity::discard);
+            level.getEntitiesOfClass(ItemEntity.class, autoBox).forEach(ItemEntity::discard);
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void previewGetDropsBeforePlayerDestroyDoesNotConsumeStagedCovers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 2, 2, "mixer_bronze");
+        var be = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var shutter = item("shutter_cover");
+        helper.assertTrue(
+                be != null && be.attachCover(Direction.UP, new ItemStack(shutter)),
+                "mixer_bronze should accept shutter_cover");
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+            survival.getInventory().clearContent();
+            survival.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+            var state = level.getBlockState(pos);
+            helper.assertTrue(
+                    state.onDestroyedByPlayer(level, pos, survival, true, level.getFluidState(pos)),
+                    "onDestroyedByPlayer should remove mixer_bronze and stage cover");
+
+            // Simulate an external listener previewing Block.getDrops before formal playerDestroy.
+            var preview = Block.getDrops(state, level, pos, be, survival, wrench);
+            helper.assertTrue(
+                    preview.stream().noneMatch(s -> s.is(shutter)),
+                    "non-settling getDrops preview must not hand out staged covers: " + preview);
+
+            // Formal settlement must still deliver the cover once (auto-collected or popped), never 0 or 2.
+            var box = new AABB(pos).inflate(2.0D);
+            level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+            state.getBlock().playerDestroy(level, survival, pos, state, be, wrench);
+            gregtech.content.cover.ComponentCoverFallbackEvents.onLevelTickPost(level);
+            int totalShutters = survival.getInventory().countItem(shutter) + countItemEntities(level, box, shutter);
+            int totalMixers = survival.getInventory().countItem(item("mixer_bronze"))
+                    + countItemEntities(level, box, item("mixer_bronze"));
+            helper.assertTrue(
+                    totalShutters == 1 && totalMixers == 1,
+                    "formal playerDestroy after preview must yield 1 mixer and 1 shutter, got mixers="
+                            + totalMixers
+                            + ", shutters="
+                            + totalShutters);
+            level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void directDropResourcesWithoutPlayerDestroyDropsCoverOnce(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shutter = item("shutter_cover");
+        var directPos = place(helper, 1, 2, "mixer_bronze");
+        var directBe = (BasicMachineBlockEntity) level.getBlockEntity(directPos);
+        var orphanPos = place(helper, 5, 2, "mixer_bronze");
+        var orphanBe = (BasicMachineBlockEntity) level.getBlockEntity(orphanPos);
+        helper.assertTrue(
+                directBe != null
+                        && orphanBe != null
+                        && directBe.attachCover(Direction.UP, new ItemStack(shutter))
+                        && orphanBe.attachCover(Direction.UP, new ItemStack(shutter)),
+                "direct and orphan mixer_bronze fixtures should accept shutter_cover");
+
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+        survival.getInventory().clearContent();
+        survival.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+
+        var directState = level.getBlockState(directPos);
+        var directBox = new AABB(directPos).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, directBox).forEach(ItemEntity::discard);
+        helper.assertTrue(
+                directState.onDestroyedByPlayer(level, directPos, survival, true, level.getFluidState(directPos)),
+                "direct removal should remove mixer_bronze and stage cover");
+        directState.getBlock().destroy(level, directPos, directState);
+        Block.dropResources(directState, level, directPos, directBe, survival, wrench);
+
+        var orphanState = level.getBlockState(orphanPos);
+        var orphanBox = new AABB(orphanPos).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, orphanBox).forEach(ItemEntity::discard);
+        helper.assertTrue(
+                orphanState.onDestroyedByPlayer(level, orphanPos, survival, true, level.getFluidState(orphanPos)),
+                "orphan removal should remove mixer_bronze and stage cover");
+
+        helper.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    try {
+                        int totalMixers = survival.getInventory().countItem(item("mixer_bronze"))
+                                + countItemEntities(level, directBox, item("mixer_bronze"));
+                        int directShutters = survival.getInventory().countItem(shutter)
+                                + countItemEntities(level, directBox, shutter);
+                        int orphanShutters = countItemEntities(level, orphanBox, shutter);
+                        helper.assertTrue(
+                                totalMixers == 1 && directShutters == 1,
+                                "direct dropResources without playerDestroy must yield 1 mixer and 1 shutter, got mixers="
+                                        + totalMixers
+                                        + ", shutters="
+                                        + directShutters);
+                        helper.assertTrue(
+                                orphanShutters == 1,
+                                "orphan onDestroyedByPlayer without settlement must flush exactly 1 shutter, got "
+                                        + orphanShutters);
+                    } finally {
+                        survival.discard();
+                        level.getEntitiesOfClass(ItemEntity.class, directBox).forEach(ItemEntity::discard);
+                        level.getEntitiesOfClass(ItemEntity.class, orphanBox).forEach(ItemEntity::discard);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 60)
+    public static void breakingUniversalExtenderResetsAdjacentMachineControl(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var extenderBlock = (gregtech.content.block.misc.SourceExtenderBlock)
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "universal_extender"));
+        var northFacing = extenderBlock
+                .defaultBlockState()
+                .setValue(gregtech.content.block.misc.SourceExtenderBlock.FACING, Direction.NORTH);
+
+        // 1. Universal extender with unpowered redstone_machine_switch stops mixer to its north.
+        var mixerPos = place(helper, 1, 2, "mixer_bronze");
+        var switchExtPos = helper.absolutePos(new BlockPos(1, 1, 3));
+        level.setBlockAndUpdate(switchExtPos, northFacing);
+        var mixer = (BasicMachineBlockEntity) level.getBlockEntity(mixerPos);
+        var switchExt = (gregtech.content.block.misc.ExtenderBlockEntity) level.getBlockEntity(switchExtPos);
+        var machineSwitch = item("redstone_machine_switch");
+        helper.assertTrue(
+                mixer != null
+                        && switchExt != null
+                        && switchExt.attachCover(Direction.UP, new ItemStack(machineSwitch)),
+                "switch universal_extender fixture should accept redstone_machine_switch");
+
+        // 2. Universal extender with powered redstone_selector sets LV motor mode to 15.
+        var motorPos = place(helper, 4, 2, "electric_motor_lv");
+        var selExtPos = helper.absolutePos(new BlockPos(4, 1, 3));
+        level.setBlockAndUpdate(selExtPos, northFacing);
+        var motor = (gregtech.content.blockentity.energy.EnergyNodeBlockEntity) level.getBlockEntity(motorPos);
+        var selExt = (gregtech.content.block.misc.ExtenderBlockEntity) level.getBlockEntity(selExtPos);
+        var selector = item("redstone_selector");
+        helper.assertTrue(
+                motor != null && selExt != null && selExt.attachCover(Direction.UP, new ItemStack(selector)),
+                "selector universal_extender fixture should accept redstone_selector");
+        level.setBlockAndUpdate(selExtPos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        helper.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertFalse(
+                            mixer.machineControl(null).enabled(),
+                            "unpowered redstone_machine_switch on extender should stop north mixer");
+                    helper.assertTrue(
+                            motor.machineControl(null).mode() == 15,
+                            "powered redstone_selector on extender should set north motor mode to 15, got "
+                                    + motor.machineControl(null).mode());
+                    var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+                    survival.getInventory().clearContent();
+                    survival.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+                    var switchBox = new AABB(switchExtPos).inflate(2.0D);
+                    var selBox = new AABB(selExtPos).inflate(2.0D);
+                    level.getEntitiesOfClass(ItemEntity.class, switchBox).forEach(ItemEntity::discard);
+                    level.getEntitiesOfClass(ItemEntity.class, selBox).forEach(ItemEntity::discard);
+                    helper.assertTrue(
+                            survival.gameMode.destroyBlock(switchExtPos),
+                            "wrench should break switch universal_extender");
+                    helper.assertTrue(
+                            survival.gameMode.destroyBlock(selExtPos),
+                            "wrench should break selector universal_extender");
+                    int switches = survival.getInventory().countItem(machineSwitch)
+                            + countItemEntities(level, switchBox, machineSwitch);
+                    int selectors = survival.getInventory().countItem(selector)
+                            + countItemEntities(level, selBox, selector);
+                    helper.assertTrue(
+                            switches == 1 && selectors == 1,
+                            "breaking both extenders must yield exactly 1 switch and 1 selector, got "
+                                    + switches
+                                    + ", "
+                                    + selectors);
+                    level.getEntitiesOfClass(ItemEntity.class, switchBox).forEach(ItemEntity::discard);
+                    level.getEntitiesOfClass(ItemEntity.class, selBox).forEach(ItemEntity::discard);
+                })
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    try {
+                        helper.assertTrue(
+                                mixer.machineControl(null).enabled(),
+                                "north mixer must re-enable after removing controlling universal_extender");
+                        var mixerTag = NbtCompat.saveWithoutMetadata(mixer, level.registryAccess());
+                        helper.assertFalse(
+                                mixerTag.getBoolean("gt.control_stopped"),
+                                "mixer NBT must not keep gt.control_stopped=true after extender removal: " + mixerTag);
+                        helper.assertTrue(
+                                motor.machineControl(null).mode() == 0,
+                                "north motor mode must reset to 0 after removing selector universal_extender, got "
+                                        + motor.machineControl(null).mode());
+                    } finally {
+                        survival.discard();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 80)
+    public static void burningWoodenPipePreservesDrainIntakeBatch(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pipePos = helper.absolutePos(new BlockPos(3, 2, 3));
+        var sourcePos = pipePos.west();
+        var drumPos = pipePos.east();
+
+        for (var side : Direction.values()) {
+            if (side != Direction.EAST) level.setBlockAndUpdate(sourcePos.relative(side), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(sourcePos, Blocks.LAVA.defaultBlockState());
+        var woodPipe = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_medium_wood"));
+        level.setBlockAndUpdate(
+                pipePos,
+                woodPipe.defaultBlockState()
+                        .setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.WEST, true)
+                        .setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.EAST, true));
+        level.setBlockAndUpdate(drumPos, GTTanks.DRUM_STEEL.get().defaultBlockState());
+
+        var pipe = (FluidPipeBlockEntity) level.getBlockEntity(pipePos);
+        var drum = (gregtech.content.blockentity.machine.TankBlockEntity) level.getBlockEntity(drumPos);
+        var drainItem = item(gregtech.content.cover.CoverAttachmentBehaviors.DRAIN);
+        helper.assertTrue(
+                pipe != null
+                        && drum != null
+                        && level.getFluidState(sourcePos).isSource()
+                        && pipe.attachCover(Direction.WEST, new ItemStack(drainItem)),
+                "wood pipe lava drain fixture should initialize cleanly");
+        var box = new AABB(pipePos).inflate(3.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        level.getBlockState(pipePos).isAir(),
+                        "wooden pipe should burn down after intaking lava"))
+                .thenExecute(() -> {
+                    helper.assertFalse(
+                            level.getFluidState(sourcePos).isSource(),
+                            "lava source should have been drained into the cover batch");
+                    helper.assertTrue(
+                            drum.getFluidInTank(0).isEmpty(),
+                            "drum should receive 0 mB when wooden pipe burns on lava intake");
+                    var droppedDrain = singleDrop(helper, pipePos, drainItem, "burned wooden pipe drain cover");
+                    var tag = StackData.read(droppedDrain);
+                    long storedAmount = tag == null ? 0L : tag.getCompound("gt.cover.intake").getLong("Amount");
+                    helper.assertTrue(
+                            storedAmount == 1000L,
+                            "dropped drain cover must preserve 1000 mB intake batch on mid-dispatch burn, got "
+                                    + storedAmount
+                                    + " ("
+                                    + tag
+                                    + ")");
+                    level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void extraGetDropsDuringExplosionDoesNotClobberCoverDrop(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var sandwichBlock = gregtech.content.registry.GTSandwich.SANDWICH_BLOCK.get();
+        level.setBlockAndUpdate(pos, sandwichBlock.defaultBlockState());
+        var be = level.getBlockEntity(pos);
+        var shutter = item("shutter_cover");
+        helper.assertTrue(
+                be instanceof PanelCoverHost host && host.attachCover(Direction.UP, new ItemStack(shutter)),
+                "sandwich block should accept shutter_cover");
+
+        var state = level.getBlockState(pos);
+        var explosion = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                pos.getX() + 0.5D,
+                pos.getY() + 0.5D,
+                pos.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var emitted = new ArrayList<ItemStack>();
+        var box = new AABB(pos).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+//? if >=1.21.1 {
+        /*state.onExplosionHit(level, pos, explosion, (stack, dropPos) -> {
+            emitted.add(stack);
+            // Extra 4-arg Block.getDrops runs after SandwichBlockEntity#consumeDrop() and returns empty.
+            Block.getDrops(state, level, pos, be);
+        });
+*///?} else {
+        if (state.canDropFromExplosion(level, pos, explosion)) {
+            emitted.addAll(state.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                            Vec3.atCenterOf(pos))
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY)
+                    .withOptionalParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, be)));
+            // Extra 4-arg Block.getDrops runs after SandwichBlockEntity#consumeDrop() and returns empty.
+            Block.getDrops(state, level, pos, be);
+        }
+        state.onBlockExploded(level, pos, explosion);
+//?}
+        helper.assertTrue(
+                level.getBlockState(pos).isAir()
+                        && emitted.size() == 1
+                        && countItemEntities(level, box, shutter) == 1,
+                "extra getDrops during explosion must not clobber cover drop, emitted="
+                        + emitted.size()
+                        + ", shutters="
+                        + countItemEntities(level, box, shutter));
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void extraCanDropFromExplosionDuringExplosionDoesNotClobberCoverDrop(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shutter = item("shutter_cover");
+
+        // 1. Same host + same Explosion repeated canDropFromExplosion inside drop callback must stay idempotent.
+        var pos = place(helper, 2, 2, "mixer_bronze");
+        var be = level.getBlockEntity(pos);
+        helper.assertTrue(
+                be instanceof PanelCoverHost host && host.attachCover(Direction.UP, new ItemStack(shutter)),
+                "mixer_bronze should accept shutter_cover on top");
+        var state = level.getBlockState(pos);
+        var explosion = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                pos.getX() + 0.5D,
+                pos.getY() + 0.5D,
+                pos.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var box = new AABB(pos).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+//? if >=1.21.1 {
+        /*state.onExplosionHit(level, pos, explosion, (stack, dropPos) -> {
+            Block.popResource(level, dropPos, stack);
+            state.canDropFromExplosion(level, pos, explosion);
+        });
+*///?} else {
+        if (state.canDropFromExplosion(level, pos, explosion)) {
+            for (var drop : state.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                            Vec3.atCenterOf(pos))
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY)
+                    .withOptionalParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, be))) {
+                Block.popResource(level, pos, drop);
+                state.canDropFromExplosion(level, pos, explosion);
+            }
+        }
+        state.onBlockExploded(level, pos, explosion);
+//?}
+        helper.assertTrue(
+                level.getBlockState(pos).isAir()
+                        && countItemEntities(level, box, item("mixer_bronze")) == 1
+                        && countItemEntities(level, box, shutter) == 1,
+                "repeated canDropFromExplosion for same explosion must keep host and cover drop, hosts="
+                        + countItemEntities(level, box, item("mixer_bronze"))
+                        + ", shutters="
+                        + countItemEntities(level, box, shutter));
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        // 2. Different Explosion instances remain isolated: a prior recorded probe cannot make a later no-drop blast
+        // leak covers.
+        var posB = place(helper, 4, 2, "mixer_bronze");
+        var beB = level.getBlockEntity(posB);
+        helper.assertTrue(
+                beB instanceof PanelCoverHost hostB && hostB.attachCover(Direction.UP, new ItemStack(shutter)),
+                "second mixer_bronze should accept shutter_cover on top");
+        var stateB = level.getBlockState(posB);
+        var priorBlast = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                posB.getX() + 0.5D,
+                posB.getY() + 0.5D,
+                posB.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var realBlast = new net.minecraft.world.level.Explosion(
+                level,
+                null,
+                posB.getX() + 0.5D,
+                posB.getY() + 0.5D,
+                posB.getZ() + 0.5D,
+                2.0F,
+                false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        var boxB = new AABB(posB).inflate(2.0D);
+        level.getEntitiesOfClass(ItemEntity.class, boxB).forEach(ItemEntity::discard);
+        stateB.canDropFromExplosion(level, posB, priorBlast);
+        Block.getDrops(stateB, level, posB, beB);
+        stateB.canDropFromExplosion(level, posB, realBlast);
+        stateB.onBlockExploded(level, posB, realBlast);
+        helper.assertTrue(
+                level.getBlockState(posB).isAir() && countItemEntities(level, boxB, shutter) == 0,
+                "different explosion instance must reset prior drop state rather than leak covers, shutters="
+                        + countItemEntities(level, boxB, shutter));
+        level.getEntitiesOfClass(ItemEntity.class, boxB).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 60)
+    public static void dynamiteOnCraftingTablesPreservesRecoveredFluids(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var shutter = item("shutter_cover");
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            verifyDynamiteCraftingTableRefunds(helper, survival, "advanced_crafting_table", false, 2, shutter, lookup);
+            verifyDynamiteCraftingTableRefunds(helper, survival, "charging_crafting_table", true, 5, shutter, lookup);
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    private static void verifyDynamiteCraftingTableRefunds(
+            GameTestHelper helper,
+            net.minecraft.server.level.ServerPlayer survival,
+            String path,
+            boolean withWestShutter,
+            int z,
+            Item shutter,
+            HolderLookup.Provider lookup) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, z));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var table = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(table != null, path + " entity missing");
+
+        var saved = NbtCompat.saveWithoutMetadata(table, lookup);
+        var refunds = new ListTag();
+        refunds.add(NbtCompat.saveFluid(FluidAmount.of(Fluids.WATER, 360), lookup));
+        saved.put("gt.crafting.refunds", refunds);
+        NbtCompat.loadBlockEntityWithComponents(table, saved, lookup);
+        // Also populate inventory and toggle a runtime mode to verify only gt.crafting.refunds survives on the item.
+        table.items().setStackInSlot(35, new ItemStack(Items.COBBLESTONE, 3));
+        table.toggleMode(true, false);
+        if (withWestShutter) {
+            helper.assertTrue(
+                    table.attachCover(Direction.WEST, new ItemStack(shutter)),
+                    path + " should accept west shutter_cover");
+        }
+
+        var loadedTag = NbtCompat.saveWithoutMetadata(table, lookup);
+        helper.assertTrue(
+                readRefundWaterAmount(loadedTag, lookup) == 360L,
+                path + " fixture failed to load 360 mB refund water: " + loadedTag);
+
+        var box = new AABB(pos).inflate(4.0D);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        gregtech.content.tool.DynamiteExplosion.detonate(level, pos.east(), 100f, 0);
+        helper.assertTrue(level.getBlockState(pos).isAir(), path + " should be removed by dynamite");
+
+        var droppedTable = singleDrop(helper, pos, block.asItem(), "dynamite " + path);
+        int droppedCovers = countItemEntities(level, box, shutter);
+        helper.assertTrue(
+                droppedCovers == (withWestShutter ? 1 : 0),
+                path + " expected " + (withWestShutter ? 1 : 0) + " dropped shutter, got " + droppedCovers);
+        var dropData = BlockEntityData.read(droppedTable);
+        helper.assertTrue(
+                dropData != null
+                        && readRefundWaterAmount(dropData, lookup) == 360L
+                        && !dropData.contains("Inventory")
+                        && !dropData.contains("Modes")
+                        && !dropData.contains("gt_cover_" + Direction.WEST.ordinal())
+                        && !dropData.contains("gt.component_covers")
+                        && !dropData.contains("gt.cover.stopped"),
+                path + " dynamite drop must keep only gt.crafting.refunds=360mB water: " + dropData);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        // Place the dropped stack back with a survival player and verify refunds restore cleanly.
+        var placedPos = helper.absolutePos(new BlockPos(5, 2, z));
+        var floorPos = placedPos.below();
+        level.setBlockAndUpdate(floorPos, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(placedPos, Blocks.AIR.defaultBlockState());
+        var stackToPlace = droppedTable.copy();
+        survival.setPos(placedPos.getX() + 0.5D, placedPos.getY() + 1.0D, placedPos.getZ() + 2.0D);
+        survival.setItemInHand(InteractionHand.MAIN_HAND, stackToPlace);
+        var hit = new BlockHitResult(Vec3.atCenterOf(floorPos).add(0, 0.5D, 0), Direction.UP, floorPos, false);
+        var result = survival.gameMode.useItemOn(survival, level, stackToPlace, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(
+                result.consumesAction() && level.getBlockState(placedPos).is(block),
+                path + " dropped stack should place back cleanly, result=" + result);
+        var replaced = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(placedPos);
+        helper.assertTrue(replaced != null, path + " replaced entity missing");
+        var replacedTag = NbtCompat.saveWithoutMetadata(replaced, lookup);
+        helper.assertTrue(
+                readRefundWaterAmount(replacedTag, lookup) == 360L
+                        && (replaced.modes() & 1) == 0
+                        && replaced.items().getStackInSlot(35).isEmpty()
+                        && !replaced.hasAttachedCovers(),
+                path + " replaced table must restore 360 mB refund without inventory/modes/covers: " + replacedTag);
+        level.removeBlock(placedPos, false);
+        level.removeBlock(floorPos, false);
+    }
+
+    private static long readRefundWaterAmount(CompoundTag tag, HolderLookup.Provider lookup) {
+        long total = 0L;
+        for (var entry : tag.getList("gt.crafting.refunds", 10)) {
+            if (!(entry instanceof CompoundTag compound)) continue;
+            var fluid = NbtCompat.readFluid(compound, lookup);
+            if (fluid != null && fluid.fluid() == Fluids.WATER) total += fluid.amount();
+        }
+        return total;
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 60)
+    public static void explodingLargeCrucibleDestroysAttachedCovers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(3, 2, 3));
+        var controller = gregtech.content.registry.GTMultiblocks.findPart(17302).get();
+        var wall = gregtech.content.multiblock.LargeMachineParts.block(18002).defaultBlockState();
+        level.setBlockAndUpdate(origin, controller.defaultBlockState());
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                for (int y = 0; y <= 2; y++) {
+                    if (x != 0 || z != 0) level.setBlockAndUpdate(origin.offset(x, y, z), wall);
+                }
+            }
+        }
+        var crucible = (gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity)
+                level.getBlockEntity(origin);
+        var shutter = item("shutter_cover");
+        helper.assertTrue(crucible != null, "large crucible controller entity missing");
+        var box = new AABB(origin).inflate(6.0D);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        crucible.isStructureOk(), "large crucible fixture should form before explosive test"))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            crucible.attachCover(Direction.DOWN, new ItemStack(shutter)),
+                            "formed large crucible controller should accept shutter_cover on bottom face");
+                    long heatPerK = gregtech.engine.machine.crucible.ThermalStep.requiredEnergy(
+                            crucible.spec().smeltingThermalMassKg());
+                    crucible.insertHeat((1450 - crucible.getTemperature()) * heatPerK, false);
+                    var items = BlockCapabilities.itemHandler(level, origin, Direction.UP);
+                    helper.assertTrue(
+                            items != null && items.insertItem(0, new ItemStack(Items.GUNPOWDER), false).isEmpty(),
+                            "formed large crucible should accept gunpowder");
+                    level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        level.getBlockState(origin).isAir(),
+                        "heated large crucible with gunpowder should self-explode"))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            countItemEntities(level, box, shutter) == 0,
+                            "exploding large crucible must destroy attached cover with host, got "
+                                    + countItemEntities(level, box, shutter));
+                    level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+                })
+                .thenSucceed();
+    }
+
+    private static int countItemEntities(
+            net.minecraft.server.level.ServerLevel level, AABB box, Item expected) {
+        int count = 0;
+        for (var entity : level.getEntitiesOfClass(ItemEntity.class, box)) {
+            if (entity.getItem().is(expected)) count += entity.getItem().getCount();
+        }
+        return count;
     }
 
     // ── Shared fixtures ─────────────────────────────────────────────────────────

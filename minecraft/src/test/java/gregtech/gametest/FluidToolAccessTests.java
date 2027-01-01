@@ -1,21 +1,30 @@
 package gregtech.gametest;
 
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.block.machine.FuelGeneratorBlock;
 import gregtech.content.block.tool.FluidAttachmentBlock;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
+import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
-import gregtech.content.cover.CoverDrops;
-import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.cover.CoverAttachmentBehaviors;
+import gregtech.content.cover.CoverDrops;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.world.GarbageData;
-import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.bridge.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.GTFluidTank;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.recipe.RecipeMap;
@@ -25,9 +34,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -44,6 +55,57 @@ public final class FluidToolAccessTests {
 
     private FluidToolAccessTests() {}
 
+    @GameTest(template = "test_empty", timeoutTicks = 160)
+    public static void drainCannotHarvestReplenishedOil(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("drum_steel")).defaultBlockState());
+        var drum = (TankBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(drum.attachCover(Direction.UP, new ItemStack(Mc.item(Mc.gregtechId("drain")))),
+                "drain installed on top of steel drum");
+        for (int y = 1; y <= 2; y++) {
+            for (var side : Direction.Plane.HORIZONTAL)
+                level.setBlockAndUpdate(pos.above(y).relative(side), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(pos.above(3), Blocks.STONE.defaultBlockState());
+        var oil = Mc.block(Mc.gregtechId("liquid_medium_oil")).defaultBlockState();
+        level.setBlockAndUpdate(pos.above(2), oil);
+        helper.runAtTickTime(124, () -> {
+            var column = level.getFluidState(pos.above());
+            helper.assertTrue(!column.isEmpty() && !column.isSource() && level.getFluidState(pos.above(2)).isSource(),
+                    "a source feeds the falling column");
+            helper.assertTrue(drum.getFluidInTank(0).isEmpty(), "falling oil must not fill a drum");
+            level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), oil);
+        });
+        helper.runAtTickTime(148, () -> {
+            helper.assertTrue(drum.getFluidInTank(0).amount() == 1000 && level.isEmptyBlock(pos.above()),
+                    "direct oil source is collected exactly once");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty")
+    public static void onlyFiniteGasCanBeDrainedInQuanta(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var sink = new FluidTankGT(375);
+        var water = Mc.block(Mc.gregtechId("watergeothermal")).defaultBlockState();
+        level.setBlockAndUpdate(pos.above(), water);
+        helper.assertFalse(CoverAttachmentBehaviors.tickDrain(level, pos, Direction.UP, sink, 5),
+                "no partial drain of an ordinary source");
+        helper.assertTrue(sink.isEmpty() && level.getFluidState(pos.above()).isSource(), "source retained intact");
+        level.setBlockAndUpdate(pos.below(), Mc.block(Mc.gregtechId("gas_natural_gas")).defaultBlockState());
+        helper.assertTrue(CoverAttachmentBehaviors.tickDrain(level, pos, Direction.DOWN, sink, 5)
+                        && sink.getAmount() == 375 && level.getFluidState(pos.below()).getAmount() == 5,
+                "finite gas transfers three quanta and retains five");
+        var rest = new FluidTankGT(1000);
+        helper.assertTrue(CoverAttachmentBehaviors.tickDrain(level, pos, Direction.DOWN, rest, 25)
+                        && rest.getAmount() == 625 && level.isEmptyBlock(pos.below()),
+                "the non-source gas remainder is still drainable");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty")
     public static void compositionHostDropsDoNotCarryWorkingInventory(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -57,7 +119,7 @@ public final class FluidToolAccessTests {
                 super(type, pos, state, StateFormat.FLAT);
             }
         }
-        var shell = gregtech.content.multiblock.MachineDefinition.finish(new Shell());
+        var shell = MachineDefinition.finish(new Shell());
         shell.replaced();
         var item = new ItemStack(block);
         var working = new net.minecraft.nbt.CompoundTag();
@@ -69,6 +131,10 @@ public final class FluidToolAccessTests {
         CoverDrops.capture(state, level, shell, java.util.List.of(item));
         helper.assertTrue(BlockEntityData.read(item) == null, "A removed machine kept its internal data on the item");
         helper.succeed();
+    }
+
+    private static FluidPipeBlockEntity verticalPipe(GameTestHelper helper, int x, int z) {
+        return FluidNetworkTests.pipe(helper, x, z, "pipe_large_steel", Direction.UP, Direction.DOWN);
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
@@ -123,7 +189,7 @@ public final class FluidToolAccessTests {
             inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.LAVA, 500));
             inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 500));
 
-            var drain = inventory.toolDrainHandler();
+            var drain = inventory.tanks().tool(false);
             helper.assertTrue(drain.getTanks() == 2
                             && drain.getFluidInTank(0).fluid() == Fluids.LAVA
                             && drain.getFluidInTank(1).fluid() == Fluids.WATER,
@@ -139,7 +205,7 @@ public final class FluidToolAccessTests {
             helper.assertTrue(inventory.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                     "The facing capability drained an input tank");
 
-            var fill = inventory.toolFillHandler();
+            var fill = inventory.tanks().tool(true);
             helper.assertTrue(fill.getTanks() == 1 && fill.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                     "The fill view exposed output tanks or a drain path");
             helper.assertTrue(fill.fill(FluidAmount.of(Fluids.WATER, 100), GTFluidHandler.FluidAction.EXECUTE) == 100,
@@ -164,7 +230,7 @@ public final class FluidToolAccessTests {
 
         var tap = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
-        var tapAccess = tap.access(machine.fluidToolHandler(Direction.UP, false));
+        var tapAccess = tap.access(ProtocolSlot.FLUID_TOOL.find(machine, Direction.UP).fluidToolHandler(Direction.UP, false));
         helper.assertTrue(tapAccess.drain(200, GTFluidHandler.FluidAction.SIMULATE).amount() == 200,
                 "A tap did not drain a liquid from an input tank");
         helper.assertTrue(tapAccess.drain(200, GTFluidHandler.FluidAction.EXECUTE).amount() == 200,
@@ -186,7 +252,7 @@ public final class FluidToolAccessTests {
 
         var funnel = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
-        var funnelAccess = funnel.access(machine.fluidToolHandler(Direction.UP, true));
+        var funnelAccess = funnel.access(ProtocolSlot.FLUID_TOOL.find(machine, Direction.UP).fluidToolHandler(Direction.UP, true));
         helper.assertTrue(funnelAccess.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A funnel drained the machine");
 
@@ -198,7 +264,7 @@ public final class FluidToolAccessTests {
                 "A tap drained a gas");
         var nozzle = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "nozzle_steel"));
-        var nozzleAccess = nozzle.access(machine.fluidToolHandler(Direction.UP, false));
+        var nozzleAccess = nozzle.access(ProtocolSlot.FLUID_TOOL.find(machine, Direction.UP).fluidToolHandler(Direction.UP, false));
         helper.assertTrue(nozzleAccess.drain(300, GTFluidHandler.FluidAction.EXECUTE).fluid() == steam.fluid(),
                 "A nozzle did not drain a gas from an input tank");
         helper.succeed();
@@ -234,6 +300,15 @@ public final class FluidToolAccessTests {
         helper.assertTrue(fill.isFluidValid(0, distilled)
                         && !fill.isFluidValid(0, FluidAmount.of(Fluids.WATER, 100)),
                 "The reactor fill view did not restrict itself to coolant");
+        var control = reactor.machineControl(null);
+        reactor.onChunkUnloaded();
+        control.setEnabled(true);
+        helper.assertTrue(!control.available() && reactor.stopped && tap.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty()
+                        && fill.fill(distilled, GTFluidHandler.FluidAction.EXECUTE) == 0 && reactor.input.getAmount() == 900,
+                "An unloaded reactor accepted a held tool or control operation");
+        reactor.onLoad();
+        helper.assertTrue(control.available() && tap.drain(100, GTFluidHandler.FluidAction.EXECUTE).amount() == 100,
+                "Held tools did not resume with the reactor");
         helper.succeed();
     }
 
@@ -265,6 +340,182 @@ public final class FluidToolAccessTests {
         helper.assertTrue(fill.isFluidValid(0, diesel)
                         && fill.fill(diesel, GTFluidHandler.FluidAction.SIMULATE) > 0,
                 "The generator fill view did not reach the fuel tank");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void fuelCycleWaitsForExhaustAndSpendsOnlyDeliveredEnergy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "fuel_api_test"))
+                .defaultBlockState().setValue(FuelGeneratorBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        var generator = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        var control = generator.machineControl(Direction.UP);
+        helper.assertTrue(generator.fill(GTFluids.amount("Diesel", 3), execute) == 3, "The generator rejected diesel");
+        generator.tick();
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 2 && generator.exhaustAmount() == 1
+                        && generator.storedEnergy() == 448 && control.running() && !control.active(),
+                "Output backpressure must retain a whole charge and prevent the next burn");
+
+        var lookup = level.registryAccess();
+        var saved = NbtCompat.saveWithoutMetadata(generator, lookup);
+        var full = new GTFluidTank(4000);
+        full.setFluid(generator.getFluidInTank(1).withAmount(4000));
+        saved.put("gt.exhaust0", NbtCompat.writeTank(full, new CompoundTag(), lookup));
+        saved.putLong("gt.energy", 0);
+        NbtCompat.loadBlockEntity(generator, saved, lookup);
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 2 && generator.exhaustAmount() == 4000
+                        && generator.storedEnergy() == 0 && !control.running(),
+                "A blocked exhaust consumed fuel or produced energy");
+
+        var receiver = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_receiver"));
+        level.setBlockAndUpdate(pos.north(), receiver.defaultBlockState());
+        var sink = (BasicMachineBlockEntity) level.getBlockEntity(pos.north());
+        control.setEnabled(false);
+        helper.assertTrue(generator.drain(1, execute).amount() == 1, "Could not free space for one fuel charge");
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 2 && generator.storedEnergy() == 0 && sink.getEnergyTick() == 0,
+                "The disabled generator burned or emitted energy");
+        control.setEnabled(true);
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 1 && generator.exhaustAmount() == 4000
+                        && generator.storedEnergy() == 448 - 32 && sink.getEnergyTick() == 32 && control.active(),
+                "Reopening the exhaust did not burn once and pay for one delivered packet");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void generatorRetainsLegacyTanksAndClosesHeldViews(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "fuel_api_test"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var generator = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
+        var diesel = GTFluids.amount("Diesel", 2);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        var pipe = fluidCapability(level, pos, Direction.NORTH);
+        var tap = generator.fluidToolHandler(Direction.SOUTH, false);
+        var control = generator.machineControl(Direction.SOUTH);
+        helper.assertTrue(pipe != null && pipe.fill(diesel, execute) == 2, "No fuel intake on placement");
+        generator.tick();
+        control.setEnabled(false);
+        helper.assertTrue(generator.fuelAmount() == 1 && generator.exhaustAmount() == 1
+                        && generator.storedEnergy() == 64 * 7 && generator.isStopped(),
+                "The generator did not buffer one diesel charge");
+
+        generator.onChunkUnloaded();
+        control.setEnabled(true);
+        generator.tick();
+        helper.assertTrue(!control.available() && generator.isStopped() && pipe.fill(diesel, execute) == 0
+                        && generator.fill(diesel, execute) == 0 && tap.drain(1, execute).isEmpty()
+                        && fluidCapability(level, pos, Direction.NORTH) == null,
+                "An unloaded generator reopened a held view");
+        var lookup = level.registryAccess();
+        var saved = NbtCompat.saveWithoutMetadata(generator, lookup);
+        helper.assertTrue(saved.contains("gt.fuel") && saved.contains("gt.exhaust0") && saved.getBoolean("gt.formed")
+                        && saved.getBoolean("gt.stopped") && saved.getLong("gt.energy") == 64 * 7
+                        && !saved.contains("gt.machine"),
+                "The generator changed its published save format");
+        var restored = (FuelGeneratorBlockEntity) generator.getType().create(pos, generator.getBlockState());
+        NbtCompat.loadBlockEntity(restored, saved, lookup);
+        helper.assertTrue(restored.fuelAmount() == 1 && restored.exhaustAmount() == 1
+                        && restored.storedEnergy() == 64 * 7 && restored.isStopped() && restored.isFormed()
+                        && restored.fill(diesel, execute) == 0,
+                "Detached restore lost contents or allowed automation");
+        var partial = saved.copy();
+        partial.remove("gt.exhaust0");
+        NbtCompat.loadBlockEntity(restored, partial, lookup);
+        helper.assertTrue(restored.fuelAmount() == 1 && restored.exhaustAmount() == 0,
+                "An absent exhaust tank retained the previous load");
+        partial = saved.copy();
+        partial.remove("gt.fuel");
+        NbtCompat.loadBlockEntity(restored, partial, lookup);
+        helper.assertTrue(restored.fuelAmount() == 0 && restored.exhaustAmount() == 1,
+                "An absent fuel tank retained the previous load");
+        var rewritten = NbtCompat.saveWithoutMetadata(restored, lookup);
+        NbtCompat.loadBlockEntity(restored, saved, lookup);
+        NbtCompat.loadBlockEntity(restored, rewritten, lookup);
+        helper.assertTrue(rewritten.contains("gt.fuel") && rewritten.contains("gt.exhaust0")
+                        && !rewritten.contains("gt.machine") && restored.fuelAmount() == 0 && restored.exhaustAmount() == 1,
+                "Resaving the cleared generator did not preserve the flat tank mapping");
+
+        generator.onLoad();
+        helper.assertTrue(control.available() && tap.drain(1, execute).amount() == 1
+                        && generator.exhaustAmount() == 0 && generator.fuelAmount() == 1 && pipe.fill(diesel, execute) == 2,
+                "Reattachment did not restore the original views or tap priority");
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var replacement = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
+        control.setEnabled(true);
+        helper.assertTrue(replacement != generator && !control.available() && generator.isStopped()
+                        && pipe.fill(diesel, execute) == 0 && tap.drain(1, execute).isEmpty()
+                        && generator.fuelAmount() == 3 && replacement.fuelAmount() == 0,
+                "A replaced generator accepted work through its old handles");
+
+        var larger = new GTFluidTank(5000);
+        larger.setFluid(diesel.withAmount(5000));
+        var legacy = new CompoundTag();
+        legacy.put("gt.fuel", NbtCompat.writeTank(larger, new CompoundTag(), lookup));
+        NbtCompat.loadBlockEntity(replacement, legacy, lookup);
+        var recovery = replacement.fluidToolHandler(Direction.SOUTH, false);
+        helper.assertTrue(replacement.getTankCapacity(0) == 4000 && replacement.fuelAmount() == 5000
+                        && replacement.fill(diesel, execute) == 0 && recovery.drain(1001, execute).amount() == 1001
+                        && replacement.fill(diesel, execute) == 1 && replacement.fuelAmount() == 4000,
+                "A smaller capacity discarded saved fuel or allowed filling above the new rating");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void turbineRechecksWorldFacesAndOnlySyncsFormation(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "turbine_api_test"))
+                .defaultBlockState().setValue(FuelGeneratorBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        var turbine = (FuelTurbineBlockEntity) level.getBlockEntity(pos);
+        var north = fluidCapability(level, pos, Direction.NORTH);
+        var unsided = fluidCapability(level, pos, null);
+        var diesel = GTFluids.amount("Diesel", 2);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(north != null && unsided != null && fluidCapability(level, pos, Direction.EAST) == null
+                        && north.fill(diesel, GTFluidHandler.FluidAction.SIMULATE) == 2 && turbine.fuelAmount() == 0,
+                "The turbine changed its intake faces or simulation mutated fuel");
+        level.setBlockAndUpdate(pos, state.setValue(FuelGeneratorBlock.FACING, Direction.EAST));
+        helper.assertTrue(fluidCapability(level, pos, Direction.NORTH) == null && north.fill(diesel, execute) == 0
+                        && fluidCapability(level, pos, Direction.EAST) != null && unsided.fill(diesel, execute) == 2,
+                "A cached port followed the rotation or the unsided intake was lost");
+        level.setBlockAndUpdate(pos, state);
+        helper.assertTrue(north.fill(diesel, execute) == 2 && turbine.fuelAmount() == 4,
+                "The original world-face view did not reopen");
+
+        var lookup = level.registryAccess();
+        var snapshot = NbtCompat.getUpdateTag(turbine, lookup);
+        helper.assertTrue(snapshot.contains("gt.formed_sync") && !snapshot.contains("gt.energy")
+                        && !snapshot.contains("gt.fuel"), "A turbine update exposed the persistent state");
+        var saved = NbtCompat.saveWithoutMetadata(turbine, lookup);
+        saved.putBoolean("gt.formed", true);
+        NbtCompat.loadBlockEntity(turbine, saved, lookup);
+        turbine.tick();
+        helper.assertTrue(!turbine.isFormed() && turbine.fuelAmount() == 4 && turbine.storedEnergy() == 0,
+                "The saved formed bit authorized work without a valid structure");
+        saved.putLong("gt.energy", 123);
+        saved.putBoolean("gt.stopped", true);
+        var replica = (FuelTurbineBlockEntity) turbine.getType().create(pos, state);
+        NbtCompat.loadBlockEntity(replica, saved, lookup);
+        var client = new ClientPreviewTestLevel(level);
+        client.attach(pos, state, replica);
+        ClientPreviewTestLevel.applyUpdateTag(replica, snapshot, lookup);
+        ClientPreviewTestLevel.applyDataPacket(replica, turbine.getUpdatePacket(), lookup);
+        var control = replica.machineControl(Direction.NORTH);
+        control.setEnabled(true);
+        helper.assertTrue(control.available() && !replica.isFormed()
+                        && replica.fill(diesel, execute) == 0 && replica.fuelAmount() == 4
+                        && replica.storedEnergy() == 123 && replica.isStopped(),
+                "Client tracking or control rewrote the generator's saved state");
         helper.succeed();
     }
 
@@ -329,6 +580,51 @@ public final class FluidToolAccessTests {
                 "A tap did not recover garbage water");
         helper.assertTrue(tap.drain(steam, GTFluidHandler.FluidAction.EXECUTE).amount() == 400,
                 "A tap did not recover garbage steam");
+        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var replacement = (EnderGarbageDumpBlockEntity) level.getBlockEntity(pos);
+        GarbageData.get(level).trash(steam);
+        try {
+            helper.assertTrue(tap.drain(steam, GTFluidHandler.FluidAction.EXECUTE).isEmpty()
+                            && facing.drain(steam, GTFluidHandler.FluidAction.SIMULATE).isEmpty(),
+                    "retained dump views must not reach the server-wide pool after removal");
+        } finally {
+            replacement.drain(steam, GTFluidHandler.FluidAction.EXECUTE);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void garbageDumpSettlesTheOriginalPileThroughTheDrumPort(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"))
+                .defaultBlockState();
+        var data = new GarbageData();
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        var lava = FluidAmount.of(Fluids.LAVA, 500);
+        data.trash(water);
+        var drum = MachineDefinition.finish(new TankBlockEntity(pos, state) {
+            @Override
+            public int fill(FluidAmount resource, FluidAction action) {
+                int filled = super.fill(resource, action);
+                if (action.execute() && filled > 0) data.trash(lava);
+                return filled;
+            }
+        });
+        level.setBlockAndUpdate(pos, state);
+        level.setBlockEntity(drum);
+        var target = fluidCapability(level, pos, Direction.UP);
+        helper.assertTrue(target != null, "the drum must expose its top port");
+        drum.onChunkUnloaded();
+        data.pushFluid(target, 16_000);
+        helper.assertTrue(data.viewFluid(0).equals(water) && drum.getFluidInTank(0).isEmpty(),
+                "a paused port cannot drain the pile");
+        drum.onLoad();
+        data.pushFluid(target, 16_000);
+        data.pushFluid(target, 16_000);
+        helper.assertTrue(drum.getFluidInTank(0).equals(water) && data.fluidCount() == 1 && data.viewFluid(0).equals(lava),
+                "the drum receives the water once and rejects the newly inserted lava");
         helper.succeed();
     }
 
@@ -397,24 +693,20 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 40)
-    public static void creativeEmptyBucketDrainsTankAndPipeEvenWithExistingWaterBucket(GameTestHelper helper) {
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 40)
+    public static void creativeEmptyBucketDrainsTankButNotPipeWithExistingWaterBucket(GameTestHelper helper) {
         var level = helper.getLevel();
-        var drumPos = helper.absolutePos(new BlockPos(1, 1, 2));
-        var pipePos = helper.absolutePos(new BlockPos(3, 1, 2));
-        Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
-        Block pipeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
-        level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
-        level.setBlockAndUpdate(
-                pipePos, pipeBlock.defaultBlockState().setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.UP, true));
-
-        var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
-        var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipePos);
-        helper.assertTrue(drum != null && pipe != null, "Drum or pipe fixture is missing");
+        var pipe = verticalPipe(helper, 3, 2);
+        var pipePos = pipe.getBlockPos();
+        var drumPos = pipePos.below();
+        var drum = FluidNetworkTests.drum(helper, drumPos);
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        var inlet = BlockCapabilities.fluidHandler(pipe, Direction.UP);
         helper.assertTrue(
-                drum.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE) == 2000
-                        && pipe.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE) == 2000,
-                "Fixtures did not accept initial water");
+                drum.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 1000
+                        && inlet != null && inlet.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 1000
+                        && drum.getFluidInTank(0).amount() == 2000,
+                "the drum must receive a second bucket through the pipe");
 
         var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
@@ -425,7 +717,7 @@ public final class FluidToolAccessTests {
             player.getInventory().setItem(1, new ItemStack(net.minecraft.world.item.Items.BUCKET, 2));
 
             var drumHit = new net.minecraft.world.phys.BlockHitResult(
-                    drumPos.getCenter(), Direction.UP, drumPos, false);
+                    drumPos.getCenter(), Direction.NORTH, drumPos, false);
             var drumRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumHit);
             helper.assertTrue(
@@ -442,11 +734,11 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, pipeHit);
             helper.assertTrue(
                     pipeRes.consumesAction()
-                            && pipe.getFluidInTank(0).amount() == 1000
+                            && pipe.getFluidInTank(0).isEmpty() && drum.getFluidInTank(0).equals(water)
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
                             && player.getMainHandItem().getCount() == 2
                             && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
-                    "Creative pipe drain did not preserve stacked bucket and deduplicate existing water bucket");
+                    "clicking the pipe must not draw back delivered water or duplicate the existing bucket");
         } finally {
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
             player.discard();
@@ -454,22 +746,17 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 40)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 40)
     public static void creativeStackedGlassBottlesExtractRepeatedlyIntoInventory(GameTestHelper helper) {
         var level = helper.getLevel();
-        var drumPos = helper.absolutePos(new BlockPos(1, 1, 2));
-        var pipePos = helper.absolutePos(new BlockPos(3, 1, 2));
-        Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
-        Block pipeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
-        level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
-        level.setBlockAndUpdate(
-                pipePos, pipeBlock.defaultBlockState().setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.UP, true));
-
-        var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
-        var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipePos);
-        helper.assertTrue(drum != null && pipe != null, "Drum or pipe fixture is missing");
-        drum.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
-        pipe.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
+        var pipe = verticalPipe(helper, 3, 2);
+        var pipePos = pipe.getBlockPos();
+        var drumPos = pipePos.below();
+        var drum = FluidNetworkTests.drum(helper, drumPos);
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        helper.assertTrue(pipe.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 1000
+                        && drum.getFluidInTank(0).equals(water),
+                "water must reach the drum before bottle interactions");
 
         var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
@@ -477,7 +764,7 @@ public final class FluidToolAccessTests {
             player.initInventoryMenu();
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 4));
             var drumHit = new net.minecraft.world.phys.BlockHitResult(
-                    drumPos.getCenter(), Direction.UP, drumPos, false);
+                    drumPos.getCenter(), Direction.NORTH, drumPos, false);
             var pipeHit = new net.minecraft.world.phys.BlockHitResult(
                     pipePos.getCenter(), Direction.UP, pipePos, false);
 
@@ -512,7 +799,7 @@ public final class FluidToolAccessTests {
                     player.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE)
                             && player.getMainHandItem().getCount() == 4
                             && drum.getFluidInTank(0).amount() == 500
-                            && pipe.getFluidInTank(0).amount() == 750
+                            && pipe.getFluidInTank(0).isEmpty()
                             && countWaterBottles(player) == 1,
                     "Stacked creative glass bottles did not stay intact and deliver one deduplicated water bottle");
 
@@ -520,6 +807,12 @@ public final class FluidToolAccessTests {
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().clearContent();
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 4));
+            helper.assertTrue(player.gameMode.useItemOn(
+                                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, pipeHit)
+                            .consumesAction()
+                            && player.getMainHandItem().getCount() == 4 && countWaterBottles(player) == 0
+                            && drum.getFluidInTank(0).amount() == 500,
+                    "a survival bottle cannot drain the receiver through its pipe");
             helper.assertTrue(
                     player.gameMode
                                     .useItemOn(
@@ -535,10 +828,11 @@ public final class FluidToolAccessTests {
                                             level,
                                             player.getMainHandItem(),
                                             net.minecraft.world.InteractionHand.MAIN_HAND,
-                                            pipeHit)
+                                            drumHit)
                                     .consumesAction()
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE)
                             && player.getMainHandItem().getCount() == 2
+                            && drum.getFluidInTank(0).isEmpty()
                             && countWaterBottles(player) == 2,
                     "Survival glass bottles did not consume per fill");
         } finally {
@@ -778,25 +1072,23 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 40)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 40)
     public static void partialPortableContainerFunnelFullTankAndNearlyFullTank(GameTestHelper helper) {
         var level = helper.getLevel();
         var drumPos = helper.absolutePos(new BlockPos(2, 1, 2));
         var funnelPos = drumPos.north();
-        var pipePos = helper.absolutePos(new BlockPos(4, 1, 2));
+        var pipe = verticalPipe(helper, 4, 2);
+        var pipePos = pipe.getBlockPos();
+        var sink = FluidNetworkTests.drum(helper, pipePos.below());
 
         Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
         Block funnelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
-        Block pipeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
         level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
         level.setBlockAndUpdate(
                 funnelPos, funnelBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.SOUTH));
-        level.setBlockAndUpdate(
-                pipePos, pipeBlock.defaultBlockState().setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.UP, true));
 
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
-        var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipePos);
-        helper.assertTrue(drum != null && pipe != null, "Drum or pipe fixture missing");
+        helper.assertTrue(drum != null && sink != null, "Drum or pipe receiver missing");
 
         var measuringPot = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
@@ -875,9 +1167,8 @@ public final class FluidToolAccessTests {
                             && containedFluid(player.getMainHandItem()).amount() == 300,
                     "Nearly-full bidirectional drum did not pour partial 200 mB first");
 
-            // 4. Direct FluidPipeBlock click with PortableFluidContainerItem yields onItemUseFirst to FluidPipeBlock.
-            int pipeCap = pipe.getTankCapacity(0);
-            pipe.fill(FluidAmount.of(Fluids.WATER, pipeCap), GTFluidHandler.FluidAction.EXECUTE);
+            // 4. A pipe accepts only what reaches its downstream drum; a full receiver cannot be tapped back.
+            sink.fill(FluidAmount.of(Fluids.WATER, fullCap - 200), GTFluidHandler.FluidAction.EXECUTE);
             var pipeHit = new net.minecraft.world.phys.BlockHitResult(pipePos.getCenter(), Direction.UP, pipePos, false);
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             player.getInventory().clearContent();
@@ -886,10 +1177,15 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, pipeHit);
             helper.assertTrue(
                     pipeCreatRes.consumesAction()
-                            && containedFluid(player.getMainHandItem()).amount() == 1000
-                            && pipe.getFluidInTank(0).amount() == pipeCap - 600
-                            && countFilledContainerAmount(player, measuringPot, 1000) == 1,
-                    "Creative partial measuring pot on full FluidPipeBlock failed to swap hand item to 1000 mB");
+                            && containedFluid(player.getMainHandItem()).amount() == 200
+                            && pipe.getFluidInTank(0).isEmpty() && sink.getFluidInTank(0).amount() == fullCap
+                            && countFilledContainerAmount(player, measuringPot, 200) == 1,
+                    "the measuring pot must pay only the 200 mB delivered through the pipe");
+            var blocked = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, pipeHit);
+            helper.assertTrue(blocked.consumesAction() && containedFluid(player.getMainHandItem()).amount() == 200
+                            && sink.getFluidInTank(0).amount() == fullCap && pipe.progressValue(null) == 200,
+                    "a blocked pour must neither consume the rest nor top the measuring pot up from the network");
         } finally {
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
             player.discard();
@@ -1345,7 +1641,7 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 60)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 60)
     public static void creativeFluidTankSurvivalFilterRoutingAndAntiDupe(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
@@ -1353,9 +1649,15 @@ public final class FluidToolAccessTests {
         var funnelPos = drumPos.north();
         var tapDrumPos = helper.absolutePos(new BlockPos(1, 1, 4));
         var tapPos = tapDrumPos.north();
-        var barePipePos = helper.absolutePos(new BlockPos(2, 1, 2));
-        var fluidFilteredPipePos = helper.absolutePos(new BlockPos(3, 1, 2));
-        var creativeFilteredPipePos = helper.absolutePos(new BlockPos(3, 1, 4));
+        var barePipe = verticalPipe(helper, 2, 2);
+        var fluidFilteredPipe = verticalPipe(helper, 3, 2);
+        var creativeFilteredPipe = verticalPipe(helper, 3, 4);
+        var barePipePos = barePipe.getBlockPos();
+        var fluidFilteredPipePos = fluidFilteredPipe.getBlockPos();
+        var creativeFilteredPipePos = creativeFilteredPipe.getBlockPos();
+        var bareSink = FluidNetworkTests.drum(helper, barePipePos.below());
+        var survivalSink = FluidNetworkTests.drum(helper, fluidFilteredPipePos.below());
+        var creativeSink = FluidNetworkTests.drum(helper, creativeFilteredPipePos.below());
         var itemPipePos = helper.absolutePos(new BlockPos(4, 1, 4));
         var mixerPos = helper.absolutePos(new BlockPos(4, 1, 2));
         var cruciblePos = helper.absolutePos(new BlockPos(5, 1, 2));
@@ -1363,7 +1665,6 @@ public final class FluidToolAccessTests {
         Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
         Block funnelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
         Block tapBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
-        Block fluidPipeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
         Block itemPipeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "item_pipe_medium_brass"));
         Block mixerBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "mixer_bronze"));
         Block crucibleBlock = BuiltInRegistries.BLOCK.stream()
@@ -1375,25 +1676,18 @@ public final class FluidToolAccessTests {
         level.setBlockAndUpdate(funnelPos, funnelBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.SOUTH));
         level.setBlockAndUpdate(tapDrumPos, drumBlock.defaultBlockState());
         level.setBlockAndUpdate(tapPos, tapBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.SOUTH));
-        var openPipeState = fluidPipeBlock.defaultBlockState().setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.UP, true);
-        level.setBlockAndUpdate(barePipePos, openPipeState);
-        level.setBlockAndUpdate(fluidFilteredPipePos, openPipeState);
-        level.setBlockAndUpdate(creativeFilteredPipePos, openPipeState);
         level.setBlockAndUpdate(itemPipePos, itemPipeBlock.defaultBlockState());
         level.setBlockAndUpdate(mixerPos, mixerBlock.defaultBlockState());
         level.setBlockAndUpdate(cruciblePos, crucibleBlock.defaultBlockState());
 
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
         var tapDrum = (TankBlockEntity) level.getBlockEntity(tapDrumPos);
-        var barePipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(barePipePos);
-        var fluidFilteredPipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(fluidFilteredPipePos);
-        var creativeFilteredPipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(creativeFilteredPipePos);
         var itemPipe = (gregtech.content.transport.pipe.item.ItemPipeBlockEntity) level.getBlockEntity(itemPipePos);
         var mixer = (BasicMachineBlockEntity) level.getBlockEntity(mixerPos);
         var crucible = (gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity) level.getBlockEntity(cruciblePos);
         helper.assertTrue(
-                drum != null && tapDrum != null && barePipe != null && fluidFilteredPipe != null
-                        && creativeFilteredPipe != null && itemPipe != null && mixer != null && crucible != null,
+                drum != null && tapDrum != null && bareSink != null && survivalSink != null
+                        && creativeSink != null && itemPipe != null && mixer != null && crucible != null,
                 "Creative fluid tank fixture incomplete");
 
         var fluidFilterItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_filter"));
@@ -1438,7 +1732,8 @@ public final class FluidToolAccessTests {
                     tapDrum.getFluidInTank(0).isEmpty()
                             && drum.getFluidInTank(0).fluid() == Fluids.WATER
                             && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0)
-                            && barePipe.getFluidInTank(0).fluid() == Fluids.WATER
+                            && bareSink.getFluidInTank(0).equals(FluidAmount.of(Fluids.WATER, barePipe.spec().bandwidthPerTank()))
+                            && barePipe.getFluidInTank(0).isEmpty()
                             && mixer.getTanksInput()[0].getFluid().fluid() == Fluids.WATER
                             && player.getMainHandItem().is(waterTank.getItem())
                             && gregtech.engine.fluid.CreativeFluidTankData
@@ -1471,7 +1766,7 @@ public final class FluidToolAccessTests {
                             && player.getMainHandItem().is(lavaTank.getItem()),
                     "Pre-filled creative lava tank failed to fill crucible cleanly");
 
-            // 2. Survival AND Creative clicks on fluid_filter cover sample 1000 mB without filling the pipe.
+            // 2. Sampling a creative tank on a filter must not also deliver fluid to a connected receiver.
             player.getInventory().setItem(0, waterTank.copy());
             var sampled = gregtech.content.cover.UtilityCoverInteraction.sample(waterTank);
             helper.assertTrue(
@@ -1487,8 +1782,8 @@ public final class FluidToolAccessTests {
                     coverRes.consumesAction()
                             && storedFilter.fluid() == Fluids.WATER
                             && storedFilter.amount() == 1000
-                            && fluidFilteredPipe.getFluidInTank(0).isEmpty(),
-                    "Survival click on fluid_filter cover failed to sample or leaked into pipe tank");
+                            && survivalSink.getFluidInTank(0).isEmpty(),
+                    "Survival click on fluid_filter cover failed to sample or leaked into the drum");
 
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             var creativeCoverHit = new net.minecraft.world.phys.BlockHitResult(
@@ -1501,8 +1796,8 @@ public final class FluidToolAccessTests {
                     creativeCoverRes.consumesAction()
                             && creativeStoredFilter.fluid() == Fluids.WATER
                             && creativeStoredFilter.amount() == 1000
-                            && creativeFilteredPipe.getFluidInTank(0).isEmpty(),
-                    "Creative click on fluid_filter cover failed to sample or leaked into pipe tank");
+                            && creativeSink.getFluidInTank(0).isEmpty(),
+                    "Creative click on fluid_filter cover failed to sample or leaked into the drum");
 
             // 3. Item filter & retriever covers must reject pre-filled creative tanks.
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -1530,28 +1825,23 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 60)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 60)
     public static void creativeFluidTankPlacedBehaviorPermissionsAndAutoOutput(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
-        var tankPos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var pipeBelowPos = tankPos.below();
+        var pipe = verticalPipe(helper, 2, 2);
+        var sink = FluidNetworkTests.drum(helper, pipe.getBlockPos().below());
+        var tankPos = pipe.getBlockPos().above();
         var floorPos = helper.absolutePos(new BlockPos(4, 1, 2));
 
         Block creativeTankBlock = BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "creative_fluid_tank"));
-        Block fluidPipeBlock = BuiltInRegistries.BLOCK.get(
-                ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
 
         level.setBlockAndUpdate(tankPos, creativeTankBlock.defaultBlockState());
-        level.setBlockAndUpdate(
-                pipeBelowPos,
-                fluidPipeBlock.defaultBlockState().setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.UP, true));
         level.setBlockAndUpdate(floorPos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
 
         var tank = (gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity) level.getBlockEntity(tankPos);
-        var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipeBelowPos);
-        helper.assertTrue(tank != null && pipe != null, "Placed creative tank fixture incomplete");
+        helper.assertTrue(tank != null && sink != null, "Placed creative tank fixture incomplete");
 
         // External fill is always rejected.
         helper.assertTrue(
@@ -1663,15 +1953,10 @@ public final class FluidToolAccessTests {
                             && tank.lockedFluid().fluid() == Fluids.WATER,
                     "Creative tank did not supply infinite fluid on repeated drains");
 
-            // Enable auto-output and tick: fills pipe below without depleting creative tank.
             tank.toggleAutoOutput();
             gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity.serverTick(
                     level, tankPos, level.getBlockState(tankPos), tank);
-            helper.assertTrue(
-                    pipe.getFluidInTank(0).fluid() == Fluids.WATER
-                            && pipe.getFluidInTank(0).amount() == pipe.getTankCapacity(0)
-                            && tank.lockedFluid().fluid() == Fluids.WATER,
-                    "Creative tank auto-output failed to fill connected fluid pipe below");
+            helper.assertTrue(sink.getFluidInTank(0).isEmpty(), "auto-output only declares supply until tick end");
 
             // Container extraction rules on locked creative tank:
             // 1) Creative external bucket keeps empty bucket and deduplicates filled water bucket.
@@ -1728,6 +2013,154 @@ public final class FluidToolAccessTests {
                     "Placing pre-filled creative tank on stone failed to preserve its locked fluid");
         } finally {
             player.closeContainer();
+            player.discard();
+        }
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(sink.getFluidInTank(0).equals(FluidAmount.of(Fluids.WATER, pipe.spec().bandwidthPerTank()))
+                            && pipe.getFluidInTank(0).isEmpty() && tank.getFluidAmountLong(0) == Long.MAX_VALUE,
+                    "one auto-output tick must deliver one pipe allowance without consuming the creative supply");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void creativeTankAndOrdinaryTankDirectPlacementBoundaries(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var creativePos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var drumPos = helper.absolutePos(new BlockPos(4, 1, 2));
+        Block creativeBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "creative_fluid_tank"));
+        Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+        Block pipeBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
+        var measuringPot = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
+
+        level.setBlockAndUpdate(creativePos, creativeBlock.defaultBlockState());
+        level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
+        var creativeTank = (gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity)
+                level.getBlockEntity(creativePos);
+        var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
+        helper.assertTrue(creativeTank != null && drum != null, "Placement fixture incomplete");
+        drum.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE);
+
+        var player = GameTestPlayers.menuPlayer(helper);
+        gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(true);
+        try {
+            player.initInventoryMenu();
+            player.setPos(creativePos.getX() + 0.5, creativePos.getY(), creativePos.getZ() + 2.5);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.getInventory().selected = 0;
+
+            // 1. Fluid pipe right-clicking empty creative tank places and auto-connects without opening GUI.
+            player.getInventory().setItem(0, new ItemStack(pipeBlock.asItem()));
+            var creativeEastHit = new net.minecraft.world.phys.BlockHitResult(
+                    creativePos.getCenter(), Direction.EAST, creativePos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeEastHit);
+            var placedPipeState = level.getBlockState(creativePos.east());
+            helper.assertTrue(
+                    placedPipeState.is(pipeBlock)
+                            && placedPipeState.getValue(
+                                    gregtech.content.transport.pipe.fluid.FluidPipeBlock.propFor(Direction.WEST))
+                            && !(player.containerMenu instanceof gregtech.engine.inventory.menu.CreativeFluidTankMenu),
+                    "Fluid pipe right-clicking empty creative tank must place and auto-connect without opening GUI");
+            level.setBlockAndUpdate(creativePos.east(), Blocks.AIR.defaultBlockState());
+
+            // 2. Empty bronze drum right-clicking locked creative tank places directly without filling or opening GUI.
+            creativeTank.setLockedFluid(FluidAmount.of(Fluids.WATER, 1000));
+            player.getInventory().setItem(0, new ItemStack(drumBlock.asItem()));
+            var creativeUpHit = new net.minecraft.world.phys.BlockHitResult(
+                    creativePos.getCenter(), Direction.UP, creativePos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeUpHit);
+            helper.assertTrue(
+                    level.getBlockState(creativePos.above()).is(drumBlock)
+                            && !(player.containerMenu instanceof gregtech.engine.inventory.menu.CreativeFluidTankMenu),
+                    "Empty bronze drum right-clicking locked creative tank must place directly");
+            level.setBlockAndUpdate(creativePos.above(), Blocks.AIR.defaultBlockState());
+
+            // 3. Another creative tank (empty or pre-filled) places directly against a locked creative tank.
+            player.getInventory().setItem(
+                    0, gregtech.engine.fluid.CreativeFluidTankData.createStack(FluidAmount.of(Fluids.LAVA, 1000), lookup));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeUpHit);
+            helper.assertTrue(
+                    level.getBlockState(creativePos.above()).is(creativeBlock)
+                            && level.getBlockEntity(creativePos.above())
+                                    instanceof gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity placedCreative
+                            && placedCreative.lockedFluid().fluid() == Fluids.LAVA,
+                    "Pre-filled creative tank right-clicking another creative tank must place directly");
+            level.setBlockAndUpdate(creativePos.above(), Blocks.AIR.defaultBlockState());
+
+            // 4. PortableFluidContainerItem (measuring pot) still fills from locked creative tank instead of placing.
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().setItem(0, new ItemStack(measuringPot));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, creativeUpHit);
+            helper.assertTrue(
+                    level.isEmptyBlock(creativePos.above())
+                            && containedFluid(player.getMainHandItem()).fluid() == Fluids.WATER
+                            && containedFluid(player.getMainHandItem()).amount() > 0,
+                    "Measuring pot right-clicking locked creative tank must fill rather than place");
+
+            // 5. Under default TANKS_REQUIRE_FLUID_TOOLS=true: empty bronze drum & empty creative tank place on drum;
+            //    filled bronze drum & vanilla water bucket stay blocked from accidental placement/spilling.
+            var drumUpHit = new net.minecraft.world.phys.BlockHitResult(drumPos.getCenter(), Direction.UP, drumPos, false);
+            player.getInventory().setItem(0, new ItemStack(drumBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.getBlockState(drumPos.above()).is(drumBlock),
+                    "Empty bronze drum right-clicking ordinary drum must place directly with TANKS_REQUIRE_FLUID_TOOLS=true");
+            level.setBlockAndUpdate(drumPos.above(), Blocks.AIR.defaultBlockState());
+
+            player.getInventory().setItem(0, new ItemStack(creativeBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.getBlockState(drumPos.above()).is(creativeBlock),
+                    "Empty creative tank right-clicking ordinary drum must place directly with TANKS_REQUIRE_FLUID_TOOLS=true");
+            level.setBlockAndUpdate(drumPos.above(), Blocks.AIR.defaultBlockState());
+
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(drumBlock.asItem()), Fluids.WATER, 1000));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.isEmptyBlock(drumPos.above()) && drum.getFluidInTank(0).amount() == 2000,
+                    "Filled bronze drum right-clicking ordinary drum with TANKS_REQUIRE_FLUID_TOOLS=true must not place");
+
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.isEmptyBlock(drumPos.above())
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && drum.getFluidInTank(0).amount() == 2000,
+                    "Vanilla water bucket must stay blocked without spilling when TANKS_REQUIRE_FLUID_TOOLS=true");
+
+            // 6. Under TANKS_REQUIRE_FLUID_TOOLS=false: empty bronze drum still places on filled drum, while vanilla
+            //    empty bucket still drains directly.
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
+            player.getInventory().setItem(0, new ItemStack(drumBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    level.getBlockState(drumPos.above()).is(drumBlock) && drum.getFluidInTank(0).amount() == 2000,
+                    "Empty bronze drum must still place directly on filled drum when TANKS_REQUIRE_FLUID_TOOLS=false");
+            level.setBlockAndUpdate(drumPos.above(), Blocks.AIR.defaultBlockState());
+
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumUpHit);
+            helper.assertTrue(
+                    player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && drum.getFluidInTank(0).amount() == 1000,
+                    "Vanilla bucket must still drain drum directly when TANKS_REQUIRE_FLUID_TOOLS=false");
+        } finally {
+            player.closeContainer();
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
             player.discard();
         }
         helper.succeed();
@@ -1832,17 +2265,17 @@ public final class FluidToolAccessTests {
                 "Wooden barrel fill must enforce simpleOnly and MAGIC");
 
         // Magic-proof wooden barrel accepts SIMPLE+MAGIC Rainbow Sap while still rejecting non-SIMPLE CFoam.
-        var livingBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
-        var livingBarrelBlock =
-                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_livingwood"));
-        level.setBlockAndUpdate(livingBarrelPos, livingBarrelBlock.defaultBlockState());
-        var livingBarrel = (TankBlockEntity) level.getBlockEntity(livingBarrelPos);
-        helper.assertTrue(livingBarrel != null, "Livingwood barrel fixture failed");
+        var magicBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
+        var magicBarrelBlock =
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_ironwood"));
+        level.setBlockAndUpdate(magicBarrelPos, magicBarrelBlock.defaultBlockState());
+        var magicBarrel = (TankBlockEntity) level.getBlockEntity(magicBarrelPos);
+        helper.assertTrue(magicBarrel != null, "Ironwood barrel fixture failed");
         helper.assertTrue(
-                livingBarrel.isFluidValid(0, rainbowSap)
-                        && livingBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
-                "Livingwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
-        helper.assertFalse(livingBarrel.isFluidValid(0, cfoam), "Livingwood barrel must still reject non-SIMPLE CFoam");
+                magicBarrel.isFluidValid(0, rainbowSap)
+                        && magicBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                "Ironwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
+        helper.assertFalse(magicBarrel.isFluidValid(0, cfoam), "Ironwood barrel must still reject non-SIMPLE CFoam");
 
         // Handheld PortableTankHandler enforces the same tank restrictions as its placed form.
         var cheapWoodItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));

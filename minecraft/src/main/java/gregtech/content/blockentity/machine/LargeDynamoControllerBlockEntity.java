@@ -7,7 +7,7 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 17221–17224: front RU, rear EU, 75% conversion, 17 walls and 18 copper coils. */
@@ -17,13 +17,9 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
         super(GTBlockEntities.LARGE_DYNAMO.get(), pos, state);
     }
 
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, LargeDynamoControllerBlockEntity machine) {
-        machine.tick();
-    }
-
-    public void tick() {
-        if (level != null && !level.isClientSide && structureOk() && !overloaded) convertAndEmit();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (isStructureOk() && !overloaded) convertAndEmit();
     }
 
     @Override
@@ -51,13 +47,14 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
         if (size == Long.MIN_VALUE) return 0;
         size = Math.abs(size);
         return isEnergyAcceptingFrom(type, side, false) && size >= grade().input() / 2 && size <= grade().inputMaximum()
-                ? (grade().inputMaximum() - energy) / size
+                ? energy.roomFor(size)
                 : 0;
     }
 
     @Override
     public synchronized long doEnergyInjection(
             EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!permitsTransfer(execute)) return 0;
         return doInject(type, side, size, amount, execute);
     }
 
@@ -70,10 +67,10 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
             if (execute) overload();
             return amount;
         }
-        long accepted = Math.min(amount, (grade().inputMaximum() - energy) / size);
+        long accepted = Math.min(amount, energy.roomFor(size));
         if (execute && accepted > 0) {
-            energy += accepted * size;
-            if (level != null) conversionMeter.input(level.getGameTime(), accepted * size);
+            energy.add(accepted * size);
+            if (level != null) conversionMeter().input(level.getGameTime(), accepted * size);
             setChanged();
         }
         return accepted;
@@ -81,19 +78,18 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
 
     @Override
     public long getEnergyStored(EnergyType type, Direction side) {
-        return type == GregTechTags.Energy.RU ? energy : 0;
+        return type == GregTechTags.Energy.RU ? energy.stored() : 0;
     }
 
     @Override
     public long getEnergyCapacity(EnergyType type, Direction side) {
-        return type == GregTechTags.Energy.RU ? grade().inputMaximum() : 0;
+        return type == GregTechTags.Energy.RU ? energy.capacity() : 0;
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         // Preserve the old RU buffer up to the new physical capacity. Old EU storage no longer exists.
-        if (!tag.contains("gt.axial.energy"))
-            energy = Math.max(0, Math.min(grade().inputMaximum(), tag.getLong("gt.ru")));
+        if (!tag.contains("gt.axial.energy")) energy.load(tag, "gt.ru");
     }
 }

@@ -3,6 +3,7 @@ package gregtech.content.block.misc;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -101,7 +102,7 @@ public class FilterBlock extends CoveredDirectionalBlock
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new FilterBlockEntity(pos, state);
+        return GTBlockEntities.FILTER.get().create(pos, state);
     }
 
     @Override
@@ -127,7 +128,7 @@ public class FilterBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var stack = new net.minecraft.world.item.ItemStack(this);
         var entity = builder.getOptionalParameter(

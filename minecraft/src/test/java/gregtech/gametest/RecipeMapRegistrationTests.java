@@ -5,7 +5,11 @@ import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
@@ -13,6 +17,8 @@ import gregtech.content.registry.GTTechnological;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
@@ -29,6 +35,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ListTag;
@@ -39,6 +48,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
@@ -51,7 +61,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Registration contracts of {@link RecipeMap}: the single deletion entry, added-row capture and
- * the collision candidates. Each case registers a scratch map and drops it again.
+ * the collision candidates. Temporary rows live on scratch maps, never on built-in maps.
  */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
@@ -214,6 +224,77 @@ public final class RecipeMapRegistrationTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void boxinatorPacksGlassPanesWithoutMakingThemSubstitutes(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Boxinator;
+        var pane = stack(Items.GLASS_PANE, 9);
+        var plate = GTItems.getStack(MaterialPrefix.plateGem, Materials.Glass, 9);
+        var block = GTBlocks.getStack(BlockMaterialPrefix.blockPlateGem, Materials.Glass);
+        var selector = stack(GTTechnological.selectorTag(9), 1);
+        var form = ItemMaterialForms.formOf(pane);
+        helper.assertTrue(form != null && form.prefix() == MaterialPrefix.plate && form.material() == Materials.Glass
+                        && !MaterialEquivalence.canSubstitute(pane, plate) && !MaterialEquivalence.canSubstitute(plate, pane),
+                "the pane remains plate/Glass even when used as a gem plate");
+        var templates = map.recipeRows.stream().filter(row -> row.materialInputDisplay(0) != null
+                && ItemStack.matches(row.getOutput(0), block)).toList();
+        helper.assertTrue(templates.size() == 1, "both inputs must share one displayed gem plate conversion");
+        var template = templates.get(0);
+        var sources = map.viewerMaterialInputs(template, template.materialInputDisplay(0));
+        for (var input : List.of(pane, plate, renamed(helper, pane))) {
+            var row = map.findRecipe(List.of(input, selector), List.of(), false, 2, 1);
+            helper.assertTrue(map.containsInput(input) && sources.stream().anyMatch(s -> s.is(input.getItem()))
+                            && row != null && ItemStack.matches(row.getOutput(0), block)
+                            && ItemStack.matches(row.itemInputs[0], input),
+                    "the built-in boxinator must accept and display " + input);
+        }
+        var marked = pane.copy();
+        StackData.putBoolean(marked, "marked", true);
+        helper.assertTrue(!map.containsInput(marked)
+                        && map.findRecipe(List.of(marked, selector), List.of(), false, 2, 1) == null
+                        && map.findRecipe(List.of(pane.copyWithCount(8), selector), List.of(), false, 2, 1) == null,
+                "the alias cannot discard business data or pack fewer than nine panes");
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var machineBlock = BuiltInRegistries.BLOCK.get(Mc.gregtechId("boxinator_galvanized_steel"));
+        // Keep the north-facing machine's right-hand outlet from ejecting into air.
+        level.setBlockAndUpdate(pos.west(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, machineBlock.defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var port = BlockCapabilities.itemHandler(machine, Direction.UP);
+        var items = machine.autoIOInventory().items();
+        for (var order : List.of(List.of(pane, selector), List.of(selector, pane))) {
+            for (int slot = 0; slot < order.size(); slot++)
+                helper.assertTrue(port != null && port.insertItem(slot, order.get(slot).copy(), false).isEmpty(),
+                        "the machine must accept panes and circuit 9 in either order: " + order);
+            for (int tick = 0; tick < 16 && items.getStackInSlot(machine.inputSlots()).isEmpty(); tick++) {
+                machine.doInject(machine.spec().energyTag(), Direction.DOWN, machine.spec().energyInMax(), 1, true);
+                BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+            }
+            helper.assertTrue(items.getStackInSlot(order.indexOf(pane)).isEmpty()
+                            && ItemStack.matches(items.getStackInSlot(order.indexOf(selector)), selector)
+                            && ItemStack.matches(items.getStackInSlot(machine.inputSlots()), block),
+                    "nine panes make one gem plate block without consuming the selector");
+            items.setStackInSlot(machine.inputSlots(), ItemStack.EMPTY);
+            items.setStackInSlot(order.indexOf(selector), ItemStack.EMPTY);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void unboxinatorReturnsCompositeCarriers(GameTestHelper helper) {
+        for (var prefix : List.of(MaterialPrefix.arrowGtWood, MaterialPrefix.bulletGtSmall)) {
+            var input = GTItems.getStack(prefix, Materials.Iron);
+            var carrier = GTItems.getStack(prefix, Materials.Empty);
+            var part = prefix == MaterialPrefix.arrowGtWood ? MaterialPrefix.toolHeadArrow : MaterialPrefix.dustTiny;
+            var row = MachineRecipeMaps.Unboxinator.findRecipe(List.of(input), List.of(), false, 1, 2);
+            helper.assertTrue(!carrier.isEmpty() && row != null && row.itemOutputs.length == 2
+                            && ItemStack.matches(row.getOutput(0), GTItems.getStack(part, Materials.Iron))
+                            && ItemStack.matches(row.getOutput(1), carrier),
+                    "composite unboxing returns the payload and carrier for " + input);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void materialUnitBlockAliasesMatchViewerAndBatch(GameTestHelper helper) {
         var iron = GTMaterialRegistry.get("Iron");
         var vanilla = stack(Items.IRON_BLOCK, 1);
@@ -249,14 +330,19 @@ public final class RecipeMapRegistrationTests {
         helper.succeed();
     }
 
-    private static void assertMaterialSource(
-            GameTestHelper helper, RecipeMap map, ItemStack plain, Item output, boolean direct) {
+    private static ItemStack renamed(GameTestHelper helper, ItemStack plain) {
         var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
         anvil.getSlot(0).set(plain.copy());
         anvil.setItemName("Lucky");
         var named = anvil.getSlot(2).getItem().copy();
         helper.assertTrue(named.is(plain.getItem()) && named.getHoverName().getString().equals("Lucky"),
                 "the anvil really renamed " + plain);
+        return named;
+    }
+
+    private static void assertMaterialSource(
+            GameTestHelper helper, RecipeMap map, ItemStack plain, Item output, boolean direct) {
+        var named = renamed(helper, plain);
         for (var input : List.of(plain, named)) {
             var row = map.findRecipe(List.of(input), List.of(), false, 9, 9);
             if (!direct && input == named) {
@@ -770,6 +856,10 @@ public final class RecipeMapRegistrationTests {
                     new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 300);
             helper.assertTrue(map.addRecipe(differentSpecial) == differentSpecial,
                     "a different special value is a legitimate condition variant");
+            var visible = new ArrayList<Recipe>();
+            map.visitDisplayRows((recipe, index) -> visible.add(recipe));
+            helper.assertTrue(visible.containsAll(List.of(base, differentPower, differentSpecial)),
+                    "power and special requirements remain distinct in viewers");
 
             var duplicate = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
                     new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
@@ -777,6 +867,35 @@ public final class RecipeMapRegistrationTests {
                     "the same inputs and conditions are still rejected as a duplicate");
         } finally {
             RecipeMap.unregister("gt.test.recipe.conditions");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void displayTracksSelectionAndRestoresFallbackForItemsAndFluids(GameTestHelper helper) {
+        var map = map(helper, "gt.test.recipe.display");
+        try {
+            for (boolean fluid : new boolean[] {false, true}) {
+                var items = fluid ? NO_ITEMS : new ItemStack[] {stack(Items.IRON_INGOT, 1)};
+                var fluids = fluid ? new FluidAmount[] {fluidAmount(Fluids.WATER, 100)} : NO_FLUIDS;
+                var fallback = row(items, fluids);
+                var owner = new Recipe(items, new ItemStack[] {stack(Items.DIAMOND, 1)},
+                        new long[] {5000}, fluids, NO_FLUIDS, 40, 16, 0).withPriority(1);
+                if (fluid) owner.withCatalystFluidInputs(0);
+                else owner.withCatalystInputs(0);
+                helper.assertTrue(map.addRecipe(fallback) == fallback && map.addRecipe(owner) == owner,
+                        "both the catalyst route and its consuming fallback remain registered");
+                var visible = new ArrayList<Recipe>();
+                map.visitDisplayRows((recipe, index) -> visible.add(recipe));
+                helper.assertTrue(visible.equals(List.of(owner)), "only the selected yield is displayed");
+                map.unlink(owner);
+                visible.clear();
+                map.visitDisplayRows((recipe, index) -> visible.add(recipe));
+                helper.assertTrue(visible.equals(List.of(fallback)), "removing the owner restores the fallback");
+                map.unlink(fallback);
+            }
+        } finally {
+            RecipeMap.unregister(map.internalName);
         }
         helper.succeed();
     }

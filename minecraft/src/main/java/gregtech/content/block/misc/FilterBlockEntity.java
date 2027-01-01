@@ -5,6 +5,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.blockentity.CapabilityRelayBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.logistics.FilterPolicy;
 import gregtech.content.logistics.FilterRules;
 import gregtech.content.logistics.LogisticsItemFilter;
@@ -26,7 +27,10 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /** Ghost templates select cargo; front-side capability operations bypass template selection. */
-public class FilterBlockEntity extends CapabilityRelayBlockEntity implements MenuProvider, LogisticsSemiFilteredItem {
+public class FilterBlockEntity extends CapabilityRelayBlockEntity
+        implements MenuProvider, LogisticsSemiFilteredItem, CoverDrops.Machine {
+    private static final String NBT_BLACKLIST = "gt.blacklist";
+    private static final String NBT_TEMPLATES = "gt.filter_templates";
     private static final String IGNORE_ITEM_DATA = "IgnoreItemData";
     private static final String FLUID = "Fluid";
     private boolean blacklist;
@@ -43,6 +47,11 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
 
     public FilterBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.FILTER.get(), pos, state);
+    }
+
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return key.equals(NBT_BLACKLIST) || key.equals(NBT_TEMPLATES);
     }
 
     public SimpleContainer templates() {
@@ -189,9 +198,9 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        tag.putBoolean("gt.blacklist", blacklist);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        tag.putBoolean(NBT_BLACKLIST, blacklist);
         var list = new ListTag();
         for (int slot = 0; slot < FilterPolicy.TEMPLATES; slot++) {
             var template = templates.getItem(slot);
@@ -206,17 +215,17 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
                 entry.putString(FLUID, Mc.fluidId(fluid).toString());
             list.add(entry);
         }
-        tag.put("gt.filter_templates", list);
+        tag.put(NBT_TEMPLATES, list);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        blacklist = tag.getBoolean("gt.blacklist");
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
+        blacklist = tag.getBoolean(NBT_BLACKLIST);
         ignoreItemData.clear();
         fluids.clear();
         templates.clearContent();
-        for (var row : tag.getList("gt.filter_templates", Tag.TAG_COMPOUND)) {
+        for (var row : tag.getList(NBT_TEMPLATES, Tag.TAG_COMPOUND)) {
             var entry = (CompoundTag) row;
             var template =
                     entry.contains("id") ? NbtCompat.readItem(entry, lookup).copyWithCount(1) : ItemStack.EMPTY;

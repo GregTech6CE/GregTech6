@@ -27,8 +27,9 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
 
     @Override
     void tick(Level level, BlockPos pos, BlockState state) {
-        boolean active = !host.converterStopped && availableOutputPackets() > 0;
-        if (host.getLevel() != null && !host.converterStopped) emitOutput();
+        boolean active = !host.device.stopped && availableOutputPackets() > 0;
+        if (!host.device.stopped) emitOutput();
+        if (!canContinueTick()) return;
         host.syncBufferedInput(level, pos, state);
         checkEnvironment(active);
     }
@@ -38,8 +39,8 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
     }
 
     long availableOutputPackets() {
-        long cost = host.inputCostPerOutputPacket();
-        return cost > 0 && outputRate() > 0 ? host.bufferedInput / cost : 0;
+        long cost = host.device.inputCostPerOutputPacket();
+        return cost > 0 && outputRate() > 0 ? host.device.input.available() / cost : 0;
     }
 
     void emitOutput() {
@@ -49,13 +50,16 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
             host.forgeEnergy.push();
             return;
         }
-        long accepted =
-                EnergyTransfer.emitEnergyToSide(host.spec().outType(), host.facing(), outputRate(), offered, host);
-        if (accepted > 0) {
-            host.conversionMeter().output(host.getLevel().getGameTime(), outputRate(), accepted);
-            host.bufferedInput -= accepted * host.inputCostPerOutputPacket();
-            host.setChanged();
-        }
+        long packetSize = outputRate();
+        long packetCost = host.device.inputCostPerOutputPacket();
+        host.device.input.dispatchPackets(
+                packetCost,
+                packetSize,
+                offered,
+                host.getLevel().getGameTime(),
+                host.conversionMeter(),
+                (size, packets, receipt) -> EnergyTransfer.emitEnergyToSide(
+                        host.spec().outType(), host.facing(), size, packets, host, receipt));
     }
 
     boolean acceptsPacket(EnergyType type, @Nullable Direction side) {
@@ -72,7 +76,7 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
     long demanded(EnergyType type, @Nullable Direction side, long size) {
         long magnitude = EnergyPackets.magnitude(size, type == GregTechTags.Energy.RU);
         if (magnitude == 0 || !acceptsPacket(type, side)) return 0;
-        return Math.max(0, capacity() - host.bufferedInput) / magnitude;
+        return host.device.input.roomFor(magnitude, capacity());
     }
 
     @Override
@@ -83,16 +87,15 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
             if (execute) {
                 if (host.getLevel() != null)
                     host.conversionMeter().input(host.getLevel().getGameTime(), magnitude, amount);
-                host.handleInputOverload(magnitude);
+                host.device.handleInputOverload(magnitude);
             }
             return amount;
         }
-        long freeCapacity = Math.max(0, capacity() - host.bufferedInput);
-        long accepted = EnergyPackets.fitting(amount, freeCapacity, magnitude);
+        long accepted = Math.min(amount, host.device.input.roomFor(magnitude, capacity()));
         if (execute && accepted > 0) {
             recordInput(size);
             long energy = accepted * magnitude;
-            host.bufferedInput += energy;
+            host.device.input.add(energy);
             if (host.getLevel() != null)
                 host.conversionMeter().input(host.getLevel().getGameTime(), energy);
             host.setChanged();
@@ -117,13 +120,13 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
 
     @Override
     public boolean enabled() {
-        return !host.converterStopped;
+        return !host.device.stopped;
     }
 
     @Override
     public boolean setEnabled(boolean enabled) {
-        if (!available()) return false;
-        host.converterStopped = !enabled;
+        if (!canWrite()) return false;
+        host.device.stopped = !enabled;
         host.setChanged();
         return enabled;
     }
@@ -172,7 +175,7 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
             if (execute && extracted > 0) {
                 if (host.getLevel() != null)
                     host.conversionMeter().output(host.getLevel().getGameTime(), size, extracted);
-                host.bufferedInput -= outputPackets * host.inputCostPerOutputPacket();
+                host.device.input.add(-outputPackets * host.device.inputCostPerOutputPacket());
                 host.setChanged();
             }
             return extracted;
@@ -200,7 +203,7 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
 
         @Override
         boolean acceptsFrom(@Nullable Direction side, boolean theoretical) {
-            return !host.converterStopped
+            return !host.device.stopped
                     && (side == null || side == host.facing().getOpposite());
         }
 

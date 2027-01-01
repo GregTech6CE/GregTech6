@@ -6,6 +6,7 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.energy.GearboxBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTGearboxes;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.energy.GearboxSpec;
@@ -134,20 +135,19 @@ public class GearboxBlock extends CoveredBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new GearboxBlockEntity(pos, state);
+        return GTGearboxes.GEARBOX.get().create(pos, state);
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTGearboxes.GEARBOX.get()) return null;
-        return (l, pos, s, be) -> GearboxBlockEntity.serverTick(l, pos, s, (GearboxBlockEntity) be);
+        return MachineDefinition.serverTicker(level, type, GTGearboxes.GEARBOX.get());
     }
 
     /** Drop the housing and its installed gears separately; old item NBT remains readable. */
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         var drops = new java.util.ArrayList<ItemStack>();
         drops.add(new ItemStack(this));
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof GearboxBlockEntity gearbox) {

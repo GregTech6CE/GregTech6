@@ -61,6 +61,7 @@ public final class ComponentCoverInteraction {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (!CoverAdmission.activeSide(owner, side)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             boolean screw = GTToolHelper.matchesTool(held, GTToolType.SCREWDRIVER);
             boolean monkey = GTToolHelper.matchesTool(held, GTToolType.MONKEY_WRENCH);

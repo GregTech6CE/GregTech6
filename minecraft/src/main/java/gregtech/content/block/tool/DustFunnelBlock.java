@@ -3,9 +3,13 @@ package gregtech.content.block.tool;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.ShiftToolTarget;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -38,7 +42,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 Dust Funnel: combines dust sizes and sends the selected form downward. */
-public class DustFunnelBlock extends CoveredBlock implements EntityBlock, TooltipBlock, InteractableBlock {
+public class DustFunnelBlock extends CoveredBlock
+        implements EntityBlock, TooltipBlock, InteractableBlock, ShiftToolTarget {
 
     /** GT6 output forms in toggle order: blockDust, dust, dustSmall, dustTiny, dustDiv72. */
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 4);
@@ -59,6 +64,11 @@ public class DustFunnelBlock extends CoveredBlock implements EntityBlock, Toolti
                     Block.box(14, 0, 0, 16, 8, 2),
                     Block.box(14, 0, 14, 16, 8, 16));
         }
+    }
+
+    @Override
+    public boolean supportsShiftTool(GTToolType tool) {
+        return tool == GTToolType.MONKEY_WRENCH;
     }
 
     @Override
@@ -113,29 +123,30 @@ public class DustFunnelBlock extends CoveredBlock implements EntityBlock, Toolti
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DustFunnelBlockEntity(pos, state);
+        return GTBlockEntities.DUST_FUNNEL.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.DUST_FUNNEL.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<DustFunnelBlockEntity>) DustFunnelBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.DUST_FUNNEL.get());
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof DustFunnelBlockEntity funnel) {
-            funnel.dropContents();
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                DustFunnelBlockEntity.class,
+                () -> super.baseOnRemove(state, level, pos, newState, isMoving));
     }
 
     // GT6 writeItemNBT2 keeps the selected size in the dropped item so a layout can be rebuilt.
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         return List.of(packed(state, builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
     }
 

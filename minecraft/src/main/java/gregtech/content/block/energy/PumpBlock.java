@@ -4,6 +4,8 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.PumpBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.PumpSpec;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -67,7 +69,7 @@ public class PumpBlock extends CoveredBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new PumpBlockEntity(pos, state);
+        return GTBlockEntities.PUMP.get().create(pos, state);
     }
 
     /** GT6 {@code MultiTileEntityPump extends TileEntityBase09FacingSingle}. */
@@ -79,20 +81,19 @@ public class PumpBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof PumpBlockEntity pump) pump.onRemoved();
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.baseOnRemove(state, level, pos, newState, isMoving);
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<PumpBlockEntity>) PumpBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.PUMP.get());
     }
 
     @Override

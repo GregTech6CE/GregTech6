@@ -2,7 +2,7 @@ package gregtech.content.block.machine;
 
 import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
-import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -24,12 +24,14 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 public class FuelGeneratorBlock extends GTFacingMachineBlock
         implements gregtech.engine.multiblock.StructurePreviewSource {
     public static final BooleanProperty RUNNING = BooleanProperty.create("running");
-    private final AddonMachines.AcceptedFuel accepted;
+    private final MachineDefinition<AddonMachines.AcceptedFuel, ? extends FuelGeneratorBlockEntity> definition;
     private Supplier<BlockEntityType<?>> beType = () -> null;
 
-    public FuelGeneratorBlock(AddonMachines.AcceptedFuel accepted, Properties properties) {
-        super(spec(accepted), properties);
-        this.accepted = accepted;
+    public FuelGeneratorBlock(
+            MachineDefinition<AddonMachines.AcceptedFuel, ? extends FuelGeneratorBlockEntity> definition,
+            Properties properties) {
+        super(spec(definition.spec()), properties);
+        this.definition = definition;
         registerDefaultState(defaultBlockState()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(LIT, false)
@@ -51,27 +53,30 @@ public class FuelGeneratorBlock extends GTFacingMachineBlock
     }
 
     public AddonMachines.AcceptedFuel accepted() {
-        return accepted;
+        return definition.spec();
     }
 
     public FuelGenerator declaration() {
-        return accepted.declaration();
+        return accepted().declaration();
     }
 
     public ResourceLocation modelId(String suffix) {
         return ResourceLocation.fromNamespaceAndPath(
-                accepted.addonId(),
-                "block/machine/basic/" + accepted.declaration().casing().machineType() + suffix);
+                accepted().addonId(),
+                "block/machine/basic/" + declaration().casing().machineType() + suffix);
     }
 
     public void setBeType(Supplier<BlockEntityType<?>> supplier) {
         this.beType = supplier;
     }
 
-    public BlockEntity create(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        return declaration().multi()
-                ? new FuelTurbineBlockEntity(type, pos, state)
-                : new FuelGeneratorBlockEntity(type, pos, state);
+    @Override
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator) {
+            MachineRemoval.finish(generator::replaced, () -> super.baseOnRemove(state, level, pos, next, moving));
+            return;
+        }
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 
     @Override
@@ -79,18 +84,15 @@ public class FuelGeneratorBlock extends GTFacingMachineBlock
         builder.add(FACING, LIT, RUNNING);
     }
 
-    @Nullable
     @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return create(beType.get(), pos, state);
+    public FuelGeneratorBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return definition.create(beType.get(), pos, state);
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != beType.get()) return null;
-        return (lvl, pos, blockState, be) ->
-                FuelGeneratorBlockEntity.serverTick(lvl, pos, blockState, (FuelGeneratorBlockEntity) be);
+        return definition.serverTicker(level, type);
     }
 }

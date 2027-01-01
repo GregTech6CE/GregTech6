@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.content.block.machine.CrucibleCrossingBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;
@@ -12,9 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -26,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * A 4-way channel block that routes molten material from any adjacent crucible
  * to all other horizontal directions. Supports redstone control.
  */
-public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements ITileEntityCrucible {
+public class CrucibleCrossingBlockEntity extends MachineBlockEntity implements ITileEntityCrucible {
 
     /** Redstone control state. */
     private boolean redstonePowered = false;
@@ -44,7 +41,7 @@ public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements I
     private static boolean sLockActive = false;
 
     public CrucibleCrossingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
         this.spec = getSpecFromState(state);
     }
 
@@ -60,18 +57,13 @@ public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements I
         throw new IllegalStateException("CrucibleCrossingBlockEntity placed on non-crossing block: " + block);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, CrucibleCrossingBlockEntity be) {
-        if (!level.isClientSide) {
-            be.tickServer();
-        }
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         // Check for redstone signal
         boolean hasRedstone = hasRedstoneIncoming();
         if (hasRedstone != redstonePowered) {
             redstonePowered = hasRedstone;
-            syncToClient();
+            syncMachineToClient();
         }
     }
 
@@ -84,7 +76,7 @@ public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements I
 
     @Override
     public boolean fillMoldAtSide(ITileEntityMold mold, int crucibleSide, int moldSide) {
-        if (level == null || redstonePowered) return false;
+        if (!permitsWorldTransfer(true) || redstonePowered) return false;
 
         // Start a new routing wave if this is the outermost call
         boolean startedRouting = !sLockActive;
@@ -104,11 +96,15 @@ public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements I
                 if (dir == Direction.UP || dir == Direction.DOWN) continue;
                 if (dir.ordinal() == crucibleSide) continue;
 
-                BlockEntity be = level.getBlockEntity(worldPosition.relative(dir));
+                BlockPos next = worldPosition.relative(dir);
+                if (!level.hasChunkAt(next)) continue;
+                BlockEntity be = level.getBlockEntity(next);
                 if (be instanceof ITileEntityCrucible crucible) {
+                    if (!SmelteryBlockEntityHelper.canPourInto(mold) || !canMutate()) break;
                     if (crucible.fillMoldAtSide(mold, dir.getOpposite().ordinal(), moldSide)) {
                         result = true;
                     }
+                    if (!context.revalidate()) break;
                 }
             }
 
@@ -133,33 +129,25 @@ public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements I
     // === NBT ===
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         redstonePowered = tag.getBoolean(NBT_REDSTONE);
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putBoolean(NBT_REDSTONE, redstonePowered);
     }
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putBoolean(NBT_REDSTONE, redstonePowered);
     }
 
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_REDSTONE)) {
             redstonePowered = tag.getBoolean(NBT_REDSTONE);
         }
-    }
-
-    private void syncToClient() {
-        SmelteryBlockEntityHelper.syncToClient(this);
     }
 
     // Accessors
@@ -169,16 +157,5 @@ public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements I
 
     public CrucibleSpec spec() {
         return spec;
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 }

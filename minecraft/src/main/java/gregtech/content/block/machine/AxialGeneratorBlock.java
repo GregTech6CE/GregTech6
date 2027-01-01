@@ -6,7 +6,10 @@ import gregtech.content.blockentity.machine.AxialGeneratorBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MachineRotationType;
+import gregtech.engine.tool.PlungerTarget;
 import java.util.List;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -69,18 +72,8 @@ public abstract class AxialGeneratorBlock extends CoveredDirectionalBlock
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            if (machine instanceof gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity turbine
-                    && gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.PLUNGER)) {
-                if (!level.isClientSide)
-                    gregtech.engine.tool.GTToolHelper.damageForToolClickReturn(
-                            held,
-                            turbine.purgeFluid(),
-                            player,
-                            hand == InteractionHand.MAIN_HAND
-                                    ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
-                                    : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
+            if (machine instanceof PlungerTarget target && GTToolHelper.matchesTool(held, GTToolType.PLUNGER))
+                return target.usePlunger(player, hand, hit);
             if (machine instanceof GTFluidHandler fluids) {
                 if (level.isClientSide)
                     return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
@@ -102,7 +95,7 @@ public abstract class AxialGeneratorBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         var stack = new ItemStack(this);
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AxialGeneratorBlockEntity machine) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(

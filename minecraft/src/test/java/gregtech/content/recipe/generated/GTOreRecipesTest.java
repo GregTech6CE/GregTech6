@@ -26,6 +26,19 @@ class GTOreRecipesTest {
     }
 
     @Test
+    void ordinaryLavaDoesNotInheritVolcanicLavaYields() {
+        List<ChemRecipe> rows = GTOreRecipes.definitions();
+        var lava = new ChemRecipe.ChemFluidInput(nativeFluid("Lava", 100), ChemRecipe.Role.CONSUMED);
+        var ordinary = rows.stream()
+                .filter(row -> row.map().equals("Centrifuge") && row.inputs().isEmpty()
+                        && row.fluidInputs().equals(List.of(lava)))
+                .toList();
+        assertEquals(1, ordinary.size());
+        assertEquals(288L, ordinary.get(0).ticks());
+        assertEquals(new ChemOutput(form("dustTiny", "Basalt", 1), 8000), ordinary.get(0).outputs().get(0));
+    }
+
+    @Test
     void restoresVanillaAndDiggableSiftingRowsFromOriginalLoader() {
         List<ChemRecipe> rows = GTOreRecipes.definitions();
 

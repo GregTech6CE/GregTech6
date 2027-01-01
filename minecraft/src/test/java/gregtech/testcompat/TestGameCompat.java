@@ -3,17 +3,24 @@ package gregtech.testcompat;
 import static org.mockito.Mockito.mockStatic;
 
 import com.mojang.authlib.GameProfile;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.engine.fluid.FluidAmount;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -24,6 +31,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Test-only player and block-interaction compatibility helpers across Forge 1.20.1 and NeoForge 1.21.1.
@@ -43,6 +51,19 @@ public final class TestGameCompat {
             Bootstrap.bootStrap();
         }
 //?}
+    }
+
+    public static FluidAmount taggedWater(String value) {
+        var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var data = new CompoundTag();
+        data.putString("FluidName", "minecraft:water");
+        data.putInt("Amount", 500);
+        var marker = new CompoundTag();
+        marker.putString("marker", value);
+        data.put("Tag", marker);
+        var water = NbtCompat.readFluid(data, lookup);
+        if (water.isPlain()) throw new AssertionError("Lost test fluid metadata");
+        return water;
     }
 
     /** Creates a survival mock player for GameTests. */
@@ -116,6 +137,12 @@ public final class TestGameCompat {
             BlockHitResult hit) {
         return state.useItemOn(stack, level, player, hand, hit).consumesAction();
     }
+
+    public static ItemStack cloneItemStack(BlockState state, Level level, BlockPos pos, Player player) {
+        return state.getBlock()
+                .getCloneItemStack(
+                        state, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false), level, pos, player);
+    }
 *///?} else {
     /** Creates a mock player configured for {@code gameType} (survival or creative). */
     public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
@@ -169,6 +196,11 @@ public final class TestGameCompat {
             InteractionHand hand,
             BlockHitResult hit) {
         return state.use(level, player, hand, hit).consumesAction();
+    }
+
+    /** Invokes pick-block cloning across Forge 1.20.1 and NeoForge 1.21.1. */
+    public static ItemStack cloneItemStack(BlockState state, Level level, BlockPos pos, Player player) {
+        return state.getBlock().getCloneItemStack(level, pos, state);
     }
 //?}
 }

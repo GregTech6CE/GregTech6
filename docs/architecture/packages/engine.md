@@ -44,7 +44,7 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：物品（`MachineItemStore`）、流体（`MachineTanks`）、储能（`EnergyBuffer`）、按面端口、配方机供能与控制；另含坩埚物品输入 |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：物品（`MachineItemStore`）、流体（`MachineTanks`）、储能（`EnergyBuffer`）、控制（`ControlPanel`）、按面端口、自动输送与交付结算、配方线与配方机供能；另含坩埚物品输入 |
 | `engine.machine.runtime` | 主库内部的 `DefaultMachineRuntime` 负责宿主挂接、暂停与移除、端口有效性、扁平读档期间的访问控制和变更合并。`PartContext` 供组件检查宿主及报告变化。运行时不调度组件，不拥有存档格式，不进入 SDK |
 | `engine.material` | `ItemMaterialForms` / `form.FormIndex` 维护单一本征身份与定向输入用途；`ItemMaterialRegistry` 独立裁决物理成分；`MaterialEquivalence` 联查两者校验加工准入与无损替换。标签命名和发现白名单由 `MaterialTagNames` 提供 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
@@ -84,7 +84,7 @@
 ## 自动化测试范围
 
 - JUnit
-  - 机器生命周期、调度和变更合并，端口权限和结构绑定。
+  - 机器生命周期、调度和变更合并，端口权限、结构绑定及输送回调中的资源结算。
   - 配方成本、并行、输出空间与燃料批次；机器供能、燃烧与状态机。
   - 能源转换、门控与存储状态；物流路由与批量存储。
   - 流体状态、物性与管道安全；材料化学与形态解析。

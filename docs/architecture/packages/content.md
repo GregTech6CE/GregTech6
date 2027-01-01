@@ -64,7 +64,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.tool` | 工具和砧的游戏配方、工作输入、几何及交互适配 |
 | `content.nuclear`、`content.hazard`、`content.damage` | 核网络、辐射、冷却、危险效果与游戏伤害类型 |
 | `content.worldgen` | Feature、放置与原生生成注册；`center` 为原点设施与生成事件，`dungeon` 为具体地牢房间与内容 |
-| `content.world` | 世界级持久数据，如 `GarbageData`；不是世界生成目录 |
+| `content.world` | 世界级持久数据；`GarbageData` 按原物品堆或原流体堆预留并结算共享垃圾池，预留不另存字段；[自动抽液](../../decisions/machine-system/README.md#自动输送与余量结算)按实收量直接记入机器输入罐 |
 | `content.plant`、`content.bumble` | 植物及蜜蜂的原生内容与世界交互 |
 | `content.food`、`content.book`、`content.loot` | 游戏食物、书籍、战利品对象与注入/显示数据 |
 
@@ -72,7 +72,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `content.multiblock.MachineDefinition` 统一机器的构造与规格校验。`MachineBlockEntity` 管理挂接、暂停和端口，具体机型按需组合组件，在 `tickServer` 中安排工作顺序。组件选择和结算规则见[主库机器的组合机制](../../decisions/machine-system/README.md)。
 
-`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以原版虚方法承接轮廓、碰撞箱、支撑面、红石信号与踩踏交互，配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建，不再依赖全局方块 Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
+`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以及独立宿主委托（`CoverHostHooks`）以原版虚方法统一承接轮廓、碰撞箱、支撑面、红石信号、踩踏交互以及破坏/爆炸/移除/掉落生命周期（`onDestroyedByPlayer`、`canDropFromExplosion`、`onBlockExploded`、`onRemove`、`playerDestroy`、`getDrops`），配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建；拆落覆盖板经 `CoverDrops` 衔接玩家采集与自动拾取、处理爆炸“与机器共存亡”并剥离物品中的覆盖板与机器冗余 NBT（通用手动工具转换与火焰附加 III 熔炼由独立的 `EnchantmentHarvestMixin` 承接，不熔炼拆落覆盖板），不再依赖全局方块物理、破坏或掉落 Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
 
 ## 从定义到可用内容
 
@@ -124,6 +124,7 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
 - GameTest
   - 配方加载、合成匹配、tag 成员、`RecipeMap` 注册与机器配方执行。
   - 方块实体 tick、输入消耗、输出阻塞、能量不足与错误流体；多方块成形、失效与恢复。
+  - 机器转向、卸载和替换后的端口权限，读档后的库存、作业进度与剩余产物。
   - 线缆、管道、轴、电池、覆盖板与储罐的实际传输、断开与方向变化。
   - 材料物品/方块注册与统一化；矿脉或结构的注册存在性。
 - 现有测试集

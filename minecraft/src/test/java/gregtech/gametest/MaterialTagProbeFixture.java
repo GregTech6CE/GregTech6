@@ -59,6 +59,7 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_ALUMINUM_LONG_ROD = id("ext_aluminum_long_rod");
     static final ResourceLocation EXT_COAL_RAW = id("ext_coal_raw");
     static final ResourceLocation EXT_MARBLE_ROCK = id("ext_marble_rock");
+    static final ResourceLocation EXT_COPPER_PLATE_TOGGLE = id("ext_copper_plate_toggle");
     static final ResourceLocation EXT_COPPER_PLATE_GT_ONLY = id("ext_copper_plate_gt_only");
     static final ResourceLocation EXT_STEEL_ROD_FORGE = id("ext_steel_rod_forge");
     static final ResourceLocation EXT_STEEL_ROD_C = id("ext_steel_rod_c");
@@ -120,6 +121,7 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 EXT_COAL_RAW,
                 EXT_MARBLE_ROCK,
                 EXT_COPPER_PLATE_GT_ONLY,
+                EXT_COPPER_PLATE_TOGGLE,
                 EXT_STEEL_ROD_FORGE,
                 EXT_STEEL_ROD_C,
                 EXT_STEEL_ROD_TOGGLE,
@@ -213,6 +215,12 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
         put(resources, "gt6ce", tagDir + "stick/iron.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_IRON_ROD + "\"]}");
         if (includeReloadMembers) {
+            put(resources, "c", tagDir + "plates/copper.json",
+                    "{\"values\":[\"" + EXT_COPPER_PLATE_TOGGLE + "\"]}");
+            // Consumer-only additions have no copper plate form. The external plate also arrives via the GT tag.
+            put(resources, "gt6ce", tagDir + "crafting_inputs/plates/copper.json",
+                    "{\"replace\":false,\"values\":[\"minecraft:disc_fragment_5\",\"gt6ce:match\",\""
+                            + EXT_COPPER_PLATE_GT_ONLY + "\"]}");
             put(resources, "gt6ce", tagDir + "dust/bamboo.json",
                     "{\"replace\":false,\"values\":[\"" + EXT_BAMBOO_DUST + "\"]}");
             // As with steel rods below, this required edge wins over the optional Forge -> c edge.

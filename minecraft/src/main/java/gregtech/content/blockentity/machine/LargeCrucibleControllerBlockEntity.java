@@ -20,14 +20,15 @@ import gregtech.engine.fluid.MoltenMaterialUnits;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.multiblock.MultiblockLayout;
-import gregtech.engine.multiblock.PartBindings;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
+import gregtech.engine.multiblock.tracking.StructureLink;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -37,8 +38,8 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         implements gregtech.engine.multiblock.CrucibleStructureOwner,
                 gregtech.engine.multiblock.tracking.TrackedMultiblock {
     private final LargeCrucibleSpecs.Variant variant;
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
-    private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
+    private final StructureLink structure = installStructure(this);
+    private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private final GTFluidHandler fluids = new MoltenPort();
     private final GTItemHandler itemInput = new GTItemHandler() {
@@ -54,7 +55,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == 0 ? cacheHandler().insertItem(0, stack, simulate) : stack;
+            return isItemValid(slot, stack) ? cacheHandler().insertItem(0, stack, simulate) : stack;
         }
 
         @Override
@@ -69,7 +70,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && cacheHandler().isItemValid(0, stack);
+            return slot == 0 && isStructureOk() && cacheHandler().isItemValid(0, stack);
         }
     };
 
@@ -110,38 +111,13 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 worldPosition.getZ() + 1.5D);
     }
 
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port) port.release(worldPosition);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
     public boolean isFormedForRendering() {
         var state = getBlockState();
         var property = gregtech.content.block.machine.MultiblockPortBlock.CRUCIBLE_FORMED;
         return state.hasProperty(property) && state.getValue(property);
     }
 
-    public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
+    public StructureDefinition.Declarative createStructureDefinition() {
         return definition;
     }
 
@@ -163,29 +139,18 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR) parts.put(fixed.pos(), cell.role());
-        }
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        parts,
-                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (position, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, StructureDefinition.ClaimPolicy.ATOMIC);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
+    }
+
+    @Override
+    public void onStructureBroken() {
+        structure.broken();
     }
 
     private boolean structureFormed;
@@ -209,7 +174,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
     // Overrides IForgeBlockEntity#getRenderBoundingBox on 1.20.1; called by LargeCrucibleRenderer on 1.21.1.
     public AABB getRenderBoundingBox() {
@@ -222,12 +187,14 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 worldPosition.getZ() + 2);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, LargeCrucibleControllerBlockEntity be) {
-        if (level.isClientSide) return;
-        if (be.structureOk()) {
-            be.collectRainwater();
-            be.tickServer();
-        } else be.coolWithoutStructure();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (!structureOk()) {
+            coolWithoutStructure();
+            return;
+        }
+        collectRainwater();
+        super.tickServer(level);
     }
 
     /** GT6 fills an open, formed crucible every 600 server ticks during warm rain. */
@@ -369,12 +336,12 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     }
 
     @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         return fluids;
     }
 
     @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return itemInput;
     }
 
@@ -453,17 +420,17 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
         @Override
         public int fill(FluidAmount resource, FluidAction action) {
-            if (!isStructureOk() || !isFluidValid(0, resource)) return 0;
+            if (!isStructureOk() || !isFluidValid(0, resource) || !canTransferMaterial(action.execute())) return 0;
             GTMaterial material =
                     gregtech.engine.fluid.FluidVisualPolicy.material(GTFluids.entryForFluid(resource.fluid()));
             long units = gregtech.engine.fluid.MoltenFluidPlans.toUnits(
                     resource.amountInt(), MoltenFluidHandler.ratio(material, resource));
-            if (units > maxMaterialAmount() - getCrucibleContentAmount()) return 0;
+            if (units <= 0 || units > maxMaterialAmount() - getCrucibleContentAmount()) return 0;
             if (action.execute()) {
                 long fluidTemperature = FluidCompat.temperature(resource);
-                addMaterialStacks(
+                if (!addMaterialStacks(
                         List.of(CrucibleMaterialStack.of(material, units)),
-                        Math.max(fluidTemperature, material.getMeltingPoint() + 25L));
+                        Math.max(fluidTemperature, material.getMeltingPoint() + 25L))) return 0;
             }
             return resource.amountInt();
         }
@@ -479,12 +446,13 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         }
 
         private FluidAmount drain(int amount, @Nullable FluidAmount requested, FluidAction action) {
-            if (!isStructureOk() || amount <= 0) return FluidAmount.EMPTY;
+            if (!isStructureOk() || amount <= 0 || !canTransferMaterial(action.execute())) return FluidAmount.EMPTY;
             Layer top = lightestDrainable();
             if (top == null || (requested != null && !StackCompat.sameFluid(top.available(), requested)))
                 return FluidAmount.EMPTY;
             int drained = Math.min(amount, top.available().amountInt());
-            if (action.execute()) takeMaterial(top.material(), top.ratio().toUnits(drained));
+            if (action.execute() && !takeMaterial(top.material(), top.ratio().toUnits(drained)))
+                return FluidAmount.EMPTY;
             return top.available().withAmount(drained);
         }
     }

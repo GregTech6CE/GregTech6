@@ -105,12 +105,22 @@ public final class CoverStore {
      * the filter templates do.
      */
     public void drop() {
+        clear(true);
+    }
+
+    /**
+     * Clears every face on whole-host removal without running live control, connection rewrites,
+     * or per-face sync.
+     */
+    public void clear(boolean emitDrops) {
         if (covers == null) return;
-        for (int i = 0; i < covers.length; i++) {
-            CoverDrops.dropCover(host.coverOwner(), CoverStackData.detached(covers[i]));
-            covers[i] = ItemStack.EMPTY;
-        }
+        var drops = covers;
+        covers = null;
         hasCovers = false;
+        if (!emitDrops) return;
+        for (var stack : drops) {
+            if (!stack.isEmpty()) CoverDrops.dropCover(host.coverOwner(), CoverStackData.detached(stack));
+        }
     }
 
     /** Writes each non-empty face under its flat key; {@code lookup} is the 1.21 registry provider. */

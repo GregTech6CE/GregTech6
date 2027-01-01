@@ -92,23 +92,6 @@ public final class PocketToolItem extends GTToolItem {
     public InteractionResult useOn(UseOnContext context) {
         if (activeType() == GTToolType.SAW)
             return gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context);
-        if (activeType() == GTToolType.SCREWDRIVER) {
-            var state = context.getLevel().getBlockState(context.getClickedPos());
-            if (state.getBlock() instanceof gregtech.engine.tool.ScrewdriverUseTarget target) {
-                var hit = new net.minecraft.world.phys.BlockHitResult(
-                        context.getClickLocation(),
-                        context.getClickedFace(),
-                        context.getClickedPos(),
-                        context.isInside());
-                return target.useScrewdriver(
-                        state,
-                        context.getLevel(),
-                        context.getClickedPos(),
-                        context.getPlayer(),
-                        context.getHand(),
-                        hit);
-            }
-        }
         return super.useOn(context);
     }
 

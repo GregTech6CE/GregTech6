@@ -4,6 +4,8 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.MachineRotationType;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -76,22 +78,18 @@ public class LargeHeatExchangerControllerBlock extends CoveredDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LargeHeatExchangerControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LargeHeatExchangerControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.LARGE_HEAT_EXCHANGER.get())
-            return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> LargeHeatExchangerControllerBlockEntity.serverTick(
-                tickLevel, tickPos, tickState, (LargeHeatExchangerControllerBlockEntity) blockEntity);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LARGE_HEAT_EXCHANGER.get());
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var stack = new net.minecraft.world.item.ItemStack(this);
         if (builder.getOptionalParameter(

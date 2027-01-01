@@ -68,6 +68,13 @@ public final class FormIdentity {
         return value.roles();
     }
 
+    /** Whether the roles are exactly those declared by this prefix for the primary material. */
+    public boolean hasStandardStructure() {
+        if (prefix == null) return blockPrefix != null && roles().isEmpty();
+        if (roles().isEmpty()) return prefix.fixedComponents(material).isEmpty();
+        return equals(item(prefix, material));
+    }
+
     public String hostId() {
         return roles().get(HOST) instanceof IdRef host ? host.id().path() : null;
     }

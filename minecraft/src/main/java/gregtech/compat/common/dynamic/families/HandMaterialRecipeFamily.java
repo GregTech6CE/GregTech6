@@ -1,7 +1,7 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.compat.common.ViewerCandidates;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.DynamicRecipeFamily;
@@ -382,7 +382,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                 shape,
                 inputs,
                 leadOutput,
-                ViewerCandidates.distinct(indexOutputs),
+                StackCompat.distinctNonEmpty(indexOutputs),
                 TransferPolicy.DISPLAY_ONLY,
                 false,
                 true,

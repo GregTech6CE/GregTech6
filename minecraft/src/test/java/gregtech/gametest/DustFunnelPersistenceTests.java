@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
@@ -7,20 +8,27 @@ import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.block.tool.DustFunnelBlock;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.MaterialRecoveryRules;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -31,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
@@ -53,6 +62,59 @@ public final class DustFunnelPersistenceTests {
     private static final String MODE_TAG = DustFunnelBlock.MODE_TAG;
 
     private DustFunnelPersistenceTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void packedDustFeedsBronzeShredderWithoutBorrowingVanillaRecipes(GameTestHelper helper) {
+        assertPackedDust(helper, Materials.Redstone, new ItemStack(Items.REDSTONE_BLOCK));
+        assertPackedDust(helper, Materials.Soulsand, new ItemStack(Items.SOUL_SAND));
+        helper.succeed();
+    }
+
+    private static void assertPackedDust(GameTestHelper helper, GTMaterial material, ItemStack vanilla) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var shredder = BuiltInRegistries.BLOCK.get(Mc.gregtechId("shredder_bronze"));
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, shredder.defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var funnel = funnelAt(level, pos.above(), 0);
+        var dust = GTItems.getStack(MaterialPrefix.dust, material, 9);
+        helper.assertTrue(funnel.insert(dust) == 9, "the funnel accepts " + dust);
+        DustFunnelBlockEntity.serverTick(level, pos.above(), funnel.getBlockState(), funnel);
+        var items = machine.autoIOInventory().items();
+        var packed = items.getStackInSlot(0).copy();
+        helper.assertTrue(!packed.isEmpty()
+                        && ItemStack.matches(packed, GTBlocks.getStack(BlockMaterialPrefix.blockDust, material))
+                        && funnel.inputForInspection().isEmpty()
+                        && funnel.outputForInspection().isEmpty()
+                        && funnel.retainedAmount() == 0,
+                "the funnel pushes its native dust block directly into the Shredder: " + material);
+
+        var map = MachineRecipeMaps.Shredder;
+        var row = map.findRecipe(List.of(packed), List.of(), true, 1, 1);
+        var original = map.findRecipe(List.of(vanilla), List.of(), true, 1, 1);
+        helper.assertTrue(row != null && row.durationTicks == 9 * MaterialRecoveryRules.staticShredderWork(material)
+                        && original != null && ItemStack.matches(original.getOutput(0), dust)
+                        && RecipeInputs.consume(original, List.of(packed), List.of(), 1) == null
+                        && RecipeInputs.consume(row, List.of(vanilla), List.of(), 1) == null,
+                "native and vanilla blocks each own their grinding cost: " + packed + " and " + vanilla);
+        var visible = map.recipesByInputItem.getOrDefault(packed.getItem(), List.of()).stream()
+                .filter(recipe -> recipe.enabled && !recipe.hidden && recipe.matchesItemInput(0, packed))
+                .count();
+        helper.assertTrue(visible == 1, "exactly one visible Shredder recipe for " + packed);
+        var spec = machine.spec();
+        int output = machine.inputSlots();
+        for (int tick = 0; tick < row.durationTicks && items.getStackInSlot(output).isEmpty(); tick++) {
+            helper.assertTrue(machine.doInject(spec.energyTag(), null, spec.energyInMax(), 1, true) == 1,
+                    "the bronze Shredder accepts its rated energy packet");
+            BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+        }
+        helper.assertTrue(items.getStackInSlot(0).isEmpty() && ItemStack.matches(items.getStackInSlot(output), dust),
+                "the bronze Shredder returns all nine dusts from " + packed);
+        items.setStackInSlot(output, ItemStack.EMPTY);
+        level.removeBlock(pos.above(), false);
+        level.removeBlock(pos, false);
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void namedDustRemainsLooseFeedWithoutBecomingSubstitutable(GameTestHelper helper) {
@@ -266,5 +328,30 @@ public final class DustFunnelPersistenceTests {
         var tag = new CompoundTag();
         tag.putInt(MODE_TAG, mode);
         return tag;
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void retiredMaterialNbtClearsReservoirAndKeepsSettingsAndBuffer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var lookup = level.registryAccess();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        DustFunnelBlockEntity funnel = funnelAt(level, pos, 2);
+
+        ItemStack ironDust = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
+        helper.assertTrue(funnel.insert(ironDust.copy()) == 1, "funnel accepts valid dust into buffer before save");
+        CompoundTag tag = NbtCompat.saveWithoutMetadata(funnel, lookup);
+        tag.putString("gt.material", "Alumite");
+        tag.putLong("gt.amount", gregtech.api.material.GTValues.U);
+        NbtCompat.loadBlockEntity(funnel, tag, lookup);
+
+        helper.assertTrue(funnel.mode() == 2, "dust funnel preserves mode after clearing invalid material");
+        helper.assertTrue(funnel.retainedMaterial() == null && funnel.retainedAmount() == 0,
+                "dust funnel clears retired material and amount on load");
+        helper.assertTrue(ItemStack.isSameItem(funnel.inputForInspection(), ironDust),
+                "dust funnel preserves valid buffered item when clearing invalid reservoir");
+        helper.assertTrue(funnel.insert(ironDust.copy()) == 1,
+                "dust funnel accepts fresh Iron dust in place after invalid material cleanup");
+        helper.succeed();
     }
 }

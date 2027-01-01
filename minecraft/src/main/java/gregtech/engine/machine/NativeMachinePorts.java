@@ -129,6 +129,10 @@ public final class NativeMachinePorts {
     }
 
     /** A tool binds one fixed tank view, without a second set of per-face caches. */
+    public static GTFluidHandler tool(PartContext context, GTFluidHandler handler) {
+        return tool(context, context::canRead, handler);
+    }
+
     static GTFluidHandler tool(PartContext context, BooleanSupplier available, GTFluidHandler handler) {
         return fluidView(new Access<>(available, commitGuard(context), side -> handler, null, handler));
     }
@@ -168,6 +172,11 @@ public final class NativeMachinePorts {
             @Override
             public boolean isFluidValid(int tank, FluidAmount stack) {
                 return access.read() && access.handler.isFluidValid(tank, stack);
+            }
+
+            @Override
+            public int minimumFillAmount(int simulatedFill) {
+                return access.read() ? access.handler.minimumFillAmount(simulatedFill) : 1;
             }
 
             @Override

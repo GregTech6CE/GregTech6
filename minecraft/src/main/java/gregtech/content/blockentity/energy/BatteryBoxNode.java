@@ -117,7 +117,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
 
     @Override
     void loadState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        host.bufferedInput = 0;
+        host.device.input.restore(0);
         energy.load(tag);
         inventory.load(tag, lookup);
         // A block-item snapshot can be applied after the block has already been placed.
@@ -137,17 +137,19 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     @Override
     void tick(Level level, BlockPos pos, BlockState state) {
         long time = level.getGameTime();
-        host.panels().beforeTick();
-        host.tickCoverComponents(level);
+        if (!host.tickCoverComponents(level) || !canContinueTick()) return;
         energy.tick(time, level, pos);
+        // Only the scheduled cell transfer can invoke external item writes.
+        if (time % 20 == 1 ? !canWrite() : !canContinueTick()) return;
         boolean active = energy.running();
         long offered = energy.offered();
         if (offered > 0) {
             long sent = EnergyTransfer.emitEnergyToSide(
-                    spec.outType(), host.facing(), host.effectiveOutputRate(), offered, host);
+                    spec.outType(), host.facing(), host.device.effectiveOutputRate(), offered, host);
             energy.emitted(sent);
+            if (!canContinueTick()) return;
         }
-        host.panels().afterTick();
+        if (!host.finishPanelTick() || !canContinueTick()) return;
         if (time % 20 == 0) {
             int charge = energy.displayState();
             boolean sendUpdate = updatePending;
@@ -155,6 +157,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
             if (state.hasProperty(BatteryBoxBlock.CHARGE_STATE)
                     && state.getValue(BatteryBoxBlock.CHARGE_STATE) != charge) {
                 level.setBlock(pos, state.setValue(BatteryBoxBlock.CHARGE_STATE, charge), Block.UPDATE_ALL);
+                if (!canWrite()) return;
             } else if (sendUpdate) {
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
             }
@@ -212,6 +215,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
         Level level = host.getLevel();
         if (level == null || level.isClientSide) return;
         MachineOverload.apply(host, packet, spec.inType());
+        host.revalidateAfterCallback();
     }
 
     @Override
@@ -261,7 +265,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
 
     @Override
     public int setMode(int mode) {
-        if (!available()) return 0;
+        if (!canWrite()) return 0;
         energy.mode(mode);
         return energy.mode();
     }
@@ -273,7 +277,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
 
     @Override
     public boolean setEnabled(boolean enabled) {
-        if (!available()) return false;
+        if (!canWrite()) return false;
         energy.enabled(enabled);
         return enabled;
     }

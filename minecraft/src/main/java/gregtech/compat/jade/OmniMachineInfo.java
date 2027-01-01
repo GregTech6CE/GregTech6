@@ -94,13 +94,13 @@ final class OmniMachineInfo {
             info.state(true, heat.isConverting());
             info.line("buffer", heat.heatStored(), heat.heatCapacity(), "HU");
             info.line("rated_output", heat.settings().rate(), "HU");
-            for (int i = 0; i < heat.getTanks(); i++)
-                info.fluid(
-                        i == 0 ? "input" : "output",
-                        0,
-                        heat.getFluidInTank(i),
-                        heat.tankAmount(i),
-                        heat.getTankCapacity(i));
+            var tanks = heat.resolveGTFluidCapability(null);
+            if (tanks != null) {
+                for (int i = 0; i < tanks.getTanks(); i++) {
+                    var fluid = tanks.getFluidInTank(i);
+                    info.fluid(i == 0 ? "input" : "output", 0, fluid, fluid.amount(), tanks.getTankCapacity(i));
+                }
+            }
         } else if (entity instanceof BurningBoxBlockEntity box) {
             // Fuel/ash rows below replace Jade's unclassified item and fluid storage sections.
             info.groupedInventory();

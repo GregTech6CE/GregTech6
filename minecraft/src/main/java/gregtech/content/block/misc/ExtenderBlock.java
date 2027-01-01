@@ -2,6 +2,7 @@ package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -50,7 +51,7 @@ public class ExtenderBlock extends CoveredDirectionalBlock
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ExtenderBlockEntity(pos, state);
+        return GTBlockEntities.EXTENDER.get().create(pos, state);
     }
 
     /** GT6 {@code MultiTileEntityExtender extends TileEntityBase10FacingDouble}. */

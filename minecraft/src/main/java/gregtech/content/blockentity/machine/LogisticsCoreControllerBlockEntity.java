@@ -2,7 +2,8 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.block.machine.LogisticsCoreControllerBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.logistics.LogisticsCoreLayout;
 import gregtech.content.logistics.LogisticsCoreLayout.Counts;
@@ -19,29 +20,36 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.EnergyView;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
-import gregtech.engine.multiblock.PartBindings;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 Logistics Core structure, EU input, network discovery and private 108-slot buffers. */
-public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntity
-        implements MultiblockPortOwner,
+public final class LogisticsCoreControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy.Receiver,
+                WithMachineEnergy.Capacitor,
+                CoverDrops.Machine,
+                MultiblockPortOwner,
                 LogisticsCoverHost,
                 BlockContents,
-                gregtech.engine.multiblock.tracking.TrackedMultiblock {
+                TrackedMultiblock {
     public static final int BUFFER_SLOTS = LogisticsCoreLayout.MAX_STORAGE_CPU_COUNT;
     public static final int TANK_CAPACITY = 16_000;
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    private final StructureLink structure = installStructure(this);
     private final GTItemStackHandler items = new GTItemStackHandler(BUFFER_SLOTS) {
 
         @Override
@@ -57,7 +65,8 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     /** Usage at the latest one-second gate; an unpowered pass resets it. */
     private LogisticsCpuDisplay.Usage usedProcessors = LogisticsCpuDisplay.Usage.ZERO;
 
-    private long energy;
+    private final EnergyBuffer energy = new EnergyBuffer(context);
+    private boolean routing;
 
     private FluidTankGT[] makeTanks() {
         var result = new FluidTankGT[BUFFER_SLOTS];
@@ -67,7 +76,7 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     public LogisticsCoreControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.LOGISTICS_CORE.get(), pos, state);
+        super(GTBlockEntities.LOGISTICS_CORE.get(), pos, state, StateFormat.FLAT);
     }
 
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
@@ -75,11 +84,9 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        var candidates = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
+    public boolean applyStructure(PatternMatch match) {
         int logic = 0, control = 0, storage = 0, conversion = 0;
         for (var cell : match.fixedCells()) {
-            candidates.put(cell.pos(), cell.cell().role());
             if (cell.cell().role() != MultiblockLayout.Role.CASING) continue;
             var contribution = LogisticsCoreLayout.contribution(cell.cell().part());
             if (contribution == null) continue;
@@ -88,99 +95,57 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
             storage += contribution.storage();
             conversion += contribution.conversion();
         }
-        // PER_CELL stays declarative metadata until the user decides which families enable it; the
-        // runtime binding below remains atomic.
-        var claimed = gregtech.engine.multiblock.tracking.StructureClaims.update(
-                this,
-                bindings,
-                candidates,
-                pos -> level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part
-                        && part.canBind(worldPosition),
-                (pos, role) -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, role),
-                this::releasePart);
-        if (claimed == gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED) return unbind();
+        // An incomplete cube can proxy the builder wand, but processors activate only as a group.
+        if (!structure.bind(match, ClaimPolicy.ATOMIC)) {
+            resetNetwork();
+            return false;
+        }
         processors =
                 new Counts(logic, control, Math.min(LogisticsCoreLayout.MAX_STORAGE_CPU_COUNT, storage), conversion);
         return true;
     }
-    /** Matched cells stay bound while the cube is incomplete so a wand click on a part keeps building. */
+
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(
-                this, bindings, match, false, this::releasePart);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        unbind();
+        structure.releaseClaims();
+        resetNetwork();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
 
     @Override
-    public void structureFormedChanged(boolean formed) {
-        if (!formed) {
-            processors = null;
-            network = LogisticsNetwork.Snapshot.empty();
-        }
+    public void onStructureBroken() {
+        resetNetwork();
     }
 
-    private boolean unbind() {
-        bindings.clear(this::releasePart);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+    private void resetNetwork() {
         processors = null;
         network = LogisticsNetwork.Snapshot.empty();
-        return false;
-    }
-
-    private void releasePart(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) unbind();
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, LogisticsCoreControllerBlockEntity controller) {
+    protected void tickServer(ServerLevel level) {
         // GT6 routes once per second, but charges standby power on every server tick.
         if (level.getGameTime() % 20 == 0) {
-            LogisticsCpuDisplay.Usage previous = controller.usedProcessors;
-            controller.usedProcessors = LogisticsCpuDisplay.Usage.ZERO;
-            if (controller.processors != null && controller.energy >= controller.processors.routingThreshold()) {
-                controller.scanNetwork();
-                controller.updateDisplays(previous);
-                controller.routeNetworkOnce(true);
-            } else controller.network = LogisticsNetwork.Snapshot.empty();
-            if (!previous.equals(controller.usedProcessors)) controller.setChanged();
+            LogisticsCpuDisplay.Usage previous = usedProcessors;
+            usedProcessors = LogisticsCpuDisplay.Usage.ZERO;
+            if (processors != null && energy.stored() >= processors.routingThreshold()) {
+                scanNetwork();
+                updateDisplays(previous);
+                routeNetworkOnce(true);
+            } else network = LogisticsNetwork.Snapshot.empty();
+            if (!previous.equals(usedProcessors)) setChanged();
         }
-        long cost = controller.processors == null ? 20 : controller.processors.fixedEnergyPerTick();
-        long next = Math.max(0, controller.energy - cost);
-        if (next != controller.energy) {
-            controller.energy = next;
-            controller.setChanged();
-        }
+        long cost = processors == null ? 20 : processors.fixedEnergyPerTick();
+        energy.extract(cost, false);
     }
 
     public Counts processorCounts() {
@@ -204,20 +169,32 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     private LogisticsRoutingPass.Result routeNetworkOnce(boolean networkReady) {
-        if (level == null || level.isClientSide || processors == null || energy < processors.routingThreshold())
-            return new LogisticsRoutingPass.Result(0, 0, 0, 0);
-        if (!networkReady) scanNetwork();
-        var result = LogisticsRoutingPass.route(level, network, processors.logic(), processors.conversion());
-        usedProcessors = new LogisticsCpuDisplay.Usage(
-                Math.max(usedProcessors.logic(), result.usedLogic()),
-                Math.max(usedProcessors.control(), controlUsage()),
-                0,
-                Math.max(usedProcessors.conversion(), result.usedConversion()));
-        if (result.energyCost() > 0) {
-            energy = Math.max(0, energy - result.energyCost());
+        var active = processors;
+        if (routing
+                || active == null
+                || energy.stored() < active.routingThreshold()
+                || !canMutate()
+                || !context.revalidate()) return new LogisticsRoutingPass.Result(0, 0, 0, 0);
+        routing = true;
+        try {
+            if (!networkReady) scanNetwork();
+            if (processors != active || !context.revalidate()) return new LogisticsRoutingPass.Result(0, 0, 0, 0);
+            var result = LogisticsRoutingPass.route(level, network, active.logic(), active.conversion());
+            // A recipient may invalidate the shell. Settle completed work against the old core only.
+            energy.restore(Math.max(0, energy.stored() - result.energyCost()));
+            if (!context.revalidate()) return result;
+            if (processors == active) {
+                usedProcessors = new LogisticsCpuDisplay.Usage(
+                        Math.max(usedProcessors.logic(), result.usedLogic()),
+                        Math.max(usedProcessors.control(), controlUsage()),
+                        0,
+                        Math.max(usedProcessors.conversion(), result.usedConversion()));
+            }
+            setChanged();
+            return result;
+        } finally {
+            routing = false;
         }
-        setChanged();
-        return result;
     }
 
     /** Original scan counts every open face within range, even when no adjacent host is found. */
@@ -228,7 +205,7 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
         int range = LogisticsCoreStructure.range(processors);
         int maximum = 0;
         for (BlockPos pos : network.positions()) {
-            if (!(level.getBlockEntity(pos) instanceof LogisticsHost host)) continue;
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof LogisticsHost host)) continue;
             for (Direction side : Direction.values()) {
                 if (!host.canLogistics(side)) continue;
                 int distance = LogisticsNetwork.chebyshev(center, pos.relative(side));
@@ -239,20 +216,23 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     private void updateDisplays(LogisticsCpuDisplay.Usage previous) {
+        var active = processors;
+        if (active == null) return;
         for (BlockPos pos : network.positions()) {
-            if (!(level.getBlockEntity(pos) instanceof LogisticsCoverHost host)) continue;
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof LogisticsCoverHost host)) continue;
             for (Direction side : Direction.values()) {
                 LogisticsCoverType type =
-                        LogisticsCoverType.of(host.logisticsCovers().get(side));
+                        LogisticsCoverType.of(host.logisticsCovers().active(side));
                 if (type == null || type.role() != LogisticsCoverType.Role.DISPLAY) continue;
                 int total = switch (type) {
-                    case CPU_LOGIC -> processors.logic();
-                    case CPU_CONTROL -> processors.control();
-                    case CPU_STORAGE -> processors.storage();
-                    case CPU_CONVERSION -> processors.conversion();
+                    case CPU_LOGIC -> active.logic();
+                    case CPU_CONTROL -> active.control();
+                    case CPU_STORAGE -> active.storage();
+                    case CPU_CONVERSION -> active.conversion();
                     default -> 0;
                 };
                 host.logisticsCovers().setDisplay(side, previous.forCover(type), total);
+                if (processors != active || !context.revalidate()) return;
             }
         }
     }
@@ -279,7 +259,7 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
 
     @Override
     public boolean canLogistics(Direction side) {
-        return !isRemoved();
+        return permitsTransfer(false);
     }
 
     @Override
@@ -288,38 +268,12 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     public long storedEU() {
-        return energy;
-    }
-
-    /** Original doInject accepts EU on every controller face as well as the bound walls. */
-    @Override
-    public Collection<EnergyType> getEnergyTypes(Direction side) {
-        return List.of(GregTechTags.Energy.EU);
-    }
-
-    @Override
-    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
-        return !emitting && type == GregTechTags.Energy.EU;
-    }
-
-    @Override
-    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
-        return isEnergyType(type, side, false);
-    }
-
-    @Override
-    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
-        return false;
+        return energy.stored();
     }
 
     @Override
     public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return type == GregTechTags.Energy.EU ? 1024 : 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType type, Direction side, long size) {
-        return 0;
     }
 
     @Override
@@ -338,13 +292,13 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
-        return 0;
+    public EnergyType energyType() {
+        return GregTechTags.Energy.EU;
     }
 
     @Override
-    public long getEnergyStored(EnergyType type, Direction side) {
-        return type == GregTechTags.Energy.EU ? energy : 0;
+    public EnergyView energyStore() {
+        return energy;
     }
 
     @Override
@@ -390,7 +344,7 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
 
     @Override
     public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
-        return acceptsEU(role, type) ? energy : 0;
+        return acceptsEU(role, type) ? energy.stored() : 0;
     }
 
     @Override
@@ -411,13 +365,11 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     private long injectEU(long size, long amount, boolean execute) {
+        if (!permitsTransfer(execute)) return 0;
         var plan = gregtech.engine.logistics.LogisticsCorePowerRules.inject(
-                energy, energyCapacity(), size, amount, execute);
+                energy.stored(), energyCapacity(), size, amount, execute);
         if (plan.explode()) gregtech.engine.energy.MachineOverload.explode(this, 6);
-        else if (execute && plan.accepted() > 0) {
-            energy = plan.energy();
-            setChanged();
-        }
+        else if (execute && plan.accepted() > 0) return energy.receive(size, plan.accepted(), true);
         return plan.accepted();
     }
 
@@ -426,9 +378,9 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        tag.putLong("gt.energy", energy);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        energy.save(tag, "gt.energy");
         tag.put("gt.items", gregtech.bridge.stack.HandlerNbt.save(items, lookup));
         covers.save(tag, lookup);
         for (int i = 0; i < tanks.length; i++) {
@@ -450,26 +402,26 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        energy = Math.max(0, tag.getLong("gt.energy"));
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
+        energy.load(tag, "gt.energy");
         usedProcessors = new LogisticsCpuDisplay.Usage(
                 Math.max(0, tag.getInt("gt.cpu.logic.used")),
                 Math.max(0, tag.getInt("gt.cpu.control.used")),
                 Math.max(0, tag.getInt("gt.cpu.storage.used")),
                 Math.max(0, tag.getInt("gt.cpu.conversion.used")));
         covers.load(tag, lookup);
-        if (tag.contains("gt.items") && tag.getCompound("gt.items").getInt("Size") == BUFFER_SLOTS)
-            gregtech.bridge.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
+        if (tag.contains("gt.items", CompoundTag.TAG_COMPOUND))
+            gregtech.bridge.stack.HandlerNbt.load(tag, "gt.items", items, lookup);
+        else items.setSize(BUFFER_SLOTS);
         for (int i = 0; i < tanks.length; i++) {
             String key = "gt.tank." + i;
             if (tag.contains(key)) gregtech.bridge.stack.NbtCompat.readTank(tanks[i], tag.getCompound(key), lookup);
             else tanks[i].setEmpty();
-            tanks[i].setCapacity(TANK_CAPACITY);
+            gregtech.engine.fluid.MultiblockTankData.setCapacity(tanks[i], TANK_CAPACITY);
         }
         // CPU counts are derived from placed parts on the next validation, never trusted from NBT.
-        processors = null;
-        network = LogisticsNetwork.Snapshot.empty();
+        resetNetwork();
     }
 
     @Override
@@ -477,6 +429,5 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
         if (level == null || level.isClientSide) return;
         BlockContents.drop(this, items);
         covers.dropAll();
-        setChanged();
     }
 }

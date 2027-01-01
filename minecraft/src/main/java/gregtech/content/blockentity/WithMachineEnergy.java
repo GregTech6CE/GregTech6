@@ -1,6 +1,7 @@
 package gregtech.content.blockentity;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.IEnergyBlock;
@@ -137,6 +138,34 @@ public interface WithMachineEnergy extends IEnergyBlock {
         }
     }
 
+    /** GT inspection of a heat buffer, independent of the device's packet faces and structure gates. */
+    interface Thermal extends WithMachineEnergy {
+        long heatStored();
+
+        long heatCapacity();
+
+        /** An exchanger with an unknown configured output still has heat, but no GT energy type. */
+        default @Nullable EnergyType thermalEnergyType() {
+            return EnergyType.HU;
+        }
+
+        @Override
+        default Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+            var type = thermalEnergyType();
+            return type == null ? java.util.List.of() : java.util.List.of(type);
+        }
+
+        @Override
+        default long getEnergyStored(EnergyType type, @Nullable Direction side) {
+            return type != null && type == thermalEnergyType() ? heatStored() : 0;
+        }
+
+        @Override
+        default long getEnergyCapacity(EnergyType type, @Nullable Direction side) {
+            return type != null && type == thermalEnergyType() ? heatCapacity() : 0;
+        }
+    }
+
     /** Non-recipe receiver. Demand and the packet acceptance rule belong to the device. */
     interface Receiver extends Single {
         @Override
@@ -235,7 +264,9 @@ public interface WithMachineEnergy extends IEnergyBlock {
 
     /** GT6 {@code TileEntityBase06Covers#isFireProof} family: an opaque cover shields its face. */
     private boolean hasOpaqueCover(@Nullable Direction side) {
-        return side != null && this instanceof PanelCoverHost host && CoverItems.isOpaque(host.getCover(side));
+        return side != null
+                && this instanceof PanelCoverHost host
+                && CoverItems.isOpaque(CoverAdmission.activeCover(host, side));
     }
 
     @Override

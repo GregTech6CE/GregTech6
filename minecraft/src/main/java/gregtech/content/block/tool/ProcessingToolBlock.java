@@ -1,10 +1,13 @@
 package gregtech.content.block.tool;
 
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.cover.CoverHostBlock;
 import gregtech.content.cover.CoverHostHooks;
 import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.OriginalToolShapes;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -84,19 +87,14 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ProcessingToolBlockEntity(pos, state);
+        return GTBlockEntities.PROCESSING_TOOL.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        if (level.isClientSide
-                || type != gregtech.content.registry.GTBlockEntities.PROCESSING_TOOL.get()
-                || toolId().equals("juicer")) return null;
-        return (world, pos, blockState, entity) -> {
-            if (gregtech.content.tool.OpenVesselRules.rainDue(world.getGameTime()))
-                ((ProcessingToolBlockEntity) entity).collectRain();
-        };
+        if (toolId().equals("juicer")) return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.PROCESSING_TOOL.get());
     }
 
     @Override
@@ -114,17 +112,71 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
     }
 
     @Override
+    public boolean onDestroyedByPlayer(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            boolean willHarvest,
+            net.minecraft.world.level.material.FluidState fluid) {
+        return CoverHostHooks.onDestroyedByPlayer(
+                level,
+                pos,
+                player,
+                willHarvest,
+                () -> super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid));
+    }
+
+    @Override
+    public boolean canDropFromExplosion(
+            BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return CoverHostHooks.canDropFromExplosion(
+                state, level, pos, explosion, () -> super.canDropFromExplosion(state, level, pos, explosion));
+    }
+
+    @Override
+    public void onBlockExploded(
+            BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        CoverHostHooks.onBlockExploded(
+                state, level, pos, explosion, () -> super.onBlockExploded(state, level, pos, explosion));
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof ProcessingToolBlockEntity tool) tool.dropContents();
-        super.onRemove(state, level, pos, next, moving);
+        CoverHostHooks.onRemove(
+                state,
+                level,
+                pos,
+                next,
+                () -> MachineRemoval.drop(
+                        state,
+                        level,
+                        pos,
+                        next,
+                        ProcessingToolBlockEntity.class,
+                        () -> super.onRemove(state, level, pos, next, moving)));
+    }
+
+    @Override
+    public void playerDestroy(
+            Level level,
+            Player player,
+            BlockPos pos,
+            BlockState state,
+            @javax.annotation.Nullable BlockEntity blockEntity,
+            ItemStack tool) {
+        CoverHostHooks.playerDestroy(
+                level,
+                player,
+                pos,
+                blockEntity,
+                () -> super.playerDestroy(level, player, pos, state, blockEntity, tool));
     }
 
     @Override
     public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
+        return CoverHostHooks.drops(state, builder, java.util.List.of(new net.minecraft.world.item.ItemStack(this)));
     }
 
     @Override

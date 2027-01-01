@@ -4,7 +4,9 @@ import gregtech.api.material.*;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
+import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -93,7 +95,7 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AdvancedCraftingTableBlockEntity(pos, state);
+        return GTBlockEntities.ADVANCED_CRAFTING_TABLE.get().create(pos, state);
     }
 
     @Override
@@ -106,8 +108,8 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
-        var drops = super.getDrops(state, context);
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
+        var drops = super.baseDrops(state, context);
         if (!(context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
                 instanceof AdvancedCraftingTableBlockEntity table)) return drops;
         var data = new CompoundTag();
@@ -125,11 +127,16 @@ public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBloc
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof AdvancedCraftingTableBlockEntity table)
-            table.dropContents();
-        super.onRemove(state, level, pos, next, moving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                AdvancedCraftingTableBlockEntity.class,
+                () -> level.updateNeighbourForOutputSignal(pos, this),
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override

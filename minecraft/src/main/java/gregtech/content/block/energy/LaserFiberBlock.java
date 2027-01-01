@@ -5,6 +5,8 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.GregTechTags;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.*;
 import gregtech.engine.transport.PlacementClickContext;
@@ -31,7 +33,6 @@ public final class LaserFiberBlock extends CoveredBlock
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         return ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)
                 : InteractionResult.PASS;
@@ -52,20 +53,17 @@ public final class LaserFiberBlock extends CoveredBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new gregtech.content.blockentity.energy.LaserFiberBlockEntity(pos, state);
+        return GTBlockEntities.LASER_FIBER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        return !level.isClientSide && type == gregtech.content.registry.GTBlockEntities.LASER_FIBER.get()
-                ? (world, pos, current, entity) ->
-                        ((gregtech.content.blockentity.energy.LaserFiberBlockEntity) entity).rollTransferWindow()
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LASER_FIBER.get());
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new ItemStack(this));
     }
@@ -136,7 +134,7 @@ public final class LaserFiberBlock extends CoveredBlock
     protected VoxelShape baseShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext entity
                 && entity.getEntity() instanceof Player player
-                && GTToolHelper.isWireCutter(player.getMainHandItem())) return Shapes.block();
+                && player.isHolding(GTToolHelper::isWireCutter)) return Shapes.block();
         var shape = Block.box(6, 6, 6, 10, 10, 10);
         for (var side : Direction.values())
             if (state.getValue(ElectricWireBlock.propFor(side)))

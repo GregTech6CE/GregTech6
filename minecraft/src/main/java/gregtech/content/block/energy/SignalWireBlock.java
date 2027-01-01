@@ -216,13 +216,13 @@ public final class SignalWireBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        super.onRemove(state, level, pos, next, moving);
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        super.baseOnRemove(state, level, pos, next, moving);
         if (!state.is(next.getBlock())) level.updateNeighborsAt(pos, this);
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return List.of(new ItemStack(this));
     }

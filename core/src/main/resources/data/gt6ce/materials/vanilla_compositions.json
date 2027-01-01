@@ -4158,14 +4158,12 @@
     "source": "Minecraft 1.20.1 recipe: data/minecraft/recipes/prismarine_bricks.json"
   },
   "prismarine_crystals": {
-    "prefix": "gem",
     "components": {
       "Prismarine": 648648000
     },
     "source": "1.20.1 material family"
   },
   "prismarine_shard": {
-    "prefix": "dust",
     "components": {
       "Prismarine": 648648000
     },

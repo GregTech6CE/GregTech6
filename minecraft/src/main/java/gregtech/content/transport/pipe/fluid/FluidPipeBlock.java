@@ -1,6 +1,7 @@
 package gregtech.content.transport.pipe.fluid;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.cover.CoverWorldInteraction;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.GTWaterloggable;
@@ -19,6 +20,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -81,42 +83,16 @@ public class FluidPipeBlock extends MaterialPipeBlock
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof FluidPipeBlockEntity pipe) {
-            InteractionResult result = pipe.usePipeCover(player, hand, hit);
-            if (result != InteractionResult.PASS) return result;
-        }
+        if (!(level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe)) return InteractionResult.PASS;
+        InteractionResult result = pipe.usePipeCover(player, hand, hit);
+        if (result != InteractionResult.PASS) return result;
 
-        // Magnifying glass: show pipe network info in chat
-        if (!player.isShiftKeyDown() && GTToolHelper.matchesTool(held, GTToolType.MAGNIFYING_GLASS)) {
+        if (player.isShiftKeyDown() ? held.isEmpty() : GTToolHelper.matchesTool(held, GTToolType.MAGNIFYING_GLASS)) {
             if (level.isClientSide) return InteractionResult.SUCCESS;
-            BlockEntity glassTarget = level.getBlockEntity(pos);
-            if (glassTarget instanceof FluidPipeBlockEntity pipe) {
-                pipe.printNetworkInfo(player);
-                return InteractionResult.CONSUME;
-            }
+            pipe.printNetworkInfo(player);
+            return InteractionResult.CONSUME;
         }
-
-        // Fluid container interaction
-        if (!player.isShiftKeyDown()) {
-            BlockEntity fluidTarget = level.getBlockEntity(pos);
-            if (fluidTarget instanceof FluidPipeBlockEntity pipe) {
-                InteractionResult result = pipe.handleUse(player, hand, hit.getDirection());
-                if (result != InteractionResult.PASS) return result;
-            }
-        }
-
-        // Shift-empty-hand: debug info
-        if (player.isShiftKeyDown() && held.isEmpty()) {
-            if (level.isClientSide) return InteractionResult.SUCCESS;
-            BlockEntity debugTarget = level.getBlockEntity(pos);
-            if (debugTarget instanceof FluidPipeBlockEntity pipe) {
-                pipe.printDebug(player);
-                return InteractionResult.CONSUME;
-            }
-        }
-
-        return InteractionResult.PASS;
+        return player.isShiftKeyDown() ? InteractionResult.PASS : pipe.handleUse(player, hand, hit.getDirection());
     }
 
     public FluidPipeBlock(PipeSpec spec, Properties properties) {
@@ -188,6 +164,16 @@ public class FluidPipeBlock extends MaterialPipeBlock
         return spec.diameter() < 1.0 && state.getFluidState().isEmpty();
     }
 
+    /** Neighbour comparator updates only need to know whether the entire cube is solid.
+     * Arms never fill a bare pipe's corners, but cover plates can complete the cube. */
+    @Override
+    public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        if (spec.diameter() >= 1.0) return true;
+        var host = CoverWorldInteraction.existingHost(level, pos);
+        if (host == null || host instanceof FluidPipeBlockEntity pipe && !pipe.hasCovers()) return false;
+        return super.isCollisionShapeFullBlock(state, level, pos);
+    }
+
     @Override
     protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext ctx
@@ -205,19 +191,39 @@ public class FluidPipeBlock extends MaterialPipeBlock
         return shapeFor(state, level, pos);
     }
 
-    /**
-     * GT6 {@code MultiTileEntityPipeFluid}: {@code onEntityCollidedWithBlock} ->
-     * {@code UT.Entities.applyTemperatureDamage(entity, mTemperature, 1, 5.0F)}. The pipe's own
-     * temperature tracks the fluid inside it (and drifts back to the environment), so touching a pipe
-     * full of molten metal burns and one full of liquid nitrogen freezes - the port already had the
-     * temperature, it just never hurt anyone with it.
-     */
+    /** GT6 contact damage follows the pipe wall's temperature even after flow stops. */
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level.isClientSide || entity.isSpectator()) return;
-        if (level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
-            GTEntityHelper.applyContactTemperatureDamage(entity, pipe.getTemperature());
-        }
+        contact(level, pos, entity, null);
+    }
+
+    @Override
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        // Standing on a full-diameter pipe never enters its block space.
+        if (spec.diameter() >= 1.0) contact(level, pos, entity, Direction.UP);
+        super.baseStepOn(level, pos, state, entity);
+    }
+
+    private void contact(Level level, BlockPos pos, Entity entity, @Nullable Direction face) {
+        if (level.isClientSide || !spec.contactDamage() || !(entity instanceof LivingEntity) || entity.isSpectator())
+            return;
+        if (!(level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe)) return;
+        if (pipe.hasCovers()
+                && !pipe.getCover(face != null ? face : contactFace(pos, entity))
+                        .isEmpty()) return;
+        GTEntityHelper.applyContactTemperatureDamage(entity, pipe.getTemperature());
+    }
+
+    /** Use the nearest point on the body, not the feet or eyes of a tall mob brushing a side. */
+    private static Direction contactFace(BlockPos pos, Entity entity) {
+        var box = entity.getBoundingBox();
+        double x = pos.getX() + 0.5;
+        double y = pos.getY() + 0.5;
+        double z = pos.getZ() + 0.5;
+        return Direction.getNearest(
+                Mth.clamp(x, box.minX, box.maxX) - x,
+                Mth.clamp(y, box.minY, box.maxY) - y,
+                Mth.clamp(z, box.minZ, box.maxZ) - z);
     }
 
     /** The block state adds covers after this query; only cache the core and its local arms. */
@@ -304,7 +310,6 @@ public class FluidPipeBlock extends MaterialPipeBlock
         if (side != null && level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
             pipe.tryConnectTo(side);
             FluidPipeTickPhases.wakeAround(pipe);
-            FluidPipeNetworks.invalidate(pipe);
         }
     }
 
@@ -317,23 +322,18 @@ public class FluidPipeBlock extends MaterialPipeBlock
     }
 
     /**
-     * The pipe's removal path, and therefore where the covers are dropped: the same
-     * {@code !state.is(newState.getBlock())} guard the fluid dump already uses, with
-     * {@link FluidPipeBlockEntity#dropCovers} next to it — the pipe's copy of
-     * {@code BasicMachineBlock} calling {@code dropContents}. The block entity is still in
-     * the world at this point, which is what makes the drop work.
+     * Wakes neighboring pipes on pipe replacement; cover detachment is handled by
+     * {@link gregtech.content.cover.CoveredBlock#onRemove} before {@code baseOnRemove} removes the block entity.
      */
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof FluidPipeBlockEntity pipe) {
-                pipe.dumpFluidsToAdjacent();
-                pipe.dropCovers();
                 FluidPipeTickPhases.wakeAround(pipe);
             }
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.baseOnRemove(state, level, pos, newState, isMoving);
     }
 
     @Override

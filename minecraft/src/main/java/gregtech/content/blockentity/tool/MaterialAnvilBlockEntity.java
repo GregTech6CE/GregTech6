@@ -1,15 +1,15 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.MaterialAnvilBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.inventory.GTItemHandlers;
+import gregtech.engine.machine.ItemDelivery;
 import gregtech.engine.recipe.*;
 import gregtech.engine.tool.*;
 import java.util.EnumMap;
@@ -18,10 +18,10 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -29,10 +29,12 @@ import net.minecraft.world.phys.BlockHitResult;
  * Two workpieces, a 2-slot automated output buffer, 6-face directional I/O, and persisted GT6
  * durability units. Failed or backpressured strikes never consume inputs or durability.
  */
-public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
-        implements gregtech.engine.inventory.BlockContents, PoweredToolTarget {
+public final class MaterialAnvilBlockEntity extends MachineBlockEntity
+        implements gregtech.engine.inventory.BlockContents, PoweredToolTarget, CoverDrops.Machine {
+    private static final String NBT_DURABILITY = "gt.durability";
     private final ItemStack[] work = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] output = {ItemStack.EMPTY, ItemStack.EMPTY};
+    private final ItemDelivery delivery = new ItemDelivery(context);
     private long durability;
     private boolean outputDirty;
 
@@ -68,7 +70,8 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
     }
 
     private ItemStack extractFromOutputSlot(int slot, int amount, boolean simulate) {
-        if (slot < 0 || slot >= 2 || amount <= 0 || output[slot].isEmpty()) return ItemStack.EMPTY;
+        if (delivery.sending() || slot < 0 || slot >= 2 || amount <= 0 || output[slot].isEmpty())
+            return ItemStack.EMPTY;
         int toTake = Math.min(amount, output[slot].getCount());
         if (simulate) return output[slot].copyWithCount(toTake);
         ItemStack extracted = output[slot].split(toTake);
@@ -239,8 +242,7 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
         }
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         if (side == null) return unsidedHandler;
         Direction facing = getBlockState().getValue(MaterialAnvilBlock.FACING);
         return handlerForRole(AnvilRules.ioRole(facing, side));
@@ -256,40 +258,39 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
                 ? state.getValue(MaterialAnvilBlock.FACING)
                 : Direction.NORTH;
         if (oldFacing != newFacing) {
-            invalidateBlockCapabilities();
+            refreshPortAccess();
         }
     }
 
     public MaterialAnvilBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.MATERIAL_ANVIL.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.MATERIAL_ANVIL.get(), pos, state, StateFormat.FLAT);
+        exposeItems(this::itemPort);
         durability = ((MaterialAnvilBlock) state.getBlock()).durability();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, MaterialAnvilBlockEntity anvil) {
-        if (anvil.output[0].isEmpty() && anvil.output[1].isEmpty()) {
-            anvil.outputDirty = false;
-            return;
-        }
-        if (!anvil.outputDirty && level.getGameTime() % 4 != 0) return;
-        anvil.outputDirty = false;
-        anvil.pushOutputDown(level, pos);
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return key.equals(NBT_DURABILITY);
     }
 
-    private void pushOutputDown(Level level, BlockPos pos) {
-        BlockPos belowPos = pos.below();
-        if (!level.hasChunkAt(belowPos)) return;
-        var belowBe = level.getBlockEntity(belowPos);
-        if (belowBe == null || belowBe.isRemoved()) return;
-        GTItemHandler target = BlockCapabilities.itemHandler(belowBe, Direction.UP);
-        if (target == null) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (output[0].isEmpty() && output[1].isEmpty()) {
+            outputDirty = false;
+            return;
+        }
+        if (!outputDirty && level.getGameTime() % 4 != 0) return;
+        outputDirty = false;
+        var target = delivery.neighbor(Direction.DOWN, false);
+        if (target == null || !context.revalidate()) return;
         boolean moved = false;
         for (int i = 0; i < output.length; i++) {
             if (output[i].isEmpty()) continue;
-            ItemStack remainder = GTItemHandlers.insertItemStacked(target, output[i], false);
-            if (remainder.getCount() != output[i].getCount()) {
-                output[i] = remainder.isEmpty() ? ItemStack.EMPTY : remainder;
+            if (delivery.pushStacked(target, output[i]) > 0) {
+                if (output[i].isEmpty()) output[i] = ItemStack.EMPTY;
                 moved = true;
             }
+            if (!context.revalidate()) return;
         }
         if (moved) markUpdated();
     }
@@ -304,7 +305,7 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
     }
 
     public void interact(Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level == null || level.isClientSide || !AnvilRules.canInteract(hit)) return;
+        if (delivery.sending() || level == null || level.isClientSide || !AnvilRules.canInteract(hit)) return;
         ItemStack held = player.getItemInHand(hand);
         Direction facing = getBlockState().getValue(MaterialAnvilBlock.FACING);
         var target = AnvilRules.target(facing, hit);
@@ -393,7 +394,7 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
     }
 
     public long usePoweredHammer(AnvilRules.Surface surface, long budget, int quality) {
-        if (level == null || level.isClientSide) return 0;
+        if (delivery.sending() || level == null || level.isClientSide) return 0;
         return hammer(null, ItemStack.EMPTY, surface, budget);
     }
 
@@ -577,11 +578,6 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
         writeWithoutMetadata(tag, lookup);
     }
 
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
-    }
-
     private ItemStack[] consume(Recipe recipe) {
         return gregtech.content.tool.AnvilWorkInputs.consume(work, recipe);
     }
@@ -592,22 +588,20 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        tag.putLong("gt.durability", durability);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        tag.putLong(NBT_DURABILITY, durability);
         for (int i = 0; i < 2; i++) tag.put("gt.work" + i, NbtCompat.saveItem(work[i], lookup));
         for (int i = 0; i < 2; i++) tag.put("gt.out" + i, NbtCompat.saveItem(output[i], lookup));
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        if (tag.contains("gt.durability"))
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        if (tag.contains(NBT_DURABILITY))
             durability = Math.max(
                     0,
                     Math.min(
                             ((MaterialAnvilBlock) getBlockState().getBlock()).durability(),
-                            tag.getLong("gt.durability")));
+                            tag.getLong(NBT_DURABILITY)));
         for (int i = 0; i < 2; i++) work[i] = NbtCompat.readItem(tag.getCompound("gt.work" + i), lookup);
         for (int i = 0; i < 2; i++)
             output[i] = tag.contains("gt.out" + i)
@@ -618,15 +612,12 @@ public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
 
     @Override
     public void dropContents() {
-        if (level == null || level.isClientSide) return;
-        for (int i = 0; i < work.length; i++) {
-            gregtech.engine.inventory.BlockContents.drop(this, work[i]);
-            work[i] = ItemStack.EMPTY;
-        }
-        for (int i = 0; i < output.length; i++) {
-            gregtech.engine.inventory.BlockContents.drop(this, output[i]);
-            output[i] = ItemStack.EMPTY;
-        }
-        setChanged();
+        if (level == null || level.isClientSide || delivery.deferDrop(this)) return;
+        var inputs = work.clone();
+        var products = output.clone();
+        java.util.Arrays.fill(work, ItemStack.EMPTY);
+        java.util.Arrays.fill(output, ItemStack.EMPTY);
+        for (var stack : inputs) gregtech.engine.inventory.BlockContents.drop(this, stack);
+        for (var stack : products) gregtech.engine.inventory.BlockContents.drop(this, stack);
     }
 }

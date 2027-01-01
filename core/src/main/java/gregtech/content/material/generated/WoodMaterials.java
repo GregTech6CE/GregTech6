@@ -12,10 +12,6 @@ public final class WoodMaterials {
     public static final GTMaterial WoodPolished = GTMaterialRegistry.requireInstalled("WoodPolished");
     public static final GTMaterial WoodRubber = GTMaterialRegistry.requireInstalled("WoodRubber");
     public static final GTMaterial Bamboo = GTMaterialRegistry.requireInstalled("Bamboo");
-    public static final GTMaterial Livingwood = GTMaterialRegistry.requireInstalled("Livingwood");
-    public static final GTMaterial Dreamwood = GTMaterialRegistry.requireInstalled("Dreamwood");
-    public static final GTMaterial Greatwood = GTMaterialRegistry.requireInstalled("Greatwood");
-    public static final GTMaterial Silverwood = GTMaterialRegistry.requireInstalled("Silverwood");
     public static final GTMaterial Oak = GTMaterialRegistry.requireInstalled("Oak");
     public static final GTMaterial Birch = GTMaterialRegistry.requireInstalled("Birch");
     public static final GTMaterial Spruce = GTMaterialRegistry.requireInstalled("Spruce");

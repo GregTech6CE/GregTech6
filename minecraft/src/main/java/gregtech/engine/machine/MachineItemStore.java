@@ -91,7 +91,8 @@ public final class MachineItemStore extends GTItemStackHandler {
         return insertInput(slot, simulate ? stack : stack.copy(), simulate, canCommit);
     }
 
-    private ItemStack insertInput(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
+    /** Internal commit: the port supplies the complete admission and binding check. */
+    ItemStack insertInput(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
         if (emptyInputsOnly.getAsBoolean() && !getStackInSlot(slot).isEmpty()) return stack;
         return insertAccepted(slot, stack, simulate, canCommit);
     }

@@ -4,6 +4,8 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -92,18 +94,14 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
-        return new LargeCrucibleControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LargeCrucibleControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (lvl, pos, st, be) -> {
-            if (be instanceof LargeCrucibleControllerBlockEntity ce)
-                LargeCrucibleControllerBlockEntity.serverTick(lvl, pos, st, ce);
-        };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LARGE_CRUCIBLE.get());
     }
 
     @Override
@@ -116,19 +114,20 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof LargeCrucibleControllerBlockEntity contents) {
-            contents.dropContents();
-            level.updateNeighbourForOutputSignal(pos, this);
-        }
-        super.onRemove(state, level, pos, next, moving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                LargeCrucibleControllerBlockEntity.class,
+                () -> level.updateNeighbourForOutputSignal(pos, this),
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
@@ -150,7 +149,7 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }

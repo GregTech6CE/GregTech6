@@ -11,6 +11,7 @@ import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -31,7 +32,10 @@ public final class ToolAssemblyCatalog {
      * @param inputs        one entry per required <em>item</em>; each entry lists the choices for
      *                      that slot with the body material fixed.
      *                      For a shaped row the order is the pattern's reading order, spaces skipped;
-     *                      for a head + handle row it is head, then handle
+     *                      for a head + handle row it is head, then handle.
+     *                      Inner candidate lists and their {@link ItemStack} elements may be shared
+     *                      across rows produced by one {@link #build} call as read-only display
+     *                      templates and must not be mutated in place
      * @param output        the assembled tool or the material form of its head
      * @param headAssembly  true only for the shapeless head + handle recipe
      * @param pattern       shaped pattern, or null for head + handle rows
@@ -53,6 +57,10 @@ public final class ToolAssemblyCatalog {
             this(type, inputs, output, headAssembly, pattern, 0);
         }
 
+        /**
+         * Returns a 3x3 display grid populated from {@link #inputs}. Non-empty entries reference
+         * the underlying read-only template stacks directly and must not be mutated in place.
+         */
         public List<ItemStack> grid() {
             var grid = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
             int slot = 0;
@@ -83,19 +91,20 @@ public final class ToolAssemblyCatalog {
      */
     public static List<ToolAssemblyInfo> build(Predicate<GTMaterial> materials) {
         var handles = new HandleCandidates();
+        var expandedTools = new EnumMap<GTToolType, List<ItemStack>>(GTToolType.class);
         List<ToolAssemblyInfo> out = new ArrayList<>();
         for (GTToolType type : GTToolType.values()) {
             if (GTToolRecipes.isHeadAssembly(type)) headAndHandle(out, type, handles, materials);
             if (type == GTToolType.FLINT_AND_TINDER) flintAndTinder(out, materials);
-            else shaped(out, type, GTToolRecipes.shaped(type), false, handles, materials);
-            shaped(out, type, GTToolRecipes.heads(type), true, handles, materials);
+            else shaped(out, type, GTToolRecipes.shaped(type), false, handles, expandedTools, materials);
+            shaped(out, type, GTToolRecipes.heads(type), true, handles, expandedTools, materials);
         }
         return out;
     }
 
     private record AssemblyHandles(GTMaterial defaultMaterial, List<ItemStack> templates) {}
 
-    /** Candidate templates belong to one build, and rows receive their own mutable stacks. */
+    /** Read-only candidate templates shared across rows in one build to avoid deep-copying per row. */
     private static final class HandleCandidates {
         private List<ItemStack> sticks;
         private final Map<GTMaterial, AssemblyHandles> byHead = new IdentityHashMap<>();
@@ -118,7 +127,7 @@ public final class ToolAssemblyCatalog {
                 options.add(new ItemStack(Items.BAMBOO));
                 var wood = GTMaterialRegistry.get("Wood");
                 listsHandle(options, wood);
-                early = new AssemblyHandles(wood, options);
+                early = new AssemblyHandles(wood, List.copyOf(options));
             }
             return early;
         }
@@ -133,15 +142,24 @@ public final class ToolAssemblyCatalog {
                             material, GTToolPatternRecipe.formMaterial(stick, MaterialPrefix.stick)))
                         accepted.add(stick);
                 listsHandle(accepted, handle);
-                return new AssemblyHandles(handle, accepted);
+                return new AssemblyHandles(handle, List.copyOf(accepted));
             });
         }
     }
 
-    private static List<ItemStack> copyStacks(List<ItemStack> templates) {
-        var copies = new ArrayList<ItemStack>(templates.size());
-        for (var template : templates) copies.add(template.copy());
-        return copies;
+    private static List<ItemStack> expandedToolDisplay(
+            GTToolType toolType, Map<GTToolType, List<ItemStack>> expandedTools) {
+        return expandedTools.computeIfAbsent(toolType, kind -> {
+            var sample = GTToolHelper.displayTool(kind);
+            if (sample.isEmpty()) return List.of();
+            var expanded = CraftingTools.expand(Ingredient.of(sample)).getItems();
+            var display = new ArrayList<ItemStack>(expanded.length);
+            for (var candidate : expanded) {
+                var usable = CraftingTools.displayStackFor(candidate);
+                if (!usable.isEmpty()) display.add(usable);
+            }
+            return List.copyOf(display);
+        });
     }
 
     private static void headAndHandle(
@@ -158,8 +176,7 @@ public final class ToolAssemblyCatalog {
             if (handles.defaultMaterial() == null) continue;
             var output = GTToolItem.create(type, head, handles.defaultMaterial());
             if (!output.isEmpty())
-                out.add(new ToolAssemblyInfo(
-                        type, List.of(List.of(stack), copyStacks(handles.templates())), output, true, null));
+                out.add(new ToolAssemblyInfo(type, List.of(List.of(stack), handles.templates()), output, true, null));
         }
     }
 
@@ -169,6 +186,7 @@ public final class ToolAssemblyCatalog {
             List<GTToolRecipes.Pattern> patterns,
             boolean head,
             HandleCandidates candidates,
+            Map<GTToolType, List<ItemStack>> expandedTools,
             Predicate<GTMaterial> filter) {
         for (int index = 0; index < patterns.size(); index++) {
             var pattern = patterns.get(index);
@@ -179,19 +197,7 @@ public final class ToolAssemblyCatalog {
                 var special = GTToolPatternRecipe.specialIngredient(type, pattern, letter);
                 if (special != null) fixed.put(letter, List.of(special.getItems()));
                 else if (pattern.tools().containsKey(letter)) {
-                    var sample = GTToolHelper.displayTool(pattern.tools().get(letter));
-                    if (sample.isEmpty()) {
-                        fixed.put(letter, List.of());
-                    } else {
-                        var expanded =
-                                CraftingTools.expand(Ingredient.of(sample)).getItems();
-                        var display = new ArrayList<ItemStack>(expanded.length);
-                        for (var candidate : expanded) {
-                            var usable = CraftingTools.displayStackFor(candidate);
-                            if (!usable.isEmpty()) display.add(usable);
-                        }
-                        fixed.put(letter, List.copyOf(display));
-                    }
+                    fixed.put(letter, expandedToolDisplay(pattern.tools().get(letter), expandedTools));
                 } else if (pattern.gate().items().containsKey(letter))
                     fixed.put(
                             letter, List.of(new ItemStack(pattern.gate().items().get(letter))));
@@ -227,7 +233,7 @@ public final class ToolAssemblyCatalog {
                 var inputs = new ArrayList<List<ItemStack>>();
                 for (String row : pattern.rows())
                     for (int x = 0; x < row.length(); x++)
-                        if (row.charAt(x) != ' ') inputs.add(copyStacks(slots.get(row.charAt(x))));
+                        if (row.charAt(x) != ' ') inputs.add(slots.get(row.charAt(x)));
                 out.add(new ToolAssemblyInfo(type, List.copyOf(inputs), output, false, pattern, index));
             }
         }

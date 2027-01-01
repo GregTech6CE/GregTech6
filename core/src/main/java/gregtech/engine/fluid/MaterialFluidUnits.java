@@ -60,7 +60,6 @@ public final class MaterialFluidUnits {
         put(map, "Wax", "liquid", "GenMolten_Wax", "molten.wax", U, 144);
         put(map, "WaxBee", "liquid", "GenMolten_WaxBee", "molten.waxbee", U, 144);
         put(map, "WaxParaffin", "liquid", "GenMolten_WaxParaffin", "molten.waxparaffin", U, 144);
-        put(map, "WaxPlant", "liquid", "GenMolten_WaxPlant", "molten.waxplant", U, 144);
         put(map, "Cryolite", "liquid", "GenLiquid_Cryolite", "cryolite", U, 144);
         put(map, "AluminiumFluoride", "liquid", "GenLiquid_AluminiumFluoride", "aluminiumfluoride", U, 144);
         put(map, "LithiumChloride", "liquid", "GenLiquid_LithiumChloride", "lithiumchloride", U, 144);

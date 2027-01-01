@@ -29,6 +29,47 @@ final class SyntheticRecipeFactoryTest {
     }
 
     @Test
+    void deduplicatesIndependentStacksButNotSynchronizedFrames() {
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var pair = iron.copyWithCount(2);
+        var marked = iron.copy();
+        StackData.putString(marked, "sample", "marked");
+        var seen = StackCompat.createTypeAndDataSet();
+        assertTrue(seen.add(iron));
+        assertFalse(seen.add(pair));
+        assertTrue(seen.add(marked));
+
+        var raw = List.of(ItemStack.EMPTY, iron, marked, iron.copy(), pair, pair.copy(), marked.copy());
+        var expected = List.of(iron, marked, pair);
+        var candidates = new SlotSpec.Candidates(raw, false);
+        assertEquals(expected, candidates.stacks());
+        assertEquals(expected, new SlotSpec.Tag(net.minecraft.tags.ItemTags.PLANKS, raw, false).previewStacks());
+        assertEquals(expected, new SlotSpec.Cycled(0, raw, false).indexStacks());
+        var frames = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron), new ItemStack(Items.IRON_NUGGET)),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron.copy()), new ItemStack(Items.IRON_BLOCK))));
+        assertEquals(2, frames.frameCount());
+
+        var spec = new CraftingDisplaySpec(
+                Mc.gregtechId("test/unit_candidates"),
+                "test",
+                GridShape.shapeless(1),
+                List.of(candidates),
+                new ItemStack(Items.IRON_NUGGET),
+                List.of(),
+                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                false,
+                true,
+                null,
+                null);
+        var backing = assertInstanceOf(ShapelessRecipe.class, SyntheticRecipeFactory.create(spec));
+        var items = backing.getIngredients().get(0).getItems();
+        assertEquals(2, items.length);
+        assertTrue(ItemStack.matches(iron, items[0]));
+        assertTrue(ItemStack.matches(marked, items[1]));
+    }
+
+    @Test
     void buildsCompactAndFullGridShapedRecipesWithoutReopeningAnUnboundTag() {
         var stickTag = TagKey.create(Registries.ITEM, Mc.id("forge", "rods/wooden"));
         var compactGrid = GridShape.toNineGrid(
@@ -84,28 +125,6 @@ final class SyntheticRecipeFactoryTest {
         assertTrue(pinned.getIngredients().get(0).isEmpty());
         assertFalse(pinned.getIngredients().get(4).isEmpty());
         assertTrue(pinned.getIngredients().get(4).test(new ItemStack(Items.IRON_BLOCK)));
-    }
-
-    @Test
-    void independentCandidatesUseDataAndCountButDoNotCollapseLinkedFrames() {
-        var iron = new ItemStack(Items.IRON_INGOT);
-        var pair = iron.copyWithCount(2);
-        var marked = iron.copy();
-        StackData.putString(marked, "sample", "marked");
-        var seen = StackCompat.createTypeAndDataSet();
-        assertTrue(seen.add(iron));
-        assertFalse(seen.add(pair));
-        assertTrue(seen.add(marked));
-
-        var raw = List.of(ItemStack.EMPTY, iron, marked, iron.copy(), pair, pair.copy(), marked.copy());
-        var expected = List.of(iron, marked, pair);
-        assertEquals(expected, new SlotSpec.Candidates(raw, false).stacks());
-        assertEquals(expected, new SlotSpec.Tag(net.minecraft.tags.ItemTags.PLANKS, raw, false).displayStacks());
-        assertEquals(expected, new SlotSpec.Cycled(0, raw, false).indexStacks());
-        var frames = new CycleSpec.CorrelatedFrames(List.of(
-                new CycleSpec.CorrelatedFrames.Frame(List.of(iron), new ItemStack(Items.IRON_NUGGET)),
-                new CycleSpec.CorrelatedFrames.Frame(List.of(iron.copy()), new ItemStack(Items.IRON_BLOCK))));
-        assertEquals(2, frames.frameCount());
     }
 
     @Test

@@ -18,6 +18,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.SpecialOreBlocks;
 import gregtech.content.worldgen.SurfaceFloraRules;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
+import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
 import gregtech.engine.material.ItemMaterialForms;
@@ -61,6 +62,10 @@ public final class MaterialItemCompositions {
         VanillaUnificationLoader.register();
         VanillaCompositionLoader.register();
         VanillaMaterialCorrections.register();
+        // Input identities only: neither a composition prefix nor a preferred output.
+        var prismarine = GTMaterialRegistry.get("Prismarine");
+        ItemMaterialForms.register(Items.PRISMARINE_SHARD, MaterialPrefix.dust, prismarine);
+        ItemMaterialForms.register(Items.PRISMARINE_CRYSTALS, MaterialPrefix.gem, prismarine);
     }
 
     private static void registerBedrockFlowerCompositions() {
@@ -196,20 +201,14 @@ public final class MaterialItemCompositions {
     }
 
     private static void registerSingleItemMaterials() {
-        ItemMaterialRegistry.register(
-                item("gt6ce:dry_bark"), gregtech.engine.material.GTMaterialRegistry.get("Bark"), GTValues.U / 2);
+        ItemMaterialRegistry.register(item("gt6ce:dry_bark"), GTMaterialRegistry.get("Bark"), GTValues.U / 2);
         for (var row : gregtech.content.recipe.OriginalSingleItemCatalog.COMPOUNDS) {
             ItemMaterialRegistry.register(
-                    item("gt6ce:" + row.item()),
-                    gregtech.engine.material.GTMaterialRegistry.get(row.material()),
-                    GTValues.U / 9);
+                    item("gt6ce:" + row.item()), GTMaterialRegistry.get(row.material()), GTValues.U / 9);
         }
-        ItemMaterialRegistry.register(
-                item("gt6ce:scrap_meat"), gregtech.engine.material.GTMaterialRegistry.get("MeatRaw"), 2 * GTValues.U);
-        MaterialUnification.FOOD_BARS.forEach((material, path) -> registerForm(
-                item("gt6ce:" + path),
-                MaterialPrefix.ingot,
-                gregtech.engine.material.GTMaterialRegistry.get(material)));
+        ItemMaterialRegistry.register(item("gt6ce:scrap_meat"), GTMaterialRegistry.get("MeatRaw"), 2 * GTValues.U);
+        MaterialUnification.FOOD_BARS.forEach((material, path) ->
+                registerForm(item("gt6ce:" + path), MaterialPrefix.ingot, GTMaterialRegistry.get(material)));
     }
 
     private static void registerCapsuleCells() {

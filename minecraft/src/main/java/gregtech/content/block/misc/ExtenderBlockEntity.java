@@ -1,15 +1,19 @@
 package gregtech.content.block.misc;
 
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.machine.ControlPanel;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Extender/bridge state for covers, routed capabilities, machine controls and signals. */
 public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRelayBlockEntity
-        implements gregtech.api.platform.machine.MachineControl.Provider,
+        implements MachineControl.Provider,
                 gregtech.engine.sensor.ProgressSources.Provider,
                 gregtech.content.cover.PanelCoverHost,
                 gregtech.engine.inventory.BlockContents {
@@ -53,16 +57,28 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     @Override
     public net.minecraft.world.item.ItemStack removeCover(Direction side) {
         var stack = getCover(side);
+        if (stack.isEmpty()) return stack;
         covers[side.ordinal()] = net.minecraft.world.item.ItemStack.EMPTY;
         return panels.removed(side, stack);
     }
 
     @Override
-    public void dropContents() {
-        for (var side : Direction.values()) {
-            gregtech.engine.inventory.BlockContents.drop(this, getCover(side));
-            covers[side.ordinal()] = net.minecraft.world.item.ItemStack.EMPTY;
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        for (int i = 0; i < covers.length; i++) {
+            var cover = covers[i];
+            covers[i] = net.minecraft.world.item.ItemStack.EMPTY;
+            if (emitDrops && !cover.isEmpty()) {
+                gregtech.content.cover.CoverDrops.dropCover(
+                        this, gregtech.content.cover.CoverStackData.detached(cover));
+            }
         }
+    }
+
+    @Override
+    public void dropContents() {
+        var drops = covers.clone();
+        java.util.Arrays.fill(covers, net.minecraft.world.item.ItemStack.EMPTY);
+        for (var stack : drops) gregtech.engine.inventory.BlockContents.drop(this, stack);
     }
 
     private void saveCovers(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
@@ -72,14 +88,14 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         saveCovers(tag, lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         for (var side : Direction.values())
             covers[side.ordinal()] = NbtCompat.readItem(tag.getCompound("gt_cover_" + side.ordinal()), lookup);
         panels.loaded();
@@ -89,6 +105,11 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         saveCovers(tag, lookup);
+    }
+
+    @Override
+    protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        readMachine(tag, lookup);
     }
 
     @Override
@@ -156,19 +177,14 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
         return universal();
     }
 
-    private <T> T controlOperation(
-            Direction side,
-            T absent,
-            java.util.function.Function<gregtech.api.platform.machine.MachineControl, T> operation) {
-        if (!universal() || level == null || isRemoved()) return absent;
+    private <T> T withControlTarget(Direction side, T absent, Function<Target, T> operation) {
+        if (!canRead() || !universal()) return absent;
         var visited = CONTROLS.get();
         if (!visited.add(this)) return absent;
         try {
             var destination = target(side);
             if (destination == null || !level.hasChunkAt(destination.position())) return absent;
-            var control = gregtech.api.platform.machine.MachineControl.find(
-                    level.getBlockEntity(destination.position()), destination.side());
-            return control == null ? absent : operation.apply(control);
+            return operation.apply(destination);
         } finally {
             visited.remove(this);
             if (visited.isEmpty()) CONTROLS.remove();
@@ -176,25 +192,18 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     }
 
     private long progressOperation(Direction side, boolean maximum) {
-        if (!universal() || level == null || isRemoved()) return 0;
-        var visited = CONTROLS.get();
-        if (!visited.add(this)) return 0;
-        try {
-            var destination = target(side);
-            if (destination == null || !level.hasChunkAt(destination.position())) return 0;
+        return withControlTarget(side, 0L, destination -> {
             var progress = gregtech.engine.sensor.ProgressSources.find(
                     level.getBlockEntity(destination.position()), destination.side());
-            return progress == null ? 0 : maximum ? progress.maximum() : progress.value();
-        } finally {
-            visited.remove(this);
-            if (visited.isEmpty()) CONTROLS.remove();
-        }
+            return progress == null ? 0L : maximum ? progress.maximum() : progress.value();
+        });
     }
 
     @Override
     public gregtech.engine.sensor.ProgressSources.Access progressSource(Direction side) {
         if (!universal() || (((SourceExtenderBlock) getBlockState().getBlock()).spec().bridge && side == null))
             return null;
+        connect();
         // Advertise the read-only face, not a cached endpoint or live machine-control feature.
         // Each observation retains progressOperation's cycle, removal and unloaded guards.
         return new gregtech.engine.sensor.ProgressSources.Access() {
@@ -211,50 +220,17 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     }
 
     @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+    public MachineControl machineControl(Direction side) {
         if (!universal() || (((SourceExtenderBlock) getBlockState().getBlock()).spec().bridge && side == null))
             return null;
-        return new gregtech.api.platform.machine.MachineControl() {
-
-            // Resolve feature queries just like commands: targets can disappear, change or form a cycle.
-            public boolean available() {
-                return controlOperation(side, false, control -> control.available());
-            }
-
-            public boolean supportsSwitch() {
-                return controlOperation(side, false, control -> control.supportsSwitch());
-            }
-
-            public boolean supportsProgress() {
-                return controlOperation(side, false, control -> control.supportsProgress());
-            }
-
-            public boolean supportsMode() {
-                return controlOperation(side, false, control -> control.supportsMode());
-            }
-
-            public int mode() {
-                return controlOperation(side, 0, control -> control.mode());
-            }
-
-            public int setMode(int value) {
-                return controlOperation(side, 0, control -> control.setMode(value));
-            }
-
-            public boolean enabled() {
-                return controlOperation(side, false, control -> control.enabled());
-            }
-
-            public boolean setEnabled(boolean value) {
-                return controlOperation(side, false, control -> control.setEnabled(value));
-            }
-
-            public boolean running() {
-                return controlOperation(side, false, control -> control.running());
-            }
-
-            public boolean active() {
-                return controlOperation(side, false, control -> control.active());
+        connect();
+        return new ControlPanel.Relay(context) {
+            @Override
+            protected <T> T forward(T absent, Function<MachineControl, T> operation) {
+                return withControlTarget(side, absent, destination -> {
+                    var control = MachineControl.find(level.getBlockEntity(destination.position()), destination.side());
+                    return control == null ? absent : operation.apply(control);
+                });
             }
 
             public long progress() {
@@ -320,9 +296,12 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
         });
     }
 
-    public void tickSignals() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         panels.beforeTick();
+        if (!canMutate()) return;
         panels.afterTick();
+        if (!canMutate()) return;
         boolean changed = false;
         for (var side : Direction.values()) {
             int value = signal(side);

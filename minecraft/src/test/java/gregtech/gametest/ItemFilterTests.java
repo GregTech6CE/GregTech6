@@ -14,11 +14,13 @@ import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsItemRouter;
 import gregtech.content.logistics.LogisticsNetwork;
 import gregtech.content.material.Materials;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTToolItems;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.FilterMenu;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.Set;
@@ -141,7 +143,7 @@ public final class ItemFilterTests {
         var tank = (CompoundTag) NbtCompat.saveItem(CreativeFluidTankData.createStack(lava, lookup), lookup);
         tank.putInt("Slot", 53);
         rows.add(tank);
-        var loading = new FilterBlockEntity(pure.getBlockPos(), pure.getBlockState());
+        var loading = MachineDefinition.finish(new FilterBlockEntity(pure.getBlockPos(), pure.getBlockState()));
         NbtCompat.loadBlockEntity(loading, old, lookup);
         helper.assertTrue(loading.fluidTemplate(17) == Fluids.WATER && loading.fluidTemplate(53) == Fluids.LAVA,
                 "legacy creative tanks migrate with the load lookup before the level is attached");
@@ -364,15 +366,68 @@ public final class ItemFilterTests {
         helper.assertTrue("plate".equals(filter.selectedPrefix())
                         && !filter.permitsItem(gemPlate) && !filter.logisticsItemFilter().matches(gemPlate),
                 "a pane sample selects only its primary plate prefix");
-        var empty = GTItems.getStack(MaterialPrefix.bulletGtSmall, Materials.Empty);
-        helper.assertTrue(!empty.isEmpty() && FilterRules.prefix(empty).isEmpty()
-                        && !FilterRules.matchesPrefix("bulletGtSmall", empty),
-                "an empty casing is not a usable bullet form");
         helper.assertTrue("blockIngot".equals(FilterRules.prefix(new ItemStack(Items.IRON_BLOCK)))
                         && "capcellcon".equals(FilterRules.prefix(item("fluid_cell_tin")))
                         && "pipeTiny".equals(FilterRules.prefix(item("pipe_tiny_steel")))
                         && "pipeMedium".equals(FilterRules.prefix(item("item_pipe_medium_brass"))),
                 "declared blocks and the logistics-only cell and pipe shapes keep their prefixes");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void prefixFilterKeepsEmptyProjectileTemplatesAcrossReloads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var filter = placeFilter(helper, "filter_oredict");
+        var target = filter.getBlockPos().north();
+        level.setBlockAndUpdate(target, Blocks.BARREL.defaultBlockState());
+        var barrel = (Container) level.getBlockEntity(target);
+        var input = BlockCapabilities.itemHandler(filter, Direction.SOUTH);
+        var player = GameTestPlayers.menuPlayer(helper);
+        player.setPos(filter.getBlockPos().getCenter());
+        var menu = new FilterMenu(1, player.getInventory(), filter);
+        for (var prefix : new MaterialPrefix[] {MaterialPrefix.arrowGtWood, MaterialPrefix.bulletGtSmall}) {
+            var carrier = GTItems.getStack(prefix, Materials.Empty);
+            var ammo = GTItems.getStack(prefix, Materials.Iron);
+            filter.clearFilter();
+            menu.setCarried(carrier);
+            menu.clicked(0, 0, ClickType.PICKUP, player);
+            helper.assertTrue(!carrier.isEmpty() && !ammo.isEmpty() && prefix.getName().equals(filter.selectedPrefix())
+                            && filter.logisticsItemFilter().matches(carrier)
+                            && ItemMaterialForms.usableFormOf(carrier) == null,
+                    "the menu reserves the carrier's family without making it usable ammunition: " + prefix);
+
+            var old = new CompoundTag();
+            var rows = new ListTag();
+            var entry = (CompoundTag) NbtCompat.saveItem(carrier, lookup);
+            entry.putInt("Slot", 0);
+            rows.add(entry);
+            old.put("gt.filter_templates", rows);
+            for (boolean blacklist : new boolean[] {false, true}) {
+                old.putBoolean("gt.blacklist", blacklist);
+                filter.clearFilter();
+                NbtCompat.loadBlockEntity(filter, old, lookup);
+                var saved = NbtCompat.saveWithoutMetadata(filter, lookup);
+                helper.assertTrue(saved.getList("gt.filter_templates", 10).size() == 1,
+                        "resaving the old filter keeps its carrier: " + prefix);
+                filter.clearFilter();
+                NbtCompat.loadBlockEntity(filter, saved, lookup);
+                helper.assertTrue(filter.blacklist() == blacklist
+                                && ItemStack.matches(filter.templates().getItem(0), carrier),
+                        "the mode and original carrier survive a second load: " + prefix);
+
+                var cobble = new ItemStack(Items.COBBLESTONE);
+                var denied = blacklist ? ammo : cobble;
+                var allowed = blacklist ? cobble : ammo;
+                helper.assertTrue(ItemStack.matches(input.insertItem(0, denied.copy(), false), denied)
+                                && barrel.isEmpty(),
+                        "the filtered side must return " + denied + " unchanged for " + prefix);
+                helper.assertTrue(input.insertItem(0, allowed.copy(), false).isEmpty()
+                                && ItemStack.matches(barrel.getItem(0), allowed),
+                        "the filtered side must transfer " + allowed + " to the barrel for " + prefix);
+                barrel.clearContent();
+            }
+        }
         helper.succeed();
     }
 

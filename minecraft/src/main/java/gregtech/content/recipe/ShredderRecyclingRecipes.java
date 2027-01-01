@@ -6,11 +6,14 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.registry.GTBlocks;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.VanillaUnificationDefinitions;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
@@ -77,17 +80,26 @@ public final class ShredderRecyclingRecipes {
             if (!RecoveryFormCatalog.shredder(PrefixRegistry.sourceName(entry.getKey()))) continue;
             var blockPrefix = entry.getValue().getBlockDelegate();
             if (blockPrefix == null) continue;
-            for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
-                if (material.has(MaterialProperty.ANTIMATTER)) continue;
-                var input = gregtech.content.registry.GTBlocks.getStack(blockPrefix, material);
-                if (!(input.getItem() instanceof BlockItem)) continue;
-                var data = ItemMaterialRegistry.base(input.getItem()).orElse(null);
-                publishStatic(
-                        prepare(input, data, new RecyclableForm(null, PrefixRegistry.sourceName(entry.getKey()))));
-            }
+            for (GTMaterial material : GTMaterialRegistry.allMaterials()) publishBlock(blockPrefix, material);
+        }
+        // The funnel packs native blocks even when a vanilla target owns the unified form.
+        // Only those overlapping dust blocks need their own plan, not every blockDust.
+        for (var target : VanillaUnificationDefinitions.blockTargets()) {
+            if (target.blockPrefix().equals(BlockMaterialPrefix.blockDust.getName()))
+                publishBlock(
+                        BlockMaterialPrefix.blockDust,
+                        GTMaterialRegistry.get(target.materialName()).resolve());
         }
         Mc.logger().info("Registered {} GT6 shredder recycling recipes (skipped: {})", ENTRIES.size(), SKIP_REASONS);
         return ENTRIES.size();
+    }
+
+    private static void publishBlock(BlockMaterialPrefix prefix, GTMaterial material) {
+        if (material.has(MaterialProperty.ANTIMATTER)) return;
+        var input = GTBlocks.getStack(prefix, material);
+        if (!(input.getItem() instanceof BlockItem)) return;
+        var data = ItemMaterialRegistry.base(input.getItem()).orElse(null);
+        publishStatic(prepare(input, data, new RecyclableForm(null, PrefixRegistry.sourceName(prefix.getName()))));
     }
 
     /** Rebuilds only tag-derived rows; explicit startup rows stay in the captured recipe baseline. */

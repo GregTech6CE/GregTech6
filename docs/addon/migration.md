@@ -26,6 +26,10 @@
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
 
+## 1.21.0 物品形态与成分
+
+`AddonItems.composition(stack).prefix()` 仍表示成分声明的前缀，不能用于推断加工身份。原版海晶碎片、海晶砂粒和玻璃板都有物理成分，但此字段仍为空串；三者的本征形态分别是 `dust/Prismarine`、`gem/Prismarine`、`plate/Glass`。玻璃板的额外投料用途不会改变成分或本征形态。
+
 ## 1.20.0 平台流体值对象迁移
 
 本次变更不兼容旧源码和二进制签名，不影响存档与网络格式。请同时更新公共 API（`1.20.0`）与目标平台 SDK，将 `AddonFluids` 和 `AddonRecipes` 调用中的加载器原生 `FluidStack` 替换为 `gregtech.api.addon.platform.AddonFluidStack`，再重新编译。

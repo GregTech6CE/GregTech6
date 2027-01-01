@@ -15,7 +15,8 @@ import net.minecraft.network.chat.Component;
 
 /** Explicit viewer aliases: no attempt to rediscover them by scanning every item tag. */
 class MachineEmiIngredient implements EmiIngredient {
-    private final List<EmiStack> alternatives;
+    final List<EmiStack> alternatives;
+    private List<EmiStack> countedStacks;
     private final LongSupplier clock;
     private long amount;
     private float chance = 1;
@@ -41,7 +42,7 @@ class MachineEmiIngredient implements EmiIngredient {
             renderedSource = source;
             renderedAmount = amount;
             renderedChance = chance;
-            rendered = source.copy().setAmount(source.getAmount() * amount).setChance(chance);
+            rendered = EmiSlots.counted(source, amount).setChance(chance);
         }
         return rendered;
     }
@@ -60,7 +61,14 @@ class MachineEmiIngredient implements EmiIngredient {
 
     @Override
     public List<EmiStack> getEmiStacks() {
-        return alternatives;
+        // EMI reads the parent amount for the tree but each stack for inventory availability.
+        // Never mutate shared unit stacks when a different recipe requests a different amount.
+        if (amount == 1) return alternatives;
+        if (countedStacks == null)
+            countedStacks = alternatives.stream()
+                    .map(stack -> EmiSlots.counted(stack, amount))
+                    .toList();
+        return countedStacks;
     }
 
     @Override
@@ -75,6 +83,7 @@ class MachineEmiIngredient implements EmiIngredient {
 
     @Override
     public EmiIngredient setAmount(long amount) {
+        if (this.amount != amount) countedStacks = null;
         this.amount = amount;
         return this;
     }
@@ -109,7 +118,7 @@ class MachineEmiIngredient implements EmiIngredient {
         }
         var tooltip = new ArrayList<ClientTooltipComponent>();
         tooltip.add(EmiTooltipComponents.of(Component.translatable("tooltip.emi.accepts")));
-        tooltip.add(EmiTooltipComponents.getIngredientTooltipComponent(alternatives));
+        tooltip.add(EmiTooltipComponents.getIngredientTooltipComponent(getEmiStacks()));
         tooltip.addAll(decorated().getTooltip());
         return tooltip;
     }

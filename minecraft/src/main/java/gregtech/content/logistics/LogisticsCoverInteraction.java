@@ -56,7 +56,7 @@ public final class LogisticsCoverInteraction {
 
     /** A filtered item bus keeps its template until another item replaces it. */
     public static boolean setItemFilter(LogisticsCovers covers, Direction face, ItemStack template) {
-        ItemStack cover = covers.get(face);
+        ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
         if (template == null
                 || template.isEmpty()
@@ -78,7 +78,7 @@ public final class LogisticsCoverInteraction {
     }
 
     public static boolean clearItemFilter(LogisticsCovers covers, Direction face) {
-        ItemStack cover = covers.get(face);
+        ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
         if (type == null || !type.filtered() || type.channel() != LogisticsCoverType.Channel.ITEM) return false;
         StackData.remove(cover, ITEM_FILTER);
@@ -88,7 +88,7 @@ public final class LogisticsCoverInteraction {
 
     /** A filtered fluid bus keeps its sample until another fluid replaces it. */
     public static boolean setFluidFilter(LogisticsCovers covers, Direction face, FluidAmount sample) {
-        ItemStack cover = covers.get(face);
+        ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
         if (sample == null
                 || sample.isEmpty()
@@ -104,7 +104,7 @@ public final class LogisticsCoverInteraction {
     }
 
     public static boolean clearFluidFilter(LogisticsCovers covers, Direction face) {
-        ItemStack cover = covers.get(face);
+        ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
         if (type == null || !type.filtered() || type.channel() != LogisticsCoverType.Channel.FLUID) return false;
         StackData.remove(cover, FLUID_FILTER);
@@ -113,7 +113,7 @@ public final class LogisticsCoverInteraction {
     }
 
     public static boolean cyclePriority(LogisticsCovers covers, Direction face) {
-        ItemStack cover = covers.get(face);
+        ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
         if (type == null || !type.usesPriority()) return false;
         int previousValue = value(cover);
@@ -123,7 +123,7 @@ public final class LogisticsCoverInteraction {
     }
 
     public static boolean cycleTargetStackSize(LogisticsCovers covers, Direction face) {
-        ItemStack cover = covers.get(face);
+        ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
         if (type == null || !type.targetStackSize()) return false;
         int previousValue = value(cover);
@@ -166,7 +166,8 @@ public final class LogisticsCoverInteraction {
             if (!level.isClientSide && covers.attach(face, held) && !player.getAbilities().instabuild) held.shrink(1);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        ItemStack installed = covers.get(face);
+        boolean crowbar = GTToolHelper.matchesTool(held, GTToolType.CROWBAR);
+        ItemStack installed = crowbar ? covers.get(face) : covers.active(face);
         if (installed.isEmpty()) return InteractionResult.PASS;
         LogisticsCoverType installedType = LogisticsCoverType.of(installed);
         if (installedType == null) return InteractionResult.PASS;
@@ -174,7 +175,6 @@ public final class LogisticsCoverInteraction {
             if (!level.isClientSide) describe(player, installed);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        boolean crowbar = GTToolHelper.matchesTool(held, GTToolType.CROWBAR);
         boolean screwdriver = GTToolHelper.isScrewdriver(held);
         boolean cutter = GTToolHelper.isWireCutter(held);
         boolean softHammer = GTToolHelper.matchesTool(held, GTToolType.SOFT_HAMMER);

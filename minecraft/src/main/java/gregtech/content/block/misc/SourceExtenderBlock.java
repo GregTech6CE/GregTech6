@@ -2,9 +2,12 @@ package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.logistics.ExtenderSpec;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.*;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -89,15 +92,13 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ExtenderBlockEntity(pos, state);
+        return GTBlockEntities.EXTENDER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        return !level.isClientSide && type == gregtech.content.registry.GTBlockEntities.EXTENDER.get()
-                ? (world, pos, current, blockEntity) -> ((ExtenderBlockEntity) blockEntity).tickSignals()
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.EXTENDER.get());
     }
 
     @Override
@@ -150,18 +151,19 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof ExtenderBlockEntity host) {
-            host.dropContents();
-            level.updateNeighborsAt(pos, this);
-        }
-        super.onRemove(state, level, pos, next, moving);
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                ExtenderBlockEntity.class,
+                () -> level.updateNeighborsAt(pos, this),
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new ItemStack(this));
     }

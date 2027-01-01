@@ -134,6 +134,7 @@ public class BottleCrateBlockEntity extends CoveredBlockEntity {
         CompoundTag data = removedInventory == null
                 ? gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess())
                 : removedInventory.copy();
+        gregtech.content.cover.ComponentCoverFallback.forItem(this, data);
         if (!data.getCompound(BOTTLES_KEY).getList("Items", 10).isEmpty()) {
             data.putString("id", "gt6ce:bottle_crate");
             BlockEntityData.write(result, data);

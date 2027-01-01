@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,7 +15,7 @@ public final class ChargingCraftingTableBlock extends AdvancedCraftingTableBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ChargingCraftingTableBlockEntity(pos, state);
+        return GTBlockEntities.CHARGING_CRAFTING_TABLE.get().create(pos, state);
     }
 
     @Override

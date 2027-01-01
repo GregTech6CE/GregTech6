@@ -2,10 +2,13 @@ package gregtech.content.block.tool;
 
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.content.cover.CoverHostBlock;
 import gregtech.content.cover.CoverHostHooks;
 import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -131,17 +134,13 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, Tool
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BumbliaryBlockEntity(pos, state);
+        return GTBlockEntities.BUMBLIARY.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide
-                ? null
-                : (l, p, s, be) -> {
-                    if (be instanceof BumbliaryBlockEntity machine) machine.serverTick();
-                };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.BUMBLIARY.get());
     }
 
     @Override
@@ -195,25 +194,73 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, Tool
      * the machine hands its whole inventory out when it disappears - a player's break, a piston or an
      * explosion alike - and a running machine ({@code mLife > 0}) kills every bee on the way out, so a
      * broken bumbliary never gives a live queen back.
-     *
-     * <p>Both paths call {@code dropContents()}, which empties the inventory: a player's break hits
-     * {@link #onPlayerWillDestroy} first and {@link #onRemove} then finds nothing left, so nothing can
-     * be duplicated. {@code onRemove} is the one that covers pistons and explosions, exactly like the
-     * other port containers.</p>
      */
     @Override
-    protected void onPlayerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof BumbliaryBlockEntity machine) {
-            machine.dropContents();
-        }
+    public boolean onDestroyedByPlayer(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            boolean willHarvest,
+            net.minecraft.world.level.material.FluidState fluid) {
+        return CoverHostHooks.onDestroyedByPlayer(
+                level,
+                pos,
+                player,
+                willHarvest,
+                () -> super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid));
+    }
+
+    @Override
+    public boolean canDropFromExplosion(
+            BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return CoverHostHooks.canDropFromExplosion(
+                state, level, pos, explosion, () -> super.canDropFromExplosion(state, level, pos, explosion));
+    }
+
+    @Override
+    public void onBlockExploded(
+            BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        CoverHostHooks.onBlockExploded(
+                state, level, pos, explosion, () -> super.onBlockExploded(state, level, pos, explosion));
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BumbliaryBlockEntity machine) {
-            machine.dropContents();
-        }
-        super.onRemove(state, level, pos, newState, moved);
+        CoverHostHooks.onRemove(
+                state,
+                level,
+                pos,
+                newState,
+                () -> MachineRemoval.drop(
+                        state,
+                        level,
+                        pos,
+                        newState,
+                        BumbliaryBlockEntity.class,
+                        () -> super.onRemove(state, level, pos, newState, moved)));
+    }
+
+    @Override
+    public void playerDestroy(
+            Level level,
+            Player player,
+            BlockPos pos,
+            BlockState state,
+            @Nullable BlockEntity blockEntity,
+            ItemStack tool) {
+        CoverHostHooks.playerDestroy(
+                level,
+                player,
+                pos,
+                blockEntity,
+                () -> super.playerDestroy(level, player, pos, state, blockEntity, tool));
+    }
+
+    @Override
+    public List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+        return CoverHostHooks.drops(state, builder, super.getDrops(state, builder));
     }
 
     /**

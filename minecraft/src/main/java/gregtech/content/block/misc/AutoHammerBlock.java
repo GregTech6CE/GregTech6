@@ -1,7 +1,11 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ScrewdriverUseTarget;
+import gregtech.engine.tool.ShiftToolTarget;
 import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -14,10 +18,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-public class AutoHammerBlock extends AutoToolBlock implements ScrewdriverUseTarget {
+public class AutoHammerBlock extends AutoToolBlock implements ScrewdriverUseTarget, ShiftToolTarget {
     public AutoHammerBlock(Properties properties) {
         this(properties, 32, 2);
     }
@@ -28,13 +34,24 @@ public class AutoHammerBlock extends AutoToolBlock implements ScrewdriverUseTarg
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AutoHammerBlockEntity(pos, state);
+        return GTBlockEntities.AUTO_HAMMER.get().create(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.AUTO_HAMMER.get());
     }
 
     @Override
     public InteractionResult useScrewdriver(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return useBlock(state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    public boolean supportsShiftTool(GTToolType tool) {
+        return tool == GTToolType.MONKEY_WRENCH;
     }
 
     @Override

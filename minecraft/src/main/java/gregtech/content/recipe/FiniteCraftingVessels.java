@@ -7,35 +7,58 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /** Native examples for fluid-content ingredients, never for recipes consuming the vessel itself. */
 final class FiniteCraftingVessels {
+    private record CacheKey(int amount, List<Fluid> fluids) {}
+
+    private static volatile List<Item> cachedEmptyVessels;
+    // Cached templates are shared internally and must only be exposed to callers via copyAll().
+    private static final Map<CacheKey, List<ItemStack>> EXAMPLES_CACHE = new ConcurrentHashMap<>();
+
     private FiniteCraftingVessels() {}
+
+    static void clearCache() {
+        cachedEmptyVessels = null;
+        EXAMPLES_CACHE.clear();
+    }
 
     static List<ItemStack> examples(Fluid... fluids) {
         return examples(1000, fluids);
     }
 
     static List<ItemStack> examples(int amount, Fluid... fluids) {
-        var empty = new ArrayList<ItemStack>();
-        // Keep the familiar tin cell first, then include every native vessel that really fits.
-        add(empty, "fluid_cell_tin");
-        for (var spec : PortableFluidContainerSpec.values())
-            if (spec != PortableFluidContainerSpec.CELL_TIN) add(empty, "fluid_" + spec.id());
-        for (var band : WoodenBucketCatalog.BANDS)
-            add(empty, WoodenBucketCatalog.itemId(band, WoodenBucketCatalog.empty()));
-        empty.add(new ItemStack(Items.BUCKET));
-        var result = new ArrayList<ItemStack>();
+        return examples(amount, emptyVessels(), fluids);
+    }
+
+    static List<ItemStack> examples(int amount, List<Item> empty, Fluid... fluids) {
+        var validFluids = new ArrayList<Fluid>(fluids.length);
         for (var fluid : fluids) {
-            if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+            if (fluid != null && fluid != Fluids.EMPTY) validFluids.add(fluid);
+        }
+        // Only cache when using the full cached empty-vessel list (GT vessels registered), so
+        // early bucket-only calls and custom test lists cannot freeze or alias EXAMPLES_CACHE.
+        boolean cacheable = empty == cachedEmptyVessels && empty.size() > 1;
+        var key = new CacheKey(amount, List.copyOf(validFluids));
+        if (cacheable) {
+            var cached = EXAMPLES_CACHE.get(key);
+            if (cached != null) return copyAll(cached);
+        }
+
+        var result = new ArrayList<ItemStack>();
+        for (var fluid : validFluids) {
             var required = FluidAmount.of(fluid, amount);
-            for (var vessel : empty) {
-                var handler = StackCompat.fluidHandler(vessel.copy());
+            for (var vesselItem : empty) {
+                var handler = StackCompat.fluidHandler(new ItemStack(vesselItem));
                 if (handler == null || handler.fill(required, GTFluidHandler.FluidAction.EXECUTE) != amount) continue;
                 var filled = handler.getContainer().copy();
                 var before = StackCompat.fluidContained(filled);
@@ -50,15 +73,42 @@ final class FiniteCraftingVessels {
             }
         }
         if (result.isEmpty()) throw new IllegalStateException("No finite crafting vessel for requested fluids");
-        return List.copyOf(result);
+        var templates = List.copyOf(result);
+        if (cacheable) {
+            EXAMPLES_CACHE.put(key, templates);
+        }
+        return copyAll(templates);
+    }
+
+    private static List<Item> emptyVessels() {
+        var cached = cachedEmptyVessels;
+        if (cached != null) return cached;
+        var empty = new ArrayList<Item>();
+        // Keep the familiar tin cell first, then include every native vessel that really fits.
+        add(empty, "fluid_cell_tin");
+        for (var spec : PortableFluidContainerSpec.values())
+            if (spec != PortableFluidContainerSpec.CELL_TIN) add(empty, "fluid_" + spec.id());
+        for (var band : WoodenBucketCatalog.BANDS)
+            add(empty, WoodenBucketCatalog.itemId(band, WoodenBucketCatalog.empty()));
+        empty.add(Items.BUCKET);
+        var built = List.copyOf(empty);
+        // Only cache once GT vessels are registered so early unit tests do not freeze a bucket-only list.
+        if (built.size() > 1) cachedEmptyVessels = built;
+        return built;
+    }
+
+    private static List<ItemStack> copyAll(List<ItemStack> templates) {
+        var copies = new ArrayList<ItemStack>(templates.size());
+        for (var template : templates) copies.add(template.copy());
+        return List.copyOf(copies);
     }
 
     private static boolean sameFluid(FluidAmount first, FluidAmount second) {
         return StackCompat.sameFluid(first, second);
     }
 
-    private static void add(List<ItemStack> stacks, String path) {
+    private static void add(List<Item> items, String path) {
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
-        if (item != Items.AIR) stacks.add(new ItemStack(item));
+        if (item != Items.AIR) items.add(item);
     }
 }

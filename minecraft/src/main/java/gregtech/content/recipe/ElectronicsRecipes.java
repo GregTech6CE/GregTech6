@@ -24,16 +24,7 @@ public final class ElectronicsRecipes {
                 new CircuitCrystal(
                         "Diamond",
                         MaterialGroups.Diamond,
-                        List.of(
-                                "Diamond",
-                                "BlueDiamond",
-                                "GreenDiamond",
-                                "RedDiamond",
-                                "YellowDiamond",
-                                "PinkDiamond",
-                                "DiamondIndustrial",
-                                "ManaDiamond",
-                                "Diamantine")),
+                        List.of("Diamond", "PinkDiamond", "DiamondIndustrial", "Diamantine")),
                 new CircuitCrystal(
                         "Emerald",
                         MaterialGroups.Emerald,
@@ -184,7 +175,7 @@ public final class ElectronicsRecipes {
         // GT6 MultiItemTechnological + — the magical/enderium/signalum branch of the
         // circuit chain. The rows above cover GT6's copper/gold/platinum ladder; these were the items the
         // port registered with no way to make them (see docs/items-without-recipes.json).
-        String[] magicWires = {"Thaumium", "Manasteel", "Netherite"};
+        String[] magicWires = {"Thaumium", "Netherite"};
         for (String wire : magicWires) engrave("circuit_wire_magic", wire);
         engrave("circuit_wire_enderium", "Enderium");
         engrave("circuit_wire_signalum", "Signalum");

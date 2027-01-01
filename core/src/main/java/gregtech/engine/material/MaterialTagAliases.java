@@ -22,10 +22,9 @@ public final class MaterialTagAliases {
             "sulfur", "sulphur",
             "tungsten_steel", "tungstensteel",
             "wood_treated", "treated_wood",
-            "elven_elementium", "elementium",
             "fiery_steel", "fiery");
 
-    /** Alternate material spelling for the last segment of a tag path ({@code ingots/elven_elementium}). */
+    /** Alternate material spelling for the last segment of a tag path ({@code ingots/fiery_steel}). */
     public static String alternatePath(String path) {
         return nonCollidingAlternatePath(path, ignored -> false);
     }
@@ -41,7 +40,7 @@ public final class MaterialTagAliases {
         return alternate == null ? null : path.substring(0, slash + 1) + alternate;
     }
 
-    /** Alternate spelling of one material name ({@code elven_elementium} → {@code elementium}). */
+    /** Alternate spelling of one material name ({@code fiery_steel} → {@code fiery}). */
     public static String alternate(String materialName) {
         return ALTERNATE_SPELLINGS.get(materialName);
     }

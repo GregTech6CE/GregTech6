@@ -80,7 +80,7 @@ public class FluidSpringBlock extends CoveredBlock implements EntityBlock, Toolt
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         return List.of(packed(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
     }
 

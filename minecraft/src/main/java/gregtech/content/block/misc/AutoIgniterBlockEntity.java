@@ -21,7 +21,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
     }
 
     @Override
-    protected EnergyType energyType() {
+    public EnergyType energyType() {
         return GregTechTags.Energy.EU;
     }
 
@@ -38,14 +38,14 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
                 gregtech.engine.energy.MachineOverload.apply(this, size, energyType());
                 return 1;
             }
-            if (cooldown == 0 && energy < input() * 10) energy += size;
+            if (cooldown == 0 && storedEnergy() < input() * 10) energy.add(size);
             setChanged();
         }
         return 1;
     }
 
     @Override
-    public void tick() {
+    protected void operateTool() {
         if (level == null
                 || level.isClientSide
                 || !gregtech.content.tool.AutomaticToolRules.igniterDue(level.getGameTime())) return;
@@ -53,9 +53,10 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
             cooldown--;
             setChanged();
         }
-        if (stopped || energy == 0) return;
+        if (stopped || storedEnergy() == 0) return;
         var target = worldPosition.relative(facing());
-        long budget = gregtech.content.tool.AutomaticToolRules.igniterBudget(energy);
+        if (!level.hasChunkAt(target)) return;
+        long budget = gregtech.content.tool.AutomaticToolRules.igniterBudget(storedEnergy());
         boolean success = level.getBlockEntity(target) instanceof PoweredToolTarget tool
                 && tool.usePoweredIgniter(facing().getOpposite(), budget, quality());
         if (!success)
@@ -84,7 +85,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
         }
         if (success) level.playSound(null, target, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1, 1);
         lastIgnitionSucceeded = success;
-        energy = 0;
+        energy.restore(0);
         cooldown = gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS;
         setChanged();
     }
@@ -120,15 +121,15 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putInt("gt.cooldown", cooldown);
         tag.putBoolean("gt.last_ignition_success", lastIgnitionSucceeded);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         cooldown = Math.max(
                 0, Math.min(gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS, tag.getInt("gt.cooldown")));
         lastIgnitionSucceeded = tag.getBoolean("gt.last_ignition_success");

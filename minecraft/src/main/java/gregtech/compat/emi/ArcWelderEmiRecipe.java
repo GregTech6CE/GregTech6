@@ -84,11 +84,7 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
                 indexedInputs.add(EmiSlots.candidates(slotStacks, 1));
             }
         }
-        for (int f = 0; f < first.fluidInputs.length; f++) {
-            var fluid = first.fluidInputs[f];
-            if (fluid == null || fluid.isEmpty()) continue;
-            indexedInputs.add(ingredients.fluidIngredient(first, f));
-        }
+        ingredients.addFluidInputs(first, indexedInputs, indexedCatalysts);
 
         var indexedOutputs = new ArrayList<EmiStack>();
         for (TemplateVariant variant : variants) {

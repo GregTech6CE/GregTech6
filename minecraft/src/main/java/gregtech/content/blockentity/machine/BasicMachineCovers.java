@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.content.cover.ComponentCoverRuntime;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverAttachmentBehaviors;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverStackData;
@@ -11,7 +12,7 @@ import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.machine.RecipeProcessor;
+import gregtech.engine.machine.ControlPanel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -19,17 +20,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** Cover storage, controller inputs and attachment ticks of a basic machine. */
+/** Cover lifecycle, controller inputs and redstone outputs of a basic machine. */
 final class BasicMachineCovers {
-    private final BasicMachineBlockEntity machine;
+    private final MachineBlockEntity machine;
     private final CoverStore store;
-    private boolean controlStopped;
-    private long coverTicks;
-    private final byte[] externalSignals = new byte[6];
-    private boolean successful;
-    private boolean workPossible;
+    private final ControlPanel control;
 
-    BasicMachineCovers(BasicMachineBlockEntity machine) {
+    <T extends MachineBlockEntity & RecipePanels> BasicMachineCovers(T machine, ControlPanel control) {
+        this.control = control;
         this.machine = machine;
         this.store = new CoverStore(machine);
     }
@@ -40,6 +38,10 @@ final class BasicMachineCovers {
 
     ItemStack get(Direction side) {
         return store.get(side);
+    }
+
+    private ItemStack activeCover(Direction side) {
+        return CoverAdmission.activeCover(machine, side);
     }
 
     boolean attach(Direction side, ItemStack stack) {
@@ -54,6 +56,18 @@ final class BasicMachineCovers {
         store.drop();
     }
 
+    void clear(boolean emitDrops) {
+        store.clear(emitDrops);
+    }
+
+    boolean shuttered(Direction side) {
+        return store.shuttered(side);
+    }
+
+    boolean coverStopped() {
+        return store.stopped();
+    }
+
     void save(CompoundTag tag, HolderLookup.Provider lookup) {
         store.save(tag, lookup);
     }
@@ -62,118 +76,20 @@ final class BasicMachineCovers {
         store.load(tag, lookup);
     }
 
-    void releaseControl(ItemStack removed) {
-        var spec = MachineCoverSpec.of(removed);
-        if ((spec != null && !spec.detector()) || PanelCover.of(removed) == PanelCover.STATUS) {
-            controlStopped = false;
-            machine.updateAdjacentToggleableEnergySources();
-        }
-    }
-
-    boolean stopped() {
-        return controlStopped;
-    }
-
-    boolean setStopped(boolean stopped) {
-        boolean changed = controlStopped != stopped;
-        controlStopped = stopped;
-        return changed;
-    }
-
-    int externalSignal(Direction side) {
-        return externalSignals[side.ordinal()] & 15;
-    }
-
-    void setExternalSignal(Direction side, int strength) {
-        if (externalSignals[side.ordinal()] != (byte) strength) {
-            externalSignals[side.ordinal()] = (byte) strength;
-            machine.setChanged();
-        }
-    }
-
-    void saveControl(CompoundTag tag) {
-        tag.putBoolean("gt.control_stopped", controlStopped);
-        int packed = 0;
-        for (int i = 0; i < externalSignals.length; i++) packed |= (externalSignals[i] & 15) << (4 * i);
-        tag.putInt("gt.external_signals", packed);
-        tag.putLong("gt.cover_ticks", coverTicks);
-    }
-
-    void loadControl(CompoundTag tag) {
-        controlStopped = tag.getBoolean("gt.control_stopped");
-        int packed = tag.getInt("gt.external_signals");
-        for (int i = 0; i < externalSignals.length; i++) externalSignals[i] = (byte) ((packed >>> (4 * i)) & 15);
-        coverTicks = Math.max(0, tag.getLong("gt.cover_ticks"));
-        clearWorkState();
-    }
-
-    boolean successful() {
-        return successful;
-    }
-
-    void setSuccessful(boolean completed) {
-        successful = completed;
-    }
-
-    void clearWorkState() {
-        successful = false;
-        workPossible = false;
-    }
-
-    MachineCoverSpec.State state(boolean running, boolean active, long totalWork) {
-        return new MachineCoverSpec.State(workPossible || totalWork > 0, running, active, successful);
-    }
-
-    void refreshWorkPossible(Level level, RecipeProcessor processor, boolean inventoryChanged) {
-        boolean needed = false;
-        for (ItemStack stack : store.faces()) {
+    boolean needsWorkProbe() {
+        if (!store.hasCovers()) return false;
+        for (var side : Direction.values()) {
+            var stack = activeCover(side);
             var spec = MachineCoverSpec.of(stack);
             if (spec == MachineCoverSpec.POSSIBLE
                     || spec == MachineCoverSpec.AUTOMATIC
-                    || PanelCover.of(stack) == PanelCover.STATUS) {
-                needed = true;
-                break;
-            }
+                    || PanelCover.of(stack) == PanelCover.STATUS) return true;
         }
-        if (!needed) {
-            workPossible = false;
-            return;
-        }
-        if (processor.totalWork() > 0) {
-            workPossible = true;
-            return;
-        }
-        if (!inventoryChanged && level.getGameTime() % 12 != 0) return;
-        workPossible = false;
-        var evaluation = processor.evaluation();
-        workPossible = evaluation != null && evaluation.parallel() > 0 && evaluation.cost() != null;
-    }
-
-    boolean switchesAllowRunning(Level level, BlockPos pos) {
-        if (level == null) return !controlStopped;
-        var state = machine.coverState();
-        boolean controlled = false;
-        boolean allowed = true;
-        for (Direction side : Direction.values()) {
-            var stack = machine.getCover(side);
-            var spec = MachineCoverSpec.of(stack);
-            if (spec == null || spec.detector()) continue;
-            controlled = true;
-            BlockPos neighbor = pos.relative(side);
-            int signal =
-                    Math.max(level.hasChunkAt(neighbor) ? level.getSignal(neighbor, side) : 0, externalSignal(side));
-            allowed = spec.allows(state, signal, MachineCoverSpec.inverted(stack), coverTicks);
-        }
-        if (controlled && controlStopped == allowed) {
-            controlStopped = !allowed;
-            machine.setChanged();
-            machine.updateAdjacentToggleableEnergySources();
-        }
-        return !controlStopped;
+        return false;
     }
 
     void beginTick() {
-        coverTicks++;
+        control.beginTick();
         machine.panels().beforeTick();
     }
 
@@ -182,22 +98,29 @@ final class BasicMachineCovers {
         for (Direction side : Direction.values()) {
             String id = coverId(side);
             if (id == null) continue;
+            if (!machine.canMutate()) return;
             switch (id) {
                 case CoverItems.PUMP, CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
                     ComponentCoverRuntime.tick(machine, side, level.getGameTime());
                 // The drain and vent use the persisted machine clock in place of the GT6 global clock.
-                case CoverAttachmentBehaviors.DRAIN ->
-                    CoverAttachmentBehaviors.tickDrain(level, pos, side, machine, coverTicks);
+                case CoverAttachmentBehaviors.DRAIN -> {
+                    var sink = machine.componentFluids(side);
+                    if (sink != null) CoverAttachmentBehaviors.tickDrain(machine, side, sink, control.ticks());
+                }
                 case CoverAttachmentBehaviors.AIR_VENT ->
-                    CoverAttachmentBehaviors.tickVent(level, pos, side, machine, coverTicks);
+                    CoverAttachmentBehaviors.tickVent(level, pos, side, machine.componentFluids(side), control.ticks());
+                default -> {
+                    continue;
+                }
             }
+            if (!machine.context.revalidate()) return;
         }
     }
 
     boolean hasRedstoneCover() {
         for (Direction side : Direction.values()) {
             String id = coverId(side);
-            var spec = MachineCoverSpec.of(machine.getCover(side));
+            var spec = MachineCoverSpec.of(activeCover(side));
             if (spec != null && spec.detector()) return true;
             if (CoverItems.REDSTONE_TORCH.equals(id) || CoverItems.REDSTONE_REPEATER.equals(id)) return true;
         }
@@ -207,7 +130,7 @@ final class BasicMachineCovers {
     int tagSelectorCircuit() {
         for (Direction side : Direction.values()) {
             if (!CoverItems.TAG_SELECTOR.equals(coverId(side))) continue;
-            ItemStack cover = machine.getCover(side);
+            ItemStack cover = activeCover(side);
             int tag = CoverItems.selectorTag(cover);
             if (tag >= 0) return tag;
             CompoundTag nbt = CoverStackData.read(cover);
@@ -219,20 +142,20 @@ final class BasicMachineCovers {
 
     boolean itemFilterPermits(Direction side, ItemStack candidate, Level level) {
         return CoverUtilityBehaviors.itemFilterPermits(
-                machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
+                activeCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
 
     boolean fluidFilterPermits(Direction side, FluidAmount candidate, Level level) {
         return CoverUtilityBehaviors.fluidFilterPermits(
-                machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
+                activeCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
 
     ItemStack itemFilter(Direction side, Level level) {
-        return CoverUtilityBehaviors.itemFilter(machine.getCover(side), level.registryAccess());
+        return CoverUtilityBehaviors.itemFilter(activeCover(side), level.registryAccess());
     }
 
     FluidAmount fluidFilter(Direction side, Level level) {
-        return CoverUtilityBehaviors.fluidFilter(machine.getCover(side), level.registryAccess());
+        return CoverUtilityBehaviors.fluidFilter(activeCover(side), level.registryAccess());
     }
 
     /**
@@ -243,7 +166,7 @@ final class BasicMachineCovers {
     boolean clickFilter(Direction side, ItemStack held, Level level, BlockPos pos) {
         String id = coverId(side);
         if (level == null || id == null || held == null || held.isEmpty()) return false;
-        ItemStack stack = machine.getCover(side);
+        ItemStack stack = activeCover(side);
         if (CoverUtilityBehaviors.FILTER_ITEM.equals(id)) {
             return CoverUtilityBehaviors.clickItemFilter(stack, held, level, () -> syncCover(level, pos));
         }
@@ -263,7 +186,7 @@ final class BasicMachineCovers {
         if (!CoverUtilityBehaviors.FILTER_ITEM.equals(id) && !CoverUtilityBehaviors.FILTER_FLUID.equals(id))
             return false;
         if (level != null && level.isClientSide) return true;
-        action.apply(machine.getCover(side));
+        action.apply(activeCover(side));
         syncCover(level, pos);
         return true;
     }
@@ -274,6 +197,6 @@ final class BasicMachineCovers {
     }
 
     private String coverId(Direction side) {
-        return CoverItems.behavior(machine.getCover(side));
+        return CoverItems.behavior(activeCover(side));
     }
 }

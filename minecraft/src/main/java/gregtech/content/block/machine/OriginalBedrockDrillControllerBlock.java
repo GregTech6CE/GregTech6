@@ -5,6 +5,7 @@ import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -63,25 +64,25 @@ public final class OriginalBedrockDrillControllerBlock extends CoveredBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BedrockDrillControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new BedrockDrillControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.BEDROCK_DRILL.get()) return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> BedrockDrillControllerBlockEntity.serverTick(
-                tickLevel, tickPos, tickState, (BedrockDrillControllerBlockEntity) blockEntity);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.BEDROCK_DRILL.get());
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill) drill.dropContents();
-        super.onRemove(state, level, pos, next, moving);
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                BedrockDrillControllerBlockEntity.class,
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
@@ -91,7 +92,7 @@ public final class OriginalBedrockDrillControllerBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
         ItemStack stack = new ItemStack(this);
         if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
                 instanceof BedrockDrillControllerBlockEntity drill) {

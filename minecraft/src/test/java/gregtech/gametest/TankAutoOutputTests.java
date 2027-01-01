@@ -3,28 +3,39 @@ package gregtech.gametest;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 
+import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.block.machine.CreativeFluidTankBlock;
 import gregtech.content.block.machine.TankBlock;
+import gregtech.content.blockentity.energy.PumpBlockEntity;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverStackData;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTanks;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.bridge.platform.Mc;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
@@ -123,6 +134,122 @@ public final class TankAutoOutputTests {
         tick(source);
         helper.assertTrue(amount(source) == 0 && amount(receiver) == 625, "opening both drums allows the push");
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void drumCannotBeDrainedAgainFromItsOwnReceiver(GameTestHelper helper) {
+        var source = placeDrum(helper, new BlockPos(2, 2, 2));
+        fill(helper, source, "Water", 500);
+        source.toggleAutoOutput();
+        checkPartialDelivery(helper, source, source.fluidToolHandler(Direction.NORTH, false));
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void aDrumHarvestedByItsReceiverOnlyCarriesTheUndeliveredFluid(GameTestHelper helper) {
+        var level = helper.getLevel();
+        checkHarvestDuringDelivery(helper, 1, source -> {
+            // A loot preview must not turn a subsequent no-drop removal into a harvest.
+            Block.getDrops(source.getBlockState(), level, source.getBlockPos(), source);
+            level.destroyBlock(source.getBlockPos(), false);
+        }, false);
+        checkHarvestDuringDelivery(helper, 2, source -> level.destroyBlock(source.getBlockPos(), true), true);
+        checkHarvestDuringDelivery(helper, 3, source -> {
+            Block.dropResources(source.getBlockState(), level, source.getBlockPos(), source);
+            level.removeBlock(source.getBlockPos(), false);
+        }, true);
+        helper.succeed();
+    }
+
+//? if >=1.21.1 {
+    /*@GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void deferredDrumHarvestHonorsDropCancellation(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var amounts = new java.util.ArrayList<Long>();
+        Consumer<BlockDropsEvent> cancel = event -> {
+            if (event.getLevel() == level && event.getPos().equals(pos)) {
+                for (var drop : event.getDrops()) {
+                    var data = BlockEntityData.read(drop.getItem());
+                    if (data != null) amounts.add(data.getCompound("gt.tank").getLong("Amount"));
+                }
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(BlockDropsEvent.class, cancel);
+        try {
+            checkHarvestDuringDelivery(helper, 2, source -> level.destroyBlock(source.getBlockPos(), true), false);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancel);
+        }
+        helper.assertTrue(amounts.equals(java.util.List.of(375L)), "Wrong fluid in the final drop event: " + amounts);
+        helper.succeed();
+    }
+*///?}
+
+    private static void checkHarvestDuringDelivery(
+            GameTestHelper helper, int x, Consumer<TankBlockEntity> breakSource, boolean expectDrop) {
+        var level = helper.getLevel();
+        var source = placeDrum(helper, new BlockPos(x, 2, 2));
+        fill(helper, source, "Water", 500);
+        source.toggleAutoOutput();
+        var sourcePos = source.getBlockPos();
+        var state = source.getBlockState();
+        var receiver = MachineDefinition.finish(new TankBlockEntity(sourcePos.below(), state) {
+            @Override
+            public int fill(FluidAmount resource, FluidAction action) {
+                int accepted = super.fill(resource.withAmount(Math.min(125, resource.amountInt())), action);
+                if (action.execute()) breakSource.accept(source);
+                return accepted;
+            }
+        });
+        level.setBlockAndUpdate(sourcePos.below(), state);
+        level.setBlockEntity(receiver);
+        source.tick();
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(sourcePos),
+                entity -> entity.getItem().is(state.getBlock().asItem()));
+        helper.assertTrue(amount(receiver) == 125 && drops.size() == (expectDrop ? 1 : 0),
+                "The drum must only drop on harvest, with the receiver keeping its partial receipt");
+        if (!expectDrop) return;
+        var data = BlockEntityData.read(drops.get(0).getItem());
+        long left = data == null ? 0 : data.getCompound("gt.tank").getLong("Amount");
+        helper.assertTrue(left == 375, "The harvested drum retained " + left + " mB instead of 375");
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void pumpCannotBeDrainedAgainFromItsOwnReceiver(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("rotational_pump_bronze")).defaultBlockState()
+                .setValue(PumpBlock.FACING, Direction.EAST));
+        var pump = (PumpBlockEntity) level.getBlockEntity(pos);
+        pump.tankForInspection().setFluid(GTFluids.amount("Water", 500));
+        checkPartialDelivery(helper, pump, null);
+        helper.succeed();
+    }
+
+    private static void checkPartialDelivery(GameTestHelper helper, MachineBlockEntity source, GTFluidHandler tap) {
+        var level = helper.getLevel();
+        var pos = source.getBlockPos().below();
+        var state = GTTanks.DRUM_BRONZE.get().defaultBlockState();
+        var pipe = BlockCapabilities.fluidHandler(source, Direction.NORTH);
+        helper.assertTrue(pipe != null && pipe.drain(500, SIMULATE).amount() == 500, "Missing source fluid");
+        var receiver = MachineDefinition.finish(new TankBlockEntity(pos, state) {
+            @Override
+            public int fill(FluidAmount resource, FluidAction action) {
+                if (action.execute()) {
+                    helper.assertTrue(pipe.drain(500, EXECUTE).isEmpty(), "Receiver drained the same offer by pipe");
+                    if (tap != null)
+                        helper.assertTrue(tap.drain(resource, EXECUTE).isEmpty(), "Receiver drained the same offer by tap");
+                }
+                return super.fill(resource.withAmount(Math.min(125, resource.amountInt())), action);
+            }
+        });
+        level.setBlockAndUpdate(pos, state);
+        level.setBlockEntity(receiver);
+        source.tick();
+        helper.assertTrue(amount(receiver) == 125 && pipe.drain(500, SIMULATE).amount() == 375,
+                "Delivery must debit exactly the accepted amount and reopen the pipe");
     }
 
     @GameTest(template = "test_empty", batch = "tank_auto_output")

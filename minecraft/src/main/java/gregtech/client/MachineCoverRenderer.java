@@ -2,7 +2,7 @@ package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import gregtech.bridge.client.GTBakedModel;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
@@ -10,12 +10,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 
 /** Flush covers on the host's block face, with separate texture layers and no protruding plate. */
-public final class MachineCoverRenderer implements BlockEntityRenderer<BasicMachineBlockEntity> {
+public final class MachineCoverRenderer implements BlockEntityRenderer<MachineBlockEntity> {
     public MachineCoverRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
     public void render(
-            BasicMachineBlockEntity be,
+            MachineBlockEntity be,
             float partial,
             PoseStack pose,
             MultiBufferSource buffers,

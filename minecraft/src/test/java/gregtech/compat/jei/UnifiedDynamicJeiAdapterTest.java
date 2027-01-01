@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -22,6 +23,9 @@ import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.content.data.MachineRecipeMaps;
+import gregtech.engine.material.MaterialUnification;
+import gregtech.engine.recipe.Recipe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,10 +35,12 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IIngredientConsumer;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -386,6 +392,24 @@ final class UnifiedDynamicJeiAdapterTest {
     }
 
     @Test
+    void machineSlotShowsAnAlreadyPresentPreferredStackOnlyOnce() {
+        var preferred = new ItemStack(Items.IRON_INGOT, 2);
+        var alias = new ItemStack(Items.GOLD_INGOT, 2);
+        var recipe = new Recipe(new ItemStack[] {alias}, null, null, null, null, 20, 16, 0)
+                .withViewerInputAlternatives(0, List.of(alias, preferred));
+        var category = new RecipeMapCategory(mock(IGuiHelper.class), MachineRecipeMaps.Centrifuge, preferred);
+        var builder = mock(IRecipeLayoutBuilder.class);
+        var slot = mock(IRecipeSlotBuilder.class);
+        when(builder.addSlot(RecipeIngredientRole.INPUT, 0, 0)).thenReturn(slot);
+        try (var unification = mockStatic(MaterialUnification.class)) {
+            unification.when(() -> MaterialUnification.canonical(any(ItemStack.class))).thenReturn(preferred);
+            category.indexRecipes(() -> category.setRecipe(builder, recipe, mock(IFocusGroup.class)));
+        }
+        verify(slot).addItemStacks(argThat(items -> items.size() == 2
+                && ItemStack.matches(items.get(0), preferred) && ItemStack.matches(items.get(1), alias)));
+    }
+
+    @Test
     void displayOverridesPreserveFullCandidatesAndTagListsAndMonotonicLayoutSteps() {
         var iron = new ItemStack(Items.IRON_INGOT);
         var gold = new ItemStack(Items.GOLD_INGOT);
@@ -405,9 +429,9 @@ final class UnifiedDynamicJeiAdapterTest {
                 GridShape.shapeless(3),
                 List.of(
                         new SlotSpec.Cycled(0, List.of(iron, gold), false),
-                        new SlotSpec.Candidates(List.of(hammerA, hammerB), true),
+                        new SlotSpec.Candidates(List.of(hammerA, hammerB, hammerA.copy()), true),
                         new SlotSpec.Tag(
-                                net.minecraft.tags.ItemTags.PLANKS, List.of(oakPlanks, sprucePlanks), false)),
+                                net.minecraft.tags.ItemTags.PLANKS, List.of(oakPlanks, oakPlanks.copy(), sprucePlanks), false)),
                 ironSword,
                 List.of(ironSword, goldSword),
                 TransferPolicy.DISPLAY_ONLY,

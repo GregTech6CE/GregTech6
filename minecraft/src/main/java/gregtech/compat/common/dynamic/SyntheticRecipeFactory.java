@@ -164,10 +164,10 @@ public final class SyntheticRecipeFactory {
     }
 
     private static @Nullable Ingredient explicit(List<ItemStack> stacks) {
-        return stacks.isEmpty()
-                ? null
-                : Ingredient.of(
-                        stacks.stream().map(stack -> stack.copyWithCount(1)).toArray(ItemStack[]::new));
+        // Different display amounts still represent a single crafting cell.
+        var members = StackCompat.createTypeAndDataSet();
+        for (var stack : stacks) members.add(stack.copyWithCount(1));
+        return members.isEmpty() ? null : Ingredient.of(members.toArray(ItemStack[]::new));
     }
 
     private static final class DisplayOnlyCraftingRecipe extends GTCustomCraftingRecipe {

@@ -49,16 +49,6 @@ public final class GregTechConfig {
         return builder.defineBoolean(key, defaultValue, description);
     }
 
-    /** How fluid moves between the pipes of one component. */
-    public enum FluidDistribution {
-        /** Original per-tick local diffusion; unchanged behaviour. */
-        LOCAL,
-        /** Level each component's per-channel fill over a spanning tree. */
-        BALANCED,
-        /** Treat each component's per-channel tanks as one virtual pool for endpoint fill/drain. */
-        SHARED
-    }
-
     public enum Worldgen {
         NEXUS("nexus", false, "Generate the Nexus."),
         GEOLOGY(
@@ -136,18 +126,7 @@ public final class GregTechConfig {
             COMMON,
             "performance.fluid_idle_scheduling",
             true,
-            "Skip the server tick for fluid pipes that are completely idle: no stored fluid, no backflow mask, no covers and no residual heat. Distribution math and timing are unchanged; disable to tick every loaded pipe for comparison and diagnosis.");
-    private static final Supplier<FluidDistribution> FLUID_DISTRIBUTION = COMMON.defineEnum(
-            "fluid.distribution",
-            FluidDistribution.LOCAL,
-            "How fluid moves between the pipes of one component.",
-            "LOCAL (default): original GT6 per-tick six-neighbour diffusion. Each pipe moves fluid one hop toward its local target level and pressure share.",
-            "BALANCED: every 10 ticks, level the component per fluid over a spanning tree. Filters, shutters and either blocked pump direction cut the component; pressure valve, drain and air vent hosts are excluded. Machine and cauldron pushes stay per tick, and pressureShare is not used.",
-            "SHARED: endpoint fill/drain acts on the whole component while each pipe tank remains the only storage. Local diffusion stays for machine pushes. Pressure valve hosts are excluded.",
-            "Changing this mode affects runtime distribution only; stored fluids are not migrated.");
-
-    /** Set only by runtime tests that need a mode different from the loaded config file. */
-    private static FluidDistribution fluidDistributionOverride;
+            "Skip idle fluid pipes without covers. Residual heat is evaluated on demand. Disable to tick every loaded pipe for comparison and diagnosis.");
 
     private static Boolean tanksRequireFluidToolsOverride;
     private static volatile Boolean toolMergingOverride;
@@ -495,16 +474,6 @@ public final class GregTechConfig {
 
     public static boolean fluidIdleScheduling() {
         return FLUID_IDLE_SCHEDULING.getAsBoolean();
-    }
-
-    public static FluidDistribution fluidDistribution() {
-        FluidDistribution override = fluidDistributionOverride;
-        return override != null ? override : FLUID_DISTRIBUTION.get();
-    }
-
-    /** Runtime tests only: pin the mode without rewriting the config file; {@code null} clears it. */
-    public static void overrideFluidDistributionForTesting(FluidDistribution mode) {
-        fluidDistributionOverride = mode;
     }
 
     /** Runtime tests only: override {@link Rule#TANKS_REQUIRE_FLUID_TOOLS} without rewriting config files. */

@@ -164,7 +164,7 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof SandwichBlockEntity sandwich) {
             ItemStack drop = sandwich.consumeDrop();
             return drop.isEmpty() ? List.of() : List.of(drop);
@@ -173,12 +173,13 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    protected void baseOnRemove(
+            BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich) {
             ItemStack drop = sandwich.consumeDrop();
             if (!drop.isEmpty()) popResource(level, pos, drop);
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.baseOnRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

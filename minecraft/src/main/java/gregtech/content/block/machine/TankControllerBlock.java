@@ -4,7 +4,9 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.multiblock.TankValveParameters;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.MachineRotationType;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -67,6 +69,9 @@ public class TankControllerBlock extends CoveredDirectionalBlock
         if (gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit))
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         if (level.getBlockEntity(pos) instanceof MultiblockTankControllerBlockEntity tank && tank.isStructureOk()) {
+            if (gregtech.engine.fluid.FluidContainerInteraction.isEmptyTankBlockItem(player.getItemInHand(hand))) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
             if (level.isClientSide) return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
             return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, tank.fluidHandler());
         }
@@ -96,18 +101,14 @@ public class TankControllerBlock extends CoveredDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
-        return new MultiblockTankControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new MultiblockTankControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> {
-            if (blockEntity instanceof MultiblockTankControllerBlockEntity controller)
-                MultiblockTankControllerBlockEntity.serverTick(tickLevel, tickPos, tickState, controller);
-        };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MULTIBLOCK_TANK.get());
     }
 
     @Override
@@ -121,7 +122,7 @@ public class TankControllerBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         ItemStack result = new ItemStack(this);
         if (context.getOptionalParameter(

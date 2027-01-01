@@ -21,7 +21,7 @@ public final class ToolAssemblyRules {
         for (var form : forms) {
             if (form == null || form.prefix() == null || !form.material().isValid()) return null;
             // A gem tip alone cannot stand in for a head with its iron base.
-            if (!form.equals(FormIdentity.item(form.prefix(), form.material()))) return null;
+            if (!form.hasStandardStructure()) return null;
             GTMaterial material = form.material();
             if (form.prefix() == wanted) {
                 if (head != null || (!lens && !type.canUseHead(material))) return null;

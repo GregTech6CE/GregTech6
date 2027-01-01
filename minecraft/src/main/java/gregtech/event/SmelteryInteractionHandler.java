@@ -1,5 +1,6 @@
 package gregtech.event;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.HopperBlock;
 import gregtech.content.block.machine.QueueHopperBlock;
 import gregtech.content.block.machine.VesselInnerFaces;
@@ -41,9 +42,10 @@ public final class SmelteryInteractionHandler {
         ItemStack held = player.getItemInHand(event.hand());
         BlockHitResult hit = event.hitVec();
 
-        // Placing infrastructure must not pick up a casting or trigger a pour instead.
-        if (held.getItem() instanceof net.minecraft.world.item.BlockItem
-                && (blockEntity instanceof MoldBlockEntity || blockEntity instanceof MoldBasinBlockEntity)) return;
+        // Leave placement and the thermometer's onItemUseFirst to the held item on both sides.
+        if ((blockEntity instanceof MoldBlockEntity || blockEntity instanceof MoldBasinBlockEntity)
+                && (held.getItem() instanceof net.minecraft.world.item.BlockItem
+                        || Mc.gregtechId("quicksilver_thermometer").equals(Mc.itemId(held.getItem())))) return;
 
         if (blockEntity instanceof MoldBlockEntity mold) {
             if (event.level().isClientSide()) {
@@ -117,7 +119,6 @@ public final class SmelteryInteractionHandler {
             ItemStack held,
             Level level,
             BlockHitResult hit) {
-        if (held.getItem() instanceof net.minecraft.world.item.BlockItem) return InteractionResult.PASS;
         // Original ordinary activation works with any held item or unrelated GT tool.
         // Only the specific mold tools below take precedence. The held item is never
         // melted: a top click asks the adjacent crucible to pour.
@@ -206,7 +207,6 @@ public final class SmelteryInteractionHandler {
             ItemStack held,
             Level level,
             BlockHitResult hit) {
-        if (held.getItem() instanceof net.minecraft.world.item.BlockItem) return InteractionResult.PASS;
         // Original basin activation accepts any held item on top; the monkey wrench
         // keeps its dedicated auto-input toggle instead of picking up or pouring.
         if (topOrInnerFace(basin.getBlockState(), hit) && !GTToolHelper.matchesTool(held, GTToolType.MONKEY_WRENCH)) {

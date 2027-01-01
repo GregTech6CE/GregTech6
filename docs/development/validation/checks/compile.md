@@ -8,6 +8,8 @@
 
 直接复用主库的附属在自己的工程中对[主模组开发包](../../../addon/README.md#主模组开发包)编译。仅在需要该开发包时单独运行目标节点的 `addonDevJar`，普通测试编译不生成开发包。
 
+材料索引改动另运行 `./gradlew checkMaterialIndexes`。它通过各节点编译用 JDK 的 `jdeps` 检查 core、Forge 和 NeoForge 产出的类依赖，包括嵌套类。形态与成分索引不能互相依赖，也不能反向引用联查服务 `MaterialEquivalence` 或 `MaterialUnification`。各模块的 `test`（包括通过 `check` 运行时）只依赖本模块的 `verifyMaterialIndexes`，单独验证 core 无需编译游戏节点。注释、字符串与未使用的导入不构成类依赖；运行时准入另由行为测试验证。
+
 ## 注意事项
 
 - 编译通过不等于行为验证；世界、机器 tick、交互、渲染、Mixin、网络和可选集成仍需游戏内验证。

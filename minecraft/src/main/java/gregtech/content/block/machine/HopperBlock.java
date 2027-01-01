@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.HopperSpec;
@@ -200,31 +201,25 @@ public class HopperBlock extends CoveredDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new HopperBlockEntity(pos, state);
+        return GTBlockEntities.HOPPER.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        var expected = GTBlockEntities.HOPPER;
-        if (expected != null && type == expected.get()) {
-            return (BlockEntityTicker<T>) (BlockEntityTicker<HopperBlockEntity>) HopperBlockEntity::serverTick;
-        }
-        return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.HOPPER.get());
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof HopperBlockEntity hopper) {
-                hopper.dropContents();
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                HopperBlockEntity.class,
+                () -> super.baseOnRemove(state, level, pos, newState, isMoving));
     }
 
     @Override

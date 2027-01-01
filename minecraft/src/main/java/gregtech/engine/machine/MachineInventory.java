@@ -168,20 +168,4 @@ public final class MachineInventory implements GTFluidHandler.Delegating {
     public GTFluidHandler delegate() {
         return tanks.port();
     }
-
-    public FluidAmount toolDrain(FluidAmount resource, FluidAction action) {
-        return toolDrainHandler().drain(resource, action);
-    }
-
-    public FluidAmount toolDrain(int maxDrain, FluidAction action) {
-        return toolDrainHandler().drain(maxDrain, action);
-    }
-
-    public GTFluidHandler toolFillHandler() {
-        return tanks.toolFillHandler();
-    }
-
-    public GTFluidHandler toolDrainHandler() {
-        return tanks.toolDrainHandler();
-    }
 }

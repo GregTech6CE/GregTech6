@@ -65,6 +65,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -88,6 +89,73 @@ public final class PipePlacementTests {
     private static final String BATCH = "pipe_placement";
 
     private PipePlacementTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void offhandCuttersFollowTheSelectedConnectionPreview(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var hit = new BlockHitResult(new Vec3(pos.getX() + 0.875, pos.getY() + 0.5, pos.getZ()),
+                Direction.NORTH, pos, false);
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            for (var name : List.of("logistics_wire", "laser_fiber_wire")) {
+                level.setBlockAndUpdate(pos, block(name).defaultBlockState());
+                var cutter = GTToolHelper.displayTool(GTToolType.WIRE_CUTTER);
+                player.setItemInHand(InteractionHand.OFF_HAND, cutter);
+                var state = level.getBlockState(pos);
+                var outline = state.getShape(level, pos, CollisionContext.of(player));
+                helper.assertFalse(Shapes.joinIsNotEmpty(Shapes.block(), outline, BooleanOp.NOT_SAME),
+                        "offhand cutter can target the same edge as a main-hand cutter");
+                var spec = ToolInteractions.preview(state, cutter);
+                helper.assertTrue(spec != null && ToolInteractions.canApply(spec, state, level, pos, player, cutter,
+                        Direction.EAST), "preview allows east connection on " + name);
+                helper.assertFalse(player.gameMode.useItemOn(player, level, player.getMainHandItem(),
+                        InteractionHand.MAIN_HAND, hit).consumesAction(), "empty main hand passes");
+                var damage = cutter.getDamageValue();
+                player.gameMode.useItemOn(player, level, cutter, InteractionHand.OFF_HAND, hit);
+                helper.assertTrue(spec.activeFaces(level.getBlockState(pos)) == (1 << Direction.EAST.ordinal())
+                                && cutter.getDamageValue() == damage + 1, "offhand connects and pays once on " + name);
+                player.gameMode.useItemOn(player, level, cutter, InteractionHand.OFF_HAND, hit);
+                helper.assertTrue(spec.activeFaces(level.getBlockState(pos)) == 0
+                                && cutter.getDamageValue() == damage + 2, "offhand disconnects on " + name);
+            }
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void fluidPipeConductionMatchesPhysicalShape(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlockAndUpdate(pos, block("pipe_quadruple_bronze").defaultBlockState());
+        checkConduction(helper, pos, true);
+        var state = block("pipe_large_steel").defaultBlockState();
+        for (var side : Direction.values()) state = state.setValue(FluidPipeBlock.propFor(side), true);
+        level.setBlockAndUpdate(pos, state);
+        checkConduction(helper, pos, false);
+
+        var pipe = (FluidPipeBlockEntity) level.getBlockEntity(pos);
+        for (var side : Direction.values()) {
+            helper.assertTrue(pipe.attachCover(side, new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")))),
+                    "a shutter attaches on each face");
+        }
+        checkConduction(helper, pos, true);
+        pipe.removeCover(Direction.UP);
+        pipe.removeCover(Direction.EAST);
+        checkConduction(helper, pos, false);
+        clear(helper, pos);
+    }
+
+    private static void checkConduction(GameTestHelper helper, BlockPos pos, boolean full) {
+        var level = helper.getLevel();
+        var state = level.getBlockState(pos);
+        helper.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(state.getCollisionShape(level, pos)) == full,
+                "fixture has the expected collision volume");
+        helper.assertTrue(state.isRedstoneConductor(level, pos) == full,
+                "comparator updates must see the same solid volume as the physical shape");
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void connectorToolPreviewsReadEachRegisteredFace(GameTestHelper helper) {
@@ -183,23 +251,26 @@ public final class PipePlacementTests {
         helper.assertTrue(PipeGeometry.axleHalfOf(state) == axle, "axle half-width for " + state);
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    @GameTest(template = "test_empty", batch = BATCH, setupTicks = 3, timeoutTicks = 20)
     public static void fluidPipeCollisionTracksConnectionsAndCovers(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = at(helper, 2, 1, 2);
         var neighbor = pos.east();
         var medium = block("pipe_medium_steel").defaultBlockState();
         var open = medium.setValue(FluidPipeBlock.EAST, true);
+        var sink = FluidNetworkTests.drum(helper, neighbor.above());
         level.setBlock(pos, open, Block.UPDATE_CLIENTS);
-        level.setBlock(neighbor, medium.setValue(FluidPipeBlock.WEST, true), Block.UPDATE_CLIENTS);
+        level.setBlock(neighbor, medium.setValue(FluidPipeBlock.WEST, true).setValue(FluidPipeBlock.UP, true),
+                Block.UPDATE_CLIENTS);
         var pipe = (FluidPipeBlockEntity) level.getBlockEntity(pos);
         var wide = open.getCollisionShape(level, pos);
         // Inside the medium arm (4..12 px), outside the tiny arm (6..10 px) and beyond the core.
         var edge = Block.box(13, 4, 7, 15, 5, 9);
         helper.assertTrue(Shapes.joinIsNotEmpty(wide, edge, BooleanOp.AND), "the medium arm reaches its edge");
-        helper.assertTrue(pipe.fill(FluidAmount.of(Fluids.WATER, 80), FluidAction.EXECUTE) == 80, "fill the pipe");
-        helper.assertTrue(open.getCollisionShape(level, pos) == wide, "changing only the tank reuses the shape");
-        pipe.drain(80, FluidAction.EXECUTE);
+        helper.assertTrue(pipe.fill(FluidAmount.of(Fluids.WATER, 80), FluidAction.EXECUTE) == 80
+                        && FluidNetworkTests.amount(sink) == 80,
+                "water crosses the arm into the drum");
+        helper.assertTrue(open.getCollisionShape(level, pos) == wide, "flow alone reuses the cached shape");
 
         var tiny = block("pipe_tiny_steel").defaultBlockState();
         level.setBlock(neighbor, tiny.setValue(FluidPipeBlock.WEST, true), Block.UPDATE_CLIENTS);
@@ -220,7 +291,7 @@ public final class PipePlacementTests {
                 "the cover extends collision without changing the block state");
         helper.assertTrue(!pipe.removeCover(Direction.UP).isEmpty() && medium.getCollisionShape(level, pos) == core,
                 "removing the cover exposes the original cached core");
-        clear(helper, pos, neighbor);
+        clear(helper, pos, neighbor, sink.getBlockPos());
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)

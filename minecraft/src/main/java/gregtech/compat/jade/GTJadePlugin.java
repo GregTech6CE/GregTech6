@@ -9,9 +9,9 @@ import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.block.machine.SolidBurningBoxBlock;
 import gregtech.content.block.misc.DungeonPortalBlock;
 import gregtech.content.block.misc.DungeonPortalBlockEntity;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
@@ -65,10 +65,7 @@ public class GTJadePlugin implements IWailaPlugin {
                 CrucibleJadeProvider.INSTANCE, gregtech.content.blockentity.machine.MultiblockPortBlockEntity.class);
         registration.registerBlockDataProvider(MoldJadeProvider.INSTANCE, MoldBlockEntity.class);
         registration.registerBlockDataProvider(MoldJadeProvider.INSTANCE, MoldBasinBlockEntity.class);
-        registration.registerBlockDataProvider(BasicMachineJadeProvider.INSTANCE, BasicMachineBlockEntity.class);
-        registration.registerBlockDataProvider(
-                BasicMachineJadeProvider.INSTANCE,
-                gregtech.content.blockentity.machine.MultiblockPortBlockEntity.class);
+        registration.registerBlockDataProvider(BasicMachineJadeProvider.INSTANCE, MachineBlockEntity.class);
         registration.registerBlockDataProvider(EngineJadeProvider.INSTANCE, EngineBaseBlockEntity.class);
         registration.registerBlockDataProvider(BoilerJadeProvider.INSTANCE, BoilerTankBlockEntity.class);
         registration.registerBlockDataProvider(

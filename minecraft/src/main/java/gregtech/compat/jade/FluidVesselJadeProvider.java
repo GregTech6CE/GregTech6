@@ -2,11 +2,12 @@ package gregtech.compat.jade;
 
 import static gregtech.compat.jade.JadeCompatIds.UNIVERSAL_FLUID_STORAGE;
 
+import gregtech.api.machine.BlockFace;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
+import gregtech.engine.fluid.FluidUnits;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.*;
@@ -14,7 +15,7 @@ import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.fluid.JadeFluidObject;
 import snownee.jade.api.view.FluidView;
 
-/** Separate pipe fluid bars and barrel modes; no full save data or inventory mutation. */
+/** Pipe throughput, tank contents and barrel modes. */
 public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
     INSTANCE;
 
@@ -35,22 +36,18 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
             data.putBoolean("auto", creativeTank.isAutoOutput());
         } else if (accessor.getBlockEntity() instanceof TankBlockEntity tank) {
             data.putString("kind", "tank");
-            var stored = tank.getFluidTank();
+            var stored = tank.getFluidInTank(0);
             data.put(
                     "fluid",
                     FluidView.writeDefault(
-                            JadeFluidObject.of(stored.getFluidLong().fluid(), stored.getAmount()), stored.capacity()));
+                            JadeFluidObject.of(stored.fluid(), stored.amount()), tank.getTankCapacityLong(0)));
             data.putBoolean("auto", tank.isAutoOutput());
             data.putBoolean("sealed", tank.getSoftHammerState());
         } else if (accessor.getBlockEntity() instanceof FluidPipeBlockEntity pipe) {
-            data.putString("kind", "pipe");
-            var contents = new ListTag();
-            for (int i = 0; i < Math.min(4, pipe.getTanks()); i++) {
-                var fluid = pipe.getFluidInTank(i);
-                contents.add(FluidView.writeDefault(
-                        JadeFluidObject.of(fluid.fluid(), fluid.amount()), pipe.getTankCapacity(i)));
-            }
-            data.put("contents", contents);
+            var face = BlockFace.of(accessor.getHitResult().getDirection().ordinal());
+            data.putString("kind", "network_pipe");
+            data.putLong("flow", pipe.progressValue(face));
+            data.putLong("bandwidth", pipe.progressMaximum(face));
         } else return;
         tag.put("gt_vessel", data);
     }
@@ -65,8 +62,16 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
         }
         if (!accessor.getServerData().contains("gt_vessel")) return;
         var data = accessor.getServerData().getCompound("gt_vessel");
-        if (data.getString("kind").equals("creative_tank")) {
-            tooltip.remove(UNIVERSAL_FLUID_STORAGE);
+        tooltip.remove(UNIVERSAL_FLUID_STORAGE);
+        String kind = data.getString("kind");
+        if (kind.equals("network_pipe")) {
+            JadeText.detail(
+                    tooltip,
+                    "tooltip.gt6ce.pipe.flow",
+                    data.getLong("flow"),
+                    data.getLong("bandwidth"),
+                    FluidUnits.unit());
+        } else if (kind.equals("creative_tank")) {
             if (data.contains("fluid")) {
                 var view = JadeBars.readFluid(data.getCompound("fluid"));
                 if (view != null) {
@@ -74,8 +79,7 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
                             view,
                             Component.empty()
                                     .append(view.fluidName)
-                                    .append(Component.literal(
-                                            " (∞ " + gregtech.engine.fluid.FluidUnits.unit() + ")"))));
+                                    .append(Component.literal(" (∞ " + FluidUnits.unit() + ")"))));
                 }
             } else {
                 tooltip.add(JadeBars.progress(0, Component.translatable("gui.gt6ce.empty"), 0x7C629C));
@@ -86,8 +90,7 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
                             "jade.gt6ce.vessel.auto",
                             Component.translatable(
                                     "jade.gt6ce.vessel." + (data.getBoolean("auto") ? "enabled" : "disabled"))));
-        } else if (data.getString("kind").equals("tank")) {
-            tooltip.remove(UNIVERSAL_FLUID_STORAGE);
+        } else if (kind.equals("tank")) {
             var view = JadeBars.readFluid(data.getCompound("fluid"));
             if (view != null)
                 tooltip.add(JadeBars.fluid(
@@ -104,18 +107,6 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
             JadeText.add(
                     tooltip,
                     Component.translatable("jade.gt6ce.vessel." + (data.getBoolean("sealed") ? "sealed" : "unsealed")));
-        } else {
-            // Replace Jade's combined storage view so each physical tank has just one bar.
-            tooltip.remove(UNIVERSAL_FLUID_STORAGE);
-            var contents = data.getList("contents", CompoundTag.TAG_COMPOUND);
-            for (int i = 0; i < Math.min(4, contents.size()); i++) {
-                var view = JadeBars.readFluid(contents.getCompound(i));
-                if (view == null) continue;
-                Component label = view.overrideText != null
-                        ? view.overrideText
-                        : Component.translatable("jade.fluid", view.fluidName, view.current);
-                tooltip.add(JadeBars.fluid(view, label));
-            }
         }
     }
 

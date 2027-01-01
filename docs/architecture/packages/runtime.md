@@ -75,7 +75,7 @@ Block 处理放置、形状和交互分发；BlockEntity 保存实例状态、�
 
 公用入口不能在专用服务端加载 `net.minecraft.client` 类型。模型、Screen 和渲染初始化要沿已有客户端入口接入；不要把视觉修正顺手改成服务端规则。
 
-当前 `client.gui` 也包含 `BasicMachineContainerMenu`、`MachineMenuTransfers`、`SlotInput` 等双端使用的容器协议/逻辑。不能只因路径带 `client` 就把整个包限为客户端加载；逐类区分 Screen 与 Menu/Slot，后者仍须在服务端校验库存操作。
+双端使用的 `BasicMachineContainerMenu`、`MachineMenuTransfers`、`SlotInput` 位于 `engine.inventory.menu`，与客户端 Screen 分离。配方机菜单通过 `MachineMenuHost` 访问库存，操作由服务端校验。Jade 的 `BasicMachineJadeProvider` 仅在 `MachineBlockEntity` 上注册服务端回调，覆盖标准配方机、聚变堆和结构部件。部件只沿已有绑定查主控；通过 `MachineInspection` 取快照，不用菜单的可写槽处理器。
 
 GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../../development/gui-templates.md)，平台差异见[平台包](platforms.md)。
 

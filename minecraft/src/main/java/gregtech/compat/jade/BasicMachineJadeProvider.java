@@ -1,17 +1,17 @@
 package gregtech.compat.jade;
 
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.MachineInspection;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -27,18 +27,19 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
     static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath("gt6ce", "basic_machine");
     static final String DATA_KEY = "gt_machine";
 
-    static BasicMachineBlockEntity machine(BlockEntity entity) {
+    private static BlockEntity target(BlockEntity entity) {
         // Only use an existing binding. Inspection must not scan or form a multiblock.
         if (entity instanceof MultiblockPortBlockEntity port) entity = port.sensorTarget();
-        return entity instanceof BasicMachineBlockEntity machine ? machine : null;
+        return entity;
     }
 
     @Override
     public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
-        var machine = machine(accessor.getBlockEntity());
+        var entity = target(accessor.getBlockEntity());
+        var machine = ProtocolSlot.INSPECTION.find(entity, null);
         if (machine == null || machine.spec() == null) return;
         var spec = machine.spec();
-        var control = machine.machineControl(null);
+        var control = machine.inspectionStatus();
         var data = new CompoundTag();
         data.putString("unit", spec.energyType());
         data.putLongArray("energy", new long[] {spec.energyIn(), spec.energyInMin(), spec.energyInMax()});
@@ -47,7 +48,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         data.putBoolean("insufficient", machine.isEnergyInsufficient());
         // Fusion's controller counts ticks; ordinary machines count energy work.
         data.putBoolean(
-                "timed", machine instanceof gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity);
+                "timed", entity instanceof gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity);
         data.putBoolean("enabled", control.enabled());
         data.putBoolean("active", control.active());
         data.putLong("progress", control.progress());
@@ -59,27 +60,23 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
             data.putLong("basePower", details.power());
             data.putLong("baseDuration", details.duration());
         }
-        data.putInt("slots", machine.visibleInputSlots());
-        int occupied = 0;
-        for (int i = 0; i < machine.visibleInputSlots(); i++)
-            if (!machine.itemView().getStackInSlot(i).isEmpty()) occupied++;
-        data.putInt("occupied", occupied);
+        var contents = machine.inspectionItems();
+        data.putInt("slots", contents.slots());
+        data.putInt("occupied", contents.inputs().size());
 
-        var pending = new ListTag();
-        for (var item : machine.inspectionPendingItems()) pending.add(saveItem(item, accessor));
+        var pending = items(machine.inspectionPendingItems(), accessor);
         data.put("pendingItems", pending);
         data.putInt("more", Math.max(0, machine.inspectionPendingItemCount() - pending.size()));
         var pendingFluids = new ListTag();
         for (var fluid : machine.inspectionPendingFluids())
             pendingFluids.add(saveFluid(fluid, fluid.amount(), fluid.amount(), accessor));
         data.put("pendingFluids", pendingFluids);
-        data.put("inputItems", items(machine.itemView(), 0, machine.visibleInputSlots(), accessor));
-        data.put(
-                "outputItems", items(machine.itemView(), machine.visibleInputSlots(), machine.outputSlots(), accessor));
-        data.put("programItems", items(machine.autocraftingProgram(), 0, 1, accessor));
+        data.put("inputItems", items(contents.inputs(), accessor));
+        data.put("outputItems", items(contents.outputs(), accessor));
+        data.put("programItems", items(contents.program(), accessor));
         data.put("inputFluids", fluids(machine, true, accessor));
         data.put("outputFluids", fluids(machine, false, accessor));
-        if (machine instanceof CokeOvenControllerBlockEntity coke && !control.active() && control.progressMax() == 0) {
+        if (entity instanceof CokeOvenControllerBlockEntity coke && !control.active() && control.progressMax() == 0) {
             data.putBoolean("cokeHint", true);
             data.putBoolean("ignition", !coke.ignitionReady());
         }
@@ -87,32 +84,23 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         tag.put(DATA_KEY, data);
     }
 
-    private static ListTag items(GTItemHandler inventory, int first, int count, BlockAccessor accessor) {
+    private static ListTag items(List<ItemStack> stacks, BlockAccessor accessor) {
         var result = new ListTag();
-        for (int i = first; i < Math.min(inventory.getSlots(), first + count); i++) {
-            var stack = inventory.getStackInSlot(i);
-            if (!stack.isEmpty()) result.add(saveItem(stack, accessor));
-        }
+        for (var stack : stacks)
+            result.add(NbtCompat.saveItem(stack, accessor.getLevel().registryAccess()));
         return result;
     }
 
-    private static Tag saveItem(ItemStack stack, BlockAccessor accessor) {
-        return NbtCompat.saveItem(stack, accessor.getLevel().registryAccess());
-    }
-
-    private static ListTag fluids(BasicMachineBlockEntity machine, boolean input, BlockAccessor accessor) {
+    private static ListTag fluids(MachineInspection machine, boolean input, BlockAccessor accessor) {
         var result = new ListTag();
-        var tanks = input ? machine.getTanksInput() : machine.getTanksOutput();
-        if (tanks != null)
-            for (int i = 0; i < tanks.length; i++) {
-                var tank = tanks[i];
-                if (!tank.isEmpty())
-                    result.add(saveFluid(
-                            tank.getFluid(),
-                            tank.getAmount(),
-                            input ? tank.capacity() : machine.fluidOutputDisplayCapacity(i),
-                            accessor));
-            }
+        var map = machine.spec().recipeMap();
+        int first = input ? 0 : map.fluidInputTanks;
+        int count = input ? map.fluidInputTanks : map.fluidOutputTanks;
+        for (int i = first; i < first + count; i++) {
+            var fluid = machine.getFluidInTank(i);
+            if (!fluid.isEmpty())
+                result.add(saveFluid(fluid, fluid.amount(), machine.fluidDisplayCapacity(i), accessor));
+        }
         return result;
     }
 

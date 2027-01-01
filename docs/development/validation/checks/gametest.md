@@ -18,7 +18,15 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 ### 运行时覆盖与边界
 
-`ItemFilterTests` 覆盖幽灵槽逐槽切换精确匹配与仅匹配物品类型、菜单同步、旧档模式推断和拆放后的状态保留。用药水、不同材质的工具和带数据的物品检查侧面转运、白名单对物流倾倒的预留及流体匹配边界；材料形态过滤器只接受可识别的样品，不支持逐槽切换。
+`MachineRuntimeTests` 检查同实例卸载后的原生能力重查、工作台槽位和快门同时恢复，以及盖板掉落时旧端口已关闭。Forge 通过失效监听器立即重查；NeoForge 在失效回调中检查宿主状态，回调结束后再查缓存。直接调用生命周期钩子不等同于实际跨区块卸载。
+
+`MachineItemTransferTests` 通过加载器的容器适配和实体生成事件检查金属砧、粉末漏斗、两类漏斗、配方机和结构出口。部分接收时重入并拆机，实收与掉落之和必须等于原库存；模拟后换机、取出物不符、取消生成时不得吞物、改写物品种类或向新目标补发。另核对漏斗的单次额度、队列手动整理与矿车传输。共享垃圾池的重入、逐出与重载见 `GarbageDataTest`，垃圾场拆除后的旧句柄见 `FluidToolAccessTests`。
+
+`TankAutoOutputTests` 在储液桶和旋转泵的接收方回调中尝试再次抽液，核对部分接收、两种原生掉落入口、预览后无掉落拆除，并在 NeoForge 检查掉落事件收到扣量后的储液桶且可取消。`MoldDropTests` 验证浇铸期间第二个模具和管道不能再次取走同一份熔融材料。
+
+`ItemFilterTests` 覆盖幽灵槽逐槽切换精确匹配与仅匹配物品类型、菜单同步、旧档模式推断和拆放后的状态保留。用药水、不同材质的工具和带数据的物品检查侧面转运、白名单对物流倾倒的预留及流体匹配边界；材料形态过滤器只接受可识别的样品，不支持逐槽切换。空箭杆和空弹壳模板要验证旧档读取、再次保存、黑白名单侧面转运，并确认空载体仍不能用作弹药。
+
+`FilterCoverTests.machineShellDataFollowsThePlacementPolicy` 向掉落物写入混合载荷，核对默认空壳、材料砧耐久、粉末漏斗模式、过滤模板、ZPM 模块和便携容器各自能保留的字段。
 
 `FilterCoverTests` 检查物品筛选与取回覆盖板按物品类型匹配、同种样品重复点击不改写、异种样品直接覆写、工具交互优先，以及取回时保留实物的耐久和附加数据。旧档用例载入带耐久和旧通配标志的黑名单样品，验证软锤清空后仍为黑名单、撬棍拆下能与新配置的覆盖板堆叠，且直接破坏主机也得到相同配置。
 
@@ -31,6 +39,12 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 物品管道的 `ItemPipeRoutingTests` 覆盖最近出口饱和后续搜、逐路径带宽、库存更换与提前唤醒、含水状态和普通盖板不重建、取回器与 I/O 失效、拆管恢复及卸载回调保护。夹具使用竖直柱避免相邻测试互相连接；卸载用例只验证回调使快照失效，真实跨区块卸载与重新加载仍需游戏内确认。
 
 管道与料斗的放置连接由 `PipePlacementTests` 走真实 `BlockItem` 放置路径检查：管道对着物品/流体容器放下时接上点击面，料斗与队列料斗喷口对着管道放下时接上该管道面。玩家手持放置的手感、手臂朝向与潜行表现仍需游戏内确认。
+
+`RecipeProcessorJobStateTests` 用发酵机的真实配方表检查普通输入、药水与输出在全量重读后仍对应原槽和原存档键。`EnergyDeviceBehaviorTests` 检查小换热器发送时仍可读到 80 HU，但 64 HU 已预留，回调最多再取 16 HU。`EnergyNodeCapabilityLifecycleTests` 检查激光器的 GT 与 FE 共用输入额度，以及转换节点主动推送期间接收方不能反向抽走同一包能量。
+
+`ControllerLifecycleTests` 检查基岩钻跨阈值整批收能、物流核心待机耗电、刷怪抑制场卸载后拒收，以及真实避雷针推送时禁止重复抽电。避雷针输出与雷击候选计数必须分批运行，避免 256 格内的其他测试结构参与竞争。
+
+`MultiblockDeclarationTests` 在真实结构上交替从大型锅炉主控和壁板抽汽，检查按量和按流体抽取、模拟和执行、主动排汽都保留半罐蒸汽，拆壁后旧端口不能再抽取。大型蒸汽轮机则核对主控和结构口的进汽计量，只统计实收量。
 
 `TransportSchedulingTests.addonEnergyPortCanPowerNativeWire` 用只依赖公开能源 API 的附属端口，检查 GT 对端口的注入与抽取，以及端口经 GT 电线给充电工作台中的电池供电。未连接面拒收，模拟不扣能，实际传输只扣一次并计入线损。`TransportSchedulingTests.unsupportedEnergyIsRejectedBeforeTransfer` 检查未知和 `null` 能源类型在注入、抽取时均返回 `0`，不进入存储逻辑。
 
@@ -58,7 +72,9 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `OreHostFormTests` 遍历普通矿和小矿的全部宿主，核对形态、物性、工作台转换和查看器反查，并验证退役母岩 ID 的映射及损坏载荷不会被加工、冶炼或回收。
 
-`MaterialTagConvergenceTests`、`ItemFilterTests` 和 `ItemDataPlacementSyncTests` 分别检查原版海晶砂粒和碎片的工作台转换、形态过滤和量子存储。`PilePlacementTests` 和 `DustFunnelPersistenceTests` 检查改名物品的潜行放置、掉落过期成堆与松散投料，同时验证合堆数据一致性和禁止无损替换的边界。
+`MaterialTagConvergenceTests`、`ItemFilterTests` 和 `ItemDataPlacementSyncTests` 分别检查原版海晶砂粒和碎片的工作台转换、形态过滤和量子存储。`PilePlacementTests` 和 `DustFunnelPersistenceTests` 检查改名物品的潜行放置、掉落过期成堆与松散投料，同时验证合堆数据一致性和禁止无损替换的边界。后者还检查筛粉漏斗直连青铜碎解机时红石和灵魂沙压块的实际产量及回收归属。
+
+`RecipeMapRegistrationTests` 通过镀锌钢装箱机验证原版玻璃板和 9 号电路两种投料顺序、查看器候选及成品。`RecoveryRecipePublisherTests` 分开验证海晶石的合成资格、成分前缀、原件回收耗时与禁止成品粉自磨。
 
 `SpecialProcessRecipeTests` 检查特殊工艺的已发布流体绑定与不限形态试剂、缺失产物拒绝、王水配方完整发布和唯一归属、过硫酸盐四种投料组合与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的 `gt6ce:any_water` / `gt6ce:undistilled_water` 运行时匹配以及 IC2 冷却液的蒸馏水与未蒸馏水区分、汞浴浸洗与汞相／钛铁熔炼行，以及竹／橡胶木／处理木粉的造纸候选输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
 
@@ -66,7 +82,7 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 - `RecipeMapRegistrationTests` 检查空候选和缺失标签 ID 在构造时被拒绝、合法未绑定标签可保留，以及仅流体分组和混合输入行中的普通物品槽按物品标识移除。`MaterialTagConvergenceTests` 用数据包重载验证通用形态标签对造纸候选的影响。
 - `CraftingRecipeIssueSmokeTests` 检查压印原料不发布全局模具标签，铁系小块可用而铜系不可用，砖块和木棍可用，长杆需要两个独立原料槽。`CraftingAlternativeTests` 进一步检查双槽原料的同族约束和形态转换的可合成范围。
 - `RecipeInputSourceTests` 检查发动机、长距离传输设备和活塞保留原配方 ID，槽内候选生效且旧分组停止发布。材料单位来源页与挤压机模具、液化炉回收配方的可用输入按实际查询结果对照。
-- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、通用储存块的单一可逆形态，以及 GT 工具与原版采集等级的分离。外部钢杆在初次加载、标签重载增删时，对照挤压机钢板配方和查看器来源列表。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
+- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、通用储存块的单一可逆形态，以及 GT 工具与原版采集等级的分离。外部钢杆在初次加载、标签重载增删时，对照挤压机钢板配方和查看器来源列表。铜板用例通过两条路径加入同一个外部成员，重载增删有效外部铜板和仅在消费标签中的唱片残片、火柴。普通标签原料保留所有成员；精确槽只接受有效形态，标签变宽时改用显式候选，恢复后重新使用单标签。对照槽位预览、用途反查、瞬态原料与服务端实际合成。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
 
 材料测试附属还重复请求已有朱砂粉，验证碎解机仍发布三个源产物槽；特殊工艺用 `Fe` 和 `casingSmall` 检查规范化后的形态绑定与配方发布。
 

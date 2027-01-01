@@ -1,5 +1,6 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.client.gui.RecipeGuiLayout;
 import gregtech.compat.common.ViewerCandidates;
 import gregtech.engine.fluid.FluidAmount;
@@ -107,7 +108,8 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                                     new MaterialUnitRenderer(unit.amount()))
                             .addTooltipCallback((view, tooltip) ->
                                     tooltip.addAll(gregtech.client.MaterialUnitDisplay.tooltip(unit)));
-                builder.addInvisibleIngredients(itemRole).addItemStacks(map.viewerMaterialInputs(recipe, unit));
+                builder.addInvisibleIngredients(itemRole)
+                        .addItemStacks(StackCompat.distinctNonEmpty(map.viewerMaterialInputs(recipe, unit)));
                 continue;
             }
             var choices = input ? recipe.viewerInputAlternatives(i) : java.util.List.<ItemStack>of();
@@ -116,7 +118,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                 var displayed = choices.isEmpty() ? java.util.List.of(items[i]) : choices;
                 choices = ViewerCandidates.withPreferred(displayed);
             } else {
-                choices = ViewerCandidates.distinct(choices);
+                choices = StackCompat.distinctNonEmpty(choices);
             }
             if (!choices.isEmpty()) itemSlot.addItemStacks(choices);
             else if (!grouped) itemSlot.addItemStack(items[i]);
@@ -125,7 +127,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                         ? gregtech.content.recipe.CrucibleDisplayItems.aliases(items[i])
                         : gregtech.engine.material.MaterialDisplayBinding.alternatives(items[i]);
                 if (!aliases.isEmpty())
-                    builder.addInvisibleIngredients(itemRole).addItemStacks(ViewerCandidates.distinct(aliases));
+                    builder.addInvisibleIngredients(itemRole).addItemStacks(StackCompat.distinctNonEmpty(aliases));
             }
             if (visual) {
                 var inputNote = input ? recipe.viewerInputNote(i) : "";

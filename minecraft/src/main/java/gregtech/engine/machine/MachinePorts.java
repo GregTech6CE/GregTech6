@@ -48,7 +48,6 @@ public final class MachinePorts implements FluidToolTarget {
     private EnumMap<Role, GTItemHandler> itemRoles;
     private EnumMap<Role, GTFluidHandler> fluidRoles;
     final PartContext context;
-    private boolean transferring;
 
     public MachinePorts(
             PartContext context,
@@ -94,21 +93,18 @@ public final class MachinePorts implements FluidToolTarget {
 
     // An adjacent handler can call our capabilities synchronously between preview and settlement.
     boolean beginTransfer() {
-        if (!writable()) return false;
-        transferring = true;
-        return true;
+        return writable() && tanks.beginTransfer();
     }
 
     void endTransfer() {
-        transferring = false;
+        tanks.endTransfer();
     }
 
     /** StructureOutputs checks its own formed/buffered policy. Lock passive writes until settlement. */
     public Runnable structureOutput(Runnable output) {
         if (output == MachineAutoIO.Routes.NONE) return output;
         return () -> {
-            if (transferring || !context.canMutate()) return;
-            transferring = true;
+            if (!context.canMutate() || !tanks.beginTransfer()) return;
             try {
                 output.run();
             } finally {
@@ -118,11 +114,11 @@ public final class MachinePorts implements FluidToolTarget {
     }
 
     boolean writable() {
-        return !transferring && canTransfer();
+        return !tanks.transferring() && canTransfer();
     }
 
     private boolean canProbe() {
-        return !transferring && context.canRead() && formed.getAsBoolean();
+        return !tanks.transferring() && context.canRead() && formed.getAsBoolean();
     }
 
     private boolean canCommit() {
@@ -195,10 +191,7 @@ public final class MachinePorts implements FluidToolTarget {
     }
 
     public GTFluidHandler tool(boolean filling) {
-        return NativeMachinePorts.tool(
-                context,
-                () -> !transferring && current(),
-                filling ? tanks.toolFillHandler() : tanks.toolDrainHandler());
+        return NativeMachinePorts.tool(context, () -> !tanks.transferring() && current(), tanks.tool(filling));
     }
 
     @Nullable

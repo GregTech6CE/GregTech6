@@ -3,6 +3,7 @@ package gregtech.content.tool;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
@@ -21,9 +22,11 @@ import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,6 +36,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -328,7 +332,7 @@ public enum ElectricToolAssembly {
         if (form != null
                 && form.prefix() == inputHeadPrefix
                 && supportsMaterial(form.material())
-                && form.equals(FormIdentity.item(inputHeadPrefix, form.material()))) return form.material();
+                && form.hasStandardStructure()) return form.material();
         return null;
     }
 
@@ -445,14 +449,72 @@ public enum ElectricToolAssembly {
                 "electric_tools/modular/" + id + "/" + material.getName().toLowerCase(Locale.ROOT));
     }
 
+    private record DirectDisplayTemplate(
+            ItemMaterialRegistry.CompositionState state,
+            boolean tagsBound,
+            WeakReference<HolderLookup.Provider> activeLookup,
+            Ingredient batteryIngredient,
+            ChemicalBatteryItem defaultBattery,
+            Ingredient[] fixedSlots) {
+        boolean matches(
+                ItemMaterialRegistry.CompositionState currentState,
+                boolean currentTagsBound,
+                @Nullable HolderLookup.Provider currentLookup) {
+            return tagsBound == currentTagsBound && state.equals(currentState) && activeLookup.get() == currentLookup;
+        }
+    }
+
+    private volatile @Nullable DirectDisplayTemplate directDisplayTemplate;
+
+    /** Clears cached fixed-slot display templates across all electric tools. */
+    public static void clearDisplayTemplates() {
+        for (var assembly : values()) {
+            assembly.directDisplayTemplate = null;
+        }
+    }
+
+    private DirectDisplayTemplate directDisplayTemplate() {
+        var state = ItemMaterialRegistry.compositionState();
+        boolean tagsBound = Mc.itemTagsBound();
+        var activeLookup = RegistryContext.currentActive();
+        var cached = directDisplayTemplate;
+        if (cached != null && cached.matches(state, tagsBound, activeLookup)) {
+            return cached;
+        }
+        var fixedSlots = new Ingredient[9];
+        for (int i = 0; i < 9; i++) {
+            char symbol = rows[i / 3].charAt(i % 3);
+            if (symbol == ' ' || symbol == 'A' || symbol == 'S' || symbol == 'V') continue;
+            fixedSlots[i] = fixedDisplayIngredient(symbol);
+        }
+        var built = new DirectDisplayTemplate(
+                state, tagsBound, new WeakReference<>(activeLookup), batteryIngredient(), defaultBattery(), fixedSlots);
+        directDisplayTemplate = built;
+        return built;
+    }
+
     /** Builds a concrete 3x3 direct-assembly display recipe for crafting viewers and MaterialAtlas. */
     public @Nullable ShapedRecipe directDisplayRecipe(GTMaterial material) {
-        return directDisplayRecipe(material, batteryIngredient(), defaultBattery());
+        var template = directDisplayTemplate();
+        return directDisplayRecipe(
+                material, template.batteryIngredient(), template.defaultBattery(), template.fixedSlots());
     }
 
     /** Builds a concrete 3x3 direct-assembly display recipe for a specific battery ingredient and output battery. */
     public @Nullable ShapedRecipe directDisplayRecipe(
             GTMaterial material, Ingredient batteryIngredient, ChemicalBatteryItem outputBattery) {
+        return directDisplayRecipe(
+                material,
+                batteryIngredient,
+                outputBattery,
+                directDisplayTemplate().fixedSlots());
+    }
+
+    private @Nullable ShapedRecipe directDisplayRecipe(
+            GTMaterial material,
+            Ingredient batteryIngredient,
+            ChemicalBatteryItem outputBattery,
+            Ingredient[] fixedSlots) {
         if (!supportsMaterial(material) || batteryIngredient.isEmpty()) {
             return null;
         }
@@ -465,9 +527,9 @@ public enum ElectricToolAssembly {
             Ingredient ingredient = switch (symbol) {
                 case 'A', 'S' -> headIngredient;
                 case 'V' -> batteryIngredient;
-                default -> fixedDisplayIngredient(symbol);
+                default -> fixedSlots[i];
             };
-            if (ingredient.isEmpty()) return null;
+            if (ingredient == null || ingredient.isEmpty()) return null;
             ingredients.set(i, ingredient);
         }
         return RecipeLookupCompat.shaped(

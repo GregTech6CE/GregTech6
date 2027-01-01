@@ -40,7 +40,7 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
 
     @Override
     void tick(Level level, BlockPos pos, BlockState state) {
-        host.panels().beforeTick();
+        if (!host.beginPanelTick() || !canContinueTick()) return;
         var conditions = new SolarPanelEnergy.Conditions(
                 level.isDay(),
                 level.isRaining(),
@@ -52,12 +52,14 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
                 conditions,
                 packetSize -> EnergyTransfer.emitEnergyToNetwork(host.spec().outType(), packetSize, 1, host));
 
+        if (!canContinueTick()) return;
         var currentState = host.getBlockState();
         var activeProperty = SolarPanelBlock.ACTIVE;
         if (currentState.hasProperty(activeProperty) && currentState.getValue(activeProperty) != energy.active()) {
             level.setBlock(pos, currentState.setValue(activeProperty, energy.active()), Block.UPDATE_CLIENTS);
+            if (!canWrite()) return;
         }
-        host.panels().afterTick();
+        if (!host.finishPanelTick() || !canContinueTick()) return;
         host.setChanged();
         if (energy.enabled() && energy.active()) MachineEnvironmentalChecks.tick(host);
     }
@@ -156,7 +158,7 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
                 tag.getBoolean("gt.solar_active"),
                 tag.getBoolean("gt.solar_emitting"),
                 tag.getBoolean("gt.solar_stopped"));
-        host.bufferedInput = 0;
+        host.device.input.restore(0);
     }
 
     @Override
@@ -181,7 +183,7 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
 
     @Override
     public boolean setEnabled(boolean enabled) {
-        if (!available()) return false;
+        if (!canWrite()) return false;
         energy.enabled(enabled);
         host.setChanged();
         return enabled;

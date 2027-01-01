@@ -44,6 +44,7 @@ public final class ClientModelBootstrap {
         StoneBlockClientModels.onModifyBakingResult(models);
         SmelteryClientModels.onModifyBakingResult(models);
         CrucibleClientModels.onModifyBakingResult(models);
+        CreativeFluidTankClientModels.onModifyBakingResult(models);
         CreativeTabIconClientModels.onModifyBakingResult(models);
         GTToolModel.onModifyBakingResult(models);
         FluidAppearance.clearCache();

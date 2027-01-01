@@ -252,9 +252,10 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(copperPlateTiny != null, "synthesized transient recipe for plate_tiny_copper");
         helper.assertTrue(smallSteelAxle != null, "found gt6ce:hand/axle/axle_steel_1");
 
-        // Verify representative recipes serialize to the single acyclic consumer tag and match native forms.
-        assertRecipeHasSingleTagIngredient(
-                helper, copperPlateTiny, "gt6ce:crafting_inputs/plates/copper", stack("plate_copper"));
+        // The reload test in this batch may already have widened the copper tag.
+        helper.assertTrue(copperPlateTiny.getIngredients().stream().anyMatch(slot -> slot.test(stack("plate_copper"))
+                        && !slot.test(new ItemStack(Items.DISC_FRAGMENT_5)) && !slot.test(stack("match"))),
+                "the exact copper slot accepts the plate, not consumer-only members");
         assertRecipeHasSingleTagIngredient(
                 helper, smallSteelAxle, "gt6ce:crafting_inputs/rods/steel", stack("stick_steel"));
 
@@ -716,6 +717,52 @@ public final class MaterialTagConvergenceTests {
                 phase + ": smelting " + id + " must return " + units * 144 + " mB");
     }
 
+    private static void assertCopperPlateConsumer(GameTestHelper helper, boolean added, String phase) {
+        var manager = helper.getLevel().getRecipeManager();
+        var family = new HandMaterialRecipeFamily();
+        var spec = family.lookup(FocusQuery.outputItem(stack("plate_tiny_copper")), manager).specs().get(0);
+        var consumer = ItemTags.create(Mc.gregtechId("crafting_inputs/plates/copper"));
+        var backing = SyntheticRecipeFactory.create(spec);
+        helper.assertTrue(backing != null, phase + ": copper plate recipe remains transferable");
+        var ingredient = backing.getIngredients().stream().filter(slot -> slot.test(stack("plate_copper")))
+                .findFirst().orElseThrow();
+        // The tag can encode the slot exactly only before the pack adds non-plates and after removal.
+        var plateSlot = spec.inputs().get(4);
+        List<ItemStack> preview;
+        if (added) {
+            helper.assertTrue(plateSlot instanceof SlotSpec.Candidates, phase + ": widened tag needs explicit candidates");
+            preview = ((SlotSpec.Candidates) plateSlot).stacks();
+        } else {
+            assertRecipeHasSingleTagIngredient(helper, backing, consumer.location().toString(), stack("plate_copper"));
+            helper.assertTrue(plateSlot instanceof SlotSpec.Tag tag && tag.tag().equals(consumer),
+                    phase + ": exact plate membership retains the single consumer tag");
+            preview = ((SlotSpec.Tag) plateSlot).previewStacks();
+        }
+        var external = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_PLATE_GT_ONLY);
+        var toggle = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_PLATE_TOGGLE);
+        var ordinary = Ingredient.of(consumer);
+        for (var input : List.of(external, toggle, new ItemStack(Items.DISC_FRAGMENT_5), stack("match"))) {
+            boolean tagged = added || input.is(external.getItem());
+            boolean accepted = input.is(external.getItem()) || added && input.is(toggle.getItem());
+            int expected = accepted ? 1 : 0;
+            helper.assertTrue(input.is(consumer) == tagged && ordinary.test(input) == tagged
+                            && java.util.Arrays.stream(ordinary.getItems()).filter(s -> s.is(input.getItem())).count() == (tagged ? 1 : 0),
+                    phase + ": ordinary ingredient retains all tag members once: " + input);
+            helper.assertTrue(ingredient.test(input) == accepted && ItemMaterialForms.matches("plate", "Copper", input) == accepted,
+                    phase + ": transfer matches the resolved copper plates: " + input);
+            helper.assertTrue(preview.stream().filter(s -> s.is(input.getItem())).count() == expected
+                            && java.util.Arrays.stream(ingredient.getItems()).filter(s -> s.is(input.getItem())).count() == expected,
+                    phase + ": preview and ingredient expose each member once for " + input);
+            boolean found = family.lookup(FocusQuery.inputItem(input), manager).specs().stream()
+                    .anyMatch(hit -> hit.id().equals(spec.id()));
+            helper.assertTrue(found == accepted, phase + ": usage lookup follows the consumer for " + input);
+            var result = tryCraftViaRecipeManager(helper, grid(
+                    2, 2, GTToolHelper.displayTool(GTToolType.SAW), ItemStack.EMPTY, ItemStack.EMPTY, input.copy()));
+            helper.assertTrue((result.is(item("plate_tiny_copper")) && result.getCount() == 8) == accepted,
+                    phase + ": server crafting follows the exact slot for " + input);
+        }
+    }
+
     private static void assertReloadState(
             GameTestHelper helper,
             HandMaterialRecipeFamily handFamily,
@@ -730,6 +777,7 @@ public final class MaterialTagConvergenceTests {
         assertStorageBlock(helper, MaterialTagProbeFixture.EXT_UNPACKABLE_BLOCK, toggleExpected ? 0 : 9, phase);
         assertSteelPlateInputs(helper, toggleExpected, phase);
         assertHandRodArbitration(helper, handFamily, toggleExpected, phase);
+        assertCopperPlateConsumer(helper, toggleExpected, phase);
         var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
         var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);
         helper.assertTrue(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/bamboo"))) == toggleExpected,

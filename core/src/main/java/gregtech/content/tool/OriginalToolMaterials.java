@@ -18,19 +18,16 @@ public final class OriginalToolMaterials {
     private OriginalToolMaterials() {}
 
     private static final Map<String, String> HANDLES = Map.ofEntries(
-            Map.entry("GaiaSpirit", "ElvenElementium"),
             Map.entry("Vibranium", "VibraniumSteel"),
             Map.entry("VibraniumSteel", "VibraniumSteel"),
             Map.entry("VibraniumSilver", "VibraniumSteel"),
             Map.entry("Vibramantium", "Vibramantium"));
-    private static final Set<String> MAGIC_WOOD_HEADS =
-            Set.of("ElvenElementium", "Manasteel", "Terrasteel", "ManaDiamond", "Thaumium");
-    private static final Set<String> BLAZE_HEADS = Set.of("FierySteel", "Fireleaf", "FlamascusSteel", "Firestone");
+    private static final Set<String> MAGIC_WOOD_HEADS = Set.of("Thaumium");
+    private static final Set<String> BLAZE_HEADS = Set.of("FierySteel", "Firestone");
     private static final Set<String> IRON_HEADS = Set.of();
     private static final Set<String> MAGIC_IRON_HEADS = Set.of();
-    private static final Set<String> MAGIC_WOODS =
-            Set.of("Greatwood", "Silverwood", "Livingwood", "Dreamwood", "Rainbowood");
-    private static final Set<String> MAGIC_IRONS = Set.of("Manasteel", "Thaumium", "FierySteel");
+    private static final Set<String> MAGIC_WOODS = Set.of("Rainbowood");
+    private static final Set<String> MAGIC_IRONS = Set.of("Thaumium", "FierySteel");
     private static final Set<String> ROLLING_PIN_METALS =
             Set.of("Syrmorite", "Gold", "Aluminium", "Chromium", "StainlessSteel", "Netherite", "NetherizedDiamond");
     private static final List<MaterialPrefix> FLINT_AND_TINDER_NUGGET_OR_ROCK =
@@ -47,7 +44,6 @@ public final class OriginalToolMaterials {
             "Cobalt60",
             "Nickel",
             "Thaumium",
-            "Manasteel",
             "DamascusSteel",
             "Netherite",
             "NetherizedDiamond");

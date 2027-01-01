@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.SolidBurningBoxBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.util.GTEntityHelper;
@@ -45,7 +46,7 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
     }
@@ -63,30 +64,25 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new SolidBurningBoxBlockEntity(pos, state);
+        return GTBlockEntities.SOLID_BURNING_BOX.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.SOLID_BURNING_BOX.get()) {
-            return null;
-        }
-        BlockEntityTicker<SolidBurningBoxBlockEntity> ticker = SolidBurningBoxBlockEntity::serverTick;
-        return (BlockEntityTicker<T>) ticker;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.SOLID_BURNING_BOX.get());
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof SolidBurningBoxBlockEntity burningBox) {
-                burningBox.dropContents();
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                SolidBurningBoxBlockEntity.class,
+                () -> super.baseOnRemove(state, level, pos, newState, isMoving));
     }
 
     @Override

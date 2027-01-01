@@ -1,6 +1,6 @@
 package gregtech.compat.common.dynamic;
 
-import gregtech.compat.common.ViewerCandidates;
+import gregtech.bridge.stack.StackCompat;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.tags.TagKey;
@@ -48,7 +48,7 @@ public sealed interface SlotSpec
     record Tag(TagKey<Item> tag, List<ItemStack> previewStacks, boolean returnsRemainder) implements SlotSpec {
         public Tag {
             Objects.requireNonNull(tag, "tag");
-            previewStacks = ViewerCandidates.distinct(previewStacks);
+            previewStacks = StackCompat.distinctNonEmpty(previewStacks);
         }
 
         public List<ItemStack> displayStacks() {
@@ -59,7 +59,7 @@ public sealed interface SlotSpec
     /** Uncorrelated set of equivalent candidate item stacks. */
     record Candidates(List<ItemStack> stacks, boolean returnsRemainder) implements SlotSpec {
         public Candidates {
-            stacks = ViewerCandidates.distinct(stacks);
+            stacks = StackCompat.distinctNonEmpty(stacks);
         }
     }
 
@@ -72,7 +72,7 @@ public sealed interface SlotSpec
             if (cycleSlotIndex < 0) {
                 throw new IllegalArgumentException("cycleSlotIndex must be >= 0, got " + cycleSlotIndex);
             }
-            indexStacks = ViewerCandidates.distinct(indexStacks);
+            indexStacks = StackCompat.distinctNonEmpty(indexStacks);
         }
     }
 }

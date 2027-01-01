@@ -118,6 +118,33 @@ public final class ToolBlockConversionTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void hardHammerDropsAllSeventyTwoCrushedPerlite(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("gt6ce:block_raw_perlite"));
+        var crushed = GTItems.getStack(MaterialPrefix.crushed, GTMaterialRegistry.get("Perlite"), 1);
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var hammer = GTToolItem.create(GTToolType.HARD_HAMMER, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
+        var dropRule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        boolean previous = dropRule.get();
+        try {
+            dropRule.set(true, level.getServer());
+            player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            player.gameMode.destroyBlock(pos);
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(0.5),
+                    item -> item.getItem().is(crushed.getItem()));
+            var counts = drops.stream().map(item -> item.getItem().getCount()).sorted().toList();
+            helper.assertTrue(level.isEmptyBlock(pos) && counts.equals(List.of(8, 64)),
+                    "expected two legal stacks of crushed perlite, got " + counts);
+        } finally {
+            dropRule.set(previous, level.getServer());
+            player.discard();
+        }
+        helper.succeed();
+    }
+
     private static ItemStack universalSpade() {
         return GTToolItem.create(
                 GTToolType.UNIVERSAL_SPADE, GTMaterialRegistry.get("Steel"), GTMaterialRegistry.get("Wood"));

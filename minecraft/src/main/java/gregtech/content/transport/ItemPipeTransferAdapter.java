@@ -14,7 +14,7 @@ public final class ItemPipeTransferAdapter {
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     public static ItemPipeTransfer.Result transfer(ItemStack offered, Supplier<GTItemHandler> lookup) {
-        return transfer(offered, lookup, () -> true);
+        return run(offered, lookup, false, null);
     }
 
     /** One insertion can remove the source before the remainder reaches the next slot. */
@@ -24,12 +24,15 @@ public final class ItemPipeTransferAdapter {
     }
 
     public static boolean canAccept(ItemStack offered, Supplier<GTItemHandler> lookup) {
-        var result = run(offered, lookup, true, () -> true);
+        var result = run(offered, lookup, true, null);
         return !result.handlerFailed() && result.planned() > 0;
     }
 
     private static ItemPipeTransfer.Result run(
-            ItemStack offered, Supplier<GTItemHandler> lookup, boolean probe, BooleanSupplier open) {
+            ItemStack offered,
+            Supplier<GTItemHandler> lookup,
+            boolean probe,
+            @javax.annotation.Nullable BooleanSupplier open) {
         GTItemHandler[] current = new GTItemHandler[1];
         var port = new ItemPipeTransfer.Port<ItemStack>() {
             public boolean begin(boolean simulate) {
@@ -58,7 +61,12 @@ public final class ItemPipeTransferAdapter {
             }
 
             public ItemStack insert(int slot, ItemStack stack, boolean simulate) {
-                return open.getAsBoolean() ? current[0].insertItem(slot, stack, simulate) : stack;
+                if (open == null) return current[0].insertItem(slot, stack, simulate);
+                // Resolve the destination before entering it. A relay rejects recursive lookup while active.
+                if (lookup.get() == null || !open.getAsBoolean()) return stack;
+                return simulate
+                        ? current[0].insertItem(slot, stack, true)
+                        : current[0].insertItem(slot, stack, false, open);
             }
         };
         var result = probe ? ItemPipeTransfer.simulate(offered, port) : ItemPipeTransfer.transfer(offered, port);

@@ -84,6 +84,36 @@ public final class ToolParityRegressionTests {
         return GTToolItem.create(type, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
     }
 
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void burningBoxOnlyAcceptsLegalFuelStacks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("burning_box_solid_bronze")).defaultBlockState());
+        var box = (gregtech.content.blockentity.machine.SolidBurningBoxBlockEntity) level.getBlockEntity(pos);
+        var player = survivalPlayer(helper);
+        var hand = InteractionHand.MAIN_HAND;
+        try {
+            for (var item : List.of(Items.LAVA_BUCKET, Items.WOODEN_SWORD, Items.OAK_BOAT, Items.COAL)) {
+                player.setItemInHand(hand, new ItemStack(item));
+                useAt(player, hand, pos, box.getFrontFacing());
+                helper.assertTrue(player.getMainHandItem().isEmpty(), "first fuel accepted: " + item);
+                player.setItemInHand(hand, new ItemStack(item));
+                useAt(player, hand, pos, box.getFrontFacing());
+                int accepted = item == Items.COAL ? 2 : 1;
+                helper.assertTrue(box.getFuelStack().getCount() == accepted
+                                && player.getMainHandItem().getCount() == 2 - accepted, "legal fuel count: " + item);
+                player.setItemInHand(hand, ItemStack.EMPTY);
+                useAt(player, hand, pos, box.getFrontFacing());
+                var returned = player.getMainHandItem();
+                helper.assertTrue(returned.is(item) && returned.getCount() == accepted
+                                && returned.getCount() <= returned.getMaxStackSize(), "legal pickup: " + item);
+            }
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
     private static OreBlock ironOre() {
         return (OreBlock) GTBlocks.getObject(BlockMaterialPrefix.ore, Materials.Iron).get();
     }

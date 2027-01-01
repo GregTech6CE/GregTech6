@@ -72,6 +72,32 @@ class CrucibleProcessTest {
         assertEquals(4 * U, CrucibleMaterialStack.total(charge));
     }
 
+    @Test
+    void soulariumCrucibleAlloyStillProducesWhileRetiredEioAlloysDoNot() {
+        charge.add(CrucibleMaterialStack.of(Materials.Soulsand, 9 * U));
+        charge.add(CrucibleMaterialStack.of(Materials.Gold, U));
+        CrucibleProcess.process(charge, new ThermalState(1400, 1400, 0, 100), false);
+        assertEquals(1, charge.size());
+        assertSame(Materials.Soularium, charge.get(0).material.resolve());
+        assertEquals(U, charge.get(0).amount);
+
+        charge.clear();
+        charge.add(CrucibleMaterialStack.of(Materials.Steel, U));
+        charge.add(CrucibleMaterialStack.of(Materials.Silicon, U));
+        CrucibleProcess.process(charge, new ThermalState(1900, 1900, 0, 100), false);
+        assertEquals(2, charge.size());
+        assertTrue(charge.stream().anyMatch(s -> s.material.resolve() == Materials.Steel && s.amount == U));
+        assertTrue(charge.stream().anyMatch(s -> s.material.resolve() == Materials.Silicon && s.amount == U));
+
+        charge.clear();
+        charge.add(CrucibleMaterialStack.of(Materials.WroughtIron, U));
+        charge.add(CrucibleMaterialStack.of(Materials.Redstone, U));
+        CrucibleProcess.process(charge, new ThermalState(1300, 1300, 0, 100), false);
+        assertEquals(2, charge.size());
+        assertTrue(charge.stream().anyMatch(s -> s.material.resolve() == Materials.WroughtIron && s.amount == U));
+        assertTrue(charge.stream().anyMatch(s -> s.material.resolve() == Materials.Redstone && s.amount == U));
+    }
+
     private ThermalState feed(ThermalState state, long amount, long temperature) {
         var mixed = CrucibleProcess.admit(
                 charge,

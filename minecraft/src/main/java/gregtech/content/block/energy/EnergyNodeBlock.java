@@ -2,12 +2,14 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.energy.EnergyNodeSpecProvider;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTEnergyNodes;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
@@ -140,16 +142,14 @@ public class EnergyNodeBlock extends CoveredDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new EnergyNodeBlockEntity(pos, state);
+        return GTEnergyNodes.ENERGY_NODE.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTEnergyNodes.ENERGY_NODE.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<EnergyNodeBlockEntity>) EnergyNodeBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTEnergyNodes.ENERGY_NODE.get());
     }
 
     @Override
@@ -238,18 +238,19 @@ public class EnergyNodeBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
-            contents.dropContents();
-            level.updateNeighbourForOutputSignal(pos, this);
-        }
-        super.onRemove(state, level, pos, next, moving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                EnergyNodeBlockEntity.class,
+                () -> level.updateNeighbourForOutputSignal(pos, this),
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 }

@@ -328,7 +328,6 @@ public final class SourceExtruderRecipes {
     public static int registerSpecialRecipes() {
         int before = PENDING.size() + UNIT_RULES.size();
         ItemStack waxPill = registryItem("gt6ce:empty_wax_pill", 1);
-        waxRows(Materials.WaxPlant, waxPill);
         waxRows(Materials.WaxParaffin, waxPill);
         waxRows(Materials.WaxBee, waxPill);
         glassRows();

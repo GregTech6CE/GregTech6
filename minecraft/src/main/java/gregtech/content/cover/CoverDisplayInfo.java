@@ -19,6 +19,13 @@ public final class CoverDisplayInfo {
         String behavior = CoverItems.behavior(stack);
         if (behavior == null) return List.of();
         var lines = new ArrayList<Line>();
+        if (CoverAttachmentBehaviors.DRAIN.equals(behavior) && level != null) {
+            var tag = CoverStackData.read(stack);
+            if (CoverStackData.hasIntakeBatch(tag)) {
+                var batch = CoverStackData.intakeBatch(tag, level.registryAccess());
+                add(lines, "drain_batch", batch.getFluid(), batch.getAmount());
+            }
+        }
         var kind = ComponentCoverRuntime.kind(stack);
         if (kind != null) {
             // Original CoverPump/Conveyor/RobotArm.addToolTips; derive rates from the runtime rules.

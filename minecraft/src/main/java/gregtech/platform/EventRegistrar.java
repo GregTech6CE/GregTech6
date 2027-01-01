@@ -93,10 +93,13 @@ public final class EventRegistrar {
     private static void registerGameBus() {
         // Level tick (PRE)
         EventBusBridge.onLevelTickPre(Priority.NORMAL, ElectricNetworks::tick);
-        EventBusBridge.onLevelTickPre(Priority.NORMAL, FluidPipeTickPhases::start);
 
         // Level tick (POST)
-        EventBusBridge.onLevelTickPost(Priority.NORMAL, ReactorNetwork::end);
+        // Empty the previous coolant output before the reactor attempts another conversion.
+        EventBusBridge.onLevelTickPost(Priority.NORMAL, level -> {
+            FluidPipeTickPhases.end(level);
+            ReactorNetwork.end(level);
+        });
         EventBusBridge.onLevelTickPost(Priority.NORMAL, ItemPipeNetworks::end);
         EventBusBridge.onLevelTickPost(Priority.NORMAL, ComponentCoverFallbackEvents::onLevelTickPost);
         EventBusBridge.onLevelTickPost(Priority.LOWEST, StructureScheduler::tick);

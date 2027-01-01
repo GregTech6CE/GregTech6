@@ -179,9 +179,14 @@ public final class ComponentCoverFallback {
     }
     /** Called only by a chunk's block replacement path, never by chunk unloading. */
     public static void breaking(BlockEntity owner) {
+        breaking(owner, true);
+    }
+
+    /** Clears fallback cover state on block replacement without invoking live panel callbacks. */
+    public static void breaking(BlockEntity owner, boolean emitDrops) {
         if (!uses(owner) || owner.getLevel() == null || owner.getLevel().isClientSide) return;
         var storage = ((FallbackCoverHost) owner).gregtechComponentStorage(false);
-        if (storage != null) storage.drop();
+        if (storage != null) storage.clear(emitDrops);
         removing(owner);
     }
 

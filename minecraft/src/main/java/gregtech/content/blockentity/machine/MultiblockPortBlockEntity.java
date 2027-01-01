@@ -1,28 +1,38 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.multiblock.PortChannel;
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.platform.ModelValues;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
+import gregtech.content.logistics.LogisticsCovers;
+import gregtech.engine.energy.EnergyBlockDefaults;
+import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.ControlPanel;
+import gregtech.engine.machine.NativeMachinePorts;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import java.util.*;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Transient binding is rebuilt after chunk load; no duplicated inventory or heat is stored here. */
-public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
-        implements gregtech.content.logistics.LogisticsCoverHost,
+public class MultiblockPortBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                gregtech.content.logistics.LogisticsCoverHost,
                 gregtech.engine.machine.ITileEntityCrucible,
                 gregtech.engine.multiblock.BoundMachinePort,
-                gregtech.engine.fluid.FluidToolTarget,
+                FluidToolTarget,
                 MultiblockToolTarget,
-                gregtech.api.platform.machine.MachineControl.Provider {
-    private final gregtech.content.logistics.LogisticsCovers covers =
-            new gregtech.content.logistics.LogisticsCovers(this, this);
+                MachineControl.Provider {
+    private final LogisticsCovers covers = new LogisticsCovers(this, this);
     private BlockPos controller;
     private MultiblockLayout.Role role;
     private boolean chunkUnloading;
@@ -39,7 +49,9 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
 
     protected MultiblockPortBlockEntity(
             net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        exposeFluids(this::fluidView);
+        exposeItems(this::itemView);
     }
 
     protected BlockPos controllerPos() {
@@ -62,13 +74,62 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
         return target != null && target.isStructureOk();
     }
 
-    @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+    /** Read-only lookup for cover and shape queries; never create a pending controller. */
+    public @Nullable gregtech.engine.multiblock.tracking.TrackedMultiblock coverController() {
+        var entity = gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, controllerPos());
+        return entity instanceof gregtech.engine.multiblock.tracking.TrackedMultiblock tracked ? tracked : null;
+    }
+
+    private @Nullable MachineControl controllerControl(Direction side) {
+        if (!canRead()) return null;
         var target = owner();
         return target instanceof net.minecraft.world.level.block.entity.BlockEntity entity && target.isStructureOk()
-                ? gregtech.api.platform.machine.MachineControl.find(entity, side)
+                ? MachineControl.find(entity, side)
                 : null;
     }
+
+    @Override
+    public @Nullable MachineControl machineControl(Direction side) {
+        connect();
+        if (controllerControl(side) == null) return null;
+        return new ControlPanel.Relay(context) {
+            @Override
+            protected <T> T forward(T absent, Function<MachineControl, T> operation) {
+                var target = controllerControl(side);
+                return target == null ? absent : operation.apply(target);
+            }
+
+            public long progress() {
+                return forward(0L, MachineControl::progress);
+            }
+
+            public long progressMax() {
+                return forward(0L, MachineControl::progressMax);
+            }
+
+            public long progressPerTick() {
+                return forward(0L, MachineControl::progressPerTick);
+            }
+
+            public long energy() {
+                return forward(0L, MachineControl::energy);
+            }
+
+            public long energyCapacity() {
+                return forward(0L, MachineControl::energyCapacity);
+            }
+
+            public int externalSignal(Direction face) {
+                return forward(0, target -> target.externalSignal(face));
+            }
+
+            public boolean setExternalSignal(Direction face, int signal) {
+                return forward(
+                        false, target -> canMutate() && context.revalidate() && target.setExternalSignal(face, signal));
+            }
+        };
+    }
+
     /** Original SensorTE reads the cached controller directly, preserving the measured side.
      * This does not expose an item/fluid transport capability or bypass its role restrictions. */
     public net.minecraft.world.level.block.entity.BlockEntity sensorTarget() {
@@ -80,14 +141,20 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     /** Original part funnel/tap access checks the formed controller, not transport role bits. */
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
-        return gregtech.engine.fluid.FluidToolTarget.relay(() -> {
-            var host = owner();
-            if (host == null || !host.isStructureOk()) return null;
+        connect();
+        if (!canRead()) return null;
+        return NativeMachinePorts.tool(context, FluidToolTarget.relay(this::toolController, host -> {
             var tools = ProtocolSlot.FLUID_TOOL.find(host, side);
             if (tools != null) return tools.fluidToolHandler(side, filling);
             // Preserve existing access for controllers whose original tool path is not ported yet.
             return gregtech.bridge.capability.BlockCapabilities.fluidHandler(this, side);
-        });
+        }));
+    }
+
+    private @Nullable MultiblockPortOwner toolController() {
+        if (!canRead()) return null;
+        var host = owner();
+        return host != null && host.isStructureOk() ? host : null;
     }
 
     @Override
@@ -189,10 +256,11 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     @Override
     public void onLoad() {
         super.onLoad();
+        if (!canMutate()) return;
         chunkUnloading = false;
         // Bindings are rebuilt by the controller; never keep a saved invisible orphan wall.
         updateCrucibleVisual(false);
-        if (level != null && !level.isClientSide) restoreStructureDesign();
+        if (designHeld && canMutate()) restoreStructureDesign();
     }
 
     @Override
@@ -251,10 +319,12 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean fillMoldAtSide(gregtech.engine.machine.ITileEntityMold mold, int crucibleSide, int moldSide) {
+        if (!permitsWorldTransfer(true)) return false;
         var crucible = crucibleController();
         return role == MultiblockLayout.Role.CRUCIBLE
                 && crucible != null
                 && crucible.isStructureOk()
+                && context.revalidate()
                 && crucible.fillMoldAtSide(mold, crucibleSide, moldSide);
     }
 
@@ -280,15 +350,13 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void saveData(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.save(tag, lookup);
         saveDesign(tag);
     }
 
     @Override
-    protected void loadData(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.load(tag, lookup);
         loadDesign(tag);
     }
@@ -345,15 +413,15 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     }
 
     private StructurePortHandlers.View portView(Direction side) {
+        if (!canRead()) return null;
         var host = owner();
         return host == null || !host.isStructureOk() || role == null
                 ? null
                 : new StructurePortHandlers.View(host, role, portRules(host), portFace(host, side));
     }
 
-    private boolean portAllows(gregtech.api.multiblock.PortChannel channel, Direction side) {
-        var host = owner();
-        return host != null && portRules(host).rule(channel).allowsFace(portFace(host, side));
+    private boolean portAllows(MultiblockPortOwner host, PortChannel channel, Direction side) {
+        return portRules(host).rule(channel).allowsFace(portFace(host, side));
     }
 
     private static int sideIndex(Direction side) {
@@ -373,58 +441,47 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return itemView(side);
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return fluidView(side);
-    }
-
-    @Override
     public Collection<EnergyType> getEnergyTypes(Direction side) {
         var o = owner();
         return o == null
                 ? List.of()
                 : o.portEnergyTypes(role).stream()
-                        .filter(t -> o.emitsPortEnergy(role, t)
-                                        && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, side)
-                                || o.acceptsPortEnergy(role, t)
-                                        && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT, side))
+                        .filter(t -> emits(o, t, side) || accepts(o, t, side))
                         .toList();
+    }
+
+    private boolean accepts(MultiblockPortOwner host, EnergyType type, Direction side) {
+        return host.acceptsPortEnergy(role, type) && portAllows(host, PortChannel.ENERGY_INPUT, side);
+    }
+
+    private boolean emits(MultiblockPortOwner host, EnergyType type, Direction side) {
+        return host.emitsPortEnergy(role, type) && portAllows(host, PortChannel.ENERGY_OUTPUT, side);
     }
 
     @Override
     public boolean isEnergyType(EnergyType t, Direction side, boolean emitting) {
         var o = owner();
-        return o != null
-                && (emitting
-                        ? o.emitsPortEnergy(role, t)
-                                && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, side)
-                        : o.acceptsPortEnergy(role, t)
-                                && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT, side));
+        return o != null && (emitting ? emits(o, t, side) : accepts(o, t, side));
     }
 
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType t, Direction side, boolean theoretical) {
         var o = owner();
-        return isEnergyType(t, side, false) && o != null && o.isStructureOk();
+        if (o == null || !accepts(o, t, side) || !o.isStructureOk()) return false;
+        return !(o instanceof LargeRecipeMachineBlockEntity machine)
+                || machine.isEnergyAcceptingFrom(t, null, theoretical);
     }
 
     @Override
     public boolean isEnergyEmittingTo(EnergyType t, Direction side, boolean theoretical) {
         var o = owner();
-        return o != null
-                && o.emitsPortEnergy(role, t)
-                && o.isStructureOk()
-                && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, side);
+        return o != null && emits(o, t, side) && o.isStructureOk();
     }
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType t, Direction side) {
         var o = owner();
-        return o != null && isEnergyType(t, side, false) ? o.portEnergyInputRecommended(role, t) : 0;
+        return o != null && accepts(o, t, side) ? o.portEnergyInputRecommended(role, t) : 0;
     }
 
     @Override
@@ -437,11 +494,6 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     public long getEnergySizeInputMax(EnergyType t, Direction side) {
         var o = owner();
         return o == null ? 0 : o.portEnergyInputMax(role, t);
-    }
-
-    @Override
-    public void onInsufficientEnergy(EnergyType type, Direction side) {
-        if (owner() instanceof gregtech.engine.energy.IEnergyBlock target) target.onInsufficientEnergy(type, null);
     }
 
     @Override
@@ -458,7 +510,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     @Override
     public long getEnergyDemanded(EnergyType t, Direction side, long size) {
         var o = owner();
-        return o != null && isEnergyAcceptingFrom(t, side, false) ? o.portEnergyDemanded(role, t, size) : 0;
+        return o != null && accepts(o, t, side) && o.isStructureOk() ? o.portEnergyDemanded(role, t, size) : 0;
     }
 
     @Override
@@ -474,9 +526,23 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
+    public synchronized long doEnergyInjection(
+            EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!permitsTransfer(execute)) return 0;
+        var o = owner();
+        if (!(o instanceof LargeRecipeMachineBlockEntity machine))
+            return EnergyBlockDefaults.doEnergyInjection(this, type, side, size, amount, execute);
+        // The controller's structure entry already gates the primary bank, including undersized packets.
+        return EnergyBlockDefaults.validPacket(type, size, amount)
+                        && portAllows(machine, PortChannel.ENERGY_INPUT, side)
+                ? machine.injectPortEnergy(role, type, portFace(machine, side), size, amount, execute)
+                : 0;
+    }
+
+    @Override
     public long doInject(EnergyType t, Direction side, long size, long amount, boolean execute) {
         var o = owner();
-        return o != null && o.isStructureOk() && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT, side)
+        return o != null && o.isStructureOk() && portAllows(o, PortChannel.ENERGY_INPUT, side)
                 ? o.injectPortEnergy(role, t, portFace(o, side), size, amount, execute)
                 : 0;
     }
@@ -490,14 +556,6 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     protected void writeUpdateTag(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeUpdateTag(tag, lookup);
         writeClientBinding(tag);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            net.minecraft.network.Connection net,
-            net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
-            @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) loadFromTag(packet.getTag(), lookup);
     }
 
     private void writeClientBinding(net.minecraft.nbt.CompoundTag tag) {

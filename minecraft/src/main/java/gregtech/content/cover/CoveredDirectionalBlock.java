@@ -1,12 +1,20 @@
 package gregtech.content.cover;
 
 import gregtech.bridge.block.GTDirectionalBlock;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -88,5 +96,81 @@ public abstract class CoveredDirectionalBlock extends GTDirectionalBlock impleme
 
     protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         super.stepOn(level, pos, state, entity);
+    }
+
+    @Override
+    public final boolean onDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        return CoverHostHooks.onDestroyedByPlayer(
+                level,
+                pos,
+                player,
+                willHarvest,
+                () -> baseOnDestroyedByPlayer(state, level, pos, player, willHarvest, fluid));
+    }
+
+    protected boolean baseOnDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
+    @Override
+    public final boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        return CoverHostHooks.canDropFromExplosion(
+                state, level, pos, explosion, () -> baseCanDropFromExplosion(state, level, pos, explosion));
+    }
+
+    protected boolean baseCanDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        return super.canDropFromExplosion(state, level, pos, explosion);
+    }
+
+    @Override
+    public final void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+        CoverHostHooks.onBlockExploded(
+                state, level, pos, explosion, () -> baseOnBlockExploded(state, level, pos, explosion));
+    }
+
+    protected void baseOnBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+        super.onBlockExploded(state, level, pos, explosion);
+    }
+
+    @Override
+    public final void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        CoverHostHooks.onRemove(state, level, pos, newState, () -> baseOnRemove(state, level, pos, newState, isMoving));
+    }
+
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        super.onRemove(state, level, pos, newState, isMoving);
+    }
+
+    @Override
+    public final void playerDestroy(
+            Level level,
+            Player player,
+            BlockPos pos,
+            BlockState state,
+            @Nullable BlockEntity blockEntity,
+            ItemStack tool) {
+        CoverHostHooks.playerDestroy(
+                level, player, pos, blockEntity, () -> basePlayerDestroy(level, player, pos, state, blockEntity, tool));
+    }
+
+    protected void basePlayerDestroy(
+            Level level,
+            Player player,
+            BlockPos pos,
+            BlockState state,
+            @Nullable BlockEntity blockEntity,
+            ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+    }
+
+    @Override
+    public final List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        return CoverHostHooks.drops(state, builder, baseDrops(state, builder));
+    }
+
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
+        return super.getDrops(state, builder);
     }
 }

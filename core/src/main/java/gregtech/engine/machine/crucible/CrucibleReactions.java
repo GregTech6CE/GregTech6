@@ -65,13 +65,6 @@ public final class CrucibleReactions {
 
         recipe(Compounds.TungstenSteel, 2, new Part(Compounds.Steel, 1), new Part(Compounds.TungstenSintered, 1));
 
-        recipe(
-                Compounds.Alumite,
-                5,
-                new Part(Elements.Al, 5),
-                new Part(Elements.WroughtIron, 2),
-                new Part(Compounds.Lava, 18));
-
         recipe(Compounds.RedAlloy, 1, new Part(Compounds.AnnealedCopper, 1), new Part(Compounds.Redstone, 4));
         recipe(Compounds.RoseGold, 5, new Part(Compounds.AnnealedCopper, 1), new Part(Elements.Au, 4));
         recipe(Compounds.SterlingSilver, 5, new Part(Compounds.AnnealedCopper, 1), new Part(Elements.Ag, 4));

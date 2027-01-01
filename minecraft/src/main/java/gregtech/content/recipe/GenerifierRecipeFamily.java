@@ -90,11 +90,9 @@ public final class GenerifierRecipeFamily {
         if (form != null && form.hostId() == null) {
             var material = form.material();
             var item = form.prefix();
-            if (GenerifyingRules.simplifiable(item)
-                    && gregtech.engine.material.FormIdentity.item(item, material)
-                            .equals(form)) return row(item, material);
+            if (GenerifyingRules.simplifiable(item) && form.hasStandardStructure()) return row(item, material);
             var block = form.blockPrefix();
-            if (GenerifyingRules.simplifiable(block) && form.roles().isEmpty()) return row(block, material);
+            if (GenerifyingRules.simplifiable(block) && form.hasStandardStructure()) return row(block, material);
         }
         return null;
     }
