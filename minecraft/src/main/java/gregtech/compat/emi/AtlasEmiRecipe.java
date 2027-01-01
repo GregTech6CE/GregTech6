@@ -207,7 +207,17 @@ public final class AtlasEmiRecipe implements EmiRecipe {
             public List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> getTooltip(
                     int x, int y) {
                 var hovered = panel.hovered(x, y);
-                if (hovered.isEmpty()) return List.of();
+                if (hovered.isEmpty()) {
+                    var control = panel.controlTooltip(x, y);
+                    if (control.isEmpty()) return List.of();
+                    var lines = new java.util.ArrayList<
+                            net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>(control.size());
+                    for (var line : control) {
+                        lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(
+                                line.getVisualOrderText()));
+                    }
+                    return lines;
+                }
                 var lines = new java.util.ArrayList<>(ingredient(hovered).getTooltip());
                 for (var note : panel.notes(x, y))
                     lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(

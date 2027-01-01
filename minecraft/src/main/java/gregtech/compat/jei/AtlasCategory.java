@@ -132,7 +132,10 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
             @Override
             public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, double x, double y) {
                 var hovered = panel.hovered(x, y);
-                if (hovered.isEmpty()) return;
+                if (hovered.isEmpty()) {
+                    tooltip.addAll(panel.controlTooltip(x, y));
+                    return;
+                }
                 var jei = runtime.get();
                 var client = net.minecraft.client.Minecraft.getInstance();
                 if (jei != null && hovered.isFluid()) {

@@ -9,42 +9,84 @@ import gregtech.engine.fluid.FluidAmount;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** One viewport and hit map for both viewers. All cells are positioned in document coordinates. */
 public final class AtlasPanel {
     public static final int WIDTH = 174, TOP = 24;
-    private static final int RIGHT = WIDTH - 8, SLOT = 16, SYMBOL_GAP = 11, INK = 0xff393939, RULE = 0xff888888;
+    private static final int RIGHT = WIDTH - 8,
+            SLOT = 16,
+            SYMBOL_GAP = 11,
+            INK = 0xff393939,
+            MUTED_INK = 0xff555555,
+            ENCHANT_INK = 0xff3b1f7a,
+            RULE = 0xff888888,
+            SUB_RULE = 0xffa0a0a0;
+    private static final int TAB_SIZE = 16, TAB_Y = 2, TAB_DATA_X = WIDTH - 17, TAB_ATLAS_X = TAB_DATA_X - TAB_SIZE - 2;
+    private static final int TOOLTIP_WRAP_WIDTH = 180;
+    private static final String ELLIPSIS = "...";
     private static final Set<String> AMMO_FORMS =
             Set.of("arrowGtWood", "arrowGtPlastic", "bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
     private static final Set<String> BULLET_FORMS = Set.of("bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
+    private static final String[] MC_HEART_BITMAP = {
+        ".BB...BB.",
+        "BRRB.BRRB",
+        "BRWRBRRRB",
+        "BRWRRRRRB",
+        "BRRRRRRDB",
+        ".BRRRRDB.",
+        "..BRRDB..",
+        "...BDB...",
+        "....B...."
+    };
     private final Page page;
     private final Cell header;
     private final List<Cell> cells = new ArrayList<>();
     private final List<Caption> captions = new ArrayList<>();
     private final List<Line> lines = new ArrayList<>();
     private final List<Symbol> symbols = new ArrayList<>();
+    private final List<HeartBadge> hearts = new ArrayList<>();
     private int height, scroll, recipeRevision;
+    private MaterialTab activeTab = MaterialTab.ATLAS;
     private final int bottom;
     private final Consumer<MachineRow> openRecipe;
     private final Runnable openMaterial;
     private AtlasRecipeCard card;
     private Cell cardCell;
 
+    enum MaterialTab {
+        ATLAS,
+        DATA
+    }
+
     private record Caption(Component text, int x, int y, int width) {}
 
-    private record Line(int x, int y, int right, int bottom) {}
+    private record HeartBadge(Component text, int x, int y, int width) {}
+
+    private record Line(int x, int y, int right, int bottom, int color) {
+        Line(int x, int y, int right, int bottom) {
+            this(x, y, right, bottom, RULE);
+        }
+    }
 
     private record Symbol(int x, int midY, boolean plus) {}
 
     private enum CellKind {
         ITEM,
-        MACHINE
+        MACHINE,
+        PLACEHOLDER
     }
 
     private record Cell(int x, int y, int size, Icon icon, Preview preview, CellKind kind, List<Component> notes) {
@@ -59,13 +101,39 @@ public final class AtlasPanel {
         this.openMaterial = openMaterial;
         this.page = page;
         header = new Cell(1, 2, 18, page.entry().icon(), null);
+        if (page.kind() == Kind.MATERIAL && !hasAtlasItems(page.entry()) && hasMaterialData(page.entry())) {
+            activeTab = MaterialTab.DATA;
+        }
+        rebuild();
+    }
+
+    private void rebuild() {
+        cells.clear();
+        captions.clear();
+        lines.clear();
+        symbols.clear();
+        hearts.clear();
+        height = 0;
         if (page.kind() == Kind.ORE) oreChart();
-        else materialChart();
+        else if (activeTab == MaterialTab.DATA) materialDataChart();
+        else materialAtlasChart();
+        position(scroll);
     }
 
     private void section(Component title) {
         captions.add(new Caption(title, 3, height + 2, RIGHT - 5));
         height += 14;
+    }
+
+    private void compactSection(Component title) {
+        captions.add(new Caption(title.copy().withStyle(Style.EMPTY.withColor(MUTED_INK)), 3, height, RIGHT - 5));
+        height += 11;
+    }
+
+    private void dataDivider() {
+        if (height <= 0) return;
+        lines.add(new Line(3, height + 1, RIGHT - 2, height + 2, SUB_RULE));
+        height += 5;
     }
 
     private void grid(List<Icon> icons, List<Assembly> tools) {
@@ -75,54 +143,8 @@ public final class AtlasPanel {
         height += (icons.size() + 8) / 9 * 18 + 3;
     }
 
-    private void materialChart() {
+    private void materialAtlasChart() {
         Entry e = page.entry();
-        if (!e.material.getCompositionComponents().isEmpty()) {
-            section(MaterialAtlas.label("composition"));
-            for (var part : e.material.getCompositionComponents()) {
-                var ingredient = e.component(part.material());
-                if (ingredient != null) cells.add(new Cell(3, height, 18, ingredient.icon(), null));
-                var amount = java.math.BigDecimal.valueOf(part.amount())
-                        .divide(java.math.BigDecimal.valueOf(GTValues.U), 4, java.math.RoundingMode.HALF_UP)
-                        .stripTrailingZeros()
-                        .toPlainString();
-                captions.add(new Caption(
-                        Component.literal(amount + " \u00d7 ").append(MaterialAtlas.name(part.material())),
-                        25,
-                        height + 5,
-                        RIGHT - 26));
-                height += 19;
-            }
-        }
-        if (showsHandleMaterial(e)) {
-            var handle = gregtech.content.tool.OriginalToolMaterials.requiredHandleMaterial(e.material);
-            section(MaterialAtlas.label("handle_material", MaterialAtlas.name(handle)));
-        }
-        if (showsEnchantments(e, true)) {
-            enchantments(
-                    "tool_enchantments",
-                    gregtech.content.tool.MaterialToolEnchantments.of(true, false, false, e.material),
-                    true);
-        }
-        if (showsEnchantments(e, false)) {
-            enchantments(
-                    "weapon_enchantments",
-                    gregtech.content.tool.MaterialToolEnchantments.of(false, true, false, e.material),
-                    false);
-        }
-        if (showsRangedEnchantments(e)) {
-            enchantments(
-                    "ranged_enchantments",
-                    gregtech.content.tool.MaterialToolEnchantments.of(false, false, true, e.material),
-                    false);
-        }
-        if (showsAmmoEnchantments(e)) {
-            enchantments(
-                    "ammo_enchantments", gregtech.content.tool.MaterialToolEnchantments.ammunition(e.material), false);
-        }
-        if (showsBulletDamage(e)) {
-            bulletDamage(e);
-        }
         if (!e.forms.isEmpty()) {
             section(MaterialAtlas.label("forms", e.forms.size()));
             grid(e.forms.stream().map(Form::icon).toList(), List.of());
@@ -135,6 +157,241 @@ public final class AtlasPanel {
             section(MaterialAtlas.label("products", e.products.size()));
             grid(e.products.stream().map(Icon::of).toList(), List.of());
         }
+    }
+
+    private void materialDataChart() {
+        Entry e = page.entry();
+        height = 2;
+        var components = e.material.getCompositionComponents();
+        if (!components.isEmpty()) {
+            compactSection(MaterialAtlas.label("composition"));
+            int colWidth = (RIGHT - 4) / 2;
+            for (int i = 0; i < components.size(); i++) {
+                var part = components.get(i);
+                int col = i % 2;
+                int row = i / 2;
+                int cx = 3 + col * colWidth;
+                int cy = height + row * 17;
+                var ingredient = e.component(part.material());
+                var amount = java.math.BigDecimal.valueOf(part.amount())
+                        .divide(java.math.BigDecimal.valueOf(GTValues.U), 4, java.math.RoundingMode.HALF_UP)
+                        .stripTrailingZeros()
+                        .toPlainString();
+                var label = Component.literal(amount + "\u00d7 ").append(MaterialAtlas.name(part.material()));
+                if (ingredient != null && !ingredient.icon().isEmpty()) {
+                    cells.add(new Cell(cx, cy, 16, ingredient.icon(), null));
+                } else {
+                    cells.add(new Cell(cx, cy, 16, Icon.EMPTY, null, CellKind.PLACEHOLDER, List.of()));
+                }
+                captions.add(new Caption(label, cx + 18, cy + 4, colWidth - 20));
+            }
+            height += ((components.size() + 1) / 2) * 17 + 1;
+        }
+        if (e.material.hasToolStats() || showsHandleMaterial(e)) {
+            dataDivider();
+            if (e.material.hasToolStats()) {
+                captions.add(new Caption(
+                        MaterialAtlas.label(
+                                "tool_stats_compact",
+                                e.material.getToolQuality(),
+                                e.material.getToolSpeed(),
+                                e.material.getToolDurability()),
+                        3,
+                        height,
+                        RIGHT - 5));
+                height += 11;
+            }
+            if (showsHandleMaterial(e)) {
+                var handle = gregtech.content.tool.OriginalToolMaterials.requiredHandleMaterial(e.material);
+                captions.add(new Caption(
+                        MaterialAtlas.label("handle_material", MaterialAtlas.name(handle)), 3, height, RIGHT - 5));
+                height += 11;
+            }
+        }
+        var enchantRows = collectEnchantmentRows(e);
+        if (!enchantRows.isEmpty()) {
+            dataDivider();
+            compactSection(MaterialAtlas.label("enchantments"));
+            for (var row : enchantRows) {
+                captions.add(new Caption(row, 5, height, RIGHT - 7));
+                height += 11;
+            }
+        }
+        if (showsBulletDamage(e)) {
+            bulletDamage(e);
+        }
+    }
+
+    private List<Component> collectEnchantmentRows(Entry e) {
+        var rows = new ArrayList<Component>(4);
+        if (showsEnchantments(e, true)) {
+            addCompactEnchantmentRow(
+                    rows,
+                    "tool",
+                    gregtech.content.tool.MaterialToolEnchantments.of(true, false, false, e.material),
+                    true);
+        }
+        if (showsEnchantments(e, false)) {
+            addCompactEnchantmentRow(
+                    rows,
+                    "weapon",
+                    gregtech.content.tool.MaterialToolEnchantments.of(false, true, false, e.material),
+                    false);
+        }
+        if (showsRangedEnchantments(e)) {
+            addCompactEnchantmentRow(
+                    rows,
+                    "ranged",
+                    gregtech.content.tool.MaterialToolEnchantments.of(false, false, true, e.material),
+                    false);
+        }
+        if (showsAmmoEnchantments(e)) {
+            addCompactEnchantmentRow(
+                    rows, "ammo", gregtech.content.tool.MaterialToolEnchantments.ammunition(e.material), false);
+        }
+        return rows;
+    }
+
+    private static void addCompactEnchantmentRow(
+            List<Component> rows, String categoryKey, Map<String, Integer> levels, boolean mining) {
+        if (levels.isEmpty()) return;
+        MutableComponent joined = Component.empty();
+        int i = 0;
+        for (var level : levels.entrySet()) {
+            if (i > 0) joined.append(MaterialAtlas.label("enchant_sep"));
+            joined.append(enchantmentCaption(level.getKey(), level.getValue(), mining));
+            i++;
+        }
+        MutableComponent row = MaterialAtlas.label("enchant_cat." + categoryKey)
+                .copy()
+                .withStyle(Style.EMPTY.withColor(MUTED_INK))
+                .append(joined.withStyle(Style.EMPTY.withColor(ENCHANT_INK)));
+        rows.add(row);
+    }
+
+    static boolean hasAtlasItems(Entry entry) {
+        return !entry.forms.isEmpty() || !entry.tools.isEmpty() || !entry.products.isEmpty();
+    }
+
+    static boolean hasMaterialData(Entry entry) {
+        if (!entry.material.getCompositionComponents().isEmpty()
+                || entry.material.hasToolStats()
+                || showsHandleMaterial(entry)
+                || showsBulletDamage(entry)) {
+            return true;
+        }
+        if (showsEnchantments(entry, true)
+                && !gregtech.content.tool.MaterialToolEnchantments.of(true, false, false, entry.material)
+                        .isEmpty()) {
+            return true;
+        }
+        if (showsEnchantments(entry, false)
+                && !gregtech.content.tool.MaterialToolEnchantments.of(false, true, false, entry.material)
+                        .isEmpty()) {
+            return true;
+        }
+        if (showsRangedEnchantments(entry)
+                && !gregtech.content.tool.MaterialToolEnchantments.of(false, false, true, entry.material)
+                        .isEmpty()) {
+            return true;
+        }
+        return showsAmmoEnchantments(entry)
+                && !gregtech.content.tool.MaterialToolEnchantments.ammunition(entry.material)
+                        .isEmpty();
+    }
+
+    boolean showsTabButtons() {
+        return page.kind() == Kind.MATERIAL && hasAtlasItems(page.entry()) && hasMaterialData(page.entry());
+    }
+
+    MaterialTab activeTab() {
+        return activeTab;
+    }
+
+    void selectTab(MaterialTab tab) {
+        if (page.kind() != Kind.MATERIAL || tab == null || tab == activeTab) return;
+        activeTab = tab;
+        scroll = 0;
+        card = null;
+        cardCell = null;
+        rebuild();
+    }
+
+    private MaterialTab hoveredTab(double x, double y) {
+        if (!showsTabButtons() || y < TAB_Y || y >= TAB_Y + TAB_SIZE) return null;
+        if (x >= TAB_ATLAS_X && x < TAB_ATLAS_X + TAB_SIZE) return MaterialTab.ATLAS;
+        if (x >= TAB_DATA_X && x < TAB_DATA_X + TAB_SIZE) return MaterialTab.DATA;
+        return null;
+    }
+
+    private int headerWidth() {
+        return showsTabButtons() ? TAB_ATLAS_X - 25 : WIDTH - 24;
+    }
+
+    public List<Component> controlTooltip(double x, double y) {
+        var mc = Minecraft.getInstance();
+        return controlTooltip(x, y, mc == null || mc.font == null ? null : mc.font.getSplitter());
+    }
+
+    List<Component> controlTooltip(double x, double y, StringSplitter splitter) {
+        var tab = hoveredTab(x, y);
+        if (tab == MaterialTab.ATLAS) return List.of(MaterialAtlas.label("tab.atlas"));
+        if (tab == MaterialTab.DATA) return List.of(MaterialAtlas.label("tab.data"));
+        if (splitter == null) return List.of();
+        int hw = headerWidth();
+        if (x >= 23 && x < 23 + hw) {
+            if (y >= 1 && y < 11) {
+                var title = MaterialAtlas.name(page.entry().material);
+                if (isTruncated(splitter, title, hw)) return wrapTooltip(splitter, title, TOOLTIP_WRAP_WIDTH);
+            } else if (y >= 12 && y < 22) {
+                var subtitle = headerSubtitle(page);
+                if (isTruncated(splitter, subtitle, hw)) return wrapTooltip(splitter, subtitle, TOOLTIP_WRAP_WIDTH);
+            }
+        }
+        if (x >= 0 && x < RIGHT && y >= TOP && y < bottom) {
+            double localY = y - TOP + scroll;
+            for (var c : captions) {
+                if (x >= c.x && x < c.x + c.width && localY >= c.y && localY < c.y + 10) {
+                    if (isTruncated(splitter, c.text, c.width))
+                        return wrapTooltip(splitter, c.text, TOOLTIP_WRAP_WIDTH);
+                    break;
+                }
+            }
+        }
+        return List.of();
+    }
+
+    static boolean isTruncated(StringSplitter splitter, Component text, int maxWidth) {
+        return Mth.ceil(splitter.stringWidth(text)) > maxWidth;
+    }
+
+    static FormattedText ellipsize(StringSplitter splitter, Component text, int maxWidth) {
+        if (!isTruncated(splitter, text, maxWidth)) return text;
+        int ellipsisWidth = Mth.ceil(splitter.stringWidth(ELLIPSIS));
+        if (maxWidth <= ellipsisWidth) return FormattedText.of(ELLIPSIS);
+        return FormattedText.composite(
+                splitter.headByWidth(text, maxWidth - ellipsisWidth, Style.EMPTY), FormattedText.of(ELLIPSIS));
+    }
+
+    static List<Component> wrapTooltip(StringSplitter splitter, Component text, int maxWidth) {
+        var split = splitter.splitLines(text, maxWidth, Style.EMPTY);
+        if (split.size() <= 1) return List.of(text);
+        var lines = new ArrayList<Component>(split.size());
+        for (var part : split) {
+            MutableComponent line = Component.empty();
+            part.visit(
+                    (style, content) -> {
+                        line.append(Component.literal(content).withStyle(style));
+                        return Optional.empty();
+                    },
+                    Style.EMPTY);
+            lines.add(line);
+        }
+        return lines;
+    }
+
+    static Component headerSubtitle(Page page) {
+        return Component.literal(page.entry().material.getTooltipChemical());
     }
 
     static boolean showsToolStats(Page page) {
@@ -164,7 +421,14 @@ public final class AtlasPanel {
     }
 
     List<Component> captionTexts() {
-        return captions.stream().map(Caption::text).toList();
+        var all = new ArrayList<Component>(captions.size() + hearts.size());
+        for (var c : captions) all.add(c.text());
+        for (var h : hearts) all.add(h.text());
+        return all;
+    }
+
+    long placeholderCellCount() {
+        return cells.stream().filter(c -> c.kind == CellKind.PLACEHOLDER).count();
     }
 
     private static boolean usesHandle(Assembly assembly) {
@@ -210,16 +474,6 @@ public final class AtlasPanel {
         return false;
     }
 
-    private void enchantments(String labelKey, Map<String, Integer> levels, boolean mining) {
-        if (levels.isEmpty()) return;
-        section(MaterialAtlas.label(labelKey));
-        for (var level : levels.entrySet()) {
-            var caption = enchantmentCaption(level.getKey(), level.getValue(), mining);
-            captions.add(new Caption(caption, 7, height, RIGHT - 8));
-            height += 11;
-        }
-    }
-
     static boolean isAutosmeltToolEnchantment(String enchantmentKey, int level, boolean mining) {
         return mining
                 && level >= 3
@@ -229,20 +483,31 @@ public final class AtlasPanel {
     static Component enchantmentCaption(String enchantmentKey, int level, boolean mining) {
         var id = gregtech.bridge.platform.Mc.parseId(gregtech.content.tool.MaterialToolEnchantments.id(enchantmentKey));
         var name = Component.translatable(id.toLanguageKey("enchantment"));
+        Component levelText = enchantmentLevel(level);
         if (isAutosmeltToolEnchantment(enchantmentKey, level, mining)) {
-            return MaterialAtlas.label("enchant_autosmelt", name, level);
+            return MaterialAtlas.label("enchant_autosmelt", name, levelText);
         }
-        return MaterialAtlas.label("enchant_level", name, level);
+        return MaterialAtlas.label("enchant_level", name, levelText);
+    }
+
+    static Component enchantmentLevel(int level) {
+        return level >= 1 && level <= 10
+                ? Component.translatable("enchantment.level." + level)
+                : Component.translatableWithFallback("enchantment.level." + level, Integer.toString(level));
     }
 
     private void bulletDamage(Entry entry) {
         var rows = bulletDamageRows(entry);
         if (rows.isEmpty()) return;
-        section(MaterialAtlas.label("bullet_damage"));
-        for (var row : rows) {
-            captions.add(new Caption(row, 7, height, RIGHT - 8));
-            height += 11;
+        dataDivider();
+        compactSection(MaterialAtlas.label("bullet_damage"));
+        int colWidth = (RIGHT - 6) / 3;
+        for (int i = 0; i < rows.size(); i++) {
+            int col = i % 3;
+            int row = i / 3;
+            hearts.add(new HeartBadge(rows.get(i), 5 + col * colWidth, height + row * 12, colWidth - 11));
         }
+        height += ((rows.size() + 2) / 3) * 12 + 2;
     }
 
     static List<Component> bulletDamageRows(Entry entry) {
@@ -268,10 +533,7 @@ public final class AtlasPanel {
     static Component bulletDamageCaption(String caliberKey, String gunId, gregtech.api.material.GTMaterial material) {
         float damage =
                 gregtech.content.tool.GunRules.bulletBaseDamage(gregtech.content.tool.GunRules.of(gunId), material);
-        return MaterialAtlas.label(
-                "bullet_damage." + caliberKey,
-                String.format(Locale.ROOT, "%.1f", damage),
-                String.format(Locale.ROOT, "%.1f", damage / 2.0F));
+        return MaterialAtlas.label("bullet_damage." + caliberKey, String.format(Locale.ROOT, "%.1f", damage / 2.0F));
     }
 
     private void oreChart() {
@@ -454,7 +716,13 @@ public final class AtlasPanel {
     }
 
     public boolean wheel(double y, double delta) {
-        if (y < TOP || y >= bottom || limit() == 0 || delta == 0) return false;
+        if (delta == 0) return false;
+        if (page.kind() == Kind.MATERIAL && activeTab == MaterialTab.DATA) {
+            if (y < 0 || y >= bottom) return false;
+            if (limit() > 0) position(scroll - Math.copySign(Math.max(1, Math.abs(delta) * 18), delta));
+            return true;
+        }
+        if (y < TOP || y >= bottom || limit() == 0) return false;
         position(scroll - Math.copySign(Math.max(1, Math.abs(delta) * 18), delta));
         return true;
     }
@@ -482,7 +750,12 @@ public final class AtlasPanel {
         if (x >= header.x && x < header.x + 18 && y >= header.y && y < header.y + 18) return header;
         if (x < 0 || x >= RIGHT || y < TOP || y >= bottom) return null;
         double localY = y - TOP + scroll;
-        for (var c : cells) if (x >= c.x && x < c.x + c.size && localY >= c.y && localY < c.y + c.size) return c;
+        for (var c : cells)
+            if (c.kind != CellKind.PLACEHOLDER
+                    && x >= c.x
+                    && x < c.x + c.size
+                    && localY >= c.y
+                    && localY < c.y + c.size) return c;
         return null;
     }
 
@@ -493,6 +766,11 @@ public final class AtlasPanel {
     }
 
     public boolean clickControl(double x, double y) {
+        var tab = hoveredTab(x, y);
+        if (tab != null) {
+            selectTab(tab);
+            return true;
+        }
         var recipe = workstationAt(x, y);
         if (recipe != null) {
             openRecipe.accept(recipe);
@@ -508,25 +786,25 @@ public final class AtlasPanel {
     public void draw(GuiGraphics g, double mouseX, double mouseY) {
         var e = page.entry();
         if (page.kind() == Kind.ORE && recipeRevision != e.recipeRevision) {
-            cells.clear();
-            captions.clear();
-            lines.clear();
-            symbols.clear();
-            height = 0;
-            oreChart();
-            position(scroll);
+            rebuild();
         }
         item(g, e.icon(), 2, 3);
         if (hit(mouseX, mouseY) == header) g.fill(2, 3, 18, 19, 0x66ffffff);
-        text(g, MaterialAtlas.name(e.material), 23, 1, WIDTH - 24);
-        var detail = showsToolStats(page)
-                ? MaterialAtlas.label(
-                        "tool_stats",
-                        e.material.getToolQuality(),
-                        e.material.getToolSpeed(),
-                        e.material.getToolDurability())
-                : Component.literal(e.material.getTooltipChemical());
-        text(g, detail, 23, 12, WIDTH - 24);
+        int headerWidth = headerWidth();
+        text(g, MaterialAtlas.name(e.material), 23, 1, headerWidth);
+        text(g, headerSubtitle(page), 23, 12, headerWidth);
+        if (showsTabButtons()) {
+            var hovered = hoveredTab(mouseX, mouseY);
+            drawTabButton(
+                    g,
+                    TAB_ATLAS_X,
+                    TAB_Y,
+                    MaterialTab.ATLAS,
+                    activeTab == MaterialTab.ATLAS,
+                    hovered == MaterialTab.ATLAS);
+            drawTabButton(
+                    g, TAB_DATA_X, TAB_Y, MaterialTab.DATA, activeTab == MaterialTab.DATA, hovered == MaterialTab.DATA);
+        }
         g.fill(1, TOP - 3, WIDTH - 1, TOP - 2, RULE);
         var region = PreviewViewport.screenBounds(g.pose().last().pose(), 0, TOP, RIGHT, bottom);
         g.flush();
@@ -539,9 +817,10 @@ public final class AtlasPanel {
             g.pose().pushPose();
             g.pose().translate(0, TOP - scroll, 0);
             for (var line : lines)
-                if (visible(line.y, line.bottom - line.y)) g.fill(line.x, line.y, line.right, line.bottom, RULE);
+                if (visible(line.y, line.bottom - line.y)) g.fill(line.x, line.y, line.right, line.bottom, line.color);
             for (var symbol : symbols) if (visible(symbol.midY - 2, 5)) drawSymbol(g, symbol);
             for (var t : captions) if (visible(t.y, 10)) text(g, t.text, t.x, t.y, t.width);
+            for (var badge : hearts) if (visible(badge.y, 10)) drawHeartBadge(g, badge);
             for (var cell : cells) {
                 if (visible(cell.y, cell.size)) drawCell(g, cell, cell == selected);
             }
@@ -559,6 +838,52 @@ public final class AtlasPanel {
 
     private boolean visible(int y, int h) {
         return y + h > scroll && y < scroll + bottom - TOP;
+    }
+
+    private static void drawTabButton(GuiGraphics g, int x, int y, MaterialTab tab, boolean active, boolean hovered) {
+        int border = active ? 0xff393939 : 0xff555555;
+        int fill = active ? 0xffd2d2d2 : 0xffa4a4a4;
+        int hi = active ? 0xffffffff : 0xffcfcfcf;
+        int lo = active ? 0xff888888 : 0xff6e6e6e;
+        g.fill(x, y, x + TAB_SIZE, y + TAB_SIZE, border);
+        g.fill(x + 1, y + 1, x + TAB_SIZE - 1, y + TAB_SIZE - 1, fill);
+        g.fill(x + 1, y + 1, x + TAB_SIZE - 1, y + 2, hi);
+        g.fill(x + 1, y + 1, x + 2, y + TAB_SIZE - 1, hi);
+        g.fill(x + 1, y + TAB_SIZE - 2, x + TAB_SIZE - 1, y + TAB_SIZE - 1, lo);
+        g.fill(x + TAB_SIZE - 2, y + 1, x + TAB_SIZE - 1, y + TAB_SIZE - 1, lo);
+        var iconStack = new ItemStack(tab == MaterialTab.ATLAS ? Items.CHEST : Items.ENCHANTED_BOOK);
+        g.pose().pushPose();
+        g.pose().translate(x + 2, y + 2, 0);
+        g.pose().scale(12f / 16f, 12f / 16f, 1f);
+        g.renderItem(iconStack, 0, 0);
+        g.pose().popPose();
+        if (hovered) {
+            g.fill(x + 1, y + 1, x + TAB_SIZE - 1, y + TAB_SIZE - 1, 0x44ffffff);
+        }
+    }
+
+    private static void drawHeartBadge(GuiGraphics g, HeartBadge badge) {
+        var font = Minecraft.getInstance().font;
+        var clipped = font.substrByWidth(badge.text, badge.width);
+        g.drawString(font, Language.getInstance().getVisualOrder(clipped), badge.x, badge.y, INK, false);
+        int textWidth = font.width(clipped);
+        drawMcHeart(g, badge.x + textWidth + 2, badge.y);
+    }
+
+    private static void drawMcHeart(GuiGraphics g, int x, int y) {
+        for (int row = 0; row < MC_HEART_BITMAP.length; row++) {
+            String line = MC_HEART_BITMAP[row];
+            for (int col = 0; col < line.length(); col++) {
+                int color = switch (line.charAt(col)) {
+                    case 'B' -> 0xff000000;
+                    case 'R' -> 0xffff1313;
+                    case 'D' -> 0xffbb0000;
+                    case 'W' -> 0xffffb5b5;
+                    default -> 0;
+                };
+                if (color != 0) g.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+            }
+        }
     }
 
     private static void drawSymbol(GuiGraphics g, Symbol symbol) {
@@ -588,6 +913,12 @@ public final class AtlasPanel {
             g.pose().scale(scale, scale, 1);
             g.renderItem(cell.icon.item(), 0, 0);
             g.pose().popPose();
+        } else if (cell.kind == CellKind.PLACEHOLDER) {
+            GuiTemplates.sprite("slot/item").panel(g, cell.x, cell.y, cell.size, cell.size);
+            var font = Minecraft.getInstance().font;
+            int qx = cell.x + (cell.size - font.width("?") + 1) / 2;
+            int qy = cell.y + (cell.size - font.lineHeight) / 2 + 1;
+            g.drawString(font, "?", qx, qy, INK, false);
         } else if (cell.size != 18) {
             GuiTemplates.sprite("slot/item").panel(g, cell.x, cell.y, cell.size, cell.size);
             g.pose().pushPose();
@@ -604,7 +935,8 @@ public final class AtlasPanel {
 
     private static void text(GuiGraphics g, Component t, int x, int y, int width) {
         var font = Minecraft.getInstance().font;
-        g.drawString(font, font.substrByWidth(t, width).getString(), x, y, INK, false);
+        g.drawString(
+                font, Language.getInstance().getVisualOrder(ellipsize(font.getSplitter(), t, width)), x, y, INK, false);
     }
 
     static void item(GuiGraphics g, Icon target, int x, int y) {

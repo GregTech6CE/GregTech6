@@ -126,11 +126,31 @@ public final class MultiblockTools {
         return choice.part() > 0 ? LargeMachineParts.block(choice.part()) : null;
     }
 
-    /** The diagnostic scan behind the magnifier: every cell the definition rejects, not just the first. */
+    /** The diagnostic scan behind the magnifier: single concise summary line to keep chat readable. */
     public static void appendDiagnosis(
             gregtech.engine.multiblock.tracking.TrackedMultiblock machine, List<Component> messages) {
-        for (var problem : gregtech.engine.multiblock.tracking.StructureDiagnostic.inspect(machine))
-            messages.add(gregtech.engine.multiblock.tracking.StructureDiagnostic.describe(problem));
+        messages.addAll(gregtech.engine.multiblock.tracking.StructureDiagnostic.summarize(
+                gregtech.engine.multiblock.tracking.StructureDiagnostic.inspect(machine)));
+    }
+
+    /**
+     * Appends the structure status line for the magnifier, folding incomplete status and diagnosis
+     * into one concise sentence whenever diagnostic problems are present.
+     */
+    public static void appendStructureStatus(
+            gregtech.engine.multiblock.tracking.TrackedMultiblock machine,
+            boolean wasFormed,
+            boolean nowFormed,
+            List<Component> messages) {
+        if (!nowFormed) {
+            var summary = gregtech.engine.multiblock.tracking.StructureDiagnostic.summarize(
+                    gregtech.engine.multiblock.tracking.StructureDiagnostic.inspect(machine));
+            if (!summary.isEmpty()) {
+                messages.addAll(summary);
+                return;
+            }
+        }
+        messages.add(Component.translatable(MultiblockToolRules.structureMessage(wasFormed, nowFormed)));
     }
 
     /** Original FluidTankGT.content; preserve full long amounts and translatable native names. */

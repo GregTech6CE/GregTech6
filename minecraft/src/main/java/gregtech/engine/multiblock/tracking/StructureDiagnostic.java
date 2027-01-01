@@ -8,15 +8,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 
 /** An on-demand scan of the runtime definition. Never evaluates the tracker or changes claims. */
 public final class StructureDiagnostic {
+    private static final ResourceLocation AIR_ID = gregtech.bridge.platform.Mc.parseId("minecraft:air");
+
     private StructureDiagnostic() {}
 
     private record Matched(BlockPos pos, LargeMachineLayouts.Cell cell, Block block) {}
@@ -166,6 +170,82 @@ public final class StructureDiagnostic {
         return selector.selects(cell.part(), cell.plain(), cell.role());
     }
 
+    /**
+     * Produces at most one concise, command-styled summary line for the magnifier: the first
+     * problem with colored bracketed coordinates and block names, plus the total problem count when
+     * multiple problems exist.
+     */
+    public static List<Component> summarize(List<StructureProblem> problems) {
+        return summarize(problems, StructureDisplayNames::blockName, StructureDisplayNames::isRegisteredBlock);
+    }
+
+    public static List<Component> summarize(
+            List<StructureProblem> problems,
+            Function<ResourceLocation, Component> blockNames,
+            Predicate<ResourceLocation> isRegisteredBlock) {
+        if (problems.isEmpty()) return List.of();
+        Component first = describeColored(problems.get(0), blockNames, isRegisteredBlock);
+        if (problems.size() == 1) return List.of(text("summary_one", first));
+        return List.of(text(
+                "summary_more",
+                first,
+                Component.literal(Integer.toString(problems.size())).withStyle(ChatFormatting.YELLOW)));
+    }
+
+    private static Component describeColored(
+            StructureProblem problem,
+            Function<ResourceLocation, Component> blockNames,
+            Predicate<ResourceLocation> isRegisteredBlock) {
+        Component at = coloredCoordinates(problem.position());
+        if (problem instanceof StructureProblem.WrongBlock wrong) {
+            var expected = Component.empty();
+            for (String candidate : wrong.expected()) {
+                if (!expected.getSiblings().isEmpty()) {
+                    expected.append(Component.literal(" / ").withStyle(ChatFormatting.GRAY));
+                }
+                expected.append(StructureDisplayNames.formatPlainOrBlock(candidate, blockNames, isRegisteredBlock)
+                        .copy()
+                        .withStyle(ChatFormatting.GOLD));
+            }
+            if (isAirBlock(wrong.found())) {
+                return text("missing", at, expected);
+            }
+            return text(
+                    "summary_block",
+                    at,
+                    expected,
+                    blockNames.apply(wrong.found()).copy().withStyle(ChatFormatting.RED));
+        }
+        if (problem instanceof StructureProblem.Unloaded) return text("unloaded", at);
+        if (problem instanceof StructureProblem.Layers layers)
+            return text(
+                    "layers", layers.group(), layers.actual(), layers.minimum(), layers.minimum() - layers.actual());
+        if (problem instanceof StructureProblem.Count count) {
+            Component selection = StructureDisplayNames.formatSelectionString(count.selection(), blockNames)
+                    .copy()
+                    .withStyle(ChatFormatting.GOLD);
+            return count.actual() < count.minimum()
+                    ? text("count_short", selection, count.actual(), count.minimum(), count.minimum() - count.actual())
+                    : text(
+                            "count_excess",
+                            selection,
+                            count.actual(),
+                            count.maximum(),
+                            count.actual() - count.maximum());
+        }
+        if (problem instanceof StructureProblem.DifferentBlocks different)
+            return text(
+                    "same_block",
+                    at,
+                    blockNames.apply(different.found()).copy().withStyle(ChatFormatting.RED),
+                    coloredCoordinates(different.firstPosition()),
+                    blockNames.apply(different.first()).copy().withStyle(ChatFormatting.GOLD));
+        if (problem instanceof StructureProblem.Occupied occupied)
+            return text("occupied", at, coloredCoordinates(occupied.controller()));
+        if (problem instanceof StructureProblem.Rejected) return text("rejected", at);
+        return text("unavailable", at);
+    }
+
     /** Translates the same detached results consumed by addon diagnostic tools. */
     public static Component describe(StructureProblem problem) {
         return describe(problem, StructureDisplayNames::blockName, StructureDisplayNames::isRegisteredBlock);
@@ -216,11 +296,23 @@ public final class StructureDiagnostic {
         return text("unavailable", at);
     }
 
+    private static boolean isAirBlock(ResourceLocation id) {
+        return AIR_ID.equals(id)
+                || ("minecraft".equals(id.getNamespace())
+                        && ("cave_air".equals(id.getPath()) || "void_air".equals(id.getPath())));
+    }
+
     private static Component text(String key, Object... arguments) {
         return Component.translatable("gt6ce.structure.diagnostic." + key, arguments);
     }
 
     private static String coordinates(BlockPos pos) {
         return pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
+    }
+
+    private static Component coloredCoordinates(BlockPos pos) {
+        return ComponentUtils.wrapInSquareBrackets(
+                        Component.translatable("chat.coordinates", pos.getX(), pos.getY(), pos.getZ()))
+                .withStyle(ChatFormatting.GREEN);
     }
 }

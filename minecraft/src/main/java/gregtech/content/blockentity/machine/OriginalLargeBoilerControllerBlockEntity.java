@@ -285,9 +285,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
         boolean previous = structureOkay, formed = isStructureOk();
         if (!previous || !formed) {
             var messages = new java.util.ArrayList<Component>();
-            messages.add(Component.translatable(
-                    gregtech.engine.multiblock.MultiblockToolRules.structureMessage(previous, formed)));
-            if (!formed) gregtech.engine.multiblock.MultiblockTools.appendDiagnosis(this, messages);
+            gregtech.engine.multiblock.MultiblockTools.appendStructureStatus(this, previous, formed, messages);
             return List.copyOf(messages);
         }
         // This source override replaces the generic "formed already" line with boiler details.

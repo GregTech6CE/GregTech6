@@ -79,11 +79,38 @@ class AtlasPanelTest {
         assertTrue(AtlasPanel.showsRangedEnchantments(entry));
         assertTrue(AtlasPanel.showsAmmoEnchantments(entry));
 
-        var captions = new AtlasPanel(new Page(Kind.MATERIAL, entry), 200, row -> {}, () -> {}).captionTexts();
-        assertTrue(hasKey(captions, "gt6ce.atlas.tool_enchantments"));
-        assertTrue(hasKey(captions, "gt6ce.atlas.weapon_enchantments"));
-        assertTrue(hasKey(captions, "gt6ce.atlas.ranged_enchantments"));
-        assertTrue(hasKey(captions, "gt6ce.atlas.ammo_enchantments"));
+        var panel = new AtlasPanel(new Page(Kind.MATERIAL, entry), 200, row -> {}, () -> {});
+        assertEquals(AtlasPanel.MaterialTab.ATLAS, panel.activeTab());
+        assertTrue(panel.showsTabButtons());
+        assertTrue(hasKey(panel.captionTexts(), "gt6ce.atlas.forms"));
+        assertTrue(hasKey(panel.captionTexts(), "gt6ce.atlas.tools"));
+        assertFalse(hasKey(panel.captionTexts(), "gt6ce.atlas.tool_enchantments"));
+
+        // Header subtitle always displays chemical formula rather than overwriting it with tool stats.
+        assertEquals(
+                steeleaf.getTooltipChemical(),
+                AtlasPanel.headerSubtitle(new Page(Kind.MATERIAL, entry)).getString());
+
+        // Hovering and clicking the corner tab buttons switches cleanly between Atlas and Material Data.
+        assertTrue(hasKey(panel.controlTooltip(145, 5), "gt6ce.atlas.tab.atlas"));
+        assertTrue(hasKey(panel.controlTooltip(162, 5), "gt6ce.atlas.tab.data"));
+        assertTrue(panel.clickControl(162, 5));
+        assertEquals(AtlasPanel.MaterialTab.DATA, panel.activeTab());
+        // Scrolling on Material Data (even without a scrollbar or over the header) consumes wheel input so
+        // EMI/JEI does not flip/rebuild the page and bounce back to Atlas.
+        assertTrue(panel.wheel(5, -1));
+        assertTrue(panel.wheel(60, -1));
+        assertEquals(AtlasPanel.MaterialTab.DATA, panel.activeTab());
+        // Steeleaf composition contains virtual/icon-less components which render as placeholder '?' slots.
+        assertTrue(panel.placeholderCellCount() > 0);
+
+        var captions = panel.captionTexts();
+        assertTrue(hasKey(captions, "gt6ce.atlas.tool_stats_compact"));
+        assertTrue(hasKey(captions, "gt6ce.atlas.enchantments"));
+        assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.tool"));
+        assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.weapon"));
+        assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.ranged"));
+        assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.ammo"));
 
         // Steeleaf has Infinity 2 + Power 3 for Ranged, and Looting 4 + Sharpness 3 for Ammo (not Weapons' Looting 2).
         assertTrue(hasEnchantmentLine(captions, "gt6ce.atlas.enchant_level", "enchantment.minecraft.infinity", 2));
@@ -95,15 +122,22 @@ class AtlasPanelTest {
         assertFalse(hasKey(captions, "enchantment.minecraft.luck_of_the_sea"));
         assertFalse(hasKey(captions, "enchantment.minecraft.protection"));
 
-        // Without ranged tools or ammo forms, neither section renders.
+        // Switching back to Atlas restores the item-grid view.
+        assertTrue(panel.clickControl(145, 5));
+        assertEquals(AtlasPanel.MaterialTab.ATLAS, panel.activeTab());
+        assertTrue(hasKey(panel.captionTexts(), "gt6ce.atlas.forms"));
+        assertFalse(hasKey(panel.captionTexts(), "gt6ce.atlas.enchantments"));
+
+        // Without ranged tools or ammo forms, neither section renders on the Data tab.
         var meleeOnly = new Entry(steeleaf);
         meleeOnly.tools.add(manualTool(GTToolType.SWORD));
         assertFalse(AtlasPanel.showsRangedEnchantments(meleeOnly));
         assertFalse(AtlasPanel.showsAmmoEnchantments(meleeOnly));
-        var meleeCaptions =
-                new AtlasPanel(new Page(Kind.MATERIAL, meleeOnly), 200, row -> {}, () -> {}).captionTexts();
-        assertFalse(hasKey(meleeCaptions, "gt6ce.atlas.ranged_enchantments"));
-        assertFalse(hasKey(meleeCaptions, "gt6ce.atlas.ammo_enchantments"));
+        var meleePanel = new AtlasPanel(new Page(Kind.MATERIAL, meleeOnly), 200, row -> {}, () -> {});
+        meleePanel.selectTab(AtlasPanel.MaterialTab.DATA);
+        var meleeCaptions = meleePanel.captionTexts();
+        assertFalse(hasKey(meleeCaptions, "gt6ce.atlas.enchant_cat.ranged"));
+        assertFalse(hasKey(meleeCaptions, "gt6ce.atlas.enchant_cat.ammo"));
     }
 
     @Test
@@ -121,7 +155,9 @@ class AtlasPanelTest {
         entry.tools.add(manualTool(GTToolType.RIFLE));
         entry.forms.add(new Form("arrowGtWood", Icon.EMPTY));
 
-        var captions = new AtlasPanel(new Page(Kind.MATERIAL, entry), 200, row -> {}, () -> {}).captionTexts();
+        var panel = new AtlasPanel(new Page(Kind.MATERIAL, entry), 200, row -> {}, () -> {});
+        panel.selectTab(AtlasPanel.MaterialTab.DATA);
+        var captions = panel.captionTexts();
         // Tool enchantments gets autosmelt annotation; weapon and ammo fire_aspect 3 use normal enchant_level.
         assertEquals(
                 1,
@@ -142,7 +178,9 @@ class AtlasPanelTest {
         leadEntry.forms.add(new Form("bulletGtLarge", Icon.EMPTY));
 
         assertTrue(AtlasPanel.showsBulletDamage(leadEntry));
-        var captions = new AtlasPanel(new Page(Kind.MATERIAL, leadEntry), 200, row -> {}, () -> {}).captionTexts();
+        var leadPanel = new AtlasPanel(new Page(Kind.MATERIAL, leadEntry), 200, row -> {}, () -> {});
+        leadPanel.selectTab(AtlasPanel.MaterialTab.DATA);
+        var captions = leadPanel.captionTexts();
         assertTrue(hasKey(captions, "gt6ce.atlas.bullet_damage"));
 
         float small = GunRules.bulletBaseDamage(GunRules.of("pistol"), lead);
@@ -161,6 +199,33 @@ class AtlasPanelTest {
         empty.forms.add(new Form("bulletGtSmall", Icon.EMPTY));
         assertFalse(AtlasPanel.showsBulletDamage(empty));
         assertFalse(AtlasPanel.showsAmmoEnchantments(empty));
+    }
+
+    @Test
+    void longFormulaAndCaptionsEllipsizeAndExposeWrappedFullTooltipOnHover() {
+        var splitter = new net.minecraft.client.StringSplitter((codePoint, style) -> 6.0F);
+        GTMaterial garnetSand = GTMaterialRegistry.get("GarnetSand");
+        var entry = new Entry(garnetSand);
+        entry.forms.add(new Form("dust", Icon.EMPTY));
+        var panel = new AtlasPanel(new Page(Kind.MATERIAL, entry), 200, row -> {}, () -> {});
+
+        var formula = AtlasPanel.headerSubtitle(new Page(Kind.MATERIAL, entry));
+        assertTrue(AtlasPanel.isTruncated(splitter, formula, 114));
+        var clipped = AtlasPanel.ellipsize(splitter, formula, 114).getString();
+        assertTrue(clipped.endsWith("..."));
+        assertTrue(clipped.length() < formula.getString().length());
+
+        // Hovering the truncated header chemical formula yields multi-line wrapped full text.
+        var tooltip = panel.controlTooltip(40, 15, splitter);
+        assertTrue(tooltip.size() > 1);
+        var rejoined = new StringBuilder();
+        for (var line : tooltip) rejoined.append(line.getString());
+        assertEquals(formula.getString(), rejoined.toString());
+
+        // Short text is not ellipsized and produces no redundant tooltip.
+        var shortText = Component.literal("Fe");
+        assertFalse(AtlasPanel.isTruncated(splitter, shortText, 114));
+        assertEquals("Fe", AtlasPanel.ellipsize(splitter, shortText, 114).getString());
     }
 
     private static Assembly manualTool(GTToolType type) {
@@ -195,25 +260,45 @@ class AtlasPanelTest {
 
     private static long countEnchantmentLines(
             List<Component> captions, String templateKey, String enchantLangKey, int level) {
-        return captions.stream()
-                .filter(c -> c.getContents() instanceof TranslatableContents tc
-                        && tc.getKey().equals(templateKey)
-                        && tc.getArgs().length == 2
-                        && tc.getArgs()[0] instanceof Component name
-                        && name.getContents() instanceof TranslatableContents nameTc
-                        && nameTc.getKey().equals(enchantLangKey)
-                        && Integer.valueOf(level).equals(tc.getArgs()[1]))
-                .count();
+        long count = 0;
+        for (var caption : captions) {
+            count += countEnchantmentMatches(caption, templateKey, enchantLangKey, level);
+        }
+        return count;
+    }
+
+    private static long countEnchantmentMatches(
+            Component component, String templateKey, String enchantLangKey, int level) {
+        long count = 0;
+        if (component.getContents() instanceof TranslatableContents tc) {
+            if (tc.getKey().equals(templateKey)
+                    && tc.getArgs().length == 2
+                    && tc.getArgs()[0] instanceof Component name
+                    && name.getContents() instanceof TranslatableContents nameTc
+                    && nameTc.getKey().equals(enchantLangKey)
+                    && tc.getArgs()[1] instanceof Component levelComp
+                    && levelComp.getContents() instanceof TranslatableContents levelTc
+                    && levelTc.getKey().equals("enchantment.level." + level)) {
+                count++;
+            }
+            for (Object arg : tc.getArgs()) {
+                if (arg instanceof Component child) {
+                    count += countEnchantmentMatches(child, templateKey, enchantLangKey, level);
+                }
+            }
+        }
+        for (var sibling : component.getSiblings()) {
+            count += countEnchantmentMatches(sibling, templateKey, enchantLangKey, level);
+        }
+        return count;
     }
 
     private static boolean hasBulletDamageLine(List<Component> captions, String key, float damage) {
-        String expectedDamage = String.format(Locale.ROOT, "%.1f", damage);
         String expectedHearts = String.format(Locale.ROOT, "%.1f", damage / 2.0F);
         return captions.stream()
                 .anyMatch(c -> c.getContents() instanceof TranslatableContents tc
                         && tc.getKey().equals(key)
-                        && tc.getArgs().length == 2
-                        && expectedDamage.equals(tc.getArgs()[0])
-                        && expectedHearts.equals(tc.getArgs()[1]));
+                        && tc.getArgs().length == 1
+                        && expectedHearts.equals(tc.getArgs()[0]));
     }
 }
