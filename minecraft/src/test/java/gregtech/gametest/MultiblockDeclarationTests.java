@@ -15,6 +15,7 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoverStackData;
+import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.content.multiblock.ControllerStructureLayouts;
 import gregtech.content.multiblock.LargeMachineParts;
@@ -310,6 +311,73 @@ public final class MultiblockDeclarationTests {
                                 && wall.removeCover(Direction.WEST).isEmpty()
                                 && wall.getCover(Direction.EAST).is(pump.getItem()),
                         "A disabled pump must be recoverable exactly once without disturbing the exterior"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void formedShellDisablesInnerFilterCoversUntilBroken(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var origin = helper.absolutePos(new BlockPos(1, 1, 1));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
+        level.setBlockAndUpdate(
+                origin, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var machine = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
+        var water = FluidAmount.of(Fluids.WATER, 100);
+        var lava = FluidAmount.of(Fluids.LAVA, 100);
+        var coal = new ItemStack(Items.COAL);
+        var iron = new ItemStack(Items.IRON_INGOT);
+
+        var fluidFilter = cover("fluid_filter");
+        helper.assertTrue(
+                CoverUtilityBehaviors.setFluidFilter(fluidFilter, lava, lookup), "Fluid filter accepted lava sample");
+        var itemFilter = cover("item_filter");
+        helper.assertTrue(
+                CoverUtilityBehaviors.setItemFilter(itemFilter, coal, lookup), "Item filter accepted coal sample");
+        helper.assertTrue(
+                machine.attachCover(Direction.EAST, fluidFilter) && machine.attachCover(Direction.SOUTH, itemFilter),
+                "Unformed machine refused inner filter covers");
+        helper.assertTrue(
+                !ComponentCoverAccess.allowsFluid(machine, Direction.EAST, water, true)
+                        && ComponentCoverAccess.allowsFluid(machine, Direction.EAST, lava, true)
+                        && !ComponentCoverAccess.allowsItem(machine, Direction.SOUTH, iron, true)
+                        && ComponentCoverAccess.allowsItem(machine, Direction.SOUTH, coal, true),
+                "Unformed inner filters must enforce configured samples");
+
+        for (var cell : StructurePlan.minimum(StructurePlan.compile(machine)))
+            level.setBlockAndUpdate(origin.offset(cell.offset()), cell.specification().block().defaultBlockState());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Ports test multiblock did not form"))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            ComponentCoverAccess.allowsFluid(machine, Direction.EAST, water, true)
+                                    && BlockCapabilities.fluidHandler(machine, Direction.EAST)
+                                                    .fill(water, FluidAction.SIMULATE)
+                                            == 100
+                                    && ComponentCoverAccess.allowsItem(machine, Direction.SOUTH, iron, true)
+                                    && BlockCapabilities.itemHandler(machine, Direction.SOUTH)
+                                            .insertItem(0, iron, true)
+                                            .isEmpty(),
+                            "Formed shell must disable inner fluid and item filter covers");
+                    helper.assertTrue(
+                            machine.getCover(Direction.EAST).is(fluidFilter.getItem())
+                                    && CoverUtilityBehaviors.fluidFilter(machine.getCover(Direction.EAST), lookup)
+                                                    .fluid()
+                                            == Fluids.LAVA
+                                    && machine.getCover(Direction.SOUTH).is(itemFilter.getItem())
+                                    && CoverUtilityBehaviors.itemFilter(machine.getCover(Direction.SOUTH), lookup)
+                                            .is(Items.COAL),
+                            "Formation must preserve inner filter covers and their samples");
+                    level.removeBlock(origin.east(2), false);
+                })
+                .thenWaitUntil(
+                        () -> helper.assertFalse(machine.isStructureOk(), "Removing a wall did not break multiblock"))
+                .thenExecute(() -> helper.assertTrue(
+                        !ComponentCoverAccess.allowsFluid(machine, Direction.EAST, water, true)
+                                && ComponentCoverAccess.allowsFluid(machine, Direction.EAST, lava, true)
+                                && !ComponentCoverAccess.allowsItem(machine, Direction.SOUTH, iron, true)
+                                && ComponentCoverAccess.allowsItem(machine, Direction.SOUTH, coal, true),
+                        "Breaking the shell must restore inner fluid and item filter samples"))
                 .thenSucceed();
     }
 

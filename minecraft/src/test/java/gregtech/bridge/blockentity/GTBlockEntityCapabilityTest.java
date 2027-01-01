@@ -69,7 +69,7 @@ class GTBlockEntityCapabilityTest {
 *///?}
     }
 
-    private static final class StubCapabilityBlockEntity extends GTBlockEntity {
+    private static class StubCapabilityBlockEntity extends GTBlockEntity {
         final Map<Direction, GTItemHandler> items = new HashMap<>();
         final Map<Direction, GTFluidHandler> fluids = new HashMap<>();
         final Map<Direction, GTEnergyStorage> energies = new HashMap<>();
@@ -599,5 +599,94 @@ class GTBlockEntityCapabilityTest {
         assertEquals(500, adaptedGt.getMaxEnergyStored());
         assertEquals(false, adaptedGt.canExtract());
         assertEquals(true, adaptedGt.canReceive());
+    }
+
+    private static final class SidedAccessBlockEntity extends StubCapabilityBlockEntity
+            implements GTBlockEntity.SidedAccess {
+        final Map<Direction, GTItemHandler> filteredItems = new HashMap<>();
+        final Map<Direction, GTFluidHandler> filteredFluids = new HashMap<>();
+        final Map<Direction, Boolean> gatedSides = new HashMap<>();
+        int itemFilterCalls;
+        int fluidFilterCalls;
+
+        SidedAccessBlockEntity(BlockPos pos) {
+            super(pos);
+        }
+
+        @Override
+        public boolean filtersSide(Direction side) {
+            return Boolean.TRUE.equals(gatedSides.get(side));
+        }
+
+        @Override
+        public GTItemHandler filterItems(Direction side, GTItemHandler source) {
+            itemFilterCalls++;
+            assertSame(items.get(side), source);
+            return filteredItems.get(side);
+        }
+
+        @Override
+        public GTFluidHandler filterFluids(Direction side, GTFluidHandler source) {
+            fluidFilterCalls++;
+            assertSame(fluids.get(side), source);
+            return filteredFluids.get(side);
+        }
+    }
+
+    @Test
+    void resolveAppliesSidedAccessOnlyToFilteredItemAndFluidSides() {
+        SidedAccessBlockEntity be = new SidedAccessBlockEntity(new BlockPos(13, 64, 13));
+        GTItemHandler northItem = mock(GTItemHandler.class);
+        GTItemHandler northItemGated = mock(GTItemHandler.class);
+        GTItemHandler southItem = mock(GTItemHandler.class);
+        GTItemHandler unsidedItem = mock(GTItemHandler.class);
+        GTFluidHandler northFluid = mock(GTFluidHandler.class);
+        GTFluidHandler northFluidGated = mock(GTFluidHandler.class);
+        GTFluidHandler southFluid = mock(GTFluidHandler.class);
+        GTFluidHandler unsidedFluid = mock(GTFluidHandler.class);
+        GTEnergyStorage northEnergy = mock(GTEnergyStorage.class);
+
+        be.items.put(Direction.NORTH, northItem);
+        be.filteredItems.put(Direction.NORTH, northItemGated);
+        be.items.put(Direction.SOUTH, southItem);
+        be.items.put(null, unsidedItem);
+        be.fluids.put(Direction.NORTH, northFluid);
+        be.filteredFluids.put(Direction.NORTH, northFluidGated);
+        be.fluids.put(Direction.SOUTH, southFluid);
+        be.fluids.put(null, unsidedFluid);
+        be.energies.put(Direction.NORTH, northEnergy);
+        be.gatedSides.put(Direction.NORTH, true);
+        be.gatedSides.put(Direction.WEST, true);
+
+        // Filtered side wraps item and fluid capabilities, leaves energy and raw resolveGTFluidCapability untouched.
+        assertSame(northItemGated, ItemHandlerAdapters.fromNative(be.resolveItemCapability(Direction.NORTH)));
+        assertSame(northFluidGated, FluidAdapters.fromNative(be.resolveFluidCapability(Direction.NORTH)));
+        assertSame(northFluid, be.resolveGTFluidCapability(Direction.NORTH));
+        assertSame(northEnergy, EnergyAdapters.fromNative(be.resolveEnergyCapability(Direction.NORTH)));
+        assertEquals(1, be.itemFilterCalls);
+        assertEquals(1, be.fluidFilterCalls);
+
+        // Missing raw capability on a gated side returns null without invoking filters.
+        assertNull(be.resolveItemCapability(Direction.WEST));
+        assertNull(be.resolveFluidCapability(Direction.WEST));
+        assertEquals(1, be.itemFilterCalls);
+        assertEquals(1, be.fluidFilterCalls);
+
+        // Unfiltered side and unsided null queries bypass SidedAccess completely.
+        assertSame(southItem, ItemHandlerAdapters.fromNative(be.resolveItemCapability(Direction.SOUTH)));
+        assertSame(southFluid, FluidAdapters.fromNative(be.resolveFluidCapability(Direction.SOUTH)));
+        assertSame(unsidedItem, ItemHandlerAdapters.fromNative(be.resolveItemCapability(null)));
+        assertSame(unsidedFluid, FluidAdapters.fromNative(be.resolveFluidCapability(null)));
+        assertEquals(1, be.itemFilterCalls);
+        assertEquals(1, be.fluidFilterCalls);
+
+        // Removed hosts return null without invoking filters.
+        be.setRemoved();
+        assertNull(be.resolveItemCapability(Direction.NORTH));
+        assertNull(be.resolveFluidCapability(Direction.NORTH));
+        assertNull(be.resolveGTFluidCapability(Direction.NORTH));
+        assertNull(be.resolveEnergyCapability(Direction.NORTH));
+        assertEquals(1, be.itemFilterCalls);
+        assertEquals(1, be.fluidFilterCalls);
     }
 }
