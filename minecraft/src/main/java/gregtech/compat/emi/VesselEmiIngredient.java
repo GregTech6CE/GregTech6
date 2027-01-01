@@ -2,7 +2,7 @@ package gregtech.compat.emi;
 
 import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiStack;
-import gregtech.compat.common.dynamic.ViewerCycleClock;
+import gregtech.compat.dynamic.ViewerCycleClock;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
 import java.util.ArrayList;

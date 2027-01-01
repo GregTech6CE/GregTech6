@@ -2,7 +2,7 @@ package gregtech.compat.jei;
 
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
 import java.util.Objects;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;

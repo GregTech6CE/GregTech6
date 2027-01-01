@@ -8,9 +8,9 @@ import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.BlockStateData;
 import gregtech.bridge.stack.StackData;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.TransferPolicy;
-import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
+import gregtech.compat.dynamic.crafting.families.FormConversionCraftingFamily;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
@@ -90,7 +90,7 @@ public final class OreHostFormTests {
         helper.assertTrue(vanilla.name().equals("ore") && "deepslate".equals(vanilla.hostId())
                         && !ItemMaterialForms.isNative(Items.DEEPSLATE_IRON_ORE),
                 "vanilla deepslate shares an ore identity without gaining GT block behavior");
-        var specs = new FormConversionRecipeFamily().lookup(
+        var specs = new FormConversionCraftingFamily().lookup(
                 FocusQuery.inputItem(OreBlock.stackFor(Materials.Iron, OreHostStone.STONE)), manager).specs();
         helper.assertTrue(!specs.isEmpty() && specs.stream().allMatch(spec -> spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY),
                 "vanilla ingredient transfer cannot preserve the host restriction");

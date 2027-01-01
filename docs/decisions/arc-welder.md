@@ -31,14 +31,14 @@
 - **配方边界与动态解析 + 确定性展示**：
   - 通用材料派生配方不再在启动时静态展开数千条静态行，而是由 `ArcWelderRecipes` 注册到 `MachineRecipeMaps.ArcWelder` 的 `dynamicRecipes`、`dynamicInputAdmission` 与 `dynamicFluidAdmission`，在运行时跨全部 9 个输入槽聚合物品和栈数据均相同的工件数量。改名工件按实际成分加工，不与普通工件混用；仅无额外数据且形态固定的工件按物品/编程电路/保护气缓存解析（支持 >64 跨格堆叠与 IV 16× 并行），同时直接复用 `ArcWeldingRules`、`WelderFamilyRecipeRows`、`MachineCasingRecipes`、`PipeRecipes` 与 `StructuralPartRecipes` 的单一规则源。
   - 电弧焊接器新增 `2x–5x` 普通金属板直接焊接为双倍/三倍/四倍/五倍多重板（配编程电路 2–5 与保护气），并覆盖全部 4 档机械外壳（`6x 板 + 2x 长杆 / 4x 杆`）、标准流体/物品管道、非致密壁板，以及 `WelderFamilyRecipeRows` 中的多联锭、`9x 锭 -> 实心块`、小型外壳改板、`4x/8x 螺栓 -> 杆/长杆` 与 `2x 杆 -> 长杆`。
-  - **查看器确定性展示**：`MachineRecipeMaps.ArcWelder` 仅静态保留 13 条显式非致密壁板配方（8 种非通用壁板方块 × 对应保护气路线）；EMI 通过 `ArcWelderEmiRecipe` 按 `(工艺模板, 保护气)` 注册约 52 条确定性聚合轮播条目（与显式壁板合计约 65 条 / 33 页）并索引全部可焊材料，确保任意可焊材料按 `R`/`U` 均可准确命中；JEI 通过 `ArcWelderJeiPlugin` 在无焦点浏览时展示紧凑代表行、按焦点（物品/电路/保护气）按需返回任意可焊材料的准确电弧焊配方。
+  - **查看器确定性展示**：`MachineRecipeMaps.ArcWelder` 仅静态保留 13 条显式非致密壁板配方（8 种非通用壁板方块 × 对应保护气路线）；通过统一机器动态家族 `ArcWelderMachineFamily` 接入双端查看器：EMI 经 `UnifiedMachineEmiRecipe` 按 `(工艺模板, 保护气)` 注册约 52 条确定性聚合轮播条目（与显式壁板合计约 65 条 / 33 页）并索引全部可焊材料，按焦点经 `MachineEmiFocusLookup` 展开单条精确页；JEI 经 `UnifiedDynamicJeiPlugin` / `JeiMachineLookup` 在无焦点浏览时展示紧凑代表行、按焦点（物品/电路/保护气）按需返回任意可焊材料的准确电弧焊配方。
   - **严格保留给 LU 激光焊接器的领域**：转子（`rotor`）、致密壁板（`dense_*_wall`）、以及熔点 `>= 3000 K` 的超难熔金属（如钨 `Tungsten`、碳化钽铪 `Ta4HfC5`、艾德曼合金 `Adamantium` 等）。
   - 电弧焊接器基础耗电为 `32 EU/t`（LV），配合保护气消耗，在硬质结构金属板与机械外壳焊接上显著快于同级激光焊接器（激光焊接器仍保持 `16 LU/t` 无耗气、全覆盖精密/难熔配方的优势）。
 
 ## 影响、落地与验证
 
 - **核心规则（`:core`）**：`ArcWeldingRules`、`MachineRecipeMapDefinitions.ArcWelder`、`BasicMachineFaces.ARC_WELDER`、`BasicMachineCatalog`、`BasicMachineCraftingRecipes.arcWelder`。
-- **平台绑定（`:minecraft`）**：`MachineRecipeMaps.ArcWelder`、`RecipeMap#dynamicFluidAdmission`、`RecipeInputTags`（`inert_shielding_gases`）、`RecipeInputGroups.inertShieldingGases()`、`ArcWelderRecipes`、`ArcWelderEmiRecipe`、`ArcWelderJeiPlugin`、`OriginCreativeContents` 电压等级排序，以及 `MachineCasingRecipes` / `PipeRecipes` / `StructuralPartRecipes` 的只读数据源暴露。
+- **平台绑定（`:minecraft`）**：`MachineRecipeMaps.ArcWelder`、`RecipeMap#dynamicFluidAdmission`、`RecipeInputTags`（`inert_shielding_gases`）、`RecipeInputGroups.inertShieldingGases()`、`ArcWelderRecipes`、`ArcWelderMachineFamily`、`UnifiedMachineEmiRecipe`、`MachineEmiFocusLookup`、`JeiMachineLookup`、`OriginCreativeContents` 电压等级排序，以及 `MachineCasingRecipes` / `PipeRecipes` / `StructuralPartRecipes` 的只读数据源暴露。
 - **资源与本地化**：新增 `arcwelder` 三态正面贴图（断电待机 `overlay/front.png`、通电空转 6 帧引弧微调动画 `overlay_running/front.png`、焊接火花 12 帧外飞动画 `overlay_active/front.png` 及对应 `.mcmeta`）、模型表 `machine_models.tsv` 与按电压等级排序的 EMI 折叠组 `stack_groups_items.tsv`，并在 `en_us.json` 与 `zh_cn.json` 中补齐机器名、配方表名、EMI 分组与流体标签名。
 - **兼容影响**：未修改任何既有方块 ID、NBT 字段或 `MachineRecipeMaps.Welder` 配方；原有存档无需迁移。
 - **验证方法**：`:core` JUnit 5 规则与资源完整性单测，以及在 1.20.1 Forge 和 1.21.1 NeoForge 上运行完整编译、单元测试与 `ArcWelderTests` 运行期 GameTest（含动态配方全类别匹配、IV 16x 并行、查看器精简条目数与创造栏电压等级顺序校验）。

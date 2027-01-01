@@ -1,11 +1,11 @@
 package gregtech.compat.jei;
 
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.CycleSpec;
-import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.SlotSpec;
-import gregtech.compat.common.dynamic.TransferPolicy;
-import gregtech.compat.common.dynamic.ViewerCycleClock;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.ViewerCycleClock;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.GridShape;
+import gregtech.compat.dynamic.crafting.SlotSpec;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

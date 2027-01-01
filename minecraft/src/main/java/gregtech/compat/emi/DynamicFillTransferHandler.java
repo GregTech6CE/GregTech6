@@ -3,7 +3,7 @@ package gregtech.compat.emi;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
-import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;

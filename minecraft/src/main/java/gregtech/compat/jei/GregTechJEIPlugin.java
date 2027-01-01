@@ -14,9 +14,9 @@ import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.DynamicViewerFamilies;
-import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.DynamicViewerFamilies;
+import gregtech.compat.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
 import gregtech.content.recipe.MachineRecipeOverlay;
@@ -223,7 +223,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         if (!LoaderHooks.isModLoaded("emi")) {
             DynamicViewerFamilies.ensureRegistered();
             UnifiedDynamicJeiPlugin.registerPlugin(registration);
-            ArcWelderJeiPlugin.registerPlugin(registration);
         }
     }
 
@@ -305,6 +304,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
         waitingForTags = MachineRecipeClient.waitingForTags() && !LoaderHooks.isModLoaded("emi");
+        DynamicViewerFamilies.ensureRegistered();
+        var dynamicRegistry = DynamicLookupRegistry.global();
         machines = RecipeMachines.collectGroups();
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
         for (var family : MaterialUnitCategory.FAMILIES)
@@ -313,7 +314,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
             if (!map.viewerAllowed
                     || !waitingForTags
                             && map.recipeRows.stream().noneMatch(recipe -> recipe.enabled && !recipe.hidden)
-                            && !map.hasDynamicEnumeration()) continue;
+                            && !map.hasDynamicEnumeration()
+                            && !dynamicRegistry.hasMachineFamilies(map)) continue;
             var category = new RecipeMapCategory(guiHelper, map, iconFor(map));
             registration.addRecipeCategories(category);
             categories.put(map, category);
@@ -406,8 +408,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
         var level = Minecraft.getInstance().level;
         var recipeManager = level == null ? null : level.getRecipeManager();
         var activeAssemblies = ToolAssemblyCatalog.build().stream()
-                .filter(row ->
-                        gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(row, recipeManager))
+                .filter(row -> gregtech.compat.dynamic.crafting.families.ManualToolCraftingFamily.isRowActive(
+                        row, recipeManager))
                 .toList();
         atlas = new MaterialAtlas(activeAssemblies, machines);
         registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());

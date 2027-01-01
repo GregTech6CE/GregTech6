@@ -7,11 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.CycleSpec;
-import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.SlotSpec;
-import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.GridShape;
+import gregtech.compat.dynamic.crafting.SlotSpec;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.testjunit.VanillaTestBootstrap;
 import java.lang.reflect.Proxy;

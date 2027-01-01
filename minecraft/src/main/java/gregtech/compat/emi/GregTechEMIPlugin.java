@@ -24,9 +24,9 @@ import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.DynamicViewerFamilies;
-import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.DynamicViewerFamilies;
+import gregtech.compat.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.book.GTBooks;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
@@ -99,10 +99,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var registries = DynamicLookupRegistry.nonNullRegistries(level == null ? null : level.registryAccess());
         var allAssemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
         var activeAssemblies = allAssemblies.stream()
-                .filter(row -> gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(row, manager))
+                .filter(row ->
+                        gregtech.compat.dynamic.crafting.families.ManualToolCraftingFamily.isRowActive(row, manager))
                 .toList();
         for (var family : dynamicRegistry.families()) {
-            var specs = family instanceof gregtech.compat.common.dynamic.families.ManualToolRecipeFamily manual
+            var specs = family instanceof gregtech.compat.dynamic.crafting.families.ManualToolCraftingFamily manual
                     ? manual.staticEmiSpecs(manager, activeAssemblies)
                     : family.staticEmiSpecs(manager, registries);
             for (var spec : specs) {
@@ -144,14 +145,14 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var ingredients = new MachineIngredientResolver(candidates, unitPages);
         long started = System.nanoTime();
         int rows = 0, categories = 0;
-        // Reinstalled below with this reload's category; drop the previous reload's instance first.
-        dynamicRegistry.unregisterCategoryLookup(ArcWelderEmiFocusLookup.LOOKUP_ID);
+        // Reinstalled below with this reload's categories; drop previous reload's machine lookups first.
+        dynamicRegistry.unregisterCategoryLookupsWithPrefix(MachineEmiFocusLookup.LOOKUP_PREFIX);
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
-            boolean arcWelder = map == gregtech.content.data.MachineRecipeMaps.ArcWelder;
+            var dynamicMachineFamilies = dynamicRegistry.machineFamiliesFor(map);
             if (!map.viewerAllowed
                     || map.recipeRows.stream().noneMatch(r -> r.enabled && !r.hidden)
                             && !map.hasDynamicEnumeration()
-                            && !arcWelder) continue;
+                            && dynamicMachineFamilies.isEmpty()) continue;
             var workstations = machines.getOrDefault(map, List.of());
             ItemStack icon = RecipeViewerIcons.category(map, machines);
             var id = ResourceLocation.fromNamespaceAndPath("gt6ce", map.internalName.toLowerCase(Locale.ROOT));
@@ -176,9 +177,9 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                         gregtech.compat.common.MaterialAtlas.machineId(map, recipeIndex),
                         ingredients));
             });
-            if (arcWelder) {
-                rows += ArcWelderEmiRecipe.register(registry, category, ingredients);
-                ArcWelderEmiFocusLookup.install(dynamicRegistry, category, ingredients);
+            for (var family : dynamicMachineFamilies) {
+                rows += UnifiedMachineEmiRecipe.register(registry, category, family, ingredients);
+                MachineEmiFocusLookup.install(dynamicRegistry, family, category, ingredients);
             }
             categories++;
             if (rows - before >= 1000)

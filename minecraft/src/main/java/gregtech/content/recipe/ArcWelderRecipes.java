@@ -358,7 +358,7 @@ public final class ArcWelderRecipes {
     /**
      * Deterministic aggregated viewer templates (one per {@code (process, gasRoute)}), ordered
      * with {@code Steel} first for CO2/Inert and {@code Titanium} first for Inert-only templates.
-     * Consumed by {@code ArcWelderEmiRecipe} so EMI shows ~52 aggregated entries (~33 pages with
+     * Consumed by {@code ArcWelderMachineFamily} / {@code UnifiedMachineEmiRecipe} so EMI shows ~52 aggregated entries (~33 pages with
      * static walls) while indexing 100 % of weldable materials for {@code R}/{@code U} lookups.
      */
     public static List<ViewerTemplate> viewerTemplates() {

@@ -6,10 +6,10 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.MaterialUnitSources;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.SlotSpec;
-import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
-import gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.SlotSpec;
+import gregtech.compat.dynamic.crafting.SyntheticRecipeFactory;
+import gregtech.compat.dynamic.crafting.families.HandMaterialCraftingFamily;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
@@ -256,19 +256,16 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(
                 gregtech.content.recipe.OriginalHandCraftingRules.isAnyActive(manager),
                 "found dynamic gt6ce:original_hand_crafting/* crafting recipes");
-        var originalHandFamily = new gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily();
+        var originalHandFamily = new gregtech.compat.dynamic.crafting.families.OriginalHandCraftingFamily();
         var steelChestSpecs = originalHandFamily
-                .lookup(
-                        gregtech.compat.common.dynamic.FocusQuery.outputItem(stack("chest_steel")),
-                        manager)
+                .lookup(FocusQuery.outputItem(stack("chest_steel")), manager)
                 .specs();
         helper.assertTrue(!steelChestSpecs.isEmpty(), "resolved dynamic original_hand_crafting storage/chest_steel");
-        CraftingRecipe steelChest =
-                gregtech.compat.common.dynamic.SyntheticRecipeFactory.create(steelChestSpecs.get(0));
+        CraftingRecipe steelChest = SyntheticRecipeFactory.create(steelChestSpecs.get(0));
         helper.assertTrue(steelChest != null, "synthesized transient recipe for chest_steel");
         assertRecipeHasSingleTagIngredient(
                 helper, steelChest, "gt6ce:crafting_inputs/plates/steel", stack("plate_steel"));
-        var handMaterialFamily = new gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily();
+        var handMaterialFamily = new HandMaterialCraftingFamily();
         var copperPlateTinySpecs = handMaterialFamily
                 .lookup(FocusQuery.outputItem(stack("plate_tiny_copper")), manager)
                 .specs();
@@ -644,7 +641,7 @@ public final class MaterialTagConvergenceTests {
         var denseMaterial = ((DenseOreBlock) ((BlockItem) denseOreItem).getBlock()).material().resolve();
         ItemStack denseOreStack = new ItemStack(denseOreItem);
         Item denseOreRaw = GTItems.getStack(MaterialPrefix.oreRaw, denseMaterial, 1).getItem();
-        var handFamily = new HandMaterialRecipeFamily();
+        var handFamily = new HandMaterialCraftingFamily();
 
         assertStartupArbitrationState(
                 helper, handFamily, extIronOre, declaredOre, oreRawIron, denseOreStack, denseOreRaw, "startup");
@@ -675,7 +672,7 @@ public final class MaterialTagConvergenceTests {
         var plate = stack("plate_steel");
         var ring = stack("ring_steel");
         var manager = helper.getLevel().getRecipeManager();
-        var family = new gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily();
+        var family = new gregtech.compat.dynamic.crafting.families.OriginalHandCraftingFamily();
         var spec = family.lookup(FocusQuery.outputItem(stack("chest_steel")), manager).specs().get(0);
         var backing = SyntheticRecipeFactory.create(spec);
         helper.assertTrue(backing != null, phase + ": steel chest remains transferable");
@@ -690,7 +687,7 @@ public final class MaterialTagConvergenceTests {
 
     private static void assertCopperPlateConsumer(GameTestHelper helper, String phase) {
         var manager = helper.getLevel().getRecipeManager();
-        var family = new HandMaterialRecipeFamily();
+        var family = new HandMaterialCraftingFamily();
         var spec = family.lookup(FocusQuery.outputItem(stack("plate_tiny_copper")), manager).specs().get(0);
         var consumer = ItemTags.create(Mc.gregtechId("crafting_inputs/plates/copper"));
         var preview = spec.inputs().stream().filter(slot -> slot instanceof SlotSpec.Tag tag && tag.tag().equals(consumer))
@@ -722,7 +719,7 @@ public final class MaterialTagConvergenceTests {
 
     private static void assertStartupArbitrationState(
             GameTestHelper helper,
-            HandMaterialRecipeFamily handFamily,
+            HandMaterialCraftingFamily handFamily,
             ItemStack extIronOre,
             ItemStack declaredOre,
             Item oreRawIron,
@@ -829,7 +826,7 @@ public final class MaterialTagConvergenceTests {
     }
 
     private static void assertHandRodArbitration(
-            GameTestHelper helper, HandMaterialRecipeFamily family, ResourceLocation rodId, boolean conflict, String phase) {
+            GameTestHelper helper, HandMaterialCraftingFamily family, ResourceLocation rodId, boolean conflict, String phase) {
         var level = helper.getLevel();
         var wire = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_WIRE);
         helper.assertTrue(ItemMaterialForms.matches("wireGt01", "Copper", wire)

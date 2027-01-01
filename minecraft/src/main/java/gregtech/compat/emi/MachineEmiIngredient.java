@@ -4,7 +4,7 @@ import dev.emi.emi.api.render.EmiRender;
 import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import gregtech.compat.common.dynamic.ViewerCycleClock;
+import gregtech.compat.dynamic.ViewerCycleClock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

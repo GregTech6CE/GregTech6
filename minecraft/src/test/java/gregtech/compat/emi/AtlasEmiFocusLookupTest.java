@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import gregtech.compat.common.MaterialAtlas;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.FocusQuery;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
 import gregtech.compat.emi.AtlasEmiFocusLookup.PageKey;
 import gregtech.compat.emi.AtlasEmiFocusLookup.PageSource;
 import gregtech.engine.fluid.FluidAmount;

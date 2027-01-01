@@ -2,12 +2,12 @@ package gregtech.compat.emi;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.StackData;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
-import gregtech.compat.common.dynamic.TransferPolicy;
-import gregtech.compat.common.dynamic.ViewerCycleClock;
-import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.ViewerCycleClock;
+import gregtech.compat.dynamic.ViewerSubtypeSpecs;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.SyntheticRecipeFactory;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.engine.tool.ToolRepairGuard;
 import java.util.ArrayList;

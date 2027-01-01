@@ -2,7 +2,7 @@ package gregtech.compat.emi;
 
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import gregtech.compat.common.dynamic.RemainderSpec;
+import gregtech.compat.dynamic.crafting.RemainderSpec;
 import java.util.List;
 import java.util.function.IntPredicate;
 import net.minecraft.world.entity.player.Player;

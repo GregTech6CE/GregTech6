@@ -265,7 +265,7 @@ public final class MachineAndHandRecipeCleanupTests {
         helper.assertFalse(goldCable.isEmpty(), "gt6ce:cable_04_gold is registered");
 
         var manager = helper.getLevel().getRecipeManager();
-        var originalFamily = new gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily();
+        var originalFamily = new gregtech.compat.dynamic.crafting.families.OriginalHandCraftingFamily();
         for (String itemPath : List.of(
                 "chest_steel",
                 "advanced_crafting_table",
@@ -274,10 +274,10 @@ public final class MachineAndHandRecipeCleanupTests {
                 "bottle_crate_steel")) {
             Item item = BuiltInRegistries.ITEM.get(id(itemPath));
             var specs = originalFamily
-                    .lookup(gregtech.compat.common.dynamic.FocusQuery.outputItem(new ItemStack(item)), manager)
+                    .lookup(gregtech.compat.dynamic.FocusQuery.outputItem(new ItemStack(item)), manager)
                     .specs();
             helper.assertTrue(specs.size() == 1, "original_hand_crafting resolves 1 exact spec for " + itemPath);
-            Recipe<?> recipe = gregtech.compat.common.dynamic.SyntheticRecipeFactory.create(specs.get(0));
+            Recipe<?> recipe = gregtech.compat.dynamic.crafting.SyntheticRecipeFactory.create(specs.get(0));
             helper.assertTrue(recipe != null, "synthesized transient recipe for " + itemPath);
             for (Ingredient ingredient : recipe.getIngredients()) {
                 if (ingredient.test(steelPlate)

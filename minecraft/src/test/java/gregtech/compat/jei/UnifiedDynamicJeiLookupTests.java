@@ -4,12 +4,12 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.MaterialAtlasTestFixtures;
-import gregtech.compat.common.dynamic.CycleSpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.SlotSpec;
-import gregtech.compat.common.dynamic.families.ElectricToolRecipeFamily;
-import gregtech.compat.common.dynamic.families.ManualToolRecipeFamily;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.SlotSpec;
+import gregtech.compat.dynamic.crafting.families.ElectricToolCraftingFamily;
+import gregtech.compat.dynamic.crafting.families.ManualToolCraftingFamily;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.registry.GTItems;
@@ -57,11 +57,11 @@ public final class UnifiedDynamicJeiLookupTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
-        var manualFamily = new ManualToolRecipeFamily();
+        var manualFamily = new ManualToolCraftingFamily();
         manualFamily.staticEmiSpecs(manager, MaterialAtlasTestFixtures.sharedCatalog());
         var registry = new DynamicLookupRegistry();
         registry.registerFamily(manualFamily);
-        registry.registerFamily(new ElectricToolRecipeFamily());
+        registry.registerFamily(new ElectricToolCraftingFamily());
 
         // Exercise the live UnifiedDynamicJeiPlugin.Lookup entry point (isHandledInput + getRecipesForInput)
         // when JEI is loaded, and fall back to UnifiedDynamicJeiPlugin.lookup when running without JEI.

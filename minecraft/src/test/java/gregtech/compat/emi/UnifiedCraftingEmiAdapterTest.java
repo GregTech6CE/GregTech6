@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackData;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.CycleSpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.SlotSpec;
-import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.GridShape;
+import gregtech.compat.dynamic.crafting.SlotSpec;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Set;
@@ -236,8 +236,8 @@ final class UnifiedCraftingEmiAdapterTest {
 
     @Test
     void applyCraftingBatchRespectsFilteredStaticTemplatesAndNeverResurrectsFilteredWireModes() {
-        var splitSummaryId = gregtech.compat.common.dynamic.families.WireSizeRecipeFamily.SPLIT_SUMMARY_ID;
-        var mergeSummaryId = gregtech.compat.common.dynamic.families.WireSizeRecipeFamily.MERGE_SUMMARY_ID;
+        var splitSummaryId = gregtech.compat.dynamic.crafting.families.WireSizeCraftingFamily.SPLIT_SUMMARY_ID;
+        var mergeSummaryId = gregtech.compat.dynamic.crafting.families.WireSizeCraftingFamily.MERGE_SUMMARY_ID;
         var splitSummary = new FakeEmiRow(splitSummaryId, "wire_size", true);
         var mergeSummary = new FakeEmiRow(mergeSummaryId, "wire_size", true);
         var unrelated = new FakeEmiRow(Mc.gregtechId("/vanilla/other"), "other", false);

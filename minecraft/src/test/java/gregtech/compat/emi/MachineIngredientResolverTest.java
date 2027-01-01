@@ -9,21 +9,33 @@ import static org.mockito.Mockito.mockStatic;
 
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiPlayerInventory;
+import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackData;
-import gregtech.compat.common.dynamic.CycleSpec;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.machine.MachineDisplaySpec;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,6 +76,16 @@ final class MachineIngredientResolverTest {
     @Test
     void synchronizedWidgetExposesTheLiveStackEvenForRepeatedFrames() {
         WithEmi.checkLiveStack();
+    }
+
+    @Test
+    void unifiedMachinePageMatchesOrdinaryInputCandidatesAndSyncsVariableCatalysts() {
+        WithEmi.checkUnifiedMachinePageCandidatesAndCatalysts();
+    }
+
+    @Test
+    void unifiedMachinePageRetainsAllSingleFluidTagCandidatesAcrossVaryingAmounts() {
+        WithEmi.checkVaryingSingleFluidTagCandidates();
     }
 
     // JUnit verifies the outer class before evaluating @EnabledIf, even without EMI installed.
@@ -220,6 +242,218 @@ final class MachineIngredientResolverTest {
                     if (ingredient instanceof MachineEmiIngredient cycling)
                         assertEquals(amount, cycling.decorated().getAmount());
                     assertTrue(page(amount, grouped, true).getInputs().isEmpty());
+                }
+            }
+        }
+
+        static void checkUnifiedMachinePageCandidatesAndCatalysts() {
+            var category = new EmiRecipeCategory(Mc.gregtechId("test_machine"), EmiStack.of(Items.CRAFTING_TABLE));
+
+            // 1) Aggregated page must expose the same item-choice candidates as ordinary MachineEmiRecipe.
+            var allowed = new LinkedHashSet<Item>();
+            allowed.add(Items.IRON_INGOT);
+            allowed.add(Items.GOLD_INGOT);
+            var choiceRecipe = new Recipe(
+                            new ItemStack[] {new ItemStack(Items.IRON_INGOT, 2)},
+                            new ItemStack[] {new ItemStack(Items.IRON_BLOCK)},
+                            null,
+                            null,
+                            null,
+                            20,
+                            16,
+                            0)
+                    .withItemChoices(0, new InputChoices<>(allowed, Set.of()));
+            var ordinary = new MachineEmiRecipe(category, MachineRecipeMaps.Mixer, choiceRecipe, null, RESOLVER);
+            var choiceSpec = new MachineDisplaySpec(
+                    Mc.gregtechId("/test/choice_template"),
+                    "test_machine",
+                    MachineRecipeMaps.Mixer,
+                    List.of(choiceRecipe));
+            var aggregated = new UnifiedMachineEmiRecipe(category, choiceSpec, RESOLVER);
+
+            assertEquals(1, ordinary.getInputs().size());
+            assertEquals(1, aggregated.getInputs().size());
+            var ordinaryStacks = ordinary.getInputs().get(0).getEmiStacks();
+            var aggregatedStacks = aggregated.getInputs().get(0).getEmiStacks();
+            assertEquals(2, ordinaryStacks.size());
+            assertEquals(2, aggregatedStacks.size());
+            assertEquals(
+                    ordinaryStacks.stream().map(EmiStack::getKey).toList(),
+                    aggregatedStacks.stream().map(EmiStack::getKey).toList());
+            assertEquals(
+                    ordinaryStacks.stream().map(EmiStack::getAmount).toList(),
+                    aggregatedStacks.stream().map(EmiStack::getAmount).toList());
+
+            // 2) Variable catalyst slots across variants must both index every frame's catalyst and
+            // cycle strictly in lockstep with the paired output frame.
+            var ironCatalystRecipe = new Recipe(
+                            new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
+                            new ItemStack[] {new ItemStack(Items.IRON_BLOCK)},
+                            null,
+                            null,
+                            null,
+                            20,
+                            16,
+                            0)
+                    .withCatalystInputs(0);
+            var goldCatalystRecipe = new Recipe(
+                            new ItemStack[] {new ItemStack(Items.GOLD_INGOT)},
+                            new ItemStack[] {new ItemStack(Items.GOLD_BLOCK)},
+                            null,
+                            null,
+                            null,
+                            20,
+                            16,
+                            0)
+                    .withCatalystInputs(0);
+            var catalystSpec = new MachineDisplaySpec(
+                    Mc.gregtechId("/test/variable_catalyst"),
+                    "test_machine",
+                    MachineRecipeMaps.Mixer,
+                    List.of(ironCatalystRecipe, goldCatalystRecipe));
+            var step = new AtomicLong(0L);
+            var catalystPage = new UnifiedMachineEmiRecipe(category, catalystSpec, RESOLVER, step::get);
+
+            assertTrue(catalystPage.getInputs().isEmpty());
+            assertEquals(1, catalystPage.getCatalysts().size());
+            assertEquals(
+                    List.of(Items.IRON_INGOT, Items.GOLD_INGOT),
+                    catalystPage.getCatalysts().get(0).getEmiStacks().stream()
+                            .map(EmiStack::getKey)
+                            .toList());
+            assertEquals(
+                    List.of(Items.IRON_BLOCK, Items.GOLD_BLOCK),
+                    catalystPage.getOutputs().stream().map(EmiStack::getKey).toList());
+
+            var catalystSlot =
+                    assertInstanceOf(SyncedCycleSlotWidget.class, catalystPage.createItemInputSlot(0, 0, 0, 1f, 0f));
+            var outputSlot = assertInstanceOf(
+                    SyncedCycleSlotWidget.class, catalystPage.createItemOutputSlot(0, false, 0, 0, 1f, 0f));
+
+            step.set(0L);
+            assertEquals(
+                    Items.IRON_INGOT,
+                    catalystSlot.getStack().getEmiStacks().get(0).getKey());
+            assertEquals(
+                    Items.IRON_BLOCK,
+                    outputSlot.getStack().getEmiStacks().get(0).getKey());
+
+            step.set(1L);
+            assertEquals(
+                    Items.GOLD_INGOT,
+                    catalystSlot.getStack().getEmiStacks().get(0).getKey());
+            assertEquals(
+                    Items.GOLD_BLOCK,
+                    outputSlot.getStack().getEmiStacks().get(0).getKey());
+
+            step.set(2L);
+            assertEquals(
+                    Items.IRON_INGOT,
+                    catalystSlot.getStack().getEmiStacks().get(0).getKey());
+            assertEquals(
+                    Items.IRON_BLOCK,
+                    outputSlot.getStack().getEmiStacks().get(0).getKey());
+        }
+
+        static void checkVaryingSingleFluidTagCandidates() {
+            var category = new EmiRecipeCategory(Mc.gregtechId("test_machine"), EmiStack.of(Items.CRAFTING_TABLE));
+            var fluidTag = TagKey.create(Registries.FLUID, Mc.gregtechId("test_varying_single_fluid_tag"));
+            var previousTags = new HashMap<TagKey<Fluid>, List<Holder<Fluid>>>();
+            BuiltInRegistries.FLUID.getTags().forEach(pair -> {
+                var holders = new ArrayList<Holder<Fluid>>();
+                pair.getSecond().forEach(holders::add);
+                previousTags.put(pair.getFirst(), List.copyOf(holders));
+            });
+
+            var boundTags = new HashMap<>(previousTags);
+            boundTags.put(
+                    fluidTag,
+                    List.of(
+                            BuiltInRegistries.FLUID.wrapAsHolder(Fluids.WATER),
+                            BuiltInRegistries.FLUID.wrapAsHolder(Fluids.LAVA)));
+            BuiltInRegistries.FLUID.bindTags(boundTags);
+            try {
+                var resolver = new MachineIngredientResolver(new EmiItemCandidates(), Map.of());
+                var r20 = new Recipe(
+                                new ItemStack[] {new ItemStack(Items.IRON_INGOT, 2)},
+                                new ItemStack[] {new ItemStack(Items.IRON_BLOCK)},
+                                null,
+                                new FluidAmount[] {FluidAmount.of(Fluids.WATER, 20)},
+                                null,
+                                20,
+                                16,
+                                0)
+                        .withFluidTagInput(0, fluidTag.location());
+                var r30 = new Recipe(
+                                new ItemStack[] {new ItemStack(Items.IRON_INGOT, 3)},
+                                new ItemStack[] {new ItemStack(Items.GOLD_BLOCK)},
+                                null,
+                                new FluidAmount[] {FluidAmount.of(Fluids.WATER, 30)},
+                                null,
+                                20,
+                                16,
+                                0)
+                        .withFluidTagInput(0, fluidTag.location());
+
+                assertFalse(r20.hasFluidAlternatives(0));
+                assertEquals(fluidTag, r20.fluidTag(0));
+                assertFalse(r30.hasFluidAlternatives(0));
+                assertEquals(fluidTag, r30.fluidTag(0));
+
+                var ordinary20 = new MachineEmiRecipe(category, MachineRecipeMaps.ArcWelder, r20, null, resolver);
+                var ordinary30 = new MachineEmiRecipe(category, MachineRecipeMaps.ArcWelder, r30, null, resolver);
+                var spec = new MachineDisplaySpec(
+                        Mc.gregtechId("/test/varying_fluid_tag"),
+                        "test_machine",
+                        MachineRecipeMaps.ArcWelder,
+                        List.of(r20, r30));
+                var aggregated = new UnifiedMachineEmiRecipe(category, spec, resolver);
+
+                assertEquals(2, ordinary20.getInputs().size());
+                assertEquals(2, ordinary30.getInputs().size());
+                assertEquals(2, aggregated.getInputs().size());
+
+                var expectedUnion = new ArrayList<Map.Entry<Object, Long>>();
+                for (var stack : ordinary20.getInputs().get(1).getEmiStacks()) {
+                    expectedUnion.add(Map.entry(stack.getKey(), stack.getAmount()));
+                }
+                for (var stack : ordinary30.getInputs().get(1).getEmiStacks()) {
+                    expectedUnion.add(Map.entry(stack.getKey(), stack.getAmount()));
+                }
+                var actualFluids = aggregated.getInputs().get(1).getEmiStacks().stream()
+                        .map(stack -> Map.entry(stack.getKey(), stack.getAmount()))
+                        .toList();
+                assertEquals(
+                        List.of(
+                                Map.entry((Object) Fluids.WATER, 20L),
+                                Map.entry((Object) Fluids.LAVA, 20L),
+                                Map.entry((Object) Fluids.WATER, 30L),
+                                Map.entry((Object) Fluids.LAVA, 30L)),
+                        expectedUnion);
+                assertEquals(expectedUnion, actualFluids);
+
+                var expectedContainers = new LinkedHashSet<Object>();
+                ordinary20.getCatalysts().stream()
+                        .flatMap(ing -> ing.getEmiStacks().stream())
+                        .map(EmiStack::getKey)
+                        .forEach(expectedContainers::add);
+                ordinary30.getCatalysts().stream()
+                        .flatMap(ing -> ing.getEmiStacks().stream())
+                        .map(EmiStack::getKey)
+                        .forEach(expectedContainers::add);
+                var actualContainers = new LinkedHashSet<Object>();
+                aggregated.getCatalysts().stream()
+                        .flatMap(ing -> ing.getEmiStacks().stream())
+                        .map(EmiStack::getKey)
+                        .forEach(actualContainers::add);
+                assertTrue(expectedContainers.contains(Items.WATER_BUCKET));
+                assertTrue(expectedContainers.contains(Items.LAVA_BUCKET));
+                assertEquals(expectedContainers, actualContainers);
+            } finally {
+                if (previousTags.isEmpty()) {
+                    BuiltInRegistries.FLUID.resetTags();
+                } else {
+                    BuiltInRegistries.FLUID.bindTags(previousTags);
                 }
             }
         }

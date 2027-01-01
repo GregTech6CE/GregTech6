@@ -15,14 +15,14 @@ import static org.mockito.Mockito.when;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.CycleSpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.DynamicRecipeFamily;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.SlotSpec;
-import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.DynamicCraftingFamily;
+import gregtech.compat.dynamic.crafting.GridShape;
+import gregtech.compat.dynamic.crafting.SlotSpec;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.engine.material.MaterialUnification;
@@ -128,7 +128,7 @@ final class UnifiedDynamicJeiAdapterTest {
                 null);
 
         var lookupCalls = new AtomicInteger();
-        registry.registerFamily(new DynamicRecipeFamily() {
+        registry.registerFamily(new DynamicCraftingFamily() {
             @Override
             public String familyId() {
                 return "test";
@@ -482,7 +482,7 @@ final class UnifiedDynamicJeiAdapterTest {
                 RecipeLookupCompat.shapeless(unrelatedId, "", CraftingBookCategory.MISC, sword, stickIngs));
 
         var registry = new DynamicLookupRegistry();
-        registry.registerFamily(new DynamicRecipeFamily() {
+        registry.registerFamily(new DynamicCraftingFamily() {
             @Override
             public String familyId() {
                 return "test";

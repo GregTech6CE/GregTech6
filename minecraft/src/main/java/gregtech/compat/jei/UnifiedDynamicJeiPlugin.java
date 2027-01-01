@@ -2,11 +2,11 @@ package gregtech.compat.jei;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.ElectricToolModularCatalog;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
-import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.crafting.SyntheticRecipeFactory;
+import gregtech.compat.dynamic.crafting.TransferPolicy;
 import gregtech.engine.fluid.FluidAmount;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -57,7 +57,13 @@ public final class UnifiedDynamicJeiPlugin {
     private UnifiedDynamicJeiPlugin() {}
 
     static void registerPlugin(IAdvancedRegistration registration) {
-        JeiBridge.registerCraftingLookup(registration, new Lookup(DynamicLookupRegistry.global()));
+        var registry = DynamicLookupRegistry.global();
+        JeiBridge.registerCraftingLookup(registration, new Lookup(registry));
+        for (var map : registry.machineMaps()) {
+            if (!map.viewerAllowed) continue;
+            registration.addTypedRecipeManagerPlugin(
+                    RecipeMapCategory.recipeType(map), new JeiMachineLookup(registry, map));
+        }
     }
 
     /**

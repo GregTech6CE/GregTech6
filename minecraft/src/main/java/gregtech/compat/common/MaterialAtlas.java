@@ -11,8 +11,6 @@ import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialDataRules;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.MaterialItem;
-import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
@@ -109,14 +107,7 @@ public final class MaterialAtlas {
     }
 
     public static ResourceLocation toolId(ToolAssemblyCatalog.ToolAssemblyInfo tool) {
-        if (tool.producesHead())
-            return Mc.gregtechId("/tool_head/" + tool.type().id() + "/" + tool.patternIndex() + "/"
-                    + MaterialItem.getMaterial(tool.output()).getId());
-        // Keep existing ids for assemblies and the first one-piece pattern.
-        var path = "/tool_assembly/" + tool.type().id() + "/";
-        if (!tool.headAssembly() && (tool.patternIndex() != 0 || GTToolRecipes.isHeadAssembly(tool.type())))
-            path += "shaped/" + tool.patternIndex() + "/";
-        return Mc.gregtechId(path + GTToolHelper.getHead(tool.output()).getId());
+        return ToolAssemblyCatalog.recipeId(tool);
     }
 
     public record Assembly(
@@ -597,7 +588,7 @@ public final class MaterialAtlas {
                             gregtech.content.recipe.OriginalHandCraftingRules.displayRecipe(entry, toolCache, tagCache);
                     if (recipe != null) {
                         var previewId =
-                                gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily.exactRecipeId(
+                                gregtech.compat.dynamic.crafting.families.OriginalHandCraftingFamily.exactRecipeId(
                                         entry);
                         previews.put(result.getItem(), new Assembly(result, previewId, null, recipe, List.of()));
                         previewOrder.put(result.getItem(), entry.id());
@@ -624,7 +615,7 @@ public final class MaterialAtlas {
                 var recipe = gregtech.content.recipe.HandMaterialRules.displayRecipe(entry, toolCache, tagCache);
                 if (recipe != null) {
                     var previewId =
-                            gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily.exactRecipeId(entry);
+                            gregtech.compat.dynamic.crafting.families.HandMaterialCraftingFamily.exactRecipeId(entry);
                     previews.put(result.getItem(), new Assembly(result, previewId, null, recipe, List.of()));
                     previewOrder.put(result.getItem(), entry.id());
                 }

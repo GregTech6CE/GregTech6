@@ -67,7 +67,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Shared by the per-template {@link OriginalHandCraftingRecipe} backend (~36 shaped template
  * recipes in {@code RecipeManager}) and the unified EMI/JEI
- * {@code OriginalHandCraftingRecipeFamily}, replacing ~5,150 runtime-injected static
+ * {@code OriginalHandCraftingFamily}, replacing ~5,150 runtime-injected static
  * {@code ToolShapedRecipe} rows with O(1) per-template anchor-item indexing while keeping native
  * AE2 shaped substitution ingredients intact.</p>
  */

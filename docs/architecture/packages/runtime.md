@@ -19,6 +19,7 @@
 | `event` | 原生事件订阅、筛选和转发（由 `EventRegistrar` 经 `EventBusBridge` 统一注册） | 与事件无关的大段领域算法 |
 | `mixin` | 必要的原版/外部行为注入与访问器（共享根类桥接 Mixin 独立位于 `bridge.mixin` 与 `gregtech-bridge.mixins.json`，准入与注入红线见[Mixin 准入与兼容规范](../mixin/README.md)） | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
+| `compat.dynamic` | 零查看器依赖的动态配方查看器中立层（公共底座及互不依赖的 `.crafting` / `.machine` 双子域） | 引入 EMI/JEI/客户端类或反向依赖 `MaterialAtlas` |
 | `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、材料图鉴、矿脉图鉴与可用配方 | 决定服务端真实配方是否存在的来源 |
 | `compat.guideme` | 可选 GuideME 引导手册注册（`GuideMeBridge` 零第三方 import 隔离）、`<gt6ce:MultiblockScene>` 3D 交互场景、分组可视化合金配方卡片 `<gt6ce:AlloyList>` 及行内图标/名称/悬停提示 `<gt6ce:ItemLabel>` 标签 | 强制依赖 GuideME 或引入 Mixin / 内部反射 |
 | `compat.jade` | 机器与方块状态的服务端数据采集、客户端展示 | 无权限访问内部状态的通道 |

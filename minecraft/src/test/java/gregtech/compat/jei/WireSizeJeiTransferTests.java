@@ -1,9 +1,9 @@
 package gregtech.compat.jei;
 
 import gregtech.bridge.platform.LoaderHooks;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.families.WireSizeRecipeFamily;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.families.WireSizeCraftingFamily;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import java.lang.reflect.Proxy;
@@ -63,7 +63,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
 /**
- * Runtime smoke GameTest verifying live {@link WireSizeRecipeFamily} JEI materialization,
+ * Runtime smoke GameTest verifying live {@link WireSizeCraftingFamily} JEI materialization,
  * {@link UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard} /
  * {@link UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard} menu-wiring (including 1.21.1
  * {@code RecipeHolder} unwrapping), and live copper wire display-override cycling. Detailed guard
@@ -101,7 +101,7 @@ public final class WireSizeJeiTransferTests {
             helper.assertTrue(plainRecipe != null, "gt6ce:hand/axle/axle_steel_1 recipe is loaded");
 
             var registry = new DynamicLookupRegistry();
-            registry.registerFamily(new WireSizeRecipeFamily());
+            registry.registerFamily(new WireSizeCraftingFamily());
 
             Item copper1x = WireSizeRules.wireItem("copper", 1);
             Item copper2x = WireSizeRules.wireItem("copper", 2);
@@ -112,7 +112,7 @@ public final class WireSizeJeiTransferTests {
                     copper1x != null && copper2x != null && copper4x != null && copper8x != null && copper16x != null,
                     "copper 1x/2x/4x/8x/16x wires exist");
 
-            // Materialize live WireSizeRecipeFamily entries through UnifiedDynamicJeiPlugin.
+            // Materialize live WireSizeCraftingFamily entries through UnifiedDynamicJeiPlugin.
             var oneXOut = UnifiedDynamicJeiPlugin.lookup(
                     registry, FocusQuery.outputItem(new ItemStack(copper1x)), manager);
             helper.assertTrue(

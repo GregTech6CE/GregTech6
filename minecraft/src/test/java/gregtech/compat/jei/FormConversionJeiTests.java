@@ -3,10 +3,10 @@ package gregtech.compat.jei;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
+import gregtech.compat.dynamic.crafting.CraftingDisplaySpec;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
+import gregtech.compat.dynamic.crafting.families.FormConversionCraftingFamily;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.FormConversionRules;
@@ -46,7 +46,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
-/** GameTests for lazy JEI lookup and static EMI BoM specs of {@link FormConversionRecipeFamily}. */
+/** GameTests for lazy JEI lookup and static EMI BoM specs of {@link FormConversionCraftingFamily}. */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class FormConversionJeiTests {
@@ -58,7 +58,7 @@ public final class FormConversionJeiTests {
     public static void formLookupTracksAliasPublicationAndRollback(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
         var registry = new DynamicLookupRegistry();
-        registry.registerFamily(new FormConversionRecipeFamily());
+        registry.registerFamily(new FormConversionCraftingFamily());
         var focus = new ItemStack(Items.IRON_SWORD);
         BooleanSupplier hasUses = LoaderHooks.isModLoaded("jei")
                 ? JeiLookupChecks.reusedInput(registry, manager, helper.getLevel().registryAccess(), focus)
@@ -85,16 +85,16 @@ public final class FormConversionJeiTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
-        var family = new FormConversionRecipeFamily();
+        var family = new FormConversionCraftingFamily();
         var registry = new DynamicLookupRegistry();
         registry.registerFamily(family);
 
         helper.assertTrue(
                 family.staticSpecsAreComplete(),
-                "FormConversionRecipeFamily declares staticSpecsAreComplete for EMI BoM preservation");
+                "FormConversionCraftingFamily declares staticSpecsAreComplete for EMI BoM preservation");
         helper.assertTrue(
                 family.hidesNativeRecipe(FormConversionRules.RECIPE_ID, manager),
-                "FormConversionRecipeFamily hides native gt6ce:form_conversion custom recipe");
+                "FormConversionCraftingFamily hides native gt6ce:form_conversion custom recipe");
         helper.assertTrue(
                 registry.lookupCrafting(FocusQuery.outputItem(new ItemStack(Items.IRON_INGOT)), manager, true)
                         .isEmpty(),

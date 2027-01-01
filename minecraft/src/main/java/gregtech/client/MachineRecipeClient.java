@@ -1,7 +1,7 @@
 package gregtech.client;
 
 import gregtech.bridge.platform.LoaderHooks;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
 import gregtech.content.recipe.MachineRecipeOverlay;
 import gregtech.content.recipe.ShapelessRecipeTooltipIndex;
 import gregtech.engine.material.FormIdentity;

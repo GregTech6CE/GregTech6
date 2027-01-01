@@ -2,9 +2,9 @@ package gregtech.compat.emi;
 
 import dev.emi.emi.api.recipe.EmiRecipe;
 import gregtech.compat.common.MaterialAtlas;
-import gregtech.compat.common.dynamic.DynamicCategoryLookup;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
-import gregtech.compat.common.dynamic.FocusQuery;
+import gregtech.compat.dynamic.DynamicCategoryLookup;
+import gregtech.compat.dynamic.DynamicLookupRegistry;
+import gregtech.compat.dynamic.FocusQuery;
 import gregtech.engine.fluid.FluidAmount;
 import java.util.ArrayList;
 import java.util.HashMap;

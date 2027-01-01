@@ -55,13 +55,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
         for (int i = 0; i < recipe.itemInputs.length; i++) {
             var stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
-            EmiIngredient ingredient;
-            if (crucible && recipe.itemChoices(i) == null) {
-                var search = new ArrayList<EmiStack>();
-                search.add(EmiStack.of(stack.copyWithCount(1)));
-                for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
-                ingredient = EmiSlots.candidates(search, stack.getCount());
-            } else ingredient = ingredients.ingredient(map, recipe, i);
+            EmiIngredient ingredient = resolveItemInput(map, recipe, i, ingredients);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
         ingredients.addFluidInputs(recipe, inputs, catalysts);
@@ -76,6 +70,31 @@ public final class MachineEmiRecipe implements EmiRecipe {
         this.inputs = List.copyOf(inputs);
         this.catalysts = List.copyOf(catalysts);
         this.outputs = List.copyOf(outputs);
+    }
+
+    /** Resolves indexed EMI item input candidates using the single machine-recipe rule. */
+    static EmiIngredient resolveItemInput(
+            RecipeMap map, Recipe recipe, int index, MachineIngredientResolver ingredients) {
+        var stack = recipe.itemInputs[index];
+        if (stack == null || stack.isEmpty()) return EmiStack.EMPTY;
+        if (CrucibleDisplayItems.isCrucible(map) && recipe.itemChoices(index) == null) {
+            var search = new ArrayList<EmiStack>();
+            search.add(EmiStack.of(stack.copyWithCount(1)));
+            for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
+            return EmiSlots.candidates(search, stack.getCount());
+        }
+        return ingredients.ingredient(map, recipe, index);
+    }
+
+    /** Resolves visible EMI item input ingredient for a single recipe slot. */
+    static EmiIngredient displayItemInput(
+            RecipeMap map, Recipe recipe, int index, MachineIngredientResolver ingredients) {
+        var stack = recipe.itemInputs[index];
+        if (stack == null || stack.isEmpty()) return EmiStack.EMPTY;
+        if (recipe.itemTag(index) != null && recipe.materialInputDisplay(index) == null) {
+            return EmiIngredient.of(recipe.itemTag(index), stack.getCount());
+        }
+        return ingredients.ingredient(map, recipe, index);
     }
 
     static EmiStack fluid(FluidAmount stack) {
@@ -161,11 +180,9 @@ public final class MachineEmiRecipe implements EmiRecipe {
             if (items[i] == null || items[i].isEmpty()) continue;
             var p = layout.point(input, false, i);
             int chance = input ? 0 : recipe.getOutputChance(i);
-            EmiIngredient ingredient;
-            if (!input) ingredient = EmiStack.of(items[i]).setChance(chance / 10000f);
-            else if (recipe.itemTag(i) != null && recipe.materialInputDisplay(i) == null)
-                ingredient = EmiIngredient.of(recipe.itemTag(i), items[i].getCount());
-            else ingredient = ingredients.ingredient(map, recipe, i);
+            EmiIngredient ingredient = input
+                    ? displayItemInput(map, recipe, i, ingredients)
+                    : EmiStack.of(items[i]).setChance(chance / 10000f);
             var slot = widgets.add(EmiSlots.fitted(ingredient, p.x() - 1, p.y() - 1, scale, offset));
             if (input && recipe.isCatalystInput(i))
                 slot.catalyst(true).appendTooltip(Component.translatable("gt6ce.jei.catalyst"));

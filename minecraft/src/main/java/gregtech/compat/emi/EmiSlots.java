@@ -3,9 +3,11 @@ package gregtech.compat.emi;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.SlotWidget;
-import gregtech.compat.common.dynamic.CycleSpec;
+import gregtech.compat.dynamic.CycleSpec;
+import gregtech.compat.dynamic.ViewerCycleClock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
@@ -101,7 +103,30 @@ final class EmiSlots {
             int y,
             float scale,
             float offsetX) {
-        var widget = new SyncedCycleSlotWidget(cycle, recipeSeed, frames, showAcceptsTooltip, x, y);
+        return fittedCorrelated(
+                cycle,
+                recipeSeed,
+                frames,
+                showAcceptsTooltip,
+                x,
+                y,
+                scale,
+                offsetX,
+                ViewerCycleClock.WALL_CLOCK_SECONDS);
+    }
+
+    /** Testable overload allowing deterministic clock injection for correlated machine slots. */
+    static SyncedCycleSlotWidget fittedCorrelated(
+            CycleSpec cycle,
+            int recipeSeed,
+            List<EmiIngredient> frames,
+            boolean showAcceptsTooltip,
+            int x,
+            int y,
+            float scale,
+            float offsetX,
+            LongSupplier clock) {
+        var widget = new SyncedCycleSlotWidget(cycle, recipeSeed, frames, showAcceptsTooltip, x, y, clock);
         widget.fitted(scale, offsetX);
         return widget;
     }

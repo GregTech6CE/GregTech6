@@ -1,8 +1,10 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -17,6 +19,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -78,6 +81,17 @@ public final class ToolAssemblyCatalog {
         public boolean producesHead() {
             return ItemMaterialForms.nativeItemForm(output.getItem()) != null;
         }
+    }
+
+    public static ResourceLocation recipeId(ToolAssemblyInfo tool) {
+        if (tool.producesHead())
+            return Mc.gregtechId("/tool_head/" + tool.type().id() + "/" + tool.patternIndex() + "/"
+                    + MaterialItem.getMaterial(tool.output()).getId());
+        // Keep existing ids for assemblies and the first one-piece pattern.
+        var path = "/tool_assembly/" + tool.type().id() + "/";
+        if (!tool.headAssembly() && (tool.patternIndex() != 0 || GTToolRecipes.isHeadAssembly(tool.type())))
+            path += "shaped/" + tool.patternIndex() + "/";
+        return Mc.gregtechId(path + GTToolHelper.getHead(tool.output()).getId());
     }
 
     public static List<ToolAssemblyInfo> build() {

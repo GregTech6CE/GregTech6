@@ -48,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code Loader_Recipes_Vanilla}, {@code Loader_OreProcessing}, {@code Loader_Recipes_Other}).
  *
  * <p>Shared by the dynamic {@link HandMaterialCraftingRecipe} backend and the unified EMI/JEI
- * {@code HandMaterialRecipeFamily}, replacing ~5,400 static JSON recipes in the datapack override
+ * {@code HandMaterialCraftingFamily}, replacing ~5,400 static JSON recipes in the datapack override
  * layer with one custom recipe and indexed O(1) anchor matching.</p>
  */
 public final class HandMaterialRules {
