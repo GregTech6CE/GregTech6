@@ -1,12 +1,12 @@
 package gregtech.content.data;
 
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.energy.LaserFiberBlock;
 import gregtech.content.block.energy.SignalWireBlock;
 import gregtech.content.block.machine.LogisticsWireBlock;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.energy.WireMaterialLike;
 import gregtech.engine.machine.GTMachineBlock;
+import gregtech.engine.material.ItemMaterialForms;
 import net.minecraft.world.level.block.*;
 
 /** GT6 Loader_MultiTileEntities material groups, adapted to Forge harvest tags.
@@ -77,8 +77,9 @@ public final class BlockHarvestPolicy {
         if (block instanceof gregtech.content.block.BookShelfBlock shelf)
             return shelf.variant().metal() ? Tool.WRENCH : Tool.AXE;
         if (block instanceof gregtech.content.block.inventory.MassStorageBlock) return Tool.WRENCH;
-        if (block instanceof MaterialBlockLike m) {
-            if (m.prefix().falling()) return Tool.SHOVEL;
+        var m = ItemMaterialForms.nativeBlockForm(block);
+        if (m != null) {
+            if (m.blockPrefix().falling()) return Tool.SHOVEL;
             return Tool.PICKAXE;
         }
         var id = gregtech.bridge.platform.Mc.blockId(block);
@@ -132,8 +133,8 @@ public final class BlockHarvestPolicy {
             return Math.max(0, logistics.constructionMaterial().getToolQuality());
         if (block instanceof gregtech.content.block.inventory.MassStorageBlock storage && storage.material() != null)
             return Math.max(0, storage.material().getToolQuality());
-        if (block instanceof MaterialBlockLike m && tool(block) == Tool.PICKAXE)
-            return m.prefix().harvestLevel(m.material());
+        var m = ItemMaterialForms.nativeBlockForm(block);
+        if (m != null && tool(block) == Tool.PICKAXE) return m.blockPrefix().harvestLevel(m.material());
         return 0;
     }
 

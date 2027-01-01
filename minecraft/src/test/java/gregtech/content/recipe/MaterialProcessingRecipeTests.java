@@ -1,5 +1,9 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackData;
+import gregtech.client.MaterialTooltipHandler;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
@@ -7,19 +11,33 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.bridge.platform.Mc;
+import gregtech.event.MaterialWashingHandler;
+import gregtech.testcompat.TestGameCompat;
 import gregtech.testcompat.TestRecipeCompat;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -53,6 +71,74 @@ public final class MaterialProcessingRecipeTests {
                         && MachineRecipeMaps.Crusher.findRecipe(List.of(rawSteel), List.of(), true, 1, 1) != null,
                 "steel must keep its ore crushing route");
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 20)
+    public static void renamedVanillaIngotKeepsItsMaterialTooltip(GameTestHelper helper) {
+        var plain = new ItemStack(Items.IRON_INGOT);
+        var named = plain.copy();
+        Mc.setCustomName(named, Component.literal("Lucky"));
+        for (var input : List.of(plain, named)) {
+            var tooltip = new ArrayList<Component>();
+            MaterialTooltipHandler.onItemTooltip(input, TooltipFlag.ADVANCED, tooltip);
+            helper.assertTrue(tooltip.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                            && text.getKey().equals("tooltip.gt6ce.material_tag")),
+                    "the advanced tooltip must identify the ingot form of " + input);
+        }
+        helper.assertTrue(MaterialEquivalence.pureForm(named) == null, "a named ingot is not a plain substitute");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 20)
+    public static void cauldronWashesRenamedCrushedOreButNotStoredContents(GameTestHelper helper) {
+        var hematite = GTMaterialRegistry.get("Hematite");
+        var crushed = GTItems.getStack(MaterialPrefix.crushed, hematite, 1);
+        var purified = GTItems.getStack(MaterialPrefix.crushedPurified, hematite, 1);
+        helper.assertTrue(!crushed.isEmpty() && !purified.isEmpty(), "both hematite washing forms must exist");
+        var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
+        anvil.getSlot(0).set(crushed.copy());
+        anvil.setItemName("Lucky");
+        var named = anvil.getSlot(2).getItem().copy();
+        helper.assertTrue(named.is(crushed.getItem()) && named.getHoverName().getString().equals("Lucky")
+                        && MaterialEquivalence.pureForm(named) == null,
+                "the anvil output retains its name and is not a plain substitute");
+        var loaded = named.copy();
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(new ItemStack(Items.DIAMOND), helper.getLevel().registryAccess()));
+        StackData.update(loaded, tag -> tag.put("Items", items));
+        assertCauldronWashing(helper, crushed, purified);
+        assertCauldronWashing(helper, named, purified);
+        assertCauldronWashing(helper, loaded, ItemStack.EMPTY);
+        helper.succeed();
+    }
+
+    private static void assertCauldronWashing(GameTestHelper helper, ItemStack input, ItemStack expected) {
+        boolean washable = !expected.isEmpty();
+        var tooltip = new ArrayList<Component>();
+        MaterialTooltipHandler.onItemTooltip(input, TooltipFlag.NORMAL, tooltip);
+        helper.assertTrue(tooltip.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                        && text.getKey().equals("gt.behaviour.washing")) == washable,
+                "washing hint must agree with cauldron eligibility for " + input);
+
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+        var center = Vec3.atCenterOf(pos);
+        var source = new ItemEntity(level, center.x, center.y, center.z, input.copy());
+        helper.assertTrue(level.addFreshEntity(source), "spawned crushed ore in the water cauldron");
+        MaterialWashingHandler.tick(level);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos));
+        helper.assertTrue(level.getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL) == (washable ? 2 : 3),
+                "only successful washing spends one water level");
+        if (washable) {
+            helper.assertTrue(source.isRemoved()
+                            && drops.stream().filter(drop -> ItemStack.matches(drop.getItem(), expected)).count() == 1,
+                    "one crushed ore becomes one purified ore, apart from possible tiny byproducts");
+        } else {
+            helper.assertTrue(drops.size() == 1 && drops.contains(source) && ItemStack.matches(source.getItem(), input),
+                    "stored contents must remain intact without spawning any outputs");
+        }
+        drops.forEach(ItemEntity::discard);
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)

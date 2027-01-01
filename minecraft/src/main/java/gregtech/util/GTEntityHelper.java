@@ -3,14 +3,12 @@ package gregtech.util;
 import gregtech.api.energy.GTVoltageTiers;
 import gregtech.content.damage.GTDamageTypes;
 import gregtech.content.damage.GTHazmat;
-import gregtech.engine.material.ItemMaterialRegistry;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Skeleton;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * GT6 {@code UT.Entities} - the hazard half: every "this hurts" helper in GT6 funnels through these,
@@ -56,28 +54,6 @@ public final class GTEntityHelper {
     /** GT6 {@code UT.Entities.isImmuneToBreathingGases}: wears the full gas suit. */
     public static boolean isImmuneToBreathingGases(Entity entity) {
         return entity instanceof LivingEntity living && GTHazmat.isImmuneToBreathingGases(living);
-    }
-
-    /**
-     * GT6 {@code UT.Entities.getHeatDamageFromItem}: how much a carried item burns its holder, summed
-     * over the prefix and the material. GT6 adds the
-     * material's own {@code mHeatDamage}, which nothing in GT6 or the port declares, so the prefix
-     * decides.
-     */
-    public static float heatDamageFromItem(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return 0.0F;
-        }
-        // GT6 reads OM.anydata(stack).mPrefix, which covers both GT material items and unified vanilla
-        // ones; the port keeps material items off ItemMaterialRegistry (their prefix lives on the
-        // MaterialItem instance), so both paths are needed here.
-        gregtech.content.data.MaterialPrefix prefix =
-                stack.getItem() instanceof gregtech.engine.material.MaterialFormItem materialItem
-                        ? materialItem.getPrefix()
-                        : ItemMaterialRegistry.get(stack)
-                                .map(gregtech.engine.material.ItemComposition::prefix)
-                                .orElse(null);
-        return prefix == null ? 0.0F : prefix.heatDamage();
     }
 
     /** GT6 {@code UT.Entities.applyChemDamage}: chemical burn plus a poison effect. */

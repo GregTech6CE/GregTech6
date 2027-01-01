@@ -5,7 +5,6 @@ import static gregtech.content.recipe.SharedOreCrushingRows.NativeKind;
 import static gregtech.content.recipe.SourceOilSandRules.*;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
@@ -15,6 +14,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
@@ -83,11 +83,11 @@ public final class SharedOilSandRows {
         }
         if (MaterialPrefix.crushed.isValidFor(oilSand)) {
             ItemStack ore = GTBlocks.getStack(BlockMaterialPrefix.ore, oilSand);
-            if (!ore.isEmpty()
-                    && ore.getItem() instanceof BlockItem bi
-                    && bi.getBlock() instanceof OreBlock block
-                    && block.prefix() == BlockMaterialPrefix.ore
-                    && block.material().resolve() == oilSand) {
+            var nativeOre = ItemMaterialForms.nativeBlockForm(ore.getItem());
+            if (nativeOre != null
+                    && nativeOre.blockPrefix() == BlockMaterialPrefix.ore
+                    && nativeOre.material() == oilSand
+                    && ((BlockItem) ore.getItem()).getBlock() instanceof OreBlock) {
                 out.putIfAbsent(ore.getItem(), new Candidate(oilSand, ore, NativeKind.HOST_ORE));
             }
         }
@@ -97,11 +97,10 @@ public final class SharedOilSandRows {
             if (!stack.isEmpty()) out.putIfAbsent(stack.getItem(), new Candidate(oilSand, stack, NativeKind.DENSE));
         }
         ItemStack blockRaw = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, oilSand);
-        if (!blockRaw.isEmpty()
-                && blockRaw.getItem() instanceof BlockItem bi
-                && bi.getBlock() instanceof MaterialBlockLike physical
-                && physical.prefix() == BlockMaterialPrefix.blockRaw
-                && physical.material().resolve() == oilSand) {
+        var physical = ItemMaterialForms.nativeBlockForm(blockRaw.getItem());
+        if (physical != null
+                && physical.blockPrefix() == BlockMaterialPrefix.blockRaw
+                && physical.material() == oilSand) {
             out.putIfAbsent(blockRaw.getItem(), new Candidate(oilSand, blockRaw, NativeKind.RAW_BLOCK));
         }
         return out.values();
@@ -120,8 +119,7 @@ public final class SharedOilSandRows {
                 FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
                 if (oil == null || oil.isEmpty()) continue;
                 ItemStack representative = OreBlock.withStone(candidate.input(), block.stateFor(host));
-                Recipe row = make(
-                        representative, result, oil, stack -> host.id().equals(SharedOreCrushingRows.hostId(stack)));
+                Recipe row = make(representative, result, oil, stack -> host == OreBlock.validHost(stack));
                 if (row != null) rows.add(row);
             }
             return rows;

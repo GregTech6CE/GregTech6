@@ -2,6 +2,7 @@ package gregtech.engine.recipe;
 
 import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
@@ -15,7 +16,8 @@ import net.minecraft.world.item.ItemStack;
 public final class MaterialUnitRecipe {
     private record Source(ItemStack stack, long units, Predicate<ItemStack> guard, long ticks, int fluidAmount) {}
 
-    private static final Predicate<ItemStack> UNRESTRICTED = ignored -> true;
+    private static final Predicate<ItemStack> ORDINARY_SOURCE =
+            stack -> !stack.isDamaged() && StackData.hasOnlyCosmeticData(stack);
     private Map<Item, Source> sources = new LinkedHashMap<>();
 
     /** Bootstrap-scoped interning; only immutable proofs with identical eligibility are shared. */
@@ -86,7 +88,7 @@ public final class MaterialUnitRecipe {
     }
 
     public MaterialUnitRecipe source(ItemStack stack, long weight) {
-        return source(stack, weight, UNRESTRICTED, 0, 0);
+        return source(stack, weight, ORDINARY_SOURCE, 0, 0);
     }
 
     /** Existing thermal proofs and batch timings survive compression instead of broadening eligibility. */
@@ -135,22 +137,21 @@ public final class MaterialUnitRecipe {
     private Source source(ItemStack stack) {
         Source direct = sources.get(stack.getItem());
         if (direct != null) return direct;
-        for (Source source : sources.values()) if (MaterialEquivalence.matches(source.stack, stack)) return source;
+        for (Source source : sources.values())
+            if (MaterialEquivalence.canSubstitute(source.stack, stack)) return source;
         return null;
     }
 
     boolean accepts(ItemStack stack) {
-        if (!active() || stack.isEmpty()) return false;
-        if (stack.isDamaged() && template.hasRuntimeResolver())
-            return stack.getItem() == template.itemInputs[inputIndex].getItem();
-        if (ItemMaterialRegistry.hasStoredContents(stack)) return false;
+        if (!active() || stack.isEmpty() || ItemMaterialRegistry.hasStoredContents(stack)) return false;
+        if (template.hasRuntimeResolver()) return template.matchesItemInput(inputIndex, stack);
         Source source = source(stack);
         return source != null && source.guard.test(stack) && RecipeInputs.matches(source.stack, stack);
     }
 
     Recipe resolve(ItemStack offered) {
         if (!accepts(offered)) return null;
-        if (offered.isDamaged() && template.hasRuntimeResolver()) return template.resolveRuntime(List.of(offered));
+        if (template.hasRuntimeResolver()) return template.resolveRuntime(List.of(offered));
         Source source = source(offered);
         try {
             var quantities = new ArrayList<Long>();
@@ -228,11 +229,17 @@ public final class MaterialUnitRecipe {
             result.recoveryOwnership = template.recoveryOwnership;
             result.explicitCatalystsOnly = template.explicitCatalystsOnly;
             result.exactItemInputs = template.exactItemInputs;
+            result.physicalItemInputs = template.physicalItemInputs;
             result.needsEmptyOutput = template.needsEmptyOutput;
             result.materialRecovery = template.materialRecovery;
             result.withItemInputGuard(
                     inputIndex,
-                    stack -> active() && source.guard.test(stack) && RecipeInputs.matches(source.stack, stack));
+                    stack -> active()
+                            && stack.is(inputs[inputIndex].getItem())
+                            && StackData.sameData(inputs[inputIndex], stack)
+                            && !ItemMaterialRegistry.hasStoredContents(stack)
+                            && source.guard.test(stack)
+                            && RecipeInputs.matches(source.stack, stack));
             for (int i = 0; i < inputs.length; i++) if (i != inputIndex) result.copyItemInputRules(template, i);
             template.fluidChoices().forEach(result::withFluidChoices);
             return result;

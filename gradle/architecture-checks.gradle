@@ -332,3 +332,32 @@ project(':core') {
         dependsOn checkCorePurity
     }
 }
+
+// Check compiled type dependencies, not names in comments, literals or method calls.
+// Use each node's compiler JDK so the Gradle JVM need not read newer class files.
+def checkMaterialIndexes = tasks.register('checkMaterialIndexes') {
+    group = 'verification'
+    description = 'Checks material index dependencies in core and both loader nodes.'
+}
+[':core', ':minecraft:1.20.1-forge', ':minecraft:1.21.1-neoforge'].each { path ->
+    def node = project(path)
+    node.pluginManager.withPlugin('java') {
+        def compile = node.tasks.named('compileJava', JavaCompile)
+        def outputsToScan = node.files(compile.flatMap { it.destinationDirectory })
+        if (path != ':core') {
+            outputsToScan.from(project(':core').tasks.named('compileJava', JavaCompile).flatMap { it.destinationDirectory })
+        }
+        def verify = node.tasks.register('verifyMaterialIndexes', JavaExec) {
+            group = 'verification'
+            inputs.files(outputsToScan).withPathSensitivity(PathSensitivity.RELATIVE)
+            classpath = project(':buildtools').sourceSets.main.runtimeClasspath
+            mainClass = 'gregtech.buildtools.MaterialIndexCheck'
+            javaLauncher = node.javaToolchains.launcherFor {
+                languageVersion = compile.get().javaCompiler.get().metadata.languageVersion
+            }
+            args outputsToScan.files
+        }
+        node.tasks.named('test').configure { dependsOn verify }
+        checkMaterialIndexes.configure { dependsOn verify }
+    }
+}

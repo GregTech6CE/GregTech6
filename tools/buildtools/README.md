@@ -1,10 +1,12 @@
-# buildtools：1.21.1 静态资源转换
+# buildtools：1.21.1 静态资源转换与材料依赖检查
 
 `tools/buildtools` 是 Gradle 子项目 `:buildtools`，把 core 中按 1.20.1 形状维护的配方与
 物品标签树转换成 1.21.1 原生资源。构建期 `generateRecipeResources` 与 JUnit 共用同一份
 转换器；模块只参与构建，不进入模组 JAR。
 
 目录名不使用 `build`，避免被根 `.gitignore` 的 `build/` 规则整体忽略。
+
+`MaterialIndexCheck` 使用 JDK 的 `jdeps` 检查[材料索引依赖](../../docs/development/validation/checks/compile.md)，不加载游戏类。
 
 ## 输入
 

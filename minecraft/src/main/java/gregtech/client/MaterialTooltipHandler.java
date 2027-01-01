@@ -2,9 +2,9 @@ package gregtech.client;
 
 import gregtech.content.block.MaterialBlockItem;
 import gregtech.content.recipe.MaterialWashingRules;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.material.MaterialFormItem;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -16,11 +16,11 @@ public final class MaterialTooltipHandler {
 
     public static void onItemTooltip(ItemStack stack, TooltipFlag flags, List<Component> tooltip) {
         if (stack.isEmpty()) return;
-        var form = MaterialEquivalence.form(stack);
+        var form = MaterialEquivalence.processingForm(stack);
         if (form != null && MaterialWashingRules.row(form.prefix()) != null) {
             tooltip.add(Component.translatable("gt.behaviour.washing"));
         }
-        if (stack.getItem() instanceof MaterialFormItem
+        if (ItemMaterialForms.nativeItemForm(stack.getItem()) != null
                 || stack.getItem() instanceof MaterialBlockItem blockItem && blockItem.material() != null) {
             return;
         }

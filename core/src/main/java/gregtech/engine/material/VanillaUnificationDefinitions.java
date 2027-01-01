@@ -27,19 +27,9 @@ public final class VanillaUnificationDefinitions {
             MaterialPrefix prefix,
             String materialName,
             long amount,
-            List<ExtraComponent> extraComponents,
-            List<MaterialPrefix> extraPrefixes) {
+            List<ExtraComponent> extraComponents) {
         public Entry(String itemPath, MaterialPrefix prefix, String materialName, long amount) {
-            this(itemPath, prefix, materialName, amount, List.of(), List.of());
-        }
-
-        public Entry(
-                String itemPath,
-                MaterialPrefix prefix,
-                String materialName,
-                long amount,
-                List<ExtraComponent> extraComponents) {
-            this(itemPath, prefix, materialName, amount, extraComponents, List.of());
+            this(itemPath, prefix, materialName, amount, List.of());
         }
     }
 
@@ -73,13 +63,7 @@ public final class VanillaUnificationDefinitions {
                 new Entry("blaze_rod", MaterialPrefix.stick, "Blaze", MaterialPrefix.stick.getMaterialWeight()),
                 new Entry("stick", MaterialPrefix.stick, "Wood", MaterialPrefix.stick.getMaterialWeight()),
                 new Entry("paper", MaterialPrefix.plate, "Paper", MaterialPrefix.plate.getMaterialWeight()),
-                new Entry(
-                        "glass_pane",
-                        MaterialPrefix.plate,
-                        "Glass",
-                        MaterialPrefix.plate.getMaterialWeight(),
-                        List.of(),
-                        List.of(MaterialPrefix.plateGem)),
+                new Entry("glass_pane", MaterialPrefix.plate, "Glass", MaterialPrefix.plate.getMaterialWeight()),
                 new Entry("flint", null, "Flint", GTValues.U),
                 new Entry("sand", null, "Sand", 9L * GTValues.U),
                 new Entry("red_sand", null, "Sand", 9L * GTValues.U, List.of(new ExtraComponent("Fe2O3", GTValues.U))),
@@ -209,18 +193,9 @@ public final class VanillaUnificationDefinitions {
             new BlockTarget("end_stone", "blockSolid", "Endstone"),
             new BlockTarget("obsidian", "blockSolid", "Obsidian"));
 
-    private static final Map<String, List<MaterialPrefix>> EXTRA_PREFIXES_BY_PATH = extraPrefixesByPath();
-
-    private static Map<String, List<MaterialPrefix>> extraPrefixesByPath() {
-        var byPath = new HashMap<String, List<MaterialPrefix>>();
-        for (var entry : entries())
-            if (!entry.extraPrefixes().isEmpty()) byPath.put(entry.itemPath(), entry.extraPrefixes());
-        return Map.copyOf(byPath);
-    }
-
-    /** Additional forms supplied by the same vanilla item, e.g. a glass pane is plate and plateGem. */
-    public static List<MaterialPrefix> extraPrefixes(String itemPath) {
-        return EXTRA_PREFIXES_BY_PATH.getOrDefault(itemPath, List.of());
+    /** One directional input use of the vanilla pane, never an output or a second identity. */
+    public static boolean acceptsPane(String actual, String primary, String requested) {
+        return actual.equals("plate") && primary.equals("Glass") && requested.equals("plateGem");
     }
 
     private static final Map<String, BlockTarget> BLOCK_TARGETS_BY_PATH = blockTargetsByPath();

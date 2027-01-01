@@ -148,7 +148,7 @@ class MaterialFormCatalogTest {
     void bindingKindMustMatchAnExistingDefinitionRule() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> MaterialViews.publishContent(List.of(new MaterialFormBinding(
+                () -> MaterialViews.buildContent(List.of(new MaterialFormBinding(
                         new MaterialKey("Iron"),
                         new FormKey(MaterialPrefix.ingot.getName()),
                         MaterialFormKind.BLOCK,

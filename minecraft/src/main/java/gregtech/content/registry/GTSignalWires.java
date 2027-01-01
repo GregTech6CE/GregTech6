@@ -61,8 +61,7 @@ public final class GTSignalWires {
         for (var holder : ALL) {
             SignalWireBlock block = holder.get();
             if (block.material() == null || !block.material().isValid()) continue;
-            if (!block.insulated())
-                ItemMaterialRegistry.register(block.asItem(), null, block.material(), GTValues.U / 2);
+            if (!block.insulated()) ItemMaterialRegistry.register(block.asItem(), block.material(), GTValues.U / 2);
         }
     }
 }

@@ -10,6 +10,10 @@ public final class ItemMaterialRuntimeFacts {
     public interface StoredContentsPolicy {
         boolean hasStoredContents(ItemStack stack);
 
+        default boolean hasInvalidPayload(ItemStack stack) {
+            return false;
+        }
+
         default Durability compositionDurability(ItemStack stack) {
             return null;
         }
@@ -27,6 +31,10 @@ public final class ItemMaterialRuntimeFacts {
 
     public static boolean hasStoredContents(ItemStack stack) {
         return storedContents.hasStoredContents(stack);
+    }
+
+    public static boolean hasInvalidPayload(ItemStack stack) {
+        return storedContents.hasInvalidPayload(stack);
     }
 
     public static Durability compositionDurability(ItemStack stack) {

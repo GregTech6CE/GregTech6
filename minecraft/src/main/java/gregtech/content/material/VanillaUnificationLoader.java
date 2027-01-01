@@ -23,7 +23,7 @@ public final class VanillaUnificationLoader {
             if (definition.extraComponents().isEmpty()) {
                 ItemMaterialRegistry.register(
                         item,
-                        new ItemComposition(definition.prefix(), material, definition.amount()),
+                        new ItemComposition(material, definition.amount()),
                         ItemCompositionSource.Kind.UNIFICATION,
                         "gt6ce:vanilla-unification/" + definition.itemPath(),
                         "vanilla identity table");
@@ -38,7 +38,6 @@ public final class VanillaUnificationLoader {
             ItemMaterialRegistry.register(
                     item,
                     new ItemComposition(
-                            definition.prefix(),
                             components,
                             material,
                             java.util.List.of(new ItemCompositionSource(

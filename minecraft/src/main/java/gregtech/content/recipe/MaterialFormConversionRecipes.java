@@ -14,6 +14,7 @@ import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.MaterialUnitRecipes;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * GT6's bulk material form conversions — dust &harr; dust block, small/tiny dust piles &rarr; dust,
@@ -121,6 +123,7 @@ public final class MaterialFormConversionRecipes {
                 16,
                 material,
                 input,
+                null,
                 MaterialPrefix.toolHeadPickaxeGem.getMaterialWeight(),
                 null,
                 gems,
@@ -277,6 +280,7 @@ public final class MaterialFormConversionRecipes {
                 ticks,
                 material,
                 item(input, fromCount),
+                from.getName(),
                 from.getMaterialWeight(),
                 null,
                 output);
@@ -299,6 +303,7 @@ public final class MaterialFormConversionRecipes {
                 16,
                 material,
                 item(input, fromCount),
+                from.getName(),
                 from.getMaterialWeight(),
                 null,
                 output);
@@ -327,6 +332,7 @@ public final class MaterialFormConversionRecipes {
                 16,
                 material,
                 input,
+                null,
                 from.getMaterialWeight(),
                 null,
                 output,
@@ -345,6 +351,7 @@ public final class MaterialFormConversionRecipes {
                 16,
                 material,
                 input,
+                from.getName(),
                 from.getMaterialWeight(),
                 null,
                 output);
@@ -368,6 +375,7 @@ public final class MaterialFormConversionRecipes {
                 16,
                 material,
                 input,
+                from.getName(),
                 from.getMaterialWeight(),
                 circuit,
                 item(output, toCount));
@@ -391,6 +399,7 @@ public final class MaterialFormConversionRecipes {
                 16,
                 material,
                 input,
+                from.getName(),
                 from.getMaterialWeight(),
                 circuit,
                 output);
@@ -409,6 +418,7 @@ public final class MaterialFormConversionRecipes {
                 ticks,
                 material,
                 input,
+                from.getName(),
                 from.getMaterialWeight(),
                 null,
                 output);
@@ -426,9 +436,8 @@ public final class MaterialFormConversionRecipes {
     }
 
     /**
-     * Publishes one fixed-form conversion in material units. The template keeps the row's printed
-     * counts; the rule rebuilds the same batch from the offered form's unit weight, so any
-     * equivalent item of the form is admitted.
+     * The declared input form, not the template item, determines the allowed processing sources.
+     * Composite recipes returning an empty carrier use only their concrete input instead.
      */
     private static void unit(
             String kind,
@@ -437,6 +446,7 @@ public final class MaterialFormConversionRecipes {
             long ticks,
             GTMaterial material,
             ItemStack input,
+            @Nullable String processingForm,
             long unitsPerItem,
             Integer circuit,
             ItemStack... outputs) {
@@ -456,7 +466,8 @@ public final class MaterialFormConversionRecipes {
                 material,
                 required,
                 gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding.WHOLE_OUTPUTS);
-        rule.source(input, unitsPerItem);
+        if (processingForm == null) rule.source(input, unitsPerItem);
+        else if (!MaterialUnitRecipes.addProcessingSources(rule, processingForm, unitsPerItem)) return;
         ENTRIES.add(new Entry(kind, route, map, rule.publish(map)));
     }
 }

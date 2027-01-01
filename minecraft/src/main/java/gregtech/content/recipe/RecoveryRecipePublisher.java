@@ -2,6 +2,7 @@ package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.Arrays;
@@ -119,12 +120,40 @@ public final class RecoveryRecipePublisher {
                 && recipe.recoveryOwnership.scope() == Recipe.RecoveryOwnership.Scope.GENERIC;
     }
 
+    static Recipe publishFallback(RecipeMap map, MaterialUnitRecipe rule, boolean isolated) {
+        return hasOwner(map, rule.template, isolated) ? null : rule.publish(map);
+    }
+
+    static Recipe publishFallback(RecipeMap map, Recipe row, boolean isolated) {
+        if (hasOwner(map, row, isolated)) return null;
+        return isolated ? publishIsolated(map, row) : publish(map, row);
+    }
+
+    /**
+     * A generic plan cannot own a concrete input already processed at a different cost.
+     * Settle ownership before indexing its display or accepting any batches.
+     */
+    private static boolean hasOwner(RecipeMap map, Recipe candidate, boolean isolated) {
+        if (!generic(candidate) || candidate.itemInputs.length != 1)
+            throw new IllegalArgumentException("Expected a single-input recovery fallback");
+        var bucket = map.recipesByInputItem.get(candidate.itemInputs[0].getItem());
+        var existing = matchingInputs(candidate, bucket);
+        if (existing == null) return false;
+        try {
+            resolve(candidate, existing);
+        } catch (RecoveryConflictException conflict) {
+            if (!isolated) throw conflict;
+            LOGGER.warn("[gregtech] Skipping an isolated recovery row: {}", conflict.getMessage());
+        }
+        return true;
+    }
+
     /** Finds an already indexed row with the same owned inputs, ignoring execution conditions. */
     public static Recipe matchingInputs(Recipe candidate, Collection<Recipe> rows) {
         if (rows == null) return null;
         Recipe fallback = null;
         for (Recipe row : rows) {
-            if (!sameOwnedInputs(row, candidate)) continue;
+            if (!row.enabled || row.fakeRecipe || !sameOwnedInputs(row, candidate)) continue;
             if (sameFamily(row, candidate)) return row;
             if (fallback == null) fallback = row;
         }
@@ -145,8 +174,11 @@ public final class RecoveryRecipePublisher {
             ItemStack b = right.itemInputs[i];
             boolean emptyA = a == null || a.isEmpty();
             boolean emptyB = b == null || b.isEmpty();
-            if (emptyA != emptyB || (!emptyA && (a.getCount() != b.getCount() || !StackCompat.sameItem(a, b))))
-                return false;
+            if (emptyA != emptyB
+                    || (!emptyA
+                            && (a.getCount() != b.getCount()
+                                    || !StackCompat.sameItem(a, b)
+                                    || !left.matchesItemInput(i, b)))) return false;
         }
         for (int i = 0; i < left.fluidInputs.length; i++)
             if (!StackCompat.sameFluid(left.fluidInputs[i], right.fluidInputs[i])) return false;

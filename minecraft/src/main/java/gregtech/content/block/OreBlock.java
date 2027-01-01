@@ -2,6 +2,7 @@ package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -11,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -177,28 +177,32 @@ public class OreBlock extends GTBlock implements MaterialBlockLike, BlockDrops.D
      * Keeps sediment-host stacks from sharing uses with plain stone ores.
      */
     public static String viewerSubtype(ItemStack stack) {
-        return stoneOfStack(stack).id();
+        var host = validHost(stack);
+        return host == null ? "invalid" : host.id();
     }
 
-    /** The host rock an ore item carries: {@code BlockStateTag} first, then the legacy {@code BlockEntityTag}. */
+    /** A malformed host is not a stone-hosted ore; reject it for processing and placement. */
+    public static @Nullable OreHostStone validHost(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        if (!StackData.hasAnyData(stack)) return OreHostStone.STONE;
+        String property = gregtech.bridge.stack.BlockStateData.getProperty(stack, STONE.getName());
+        return OreHostStone.stackHost(
+                property,
+                property == null ? StackData.read(stack) : null,
+                property == null ? BlockEntityData.read(stack) : null);
+    }
+
+    /** Display-only fallback for models and names without a missing-host representation. */
     public static OreHostStone stoneOfStack(ItemStack stack) {
-        String stone = gregtech.bridge.stack.BlockStateData.getProperty(stack, STONE.getName());
-        if (stone != null) return OreHostStone.byId(stone);
-        CompoundTag data = StackData.read(stack);
-        if (data != null) {
-            CompoundTag stateTag = data.getCompound("BlockStateTag");
-            if (stateTag.contains(STONE.getName())) return OreHostStone.byId(stateTag.getString(STONE.getName()));
-            CompoundTag entityTag = data.getCompound("BlockEntityTag");
-            if (entityTag.contains("stone")) return OreHostStone.byId(entityTag.getString("stone"));
-        }
-        return OreHostStone.STONE;
+        var host = validHost(stack);
+        return host == null ? OreHostStone.STONE : host;
     }
 
-    /** Placing an ore item puts the host rock it carries back into the state. */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return stateFor(stoneOfStack(context.getItemInHand()));
+        var host = validHost(context.getItemInHand());
+        return host == null ? null : stateFor(host);
     }
 
     /** Loose sediment ores fall without changing the ore's material or host state. */

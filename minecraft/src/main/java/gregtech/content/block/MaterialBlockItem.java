@@ -5,6 +5,7 @@ import gregtech.bridge.item.TooltipItem;
 import gregtech.client.MaterialTooltips;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialPresentation;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -22,8 +23,9 @@ public class MaterialBlockItem extends BlockItem implements TooltipItem {
 
     public MaterialBlockItem(Block block, Properties properties) {
         super(block, properties);
-        material = block instanceof MaterialBlockLike b
-                ? b.material()
+        var form = ItemMaterialForms.nativeBlockForm(block);
+        material = form != null
+                ? form.material()
                 : block instanceof GTStoneBlock b
                         ? b.stoneMaterial()
                         : block instanceof GTStoneSlabBlock b ? b.stoneMaterial() : null;
@@ -34,9 +36,10 @@ public class MaterialBlockItem extends BlockItem implements TooltipItem {
         if (getBlock() instanceof OreBlock ore) {
             return OreDisplayNames.itemName(ore, stack);
         }
-        if (material != null && getBlock() instanceof MaterialBlockLike form) {
+        var form = ItemMaterialForms.nativeBlockForm(this);
+        if (form != null) {
             return MaterialPresentation.formName(
-                    form.prefix().getName(),
+                    form.blockPrefix().getName(),
                     material,
                     Component.translatable(getDescriptionId(), MaterialPresentation.name(material)));
         }
@@ -57,8 +60,9 @@ public class MaterialBlockItem extends BlockItem implements TooltipItem {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        if (material != null && getBlock() instanceof MaterialBlockLike materialBlock) {
-            MaterialTooltips.appendBlock(stack, materialBlock.material(), materialBlock.prefix(), tooltip, flag);
+        var form = ItemMaterialForms.nativeBlockForm(this);
+        if (form != null) {
+            MaterialTooltips.appendBlock(stack, form.material(), form.blockPrefix(), tooltip, flag);
         } else if (getBlock() instanceof GTStoneBlock stoneBlock) {
             MaterialTooltips.appendStoneBlock(
                     stack, stoneBlock.stoneMaterial(), stoneBlock.variant(), false, tooltip, flag);

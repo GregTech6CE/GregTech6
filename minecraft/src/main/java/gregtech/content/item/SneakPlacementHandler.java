@@ -73,6 +73,6 @@ public final class SneakPlacementHandler {
         if (stack.isEmpty()) return false;
         return stack.is(Items.STICK)
                 || stack.is(ItemTags.create(WOODEN_STICKS))
-                || gregtech.engine.material.MaterialEquivalence.hasForgeTag(stack, "rods/wooden");
+                || gregtech.engine.material.MaterialTagNames.hasForgeTag(stack, "rods/wooden");
     }
 }

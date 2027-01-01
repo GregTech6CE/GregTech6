@@ -20,13 +20,8 @@ public final class EnergyCrystalItem extends ChemicalBatteryItem implements Mate
     }
 
     @Override
-    public GTMaterial getMaterial() {
-        return spec().material();
-    }
-
-    @Override
-    public MaterialPrefix getPrefix() {
-        return spec().prefix();
+    public gregtech.engine.material.FormIdentity declaredForm() {
+        return gregtech.engine.material.FormIdentity.item(spec().prefix(), spec().material());
     }
 
     @Override
@@ -36,7 +31,7 @@ public final class EnergyCrystalItem extends ChemicalBatteryItem implements Mate
             java.util.List<net.minecraft.network.chat.Component> tooltip,
             net.minecraft.world.item.TooltipFlag flags) {
         super.appendTooltip(stack, level, tooltip, flags);
-        gregtech.client.MaterialTooltips.append(stack, getMaterial(), getPrefix(), tooltip, flags);
+        gregtech.client.MaterialTooltips.append(stack, spec().material(), spec().prefix(), tooltip, flags);
     }
 
     public static Item createOrMaterial(MaterialPrefix prefix, GTMaterial material) {

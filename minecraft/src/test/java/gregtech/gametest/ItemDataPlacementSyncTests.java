@@ -11,6 +11,7 @@ import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
+import gregtech.content.material.generated.StoneMaterials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
@@ -18,6 +19,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTStorageContainers;
+import gregtech.engine.inventory.MassStorageMaterialForms;
 import gregtech.content.registry.GTTanks;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.CreativeFluidTankTint;
@@ -350,6 +352,38 @@ public final class ItemDataPlacementSyncTests {
                 "onDataPacket after clearing fluid must reset client fluid and ModelData to empty and redraw");
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void massStorageAcceptsVanillaPrismarineInTheMatchingFamily(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        for (var prefix : List.of(MaterialPrefix.gem, MaterialPrefix.dust)) {
+            var template = new ItemStack(prefix == MaterialPrefix.gem ? Items.PRISMARINE_CRYSTALS : Items.PRISMARINE_SHARD);
+            var other = prefix == MaterialPrefix.gem ? Items.PRISMARINE_SHARD : Items.PRISMARINE_CRYSTALS;
+            level.setBlockAndUpdate(pos, GTMassStorages.MASS_STORAGE.get().defaultBlockState());
+            var store = (MassStorageBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(store.insert(template.copy()) == 1 && store.insert(new ItemStack(other)) == 0 && store.insert(template.copy()) == 1
+                            && store.stored() == 2 && store.template().is(template.getItem()),
+                    "storage keeps prismarine dust and gem separate: " + template);
+            level.removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void massStorageGlassPaneUsesStoredPlateFamily(GameTestHelper helper) {
+        var block = GTBlocks.getStack(BlockMaterialPrefix.blockPlateGem, Materials.Glass);
+        var pane = new ItemStack(Items.GLASS_PANE);
+        helper.assertTrue(MassStorageMaterialForms.templateUnits(block) == 9 * GTValues.U
+                        && MassStorageMaterialForms.compatibleUnits(block, pane) == GTValues.U
+                        && MassStorageMaterialForms.reserves(block, pane),
+                "a stored block of glass gem plates accepts panes as gem plates");
+        helper.assertTrue(MassStorageMaterialForms.compatibleUnits(pane, block) == 0,
+                "a pane template keeps its primary family and cannot bridge plate kinds");
+        var drops = MassStorageMaterialForms.partialDrops(block, 2 * GTValues.U);
+        helper.assertTrue(count(drops, pane) == 2, "a partial glass gem plate block must return its panes");
         helper.succeed();
     }
 

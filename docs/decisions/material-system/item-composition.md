@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | **1（显式层）** | `EXPLICIT`、`VANILLA_JSON`、`CORRECTION`、`BLOCK_WEIGHT`、`LEGACY` | 显式物品构造、原版成分 JSON、人工修正表、方块重量定义、废弃旧入口适配 | `LEGACY` 保留同物品最后写入兼容语义；其余结构化来源同级冲突且无覆盖声明时**直接报错**；内容与权威一致时合并溯源信息 |
 | **2（统一层）** | `UNIFICATION` | 原版与外部模组物品统一化映射（矿石、锭、储藏块等） | 仅当显式层缺失时生效 |
-| **3（标签层）** | `FORM_TAG` | 基于 `MaterialEquivalence` 从原生资源 Tag 派生的常见形态候选 | 前两层缺失时生效；单物品若命中多个不兼容常见形态 Tag，记录冲突详情并排除该歧义物品进入有效集 |
+| **3（标签层）** | `FORM_TAG` | 由 `ExternalOreProcessing` 按已知重量规则提交的形态候选 | 前两层缺失时生效；单物品若命中多个不兼容常见形态 Tag，记录冲突详情并排除该歧义物品进入有效集 |
 | **4（反推层）** | `RECIPE_REVERSE` | 由特定合成或逆向规则推导的兜底成分 | 最低优先级兜底，绝不覆盖前三层声明 |
 
 - **显式覆盖链检验**：有意覆盖同级前序声明必须显式填写 `replacesSourceId`。系统允许覆盖者先于目标注册，在全部显式生产端完成后由 `validateExplicitSnapshot()` 统一校验目标存在、禁止多候选争抢同一被覆盖目标，并拒绝覆盖环；`ItemCompositionSource` 同时保存完整覆盖链以供诊断溯源。
@@ -18,9 +18,24 @@
 
 ## 原版炉授权、纯形态识别与耐久缩放
 
-- **炉规则准入与成分描述分离**：拥有成分不代表有权改写原版熔炼或拆除原版高炉行。`CORRECTION`、`BLOCK_WEIGHT` 与常规描述性 `VANILLA_JSON` 的默认 `MaterialProcessingAuthority` 为 `DENY`（仅当 JSON 显式以 `inherit` 继承统一化规则时放行）；`hasMaterialProcessingRule(ItemStack)` 只考察**胜出来源**，被淘汰的底层候选不能激活炉规则。
-- **纯形态与复合形态判定边界**：`MaterialEquivalence.form()` 只承认单一完整材料形态为纯材料形态；类似复合工具头、复合弹药等含固定次要组分的条目即使具有主材料身份，也不会被误判为纯锭/纯工具头。需要同时接纳合法复合形态的消费端（如工具装配、通化机）统一通过 `MaterialEquivalence.formOrComposite()` 与 `MaterialChemistry.matchesCompositeForm()` 校验，要求目标为真实 `MaterialFormItem` 且规范化有效组分与前缀声明完全一致；属于复合前缀的条目绝不回退到纯单组分匹配路径，避免伪造或残缺复合数据绕过次要组分校验。
+- **炉规则准入与成分描述分离**：拥有成分不代表有权改写原版熔炼或拆除原版高炉行。`CORRECTION`、`BLOCK_WEIGHT` 与常规描述性 `VANILLA_JSON` 的默认 `MaterialProcessingAuthority` 为 `DENY`（仅当 JSON 显式以 `inherit` 继承统一化规则时放行）；`hasMaterialProcessingRule(ItemStack)` 只考察**胜出来源**，被淘汰的底层候选不能激活炉规则。炉桥在开始镜像前固定可替代的 GT 炉输入，本轮导入的普通熔炉行不能据此删除高炉配方。
+- **物理成分不携带前缀**：`ItemComposition` 只保存组分、主材料和来源。注册时，`MaterialItemCompositions` 可用前缀的重量声明生成默认物理候选；回收覆盖与配方反推不能改变[部件身份](properties-forms-and-tags.md#物品形态与物理成分分离)。仅有成分也不会自动获得形态。
 - **耐久缩放边界**：`ItemCompositionScaling.scale()` 按现存耐久与最大耐久的比例使用防溢出整数算法缩算剩余组分。若损坏导致原主材料余量降为 0 而副金属仍有剩余，缩放结果保持“无有效主材料”标识，绝不把残余副金属提拔伪装为主材料。
+
+### 先区分识别、加工与替换
+
+| 目的 | 入口 | 判定与用途 |
+| --- | --- | --- |
+| 识别形态 | `ItemMaterialForms.formOf(stack)`、`usableFormOf(stack)` | 前者读取唯一身份和角色，后者另排除空材料、受损和无效栈态。均不查物理成分，改名不改变身份。 |
+| 加工实际投入的纯材料 | `MaterialEquivalence.admitsProcessing(stack, key, units)` | 按指定形态、定向别名和单位核对当前栈。必须足额、可用且无内容物或复合角色。允许真实铁砧改名和 Lore；未知标记或库存等数据不能由普通加工丢弃。 |
+| 无损替换 | `MaterialEquivalence.canSubstitute(from, to)` | 双端都必须是无额外数据的足额纯料，且完整身份和标准用量相等。首选输出只是提名，不能绕开复核。 |
+| 筛选候选 | `processingForm` / `processingBlockForm`、`substitutionForm` | 前两者用于加工方继续判断工艺所需的物品或方块前缀；后者返回洁净替代候选的索引键。反查命中不能代替实际匹配。 |
+
+内置纯材料转换、数据包与附属单位配方通过 `MaterialUnitRecipes.addProcessingSources` 按声明形态和单位建立直接源，原版玻璃板以 `plate/Glass` 身份满足明确允许的 `plateGem/Glass` 输入，不反向替换。直接源按实际栈复核工艺条件；未直接命中的替代源还要通过双端替换判定。批次绑定本次投入的物品和栈数据，不能拿空白批次消耗改名件。退回空载体的弹箭和宝石镐头拆箱只使用具体来源；热加工和回收保留各自的原件、成分及工艺规则。
+
+加工和替换共用单一组分、主材料一致、重量精确匹配的判定；固定复合前缀即使同材合并为一项也不算纯材料。辊压机与圆锯只加工对应的 GT 铸造块，必须足额 9U。坩埚、筛粉漏斗和洗矿按原件判断，清洗提示与实际操作保持一致。材料堆保留原栈，电弧焊接器按物品和栈数据分批，二者都不能把改名件与普通件混为一组。
+
+[按原件规划回收](recovery.md)不等于要求纯材料：多组分物品和有剩余耐久的工具可以按实际成分回收，但不能借用另一物品的计划。
 
 ## 原版海晶石系列
 
@@ -47,8 +62,8 @@
 `ItemMaterialRegistry` 将显式静态注册与随世界重载的资源 Tag 清晰隔开：
 
 - **显式层一次性封闭**：显式成分与统一化绑定在进程生命周期内不可重载；全部显式生产端注册并验证通过后，设置 `explicitClosed` 锁死，之后拒绝任何显式层写入。
-- **代次回滚**：每次资源重载触发 `beginTagGeneration()`，检查点保留有效成分、Tag 与配方反推候选、裁决诊断、`tagInputsReady` 和 `compositionRevision`。清掉旧候选后，依次发布新代 Tag 和配方反推候选。重载失败时按检查点恢复成分及其代次。
-- **视图拆分**：`base()` 与 `entries()` 面向日常消费与回收生成；`declared()` 排除外部 Tag 派生，用于不接受外部 Tag 回导的内部生产端；`compositionDiagnosis()` 暴露胜出、覆盖与降级落选原因供审计与诊断。
+- **代次发布**：`MaterialGeneration` 从静态基线开始，同步构建线程通过作用域读取本代形态、成分、反查和目录，其余线程只读已发布不可变快照。依次构建标签、工作台、机器制造、反推成分、回收和炉桥，在配方管理器替换后切换材料视图。机器 overlay 失败则清除半套动态行，以本次标签和安全机器基线降级，不复用上代标签或失败行反推成分。不可安全构建的动态回收、炉桥停用。下次正常重载恢复。
+- **视图拆分**：`base()` 与 `entries()` 面向日常消费与回收生成；`declared()` 排除外部 Tag 派生，但可能含配方反推成分。生成材料标签时，无形态的物品只读取 `explicit()`，避免把上代反推结果写回标签。`compositionState()` 的版本与就绪状态来自同一份视图；`compositionDiagnosis()` 暴露胜出、覆盖与降级落选原因供审计与诊断。
 
 ## 容器、库存内容物与纯形状区分
 

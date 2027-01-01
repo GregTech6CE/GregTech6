@@ -530,10 +530,10 @@ public final class CraftingRecipeCompat {
             if (values != null) {
                 if (values.length == 0) return new PlainIngredientKind.None();
                 if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
-                    var tagId = tagValue instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor
-                            ? tagAccessor.gt6ce$tag().location()
+                    var tag = tagValue instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor
+                            ? tagAccessor.gt6ce$tag()
                             : null;
-                    return tagId != null ? new PlainIngredientKind.SingleTag(tagId) : new PlainIngredientKind.None();
+                    return tag != null ? new PlainIngredientKind.SingleTag(tag.location()) : new PlainIngredientKind.None();
                 }
                 for (var value : values) {
                     if (value instanceof Ingredient.ItemValue itemValue) {

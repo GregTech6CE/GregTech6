@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -29,12 +30,7 @@ public final class ClientEvents {
     }
 
     public static void onRecipesUpdatedHighest(RecipeManager recipes) {
-        gregtech.compat.common.dynamic.DynamicLookupRegistry.global().invalidateCaches();
         MachineRecipeClient.recipes(recipes);
-    }
-
-    public static void onRecipesUpdated(RecipeManager recipes) {
-        ClientShapelessRecipeTooltipIndexEvents.onRecipesUpdated(recipes);
     }
 
     public static void onTagsUpdatedHighest(boolean clientPacketReceived) {
@@ -50,7 +46,8 @@ public final class ClientEvents {
         SlabPlacementOverlayRenderer.onClientTick();
     }
 
-    public static void onClientDisconnected() {
+    public static void onClientDisconnected(@Nullable Connection connection) {
+        MachineRecipeClient.disconnected(connection);
         RecipeViewerRefresh.disconnected();
     }
 

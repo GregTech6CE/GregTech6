@@ -4,6 +4,7 @@ import gregtech.GregTech;
 import gregtech.network.PacketSetCreativeTankFluid;
 import gregtech.network.PacketSyncComponentCovers;
 import gregtech.network.PacketSyncFluids;
+import gregtech.network.PacketSyncMaterialForms;
 import gregtech.network.PacketSyncOreGeneration;
 import gregtech.network.PacketSyncStructureLayouts;
 import gregtech.network.PacketTransport;
@@ -22,7 +23,7 @@ public final class GTPackets {
     private GTPackets() {}
 
     /** Bumped on breaking mod/recipe network format changes; rejects mismatched clients at handshake. */
-    public static final String PROTOCOL = "7";
+    public static final String PROTOCOL = "8";
 
     public static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(GregTech.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -64,6 +65,13 @@ public final class GTPackets {
                 PacketSetCreativeTankFluid::decode,
                 GTPackets::handleSetCreativeTankFluid,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(
+                packetId++,
+                PacketSyncMaterialForms.class,
+                PacketSyncMaterialForms::encode,
+                PacketSyncMaterialForms::decode,
+                GTPackets::handleMaterialForms,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         ORE_GENERATION.registerMessage(
                 0,
                 PacketSyncOreGeneration.class,
@@ -95,6 +103,14 @@ public final class GTPackets {
         context.get().setPacketHandled(true);
     }
 
+    private static void handleMaterialForms(PacketSyncMaterialForms packet, Supplier<NetworkEvent.Context> context) {
+        var network = context.get();
+        network.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                Dist.CLIENT,
+                () -> () -> gregtech.client.MachineRecipeClient.forms(network.getNetworkManager(), packet)));
+        network.setPacketHandled(true);
+    }
+
     private static void handleOreGeneration(PacketSyncOreGeneration packet, Supplier<NetworkEvent.Context> context) {
         var network = context.get();
         network.enqueueWork(packet::apply);
@@ -117,6 +133,11 @@ public final class GTPackets {
 
         @Override
         public void sendFluids(ServerPlayer player, PacketSyncFluids packet) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
+
+        @Override
+        public void sendMaterialForms(ServerPlayer player, PacketSyncMaterialForms packet) {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
         }
 

@@ -17,29 +17,43 @@ public final class MaterialDataViewerRecipes {
     private MaterialDataViewerRecipes() {}
 
     private static boolean registered;
-    private static final List<Recipe> SCANS = new ArrayList<>(), REPLICATIONS = new ArrayList<>();
+    private static volatile List<Recipe> scans = List.of();
+    private static final List<Recipe> REPLICATIONS = new ArrayList<>();
 
     public static List<Recipe> scans() {
-        return Collections.unmodifiableList(SCANS);
+        return scans;
     }
 
     public static List<Recipe> replications() {
         return Collections.unmodifiableList(REPLICATIONS);
     }
 
-    public static synchronized int register() {
-        if (registered) return 0;
+    private static ItemStack medium() {
         var usb = new ItemStack(
                 BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("gt6ce:usb3_stick")));
         if (usb.isEmpty()) throw new IllegalStateException("Missing molecular scanner USB medium");
+        return usb;
+    }
+
+    static void clearScans() {
+        MachineRecipeMaps.ScannerMolecular.removeAll(scans);
+        scans = List.of();
+    }
+
+    /** A new identity or exclusion changes scanner alternatives even when the ledger is unchanged. */
+    static void rebuildScans() {
+        clearScans();
+        var usb = medium();
+        var rows = new ArrayList<Recipe>();
         var forms = new TreeMap<GTMaterial, List<ItemStack>>(
                 Comparator.comparingInt(GTMaterial::getId).thenComparing(GTMaterial::getName));
-        for (var entry : ItemMaterialRegistry.entries().entrySet()) {
-            var data = entry.getValue();
-            if (data.prefix() == null || !data.prefix().isScannable()) continue;
-            var material = data.material().resolve();
-            if (!material.isValid() || material.getId() <= 0) continue;
-            forms.computeIfAbsent(material, ignored -> new ArrayList<>()).add(new ItemStack(entry.getKey()));
+        for (var item : BuiltInRegistries.ITEM) {
+            var form = ItemMaterialForms.dynamic(item)
+                    ? ItemMaterialForms.itemForm(new ItemStack(item))
+                    : ItemMaterialForms.itemForm(item);
+            var material = GTMaterialDataRecipes.scannable(form);
+            if (material != null)
+                forms.computeIfAbsent(material, ignored -> new ArrayList<>()).add(new ItemStack(item));
         }
         for (var entry : forms.entrySet()) {
             var material = entry.getKey();
@@ -50,9 +64,16 @@ public final class MaterialDataViewerRecipes {
             if (scan == null)
                 throw new IllegalStateException("Registered scannable form has no scanner recipe: " + material);
             scan.withViewerInputAlternatives(0, choices);
-            MachineRecipeMaps.ScannerMolecular.addRecipe(scan, RecipeMap.Registration.DISPLAY);
-            SCANS.add(scan);
+            var added = MachineRecipeMaps.ScannerMolecular.addRecipe(scan, RecipeMap.Registration.DISPLAY);
+            if (added != null) rows.add(added);
         }
+        scans = List.copyOf(rows);
+    }
+
+    public static synchronized int register() {
+        if (registered) return 0;
+        rebuildScans();
+        var usb = medium();
         var materials = new TreeSet<GTMaterial>(
                 Comparator.comparingInt(GTMaterial::getId).thenComparing(GTMaterial::getName));
         for (var raw : GTMaterialRegistry.allMaterials()) {
@@ -68,6 +89,6 @@ public final class MaterialDataViewerRecipes {
             }
         }
         registered = true;
-        return SCANS.size() + REPLICATIONS.size();
+        return scans.size() + REPLICATIONS.size();
     }
 }

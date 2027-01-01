@@ -497,7 +497,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             }
             return stacks.isEmpty() ? List.of() : List.copyOf(stacks);
         });
-        if (!bound.isEmpty()) {
+        if (!bound.isEmpty() || BuiltInRegistries.ITEM.getTagNames().findAny().isPresent()) {
             return bound;
         }
         return tag.representative() != null && tag.representative() != Items.AIR
@@ -511,7 +511,9 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             return exact.item() == Items.AIR ? ItemStack.EMPTY : new ItemStack(exact.item());
         }
         if (matcher instanceof SlotMatcher.Tag tag) {
-            if (tag.representative() != null && tag.representative() != Items.AIR) {
+            if (tag.representative() != null
+                    && tag.representative() != Items.AIR
+                    && tag.representative().builtInRegistryHolder().is(tag.tag())) {
                 return new ItemStack(tag.representative());
             }
             List<ItemStack> previews = tagPreviews(tag, tagPreviewCache);

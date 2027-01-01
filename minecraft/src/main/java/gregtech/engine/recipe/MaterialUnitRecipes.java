@@ -3,12 +3,17 @@ package gregtech.engine.recipe;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
+import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.world.item.ItemStack;
 
-/** Shared admission boundary for data packs and addons; a rule's allowed forms are explicit. */
+/** Shared admission boundary for pure material conversions, data packs and addons. */
 public final class MaterialUnitRecipes {
     private MaterialUnitRecipes() {}
 
@@ -38,50 +43,28 @@ public final class MaterialUnitRecipes {
                         : GTMaterialRegistry.get(registered))
                 .resolve();
         var rule = new MaterialUnitRecipe(template, slot, material, ingredient.amount(), ingredient.rounding());
-        var found = new java.util.HashSet<String>();
-        for (var item : ItemMaterialRegistry.materialItems(material)) {
-            var candidate = new ItemStack(item);
-            var form = MaterialEquivalence.form(candidate);
-            if (form == null
-                    || form.material().resolve() != material
-                    || !ingredient.forms().contains(form.prefix().getName())) continue;
-            long units = form.prefix().getMaterialWeight();
-            if (units <= 0 || form.prefix() == MaterialPrefix.unit) continue;
-            found.add(form.prefix().getName());
-            rule.source(
-                    candidate,
-                    units,
-                    stack -> {
-                        var current = MaterialEquivalence.form(stack);
-                        return current != null
-                                && current.material().resolve() == material
-                                && current.prefix() == form.prefix()
-                                && !stack.isDamaged()
-                                && !ItemMaterialRegistry.hasStoredContents(stack);
-                    },
-                    0,
-                    0);
-        }
         for (String name : ingredient.forms()) {
-            var prefix = gregtech.content.data.MaterialPrefixes.all().get(name);
-            if (prefix == null || !prefix.isBlock() || found.contains(name)) continue;
-            var block = prefix.getBlockDelegate();
-            long units = block.getMaterialWeight();
-            if (units <= 0) continue;
-            var candidate = gregtech.engine.material.MaterialUnification.vanillaFormStack(name, material);
-            if (candidate.isEmpty()) candidate = gregtech.content.registry.GTBlocks.getStack(block, material);
-            if (candidate.isEmpty()) continue;
-            found.add(name);
-            rule.source(
-                    candidate,
-                    units,
-                    stack -> !stack.isDamaged() && !ItemMaterialRegistry.hasStoredContents(stack),
-                    0,
-                    0);
+            var prefix = PrefixRegistry.byName(name);
+            var block = BlockPrefixRegistry.byName(name);
+            long units = prefix != null ? prefix.getMaterialWeight() : block == null ? 0 : block.getMaterialWeight();
+            if (units <= 0 || prefix == MaterialPrefix.unit || !addProcessingSources(rule, name, units))
+                throw new IllegalArgumentException(
+                        "Missing material forms for " + ingredient.material() + ": " + ingredient.forms());
         }
-        if (!found.containsAll(ingredient.forms()))
-            throw new IllegalArgumentException(
-                    "Missing material forms for " + ingredient.material() + ": " + ingredient.forms());
         return rule.publish(map);
+    }
+
+    /** Input aliases are direct sources for the declared form, never implicit two-way substitutes. */
+    public static boolean addProcessingSources(MaterialUnitRecipe rule, String form, long units) {
+        var key = new FormIdentity.Key(form, rule.material.getName());
+        Predicate<ItemStack> admits = stack -> MaterialEquivalence.admitsProcessing(stack, key, units);
+        boolean found = false;
+        for (var item : ItemMaterialForms.aliases().getOrDefault(key, List.of())) {
+            var candidate = new ItemStack(item);
+            if (!admits.test(candidate)) continue;
+            rule.source(candidate, units, admits, 0, 0);
+            found = true;
+        }
+        return found;
     }
 }

@@ -57,6 +57,7 @@ import gregtech.event.SmelteryInteractionHandler;
 import gregtech.event.TankContainerInteractionHandler;
 import gregtech.event.VanillaFlintAndSteelHandler;
 import gregtech.event.VanillaWrenchHandler;
+import gregtech.network.PacketSyncMaterialForms;
 import gregtech.network.PacketSyncOreGeneration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -155,7 +156,10 @@ public final class EventRegistrar {
             StructureLayoutLifecycle.tags(updateStatic);
         });
 
-        EventBusBridge.onDatapackSync(Priority.HIGH, (player, players) -> MachineRecipeLifecycle.syncing(players));
+        EventBusBridge.onDatapackSync(Priority.HIGH, (player, players) -> {
+            MachineRecipeLifecycle.syncing(players);
+            PacketSyncMaterialForms.sync(player, players);
+        });
         EventBusBridge.onDatapackSync(Priority.NORMAL, (player, players) -> {
             AdvancedCraftingRecipeReload.reloaded(player);
             StructureLayoutLifecycle.sync(player, players);

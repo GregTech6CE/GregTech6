@@ -23,14 +23,6 @@ public class MaterialBlock extends Block implements MaterialBlockLike {
         this.material = material;
     }
 
-    public static BlockMaterialPrefix prefix(Block block) {
-        return block instanceof MaterialBlockLike materialBlock ? materialBlock.prefix() : null;
-    }
-
-    public static GTMaterial material(Block block) {
-        return block instanceof MaterialBlockLike materialBlock ? materialBlock.material() : null;
-    }
-
     @Override
     public BlockMaterialPrefix prefix() {
         return prefix;

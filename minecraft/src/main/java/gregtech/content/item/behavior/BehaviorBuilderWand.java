@@ -102,7 +102,7 @@ public final class BehaviorBuilderWand {
             if (!(candidate.getItem() instanceof BlockItem blockItem)) continue;
             if (blockItem.getBlock() != clicked.getBlock()) continue;
             if (clicked.getBlock() instanceof gregtech.content.block.OreBlock
-                    && gregtech.content.block.OreBlock.stoneOfStack(candidate)
+                    && gregtech.content.block.OreBlock.validHost(candidate)
                             != gregtech.content.block.OreBlock.stoneOf(clicked)) continue;
             return slot;
         }

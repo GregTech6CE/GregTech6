@@ -152,7 +152,7 @@ public final class SyntheticRecipeFactory {
             return Ingredient.EMPTY;
         }
         if (slot instanceof SlotSpec.Exact exact) {
-            if (exact.stack().isEmpty()) return Ingredient.EMPTY;
+            if (exact.stack().isEmpty()) return null;
             ItemStack single = exact.stack().copyWithCount(1);
             return isToolCatalyst(exact.returnsRemainder(), single)
                     ? CraftingToolIngredient.of(List.of(single))
@@ -174,7 +174,7 @@ public final class SyntheticRecipeFactory {
                     uniqueStacks.add(single);
                 }
             }
-            if (uniqueStacks.isEmpty()) return Ingredient.EMPTY;
+            if (uniqueStacks.isEmpty()) return null;
             return hasToolCatalyst
                     ? CraftingToolIngredient.of(List.copyOf(uniqueStacks))
                     : Ingredient.of(uniqueStacks.toArray(ItemStack[]::new));

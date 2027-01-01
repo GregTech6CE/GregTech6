@@ -45,7 +45,6 @@ class MaterialRecoveryRulesTest {
     @Test
     void damagedIronSwordRetainsIronWhenWoodIsBelowTheFinestDust() {
         var sword = new ItemComposition(
-                null,
                 List.of(
                         MaterialComponent.of(Materials.Iron, 17 * U9),
                         MaterialComponent.of(GTMaterialRegistry.get("Wood"), U2)),
@@ -75,7 +74,7 @@ class MaterialRecoveryRulesTest {
 
     @Test
     void damagedInputWithNoRepresentableDustIsRejected() {
-        var wood = new ItemComposition(null, GTMaterialRegistry.get("Wood"), U72 - 1);
+        var wood = new ItemComposition(GTMaterialRegistry.get("Wood"), U72 - 1);
         var plan = MaterialRecoveryRules.planShredderDamaged(wood, 1, false);
         assertEquals(MaterialRecoveryRules.ShredderRejection.UNREPRESENTABLE_AMOUNT, plan.rejection());
         assertTrue(plan.outputs().isEmpty());
@@ -83,7 +82,7 @@ class MaterialRecoveryRulesTest {
 
     @Test
     void damagedInputCannotDiscardARepresentableRemainderWhenSlotsAreFull() {
-        var iron = new ItemComposition(null, Materials.Iron, 64 * U + U72);
+        var iron = new ItemComposition(Materials.Iron, 64 * U + U72);
         var limited = MaterialRecoveryRules.planShredderDamaged(iron, 1, false);
         assertEquals(MaterialRecoveryRules.ShredderRejection.OUTPUT_LIMIT, limited.rejection());
         assertTrue(limited.outputs().isEmpty());
@@ -95,7 +94,7 @@ class MaterialRecoveryRulesTest {
     @Test
     void sinteredTungstenRecyclesAsTungstenDust() {
         var sintered = GTMaterialRegistry.get("TungstenSintered");
-        var plan = MaterialRecoveryRules.planShredderStatic(new ItemComposition(null, sintered, U), 12);
+        var plan = MaterialRecoveryRules.planShredderStatic(new ItemComposition(sintered, U), 12);
         assertTrue(plan.accepted());
         assertEquals(1, plan.outputs().size());
         assertEquals(Materials.Tungsten.resolve(), plan.outputs().get(0).material());

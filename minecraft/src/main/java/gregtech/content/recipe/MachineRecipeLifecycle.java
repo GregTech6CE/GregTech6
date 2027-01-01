@@ -11,9 +11,9 @@ public final class MachineRecipeLifecycle {
     public static void tags(boolean shouldUpdateStaticData) {
         // A client-side tags packet must not mutate the static maps shared with the integrated server.
         if (!shouldUpdateStaticData) return;
-        for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
         MinecraftServer server = LoaderHooks.currentServer();
         if (server == null) return;
+        for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
         RecipePublication.publish(server, true);
     }
 

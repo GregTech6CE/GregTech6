@@ -3,7 +3,7 @@ package gregtech.content.recipe;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.material.Materials;
 import gregtech.content.tool.ElectricToolAssembly;
-import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialGeneration;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -82,8 +82,7 @@ public final class ViewerPreparationCacheTests {
                 clearedDifferent >= 4,
                 "CraftingTools.clearCache() must invalidate cached fixed display slots");
 
-        var checkpoint = ItemMaterialRegistry.beginTagGeneration();
-        try {
+        try (var generation = MaterialGeneration.begin()) {
             var rebuilt = ElectricToolAssembly.MINING_DRILL.directDisplayRecipe(Materials.Steel);
             helper.assertTrue(rebuilt != null, "Rebuilt recipe must exist after tag generation change");
             int rebuiltDifferent = 0;
@@ -94,8 +93,6 @@ public final class ViewerPreparationCacheTests {
             }
             helper.assertTrue(
                     rebuiltDifferent >= 4, "Tag generation change must invalidate cached fixed display slots");
-        } finally {
-            ItemMaterialRegistry.restoreTagGeneration(checkpoint);
         }
         helper.succeed();
     }

@@ -1,7 +1,6 @@
 package gregtech.content.data;
 
 import gregtech.api.material.*;
-import gregtech.bridge.stack.StackData;
 import gregtech.content.block.OreBlock;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.Optional;
@@ -30,24 +29,7 @@ public final class OreHostPhysics {
         if (stack.isEmpty()
                 || !(stack.getItem() instanceof BlockItem item)
                 || !(item.getBlock() instanceof OreBlock block)) return Optional.empty();
-        String raw = rawHost(stack);
-        if (raw != null
-                && java.util.Arrays.stream(gregtech.content.block.OreHostStone.values())
-                        .noneMatch(h -> h.id().equals(raw)))
-            return Optional.empty(); // serialized unknown host must not become source STONE through byId fallback
-        return params(block.stateFor(OreBlock.stoneOfStack(stack)));
-    }
-
-    private static String rawHost(ItemStack stack) {
-        String stone = gregtech.bridge.stack.BlockStateData.getProperty(stack, OreBlock.STONE.getName());
-        if (stone != null) return stone;
-        var tag = StackData.read(stack);
-        if (tag != null) {
-            var state = tag.getCompound("BlockStateTag");
-            if (state.contains("stone")) return state.getString("stone");
-            var entity = tag.getCompound("BlockEntityTag");
-            if (entity.contains("stone")) return entity.getString("stone");
-        }
-        return null;
+        var host = OreBlock.validHost(stack);
+        return host == null ? Optional.empty() : params(block.stateFor(host));
     }
 }

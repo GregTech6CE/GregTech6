@@ -176,6 +176,7 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
             boolean anyNonEmpty = false;
             for (int i = 0; i < width * height; i++) {
                 SlotSpec slot = ToolFamilySupport.slotFromIngredient(ingredients.get(i), false);
+                if (slot.isEmpty() && ingredients.get(i) != Ingredient.EMPTY) return null;
                 compact.add(slot);
                 if (!slot.isEmpty()) anyNonEmpty = true;
             }
@@ -197,7 +198,8 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
             var inputs = new ArrayList<SlotSpec>(ingredients.size());
             for (Ingredient ingredient : ingredients) {
                 SlotSpec slot = ToolFamilySupport.slotFromIngredient(ingredient, false);
-                if (!slot.isEmpty()) inputs.add(slot);
+                if (slot.isEmpty()) return null;
+                inputs.add(slot);
             }
             if (inputs.isEmpty() || inputs.size() > 9) return null;
             return new CraftingDisplaySpec(
@@ -219,6 +221,7 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
         var inputs = new ArrayList<SlotSpec>(ingredients.size());
         for (Ingredient ingredient : ingredients) {
             SlotSpec slot = ToolFamilySupport.slotFromIngredient(ingredient, false);
+            if (slot.isEmpty() && ingredient != Ingredient.EMPTY) return null;
             if (!slot.isEmpty()) inputs.add(slot);
         }
         if (inputs.isEmpty() || inputs.size() > 9) return null;

@@ -201,8 +201,7 @@ public final class ItemCompositionResolver {
     }
 
     private static boolean sameContent(ItemComposition left, ItemComposition right) {
-        return Objects.equals(left.prefix(), right.prefix())
-                && left.components().equals(right.components())
+        return left.components().equals(right.components())
                 && left.primaryMaterial().resolve() == right.primaryMaterial().resolve();
     }
 

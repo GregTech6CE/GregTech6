@@ -37,7 +37,7 @@ GT6CE 在 `v1.0` 系列持续推进底层数据收敛、边缘系统剥离与跨
 
 - **Forge（`1.20.1-forge`）**：运行期最低版本定为 **`[47.4.0,)`**（`gradle.properties` 中 `forge_version_range=[47.4.0,)`，对应 Forge 1.20.1 RB4 与大多数主流 1.20.1 整合包版本，同时覆盖源码实际 `47.3.30` 硬 API 下界；编译与 CI 验证基线维持 `forge_version=47.4.20`，`loader_version_range=[47,)` 维持 FML 主版本格式）。**不为低于 `47.4.0` 的 Forge 编写反射降级、无参构造器兼容或旧 API 分支。**
 - **NeoForge（`1.21.1-neoforge`）**：运行期最低版本维持 **`[21.1.243,)`**（`neoforge.mods.toml`，与当前编译及 CI 验证基线一致）。**不为低于 `21.1.243` 的 NeoForge 编写兼容分支。**
-- **联机网络协议**：主通道握手协议版本（`GTPackets.PROTOCOL`、`MachinePayloads.PROTOCOL`，当前为 `"6"`）严格匹配，不向后兼容旧客户端；矿脉生成同步通道（协议版本 `"4"`）在双端声明为可选通道（Forge 使用 `acceptMissingOr`、NeoForge 使用 `.optional()`），仅当两端均注册时校验版本一致。
+- **联机网络协议**：主通道握手协议版本（`GTPackets.PROTOCOL`、`MachinePayloads.PROTOCOL`，当前为 `"8"`）严格匹配，不向后兼容旧客户端。主通道必需的 `gt6ce:sync_material_forms` 为服务端到客户端的物品形态裁决快照，登录和重载时发送，不增加存档字段或旧协议读取分支。矿脉生成同步通道（协议版本 `"4"`）在双端声明为可选通道（Forge 使用 `acceptMissingOr`、NeoForge 使用 `.optional()`），仅当两端均注册时校验版本一致。
 - **配置文件**：不维护历史 TOML/JSON 配置键自动重命名迁移。
 
 ### 4. 开发与评审规则

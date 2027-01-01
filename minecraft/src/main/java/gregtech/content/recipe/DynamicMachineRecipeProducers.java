@@ -22,6 +22,14 @@ final class DynamicMachineRecipeProducers {
 
     private static final List<Producer> PRODUCERS = List.of(
             new Producer(
+                    MaterialDataViewerRecipes::rebuildScans,
+                    MaterialDataViewerRecipes::scans,
+                    MaterialDataViewerRecipes::clearScans),
+            new Producer(
+                    VanillaMaterialUnificationRecipes::register,
+                    VanillaMaterialUnificationRecipes::owned,
+                    VanillaMaterialUnificationRecipes::clear),
+            new Producer(
                     DecompositionRecipeLoader::rebuild,
                     DecompositionRecipeLoader::owned,
                     DecompositionRecipeLoader::clear),

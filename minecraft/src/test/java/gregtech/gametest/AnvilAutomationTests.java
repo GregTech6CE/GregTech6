@@ -16,16 +16,21 @@ import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticRotationEngineBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.cover.CoverAdmission;
+import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverPlacement;
+import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.cover.MaterialCoverRules;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.content.tool.AnvilRules;
+import gregtech.content.tool.AnvilWorkpieceDisplay;
 import gregtech.content.tool.AutoHammerControl.ReadinessMode;
 import gregtech.content.tool.AutoHammerControl.StrikeMode;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -41,6 +46,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.phys.BlockHitResult;
@@ -60,6 +66,26 @@ public final class AnvilAutomationTests {
     private static final String BATCH = "anvil_automation";
 
     private AnvilAutomationTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void nativePlateCoversAndAnvilWorkpiecesKeepDistinctAdmission(GameTestHelper helper) {
+        var plate = GTItems.getStack(MaterialPrefix.plate, GTMaterialRegistry.get("Steel"));
+        CoverUtilityBehaviors.cycleDesign(plate, MaterialCoverRules.designCount("plate", "Steel"));
+        var cover = CoverItems.materialPlate(plate);
+        helper.assertTrue(CoverUtilityBehaviors.design(plate) == 1
+                        && cover != null && cover.equals(AnvilWorkpieceDisplay.materialForm(plate))
+                        && CoverItems.isCover(plate), "a native plate with design data remains a cover and workpiece");
+        var pane = new ItemStack(Items.GLASS_PANE);
+        helper.assertTrue(!CoverItems.isCover(pane) && AnvilWorkpieceDisplay.materialForm(pane) == null,
+                "a vanilla plate alias keeps its own model and cannot become a GT plate cover");
+        var ingot = new ItemStack(Items.IRON_INGOT);
+        var form = AnvilWorkpieceDisplay.materialForm(ingot);
+        helper.assertTrue(form != null && form.prefix() == MaterialPrefix.ingot, "a pure vanilla ingot uses the GT model");
+        StackData.putInt(ingot, "marked", 1);
+        helper.assertTrue(AnvilWorkpieceDisplay.materialForm(ingot) == null,
+                "a data-bearing foreign item keeps its original model");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
     public static void anvilSixFaceDirectionalIoAndBackpressure(GameTestHelper helper) {

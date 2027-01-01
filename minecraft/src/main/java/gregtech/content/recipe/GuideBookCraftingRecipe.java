@@ -7,7 +7,7 @@ import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.content.book.GTBooks;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -30,7 +30,7 @@ public final class GuideBookCraftingRecipe extends GTCustomCraftingRecipe {
     }
 
     public static boolean isRock(ItemStack stack) {
-        var form = MaterialEquivalence.form(stack);
+        var form = ItemMaterialForms.itemForm(stack);
         return form != null && form.prefix() == MaterialPrefix.rockGt;
     }
 

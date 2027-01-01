@@ -45,12 +45,11 @@ public final class PanelMaterialCompositions {
             };
             long amount = kind.endsWith("_slab") ? GTValues.U / 2 : GTValues.U;
             var id = "gt6ce:" + kind;
-            var data = new ItemComposition(null, material, amount);
+            var data = new ItemComposition(material, amount);
             fallbackData.put(id, data);
             fallback(item(id), data, "gt6ce:panel-base/" + kind);
         }
         var reinforced = new ItemComposition(
-                null,
                 List.of(
                         MaterialComponent.of(GTMaterialRegistry.get("Concrete"), GTValues.U),
                         MaterialComponent.of(GTMaterialRegistry.get("Iron"), MaterialPrefix.stick.getMaterialWeight())),
@@ -94,7 +93,7 @@ public final class PanelMaterialCompositions {
             var input = item(spec.input());
             ItemComposition inputData;
             if (spec.kind().equals("wood")) {
-                inputData = new ItemComposition(null, PanelMaterialRules.plankMaterial(spec), GTValues.U);
+                inputData = new ItemComposition(PanelMaterialRules.plankMaterial(spec), GTValues.U);
                 fallback(
                         input,
                         inputData,

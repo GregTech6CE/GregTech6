@@ -30,6 +30,28 @@ final class SyntheticRecipeFactoryTest {
     }
 
     @Test
+    void missingRequiredCandidatesNeverBecomeFreeSlots() {
+        for (var missing : List.of(new SlotSpec.Candidates(List.of(), false), SlotSpec.Exact.of(ItemStack.EMPTY))) {
+            var slots = List.<SlotSpec>of(SlotSpec.Exact.of(new ItemStack(Items.IRON_INGOT)), missing);
+            for (GridShape shape : List.of(GridShape.shapeless(2), GridShape.shaped(2, 1))) {
+                var spec = new CraftingDisplaySpec(
+                        Mc.gregtechId("test/missing"),
+                        "test",
+                        shape,
+                        shape instanceof GridShape.Shaped ? GridShape.toNineGrid(2, 1, slots, SlotSpec.EMPTY) : slots,
+                        new ItemStack(Items.IRON_NUGGET),
+                        List.of(),
+                        TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                        false,
+                        true,
+                        null,
+                        null);
+                assertNull(SyntheticRecipeFactory.create(spec));
+            }
+        }
+    }
+
+    @Test
     void deduplicatesIndependentStacksButNotSynchronizedFrames() {
         var iron = new ItemStack(Items.IRON_INGOT);
         var pair = iron.copyWithCount(2);

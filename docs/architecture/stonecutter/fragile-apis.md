@@ -55,5 +55,6 @@
 接入第 3 个大版本（如 `1.21.4+` 或 `26.x`）时，以下 `src/bridge` 文件最易因三版本并行而分支膨胀，优先拆为 `minecraft/versions/<node>` 同名同接口实现（`0 //?`）：
 
 - **事件与 NBT 编解码**：`EventBusBridge`、`NbtCompat`（分支密集，且受 1.21.5+ NBT 重载与 26.x 事件总线拆分影响）。
+- **原生矿石炉桥**：`NativeOreIngredient` 在 Forge 经自定义序列化器、NeoForge 经 `MapCodec` 和网络流传递单个物品 ID；拒绝未知、空气、非原生矿石和无有效代表栈的物品。保持不可简化，按同一物品实栈解析母岩；普通工作台槽不走该协议。
 - **配方与自定义成分**：`RecipeLookupCompat`、`CraftingRecipeCompat`、`GTCustomIngredient`（受 1.21.2+ `RecipeMap` 与配方体系重构影响）。
 - **方块实体与栈数据**：`GTBlockEntity`、`StackCompat`、`StackData`（受 1.21.6+/26.1 `ValueInput`/`ValueOutput` 与组件变更影响）。

@@ -2,10 +2,9 @@ package gregtech.bootstrap.registration;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.creative.*;
 import gregtech.content.item.*;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.*;
@@ -164,9 +163,9 @@ public final class OriginCreativeContents {
                     && (partItem.getBlock() instanceof gregtech.content.block.machine.MultiblockPortBlock
                             || partItem.getBlock() instanceof gregtech.content.block.machine.AddonEnergyPartBlock);
             if ((!itemId.getNamespace().equals(REGISTRY_NAMESPACE) && !addonMachine && !addonPipe && !addonPart)
-                    || item instanceof MaterialFormItem && !(item instanceof EnergyCrystalItem)
+                    || ItemMaterialForms.nativeItemForm(item) != null && !(item instanceof EnergyCrystalItem)
                     || item instanceof CreativeTabIconItem) continue;
-            if (item instanceof BlockItem b && b.getBlock() instanceof MaterialBlockLike) continue;
+            if (ItemMaterialForms.nativeBlockForm(item) != null) continue;
             if (java.util.Set.of("fluid_spring", "tap", "fluid_funnel", "cap_nozzle", "nozzle")
                     .contains(BuiltInRegistries.ITEM.getKey(item).getPath())) continue;
             // GT6 marks the used and broken lighter variants TD.Creative.HIDDEN.

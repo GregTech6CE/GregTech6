@@ -36,7 +36,7 @@
 
 | 包 | 应当承担 | 边界 |
 | --- | --- | --- |
-| `api.addon.platform` | 附属使用的物品、流体（含版本中立 `AddonFluidStack`）、工具、能源、配方和结构接口 | 允许使用 Minecraft 公共类型，禁止加载器导入。`EnergyBlock` 接入能源网络，`AddonStructures` 提供结构诊断与变更通知，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
+| `api.addon.platform` | 附属使用的物品、流体（含版本中立 `AddonFluidStack`）、工具、能源、配方和结构接口 | 允许使用 Minecraft 公共类型，禁止加载器导入。`AddonFormContributor` 通过 `FormRegistrar` 声明已有物品的身份与栈态角色，`AddonItems` 查询已冻结的形态。`EnergyBlock` 接入能源网络，`AddonStructures` 提供结构诊断与变更通知，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
 | `api.addon.platform.internal` | 宿主与平台查询入口之间的内部桥接 | 宿主在材料初始化前绑定一次 `AddonPlatform`。附属通过 `api.addon.platform` 的公开接口访问服务 |
 | `api.platform.machine` | 按面查询机器控制 | `MachineControl`、`MachineControl.Provider`；仅提供控制协议，不托管附属的组件、端口、存档或生命周期。重型附属可[直接复用主库](../../addon/contracts.md#直接复用主库)，实现不进入 SDK |
 | `api.transport` | 游戏世界中管道的连接契约 | `FluidPipeConnectable`、`ItemPipeConnectable`；避免公开整个内部网络 |

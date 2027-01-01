@@ -30,6 +30,22 @@
 
 例如部分配方表引用 `tools/transpile_gt6_chem.py`。当前工作树未包含这些工具，不能把这些命令写成可直接运行的流程。需要改表时先确认上游来源与转换方式；一次性导入/再生成脚本放本机被忽略的 `work/local-tools/`，不随仓库提交。生成器不在仓库时，确需修表应说明依据、局部变更及无法重新生成的限制。
 
+## 配方原料与材料标签
+
+普通物品标签（包括 `gt6ce:crafting_inputs/*`）由加载器原样解析。数据包增删会改变普通标签槽，物品和标签并集仍按 OR 匹配。不要用标签路径推断配方意图，也不要改写原版或其他模组的 `Ingredient` 候选。
+
+- 固定生成包在标签绑定前解码。单方块机器、多方块控制器、传感器的普通材料槽使用 `MaterialTagNames` 生成标准 `{"tag":"gt6ce:crafting_inputs/plates/iron"}`，无等价组时用窄标签（如 `gt6ce:ore_raw/iron`）。原版玻璃板、黏土砖等指定物品与整份黏土粉家族由图样明确声明。
+- 两个动态手工家族保留标签符号，显式额外别名按并集匹配，不用形态表裁剪成员。只有需要证明身份的形态转换、机器加工等才另验实栈。炉桥使用 `gt6ce:native_ore` 校验原生矿石与母岩，不改变普通槽。详见[动态配方查看器](dynamic-recipe-viewers.md)。
+
+### 形态发现与迁移
+
+只有 `c:` / `forge:` 下的以下 17 个一对一组可提供形态证据，物品自身的命名空间不参与判断：
+
+- `ingots`、`nuggets`、`dusts`、`small_dusts`、`tiny_dusts`、`gems`、`plates`、`foils`；
+- `rods`、`long_rods`、`gears`、`small_gears`、`rings`、`bolts`、`screws`、`wires`、`raw_ore_chunks`。
+
+`wires` 表示单股裸线，不推断重量或布线行为。`storage_blocks` 只提示独立的工作台用量核验，不声明形态，也不默认 9 U。`ores`、`raw_materials`、`cables`、母岩分类、仅 GT 路径或汇集标签均不产生身份。仅贴普通矿石标签的第三方转换配方不再由 GT 接管；需要指定矿种、碎岩、特定加工阶段或其他精确形态时，使用[数据包覆盖](../modpack/item-forms.md)或[附属绑定](../addon/contracts.md#物品形态绑定)。
+
 ## 数据生成与打包
 
 Forge `runData` 的 `--output` 当前直接指向 `minecraft/versions/1.20.1-forge/src/main/resources/`，见 [Forge 配置](../../gradle/platform-forge.gradle)。它会写生产输入，不能把整个运行结果无审查提交，也不能当成仅读取的验证命令；运行后的审查与检查要求见 [content 包](packages/content.md)。运行工作目录 `run-data/` 本身仍被忽略。

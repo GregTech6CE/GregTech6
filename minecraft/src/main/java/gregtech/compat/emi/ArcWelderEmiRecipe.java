@@ -17,7 +17,6 @@ import gregtech.content.recipe.ArcWelderRecipes.ViewerTemplate;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
@@ -70,24 +69,24 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
                 indexedCatalysts.add(EmiStack.of(sample));
                 continue;
             }
-            var slotStacks = new LinkedHashSet<EmiStack>();
+            var slotStacks = new ArrayList<EmiStack>();
             for (TemplateVariant variant : variants) {
                 Recipe r = variant.recipe();
                 if (slot < r.itemInputs.length && r.itemInputs[slot] != null && !r.itemInputs[slot].isEmpty()) {
                     var stack = r.itemInputs[slot];
-                    slotStacks.add(EmiStack.of(stack.copyWithCount(1)));
+                    slotStacks.add(EmiStack.of(stack));
                     for (var alias : gregtech.engine.material.MaterialDisplayBinding.alternatives(stack)) {
-                        slotStacks.add(EmiStack.of(alias.copyWithCount(1)));
+                        slotStacks.add(EmiStack.of(alias.copyWithCount(stack.getCount())));
                     }
                 }
             }
             if (!slotStacks.isEmpty()) {
-                indexedInputs.add(EmiSlots.candidates(List.copyOf(slotStacks), sample.getCount()));
+                indexedInputs.add(EmiSlots.candidates(slotStacks, 1));
             }
         }
         ingredients.addFluidInputs(first, indexedInputs, indexedCatalysts);
 
-        var indexedOutputs = new LinkedHashSet<EmiStack>();
+        var indexedOutputs = new ArrayList<EmiStack>();
         for (TemplateVariant variant : variants) {
             Recipe r = variant.recipe();
             for (var out : r.itemOutputs) {
@@ -99,7 +98,7 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
 
         this.inputs = List.copyOf(indexedInputs);
         this.catalysts = List.copyOf(indexedCatalysts);
-        this.outputs = List.copyOf(indexedOutputs);
+        this.outputs = EmiSlots.distinct(indexedOutputs);
     }
 
     static int register(EmiRegistry registry, EmiRecipeCategory category, MachineIngredientResolver ingredients) {

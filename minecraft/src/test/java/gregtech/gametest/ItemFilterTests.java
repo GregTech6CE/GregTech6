@@ -8,15 +8,19 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.block.misc.FilterBlockEntity;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.logistics.FilterRules;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsItemRouter;
 import gregtech.content.logistics.LogisticsNetwork;
 import gregtech.content.material.Materials;
 import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTToolItems;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.FilterMenu;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.Set;
@@ -337,6 +341,93 @@ public final class ItemFilterTests {
         helper.assertTrue(filter.permitsItem(new ItemStack(Items.GOLD_INGOT))
                         && !filter.permitsItem(new ItemStack(Items.IRON_NUGGET)),
                 "a prefix spans materials and still distinguishes forms");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void prefixFilterAdmitsAliasesWithoutBridgingItsSample(GameTestHelper helper) {
+        var filter = placeFilter(helper, "filter_oredict");
+        var crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
+        var shard = new ItemStack(Items.PRISMARINE_SHARD);
+        filter.setTemplate(0, new ItemStack(Items.DIAMOND));
+        helper.assertTrue(filter.permitsItem(crystals) && !filter.permitsItem(shard),
+                "a gem filter accepts prismarine crystals but not shards");
+        filter.setTemplate(0, new ItemStack(Items.REDSTONE));
+        helper.assertTrue(filter.permitsItem(shard) && !filter.permitsItem(crystals),
+                "a dust filter accepts prismarine shards but not crystals");
+
+        var gemPlate = GTItems.getStack(MaterialPrefix.plateGem, Materials.Ruby);
+        var pane = new ItemStack(Items.GLASS_PANE);
+        filter.setTemplate(0, gemPlate);
+        helper.assertTrue("plateGem".equals(filter.selectedPrefix())
+                        && filter.permitsItem(pane) && filter.logisticsItemFilter().matches(pane),
+                "both the relay and dump reservation accept a pane's secondary plateGem form");
+        filter.setTemplate(0, pane);
+        helper.assertTrue("plate".equals(filter.selectedPrefix())
+                        && !filter.permitsItem(gemPlate) && !filter.logisticsItemFilter().matches(gemPlate),
+                "a pane sample selects only its primary plate prefix");
+        helper.assertTrue("blockIngot".equals(FilterRules.prefix(new ItemStack(Items.IRON_BLOCK)))
+                        && "capcellcon".equals(FilterRules.prefix(item("fluid_cell_tin")))
+                        && "pipeTiny".equals(FilterRules.prefix(item("pipe_tiny_steel")))
+                        && "pipeMedium".equals(FilterRules.prefix(item("item_pipe_medium_brass"))),
+                "declared blocks and the logistics-only cell and pipe shapes keep their prefixes");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void prefixFilterKeepsEmptyProjectileTemplatesAcrossReloads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var filter = placeFilter(helper, "filter_oredict");
+        var target = filter.getBlockPos().north();
+        level.setBlockAndUpdate(target, Blocks.BARREL.defaultBlockState());
+        var barrel = (Container) level.getBlockEntity(target);
+        var input = BlockCapabilities.itemHandler(filter, Direction.SOUTH);
+        var player = GameTestPlayers.menuPlayer(helper);
+        player.setPos(filter.getBlockPos().getCenter());
+        var menu = new FilterMenu(1, player.getInventory(), filter);
+        for (var prefix : new MaterialPrefix[] {MaterialPrefix.arrowGtWood, MaterialPrefix.bulletGtSmall}) {
+            var carrier = GTItems.getStack(prefix, Materials.Empty);
+            var ammo = GTItems.getStack(prefix, Materials.Iron);
+            filter.clearFilter();
+            menu.setCarried(carrier);
+            menu.clicked(0, 0, ClickType.PICKUP, player);
+            helper.assertTrue(!carrier.isEmpty() && !ammo.isEmpty() && prefix.getName().equals(filter.selectedPrefix())
+                            && filter.logisticsItemFilter().matches(carrier)
+                            && ItemMaterialForms.usableFormOf(carrier) == null,
+                    "the menu reserves the carrier's family without making it usable ammunition: " + prefix);
+
+            var old = new CompoundTag();
+            var rows = new ListTag();
+            var entry = (CompoundTag) NbtCompat.saveItem(carrier, lookup);
+            entry.putInt("Slot", 0);
+            rows.add(entry);
+            old.put("gt.filter_templates", rows);
+            for (boolean blacklist : new boolean[] {false, true}) {
+                old.putBoolean("gt.blacklist", blacklist);
+                filter.clearFilter();
+                NbtCompat.loadBlockEntity(filter, old, lookup);
+                var saved = NbtCompat.saveWithoutMetadata(filter, lookup);
+                helper.assertTrue(saved.getList("gt.filter_templates", 10).size() == 1,
+                        "resaving the old filter keeps its carrier: " + prefix);
+                filter.clearFilter();
+                NbtCompat.loadBlockEntity(filter, saved, lookup);
+                helper.assertTrue(filter.blacklist() == blacklist
+                                && ItemStack.matches(filter.templates().getItem(0), carrier),
+                        "the mode and original carrier survive a second load: " + prefix);
+
+                var cobble = new ItemStack(Items.COBBLESTONE);
+                var denied = blacklist ? ammo : cobble;
+                var allowed = blacklist ? cobble : ammo;
+                helper.assertTrue(ItemStack.matches(input.insertItem(0, denied.copy(), false), denied)
+                                && barrel.isEmpty(),
+                        "the filtered side must return " + denied + " unchanged for " + prefix);
+                helper.assertTrue(input.insertItem(0, allowed.copy(), false).isEmpty()
+                                && ItemStack.matches(barrel.getItem(0), allowed),
+                        "the filtered side must transfer " + allowed + " to the barrel for " + prefix);
+                barrel.clearContent();
+            }
+        }
         helper.succeed();
     }
 

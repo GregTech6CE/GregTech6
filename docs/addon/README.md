@@ -77,7 +77,7 @@ dependencies {
 
 ### `ServiceLoader` 扩展点
 
-下列 6 个 SPI 通过附属 JAR 的 `META-INF/services/<全限定接口名>` 声明，实现类须返回匹配的 `addonId()`：
+下列 7 个 SPI 通过附属 JAR 的 `META-INF/services/<全限定接口名>` 声明，实现类须返回匹配的 `addonId()`：
 
 | SPI | 所在层 | 作用与收集时机 |
 | --- | --- | --- |
@@ -86,6 +86,7 @@ dependencies {
 | [AddonWorldgenContributor](../../api/common/src/main/java/gregtech/api/addon/worldgen/AddonWorldgenContributor.java) | `:api` | 材料开放期收集矿脉、小矿和基岩矿，链接后解析 |
 | [AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java) | `:api` | 材料就绪后、机器注册前提交配方表、配方机、燃料发电机、绑定的多方块布局、结构部件和管道声明 |
 | [MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java) | `:api` | 内置机器规格冻结前提交内置机器变体的显式参数覆盖 |
+| [AddonFormContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonFormContributor.java) | SDK | 物品注册后、形态冻结前为已有物品[声明静态或动态身份](contracts.md#物品形态绑定) |
 | [AddonSensorContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonSensorContributor.java) | SDK | 方块注册前声明自定义传感器种类 |
 
 SPI provider 声明文件必须留在宿主或附属中，不可打进公共 API JAR。不得将客户端类型泄漏到公共 API 或服务端路径。
@@ -96,6 +97,7 @@ SPI provider 声明文件必须留在宿主或附属中，不可打进公共 API
 
 主仓不维护独立的完整附属样例工程。以下用例分别验证声明、结构和公开控制契约，不能替代附属自身的注册与运行测试。
 
+- 形态绑定与栈态查询见 [AddonFormBindingTests.java](../../minecraft/src/test/java/gregtech/gametest/AddonFormBindingTests.java)。
 - 声明和布局见 [StructureApiTestAddon.java](../../minecraft/src/test/java/gregtech/gametest/StructureApiTestAddon.java)，按面提供机器控制的示例见 [MachineConsumerTest](../../api/minecraft/src/test/java/gregtech/api/contracts/MachineConsumerTest.java)。
 - 附属开发与升级时，重点核对：SDK 平台与 Java 版本匹配、`META-INF/services/` 可加载且无重复、专用服务端不加载客户端类型、以及数据包重载与区块卸载下的行为一致性。
 - 主库内修改 API 或 SDK 后的检查命令见 [API 契约检查](../development/validation/checks/api-contracts.md) 与 [验证与验收](../development/validation/README.md)。

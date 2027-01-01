@@ -16,6 +16,7 @@ import gregtech.content.recipe.GTToolRepairRecipe;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.recipe.HandMaterialCraftingRecipe;
 import gregtech.content.recipe.MachineDatapackRecipe;
+import gregtech.content.recipe.NativeOreIngredient;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.QuarterFluidCraftingIngredient;
 import gregtech.content.recipe.SpikeConversionRecipe;
@@ -49,6 +50,7 @@ public final class GTRecipeSerializers {
                 FiniteBottleFillingRecipe.ContainerIngredient.TYPE,
                 BlockTagCraftingIngredient.TYPE,
                 QuarterFluidCraftingIngredient.TYPE,
+                NativeOreIngredient.TYPE,
                 CraftingToolIngredient.TYPE);
 
         RECIPE_TYPES.register("machine", () -> MachineDatapackRecipe.ADDITION_TYPE);
