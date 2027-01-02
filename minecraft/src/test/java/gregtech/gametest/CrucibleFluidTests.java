@@ -356,30 +356,46 @@ public final class CrucibleFluidTests {
                             && player.getMainHandItem().getCount() == 2,
                     "repeated click while holding matching dust must take 2nd intact dust");
 
-            // Shovel takes entire coalesced top entry (2 bronze ingots) intact with durability cost.
+            // Shovels (both GT shovel and vanilla shovel) do not touch queued solids; only pincers retrieve intact stacks.
             var shovel = GTToolHelper.displayTool(GTToolType.SHOVEL);
             int shovelDamageBefore = shovel.getDamageValue();
             player.setItemInHand(InteractionHand.MAIN_HAND, shovel);
             var s1 = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, lifoHit);
-            helper.assertTrue(s1.consumesAction()
-                            && player.getInventory().countItem(bronzeIngot.getItem()) == 2
+            helper.assertTrue(!s1.consumesAction()
+                            && player.getInventory().countItem(bronzeIngot.getItem()) == 0
                             && player.getInventory().countItem(bronzeScrapItem) == 0
-                            && player.getMainHandItem().getDamageValue() > shovelDamageBefore,
-                    "shovel must retrieve whole bronze ingot stack intact without turning it into scrap");
+                            && player.getMainHandItem().getDamageValue() == shovelDamageBefore,
+                    "GT shovel must not retrieve queued intact solids or turn them into scrap");
 
-            // Pincers take remaining coalesced entry (2 copper ingots) intact with 1 durability cost.
+            var vanillaShovel = new ItemStack(Items.IRON_SHOVEL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, vanillaShovel);
+            var vs1 = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, lifoHit);
+            helper.assertTrue(!vs1.consumesAction()
+                            && player.getInventory().countItem(bronzeIngot.getItem()) == 0
+                            && player.getMainHandItem().getDamageValue() == 0,
+                    "vanilla shovel must not retrieve queued intact solids");
+
+            // Pincers take coalesced top entries LIFO (2 bronze ingots, then 2 copper ingots) intact with 1 durability each.
             var pincers = GTToolHelper.displayTool(GTToolType.PINCERS);
             int pincersDamageBefore = pincers.getDamageValue();
             player.setItemInHand(InteractionHand.MAIN_HAND, pincers);
             var p1 = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, lifoHit);
             helper.assertTrue(p1.consumesAction()
+                            && player.getInventory().countItem(bronzeIngot.getItem()) == 2
+                            && player.getInventory().countItem(bronzeScrapItem) == 0
+                            && player.getMainHandItem().getDamageValue() == pincersDamageBefore + 1,
+                    "pincers must retrieve whole bronze ingot stack intact without turning it into scrap");
+
+            var p2 = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, lifoHit);
+            helper.assertTrue(p2.consumesAction()
                             && player.getInventory().countItem(copperIngot.getItem()) == 2
                             && lifo.getSolidQueueView().isEmpty()
                             && lifo.getCrucibleContentAmount() == 0
-                            && player.getMainHandItem().getDamageValue() == pincersDamageBefore + 1,
+                            && player.getMainHandItem().getDamageValue() == pincersDamageBefore + 2,
                     "pincers must retrieve remaining copper ingot stack intact");
 
-            // Shovel also retrieves unparseable junk from cache.
+            // Shovel ignores cache junk; pincers retrieve unparseable junk from cache.
             helper.assertTrue(
                     level.addFreshEntity(new ItemEntity(
                             level, lifoPos.getX() + 0.5, lifoPos.getY() + 0.5, lifoPos.getZ() + 0.5,
@@ -389,10 +405,15 @@ public final class CrucibleFluidTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.SHOVEL));
             var sJunk = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, lifoHit);
-            helper.assertTrue(sJunk.consumesAction()
+            helper.assertTrue(!sJunk.consumesAction() && lifo.getCacheStack().is(Items.ECHO_SHARD),
+                    "shovel must leave unparseable cache junk untouched");
+            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.PINCERS));
+            var pJunk = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, lifoHit);
+            helper.assertTrue(pJunk.consumesAction()
                             && lifo.getCacheStack().isEmpty()
                             && player.getInventory().countItem(Items.ECHO_SHARD) == 2,
-                    "shovel must retrieve unparseable junk from cache");
+                    "pincers must retrieve unparseable junk from cache");
 
             // 2. Alloy reaction unpack: 3 nickel ingots + 1 copper ingot at constantan melting point (1542 K < nickel 1728 K)
             // unpacks only 1 nickel ingot to alloy into 2 U molten constantan, leaving 2 excess nickel ingots intact!
@@ -429,19 +450,19 @@ public final class CrucibleFluidTests {
                             && alloy.getSolidQueueView().get(0).getCount() == 2,
                     "2 excess nickel ingots must stay intact in solid queue");
 
-            // Retrieve the 2 excess nickel ingots intact from the hot crucible with shovel without heat damage.
+            // Retrieve the 2 excess nickel ingots intact from the hot crucible with pincers without heat damage.
             var alloyHit = new BlockHitResult(
                     Vec3.atCenterOf(alloyPos).relative(Direction.UP, 0.5), Direction.UP, alloyPos, false);
-            float healthBeforeHotShovel = player.getHealth();
-            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.SHOVEL));
+            float healthBeforeHotPincers = player.getHealth();
+            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.PINCERS));
             var hotTake = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, alloyHit);
             helper.assertTrue(hotTake.consumesAction()
                             && alloy.getSolidQueueView().isEmpty()
                             && alloy.isDisplayedMolten()
                             && player.getInventory().countItem(nickelIngot.getItem()) == 2
-                            && player.getHealth() == healthBeforeHotShovel,
-                    "shovel must retrieve 2 excess nickel ingots from hot crucible without heat damage");
+                            && player.getHealth() == healthBeforeHotPincers,
+                    "pincers must retrieve 2 excess nickel ingots from hot crucible without heat damage");
 
             // 3. Post-melt solidified content (solidQueue empty, content solid): pincers PASS, shovel scrapes scrapGt.
             helper.assertTrue(
@@ -462,6 +483,169 @@ public final class CrucibleFluidTests {
                             && scrap.getCrucibleContentAmount() == 0
                             && player.getInventory().countItem(bronzeScrapItem) == 9,
                     "shovel must scrape unpacked solidified bronze into 9 scrapGt");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void crucibleSolidQueueReviewRegressions(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
+        var reloadPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var mixPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        var offhandPos = helper.absolutePos(new BlockPos(5, 1, 1));
+        var replicaPos = helper.absolutePos(new BlockPos(5, 1, 3));
+        var tinyPos = helper.absolutePos(new BlockPos(1, 1, 3));
+        level.setBlockAndUpdate(reloadPos, crucibleBlock);
+        level.setBlockAndUpdate(mixPos, crucibleBlock);
+        level.setBlockAndUpdate(offhandPos, crucibleBlock);
+        level.setBlockAndUpdate(replicaPos, crucibleBlock);
+        level.setBlockAndUpdate(tinyPos, crucibleBlock);
+
+        var reloadVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(reloadPos);
+        var mixVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(mixPos);
+        var offhandVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(offhandPos);
+        var replicaVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(replicaPos);
+        var tinyVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(tinyPos);
+        helper.assertTrue(
+                reloadVessel != null
+                        && mixVessel != null
+                        && offhandVessel != null
+                        && replicaVessel != null
+                        && tinyVessel != null,
+                "review regression crucible fixtures missing");
+
+        // 1. Temporarily unparseable queued solids survive load + re-save and remain retrievable.
+        var bronzeIngot = GTItems.getStack(MaterialPrefix.ingot, Materials.Bronze, 1);
+        var saved = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(reloadVessel, lookup);
+        var solidsTag = new net.minecraft.nbt.ListTag();
+        solidsTag.add(gregtech.bridge.stack.NbtCompat.saveItem(bronzeIngot.copy(), lookup));
+        solidsTag.add(gregtech.bridge.stack.NbtCompat.saveItem(new ItemStack(Items.ECHO_SHARD, 3), lookup));
+        saved.put("gt.solids", solidsTag);
+        gregtech.bridge.stack.NbtCompat.loadBlockEntity(reloadVessel, saved, lookup);
+        helper.assertTrue(reloadVessel.getSolidQueueView().size() == 2
+                        && reloadVessel.getSolidQueueView().get(1).is(Items.ECHO_SHARD)
+                        && reloadVessel.getSolidQueueView().get(1).getCount() == 3
+                        && reloadVessel.getCrucibleContentAmount() == GTValues.U,
+                "unparseable queued solid must survive readMachine without inflating material amount");
+        var resaved = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(reloadVessel, lookup);
+        gregtech.bridge.stack.NbtCompat.loadBlockEntity(reloadVessel, resaved, lookup);
+        helper.assertTrue(reloadVessel.getSolidQueueView().size() == 2
+                        && reloadVessel.getSolidQueueView().get(1).is(Items.ECHO_SHARD)
+                        && reloadVessel.getSolidQueueView().get(1).getCount() == 3,
+                "unparseable queued solid must survive a second save/load roundtrip");
+
+        // 2. Hot molten fluid mix unpacks melted queued solids immediately on execute, never on simulate.
+        var tinIngot = GTItems.getStack(MaterialPrefix.ingot, Materials.Tin, 1);
+        helper.assertTrue(
+                level.addFreshEntity(new ItemEntity(
+                        level, mixPos.getX() + 0.5, mixPos.getY() + 0.5, mixPos.getZ() + 0.5, tinIngot)),
+                "tin drop failed");
+        SmeltingCrucibleBlockEntity.serverTick(level, mixPos, crucibleBlock, mixVessel);
+        helper.assertTrue(mixVessel.getSolidQueueView().size() == 1 && mixVessel.getContentView().isEmpty(),
+                "cold tin ingot must start in solidQueue");
+        int simulatedCopper = mixVessel.fillMoltenMaterial(Materials.Copper, 864, 1400L, false);
+        helper.assertTrue(simulatedCopper == 864
+                        && mixVessel.getSolidQueueView().size() == 1
+                        && mixVessel.getContentView().isEmpty()
+                        && mixVessel.getTemperature() < Materials.Tin.getMeltingPoint(),
+                "simulated hot fluid injection must not alter solidQueue or temperature");
+        int committedCopper = mixVessel.fillMoltenMaterial(Materials.Copper, 864, 1400L, true);
+        helper.assertTrue(committedCopper == 864
+                        && mixVessel.getTemperature() >= Materials.Tin.getMeltingPoint()
+                        && mixVessel.getSolidQueueView().isEmpty()
+                        && mixVessel.drainMoltenMaterial(Materials.Tin, 144, false) == 144,
+                "committed hot fluid injection must immediately unpack melted tin so it is drainable before next tick");
+
+        // 3. Empty main hand + off-hand pincers on a 700 K crucible: both prediction and server let off-hand win.
+        var twoBronze = GTItems.getStack(MaterialPrefix.ingot, Materials.Bronze, 2);
+        helper.assertTrue(
+                level.addFreshEntity(new ItemEntity(
+                        level, offhandPos.getX() + 0.5, offhandPos.getY() + 0.5, offhandPos.getZ() + 0.5, twoBronze)),
+                "bronze drop failed");
+        for (int t = 0; t < 2; t++) SmeltingCrucibleBlockEntity.serverTick(level, offhandPos, crucibleBlock, offhandVessel);
+        long cost = ThermalStep.requiredEnergy(offhandVessel.spec().smeltingThermalMassKg()
+                + offhandVessel.weightKilograms(gregtech.api.machine.BlockFace.UP));
+        offhandVessel.insertHeat((700L - offhandVessel.getTemperature()) * cost, false);
+        SmeltingCrucibleBlockEntity.serverTick(level, offhandPos, crucibleBlock, offhandVessel);
+        helper.assertTrue(offhandVessel.getTemperature() >= 700L
+                        && offhandVessel.getSolidQueueView().size() == 1
+                        && offhandVessel.getSolidQueueView().get(0).getCount() == 2,
+                "off-hand test crucible must be at >=700 K with 2 queued bronze ingots");
+
+        // Lightweight client sync packet must omit full gt.solids while preserving display and prediction parity.
+        var updateTag = gregtech.bridge.stack.NbtCompat.getUpdateTag(offhandVessel, lookup);
+        helper.assertTrue(!updateTag.contains("gt.solids"),
+                "crucible update tag must not serialize full gt.solids list");
+        gregtech.testcompat.TestSyncCompat.handleUpdateTag(replicaVessel, updateTag, lookup);
+        helper.assertTrue(replicaVessel.getDisplayedHeight() == offhandVessel.getDisplayedHeight()
+                        && replicaVessel.getDisplayedMaterial() == offhandVessel.getDisplayedMaterial()
+                        && replicaVessel.isDisplayedMolten() == offhandVessel.isDisplayedMolten()
+                        && replicaVessel.getTemperature() == offhandVessel.getTemperature(),
+                "client update tag must sync crucible display snapshot and temperature");
+
+        // 4. Tiny 1/72 dust charge in small crucible must still produce non-zero displayed height (>= 1).
+        var tinyIron = GTItems.getStack(MaterialPrefix.dustDiv72, Materials.Iron, 1);
+        helper.assertTrue(
+                level.addFreshEntity(new ItemEntity(
+                        level, tinyPos.getX() + 0.5, tinyPos.getY() + 0.5, tinyPos.getZ() + 0.5, tinyIron)),
+                "tiny iron dust drop failed");
+        SmeltingCrucibleBlockEntity.serverTick(level, tinyPos, crucibleBlock, tinyVessel);
+        helper.assertTrue(tinyVessel.getSolidQueueView().size() == 1
+                        && tinyVessel.getDisplayedHeight() == 1
+                        && tinyVessel.getDisplayedMaterial() == Materials.Iron
+                        && !tinyVessel.isDisplayedMolten(),
+                "tiny 1/72 dust charge must display at least height 1 instead of empty");
+
+        var player = TestGameCompat.serverPlayer(level, "crucible_review_regressions", GameType.SURVIVAL, packet -> {});
+        try {
+            for (int tick = 0; tick < 65; tick++) player.tick();
+            var offhandPincers = GTToolHelper.displayTool(GTToolType.PINCERS);
+            int pincersDamageBefore = offhandPincers.getDamageValue();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, offhandPincers);
+            helper.assertTrue(!offhandVessel.canHandleUse(player, InteractionHand.MAIN_HAND)
+                            && offhandVessel.canHandleUse(player, InteractionHand.OFF_HAND)
+                            && !replicaVessel.canHandleUse(player, InteractionHand.MAIN_HAND)
+                            && replicaVessel.canHandleUse(player, InteractionHand.OFF_HAND),
+                    "both server and synced client must yield empty main hand to off-hand pincers");
+
+            var offhandHit = new BlockHitResult(
+                    Vec3.atCenterOf(offhandPos).relative(Direction.UP, 0.5), Direction.UP, offhandPos, false);
+            var mainRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, offhandHit);
+            helper.assertTrue(!mainRes.consumesAction()
+                            && player.getHealth() == 20.0F
+                            && offhandVessel.getSolidQueueView().size() == 1,
+                    "empty main hand must pass when off-hand holds pincers");
+            var offRes = player.gameMode.useItemOn(
+                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, offhandHit);
+            helper.assertTrue(offRes.consumesAction()
+                            && offhandVessel.getSolidQueueView().isEmpty()
+                            && player.getInventory().countItem(bronzeIngot.getItem()) == 2
+                            && player.getHealth() == 20.0F
+                            && player.getOffhandItem().getDamageValue() == pincersDamageBefore + 1,
+                    "off-hand pincers must take both bronze ingots safely with 1 durability and zero heat damage");
+
+            // Pincers also retrieve the preserved unparseable item from reloadVessel, and pass on empty mixVessel.
+            var reloadHit = new BlockHitResult(
+                    Vec3.atCenterOf(reloadPos).relative(Direction.UP, 0.5), Direction.UP, reloadPos, false);
+            var takeUnparseable = player.gameMode.useItemOn(
+                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, reloadHit);
+            helper.assertTrue(takeUnparseable.consumesAction()
+                            && player.getInventory().countItem(Items.ECHO_SHARD) == 3
+                            && reloadVessel.getSolidQueueView().size() == 1,
+                    "pincers must retrieve preserved unparseable queued solid intact");
+
+            var mixHit = new BlockHitResult(
+                    Vec3.atCenterOf(mixPos).relative(Direction.UP, 0.5), Direction.UP, mixPos, false);
+            var mixPincers = player.gameMode.useItemOn(
+                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, mixHit);
+            helper.assertTrue(!mixPincers.consumesAction(),
+                    "melted tin unpacked by hot molten copper must no longer be retrievable by pincers");
         } finally {
             player.discard();
         }

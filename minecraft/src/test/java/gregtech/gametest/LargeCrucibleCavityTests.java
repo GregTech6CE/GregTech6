@@ -634,21 +634,35 @@ public final class LargeCrucibleCavityTests {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(2, 1, 2));
         var machine = buildCrucible(helper, origin);
-        var bronzeIngots = gregtech.content.registry.GTItems.getStack(
-                gregtech.content.data.MaterialPrefix.ingot, gregtech.content.material.Materials.Bronze, 8);
+        var singleBronze = gregtech.content.registry.GTItems.getStack(
+                gregtech.content.data.MaterialPrefix.ingot, gregtech.content.material.Materials.Bronze, 1);
+        var moreBronze = gregtech.content.registry.GTItems.getStack(
+                gregtech.content.data.MaterialPrefix.ingot, gregtech.content.material.Materials.Bronze, 7);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
                         "Large crucible fixture did not form"))
                 .thenExecute(() -> helper.assertTrue(
                         level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
-                                level, origin.getX() + 0.5, origin.getY() + 1.5, origin.getZ() + 0.5, bronzeIngots)),
-                        "Failed to drop bronze ingots into large crucible"))
+                                level, origin.getX() + 0.5, origin.getY() + 1.5, origin.getZ() + 0.5, singleBronze)),
+                        "Failed to drop 1 bronze ingot into large crucible"))
+                .thenWaitUntil(() -> helper.assertTrue(
+                        machine.getCacheStack().isEmpty()
+                                && machine.getCrucibleContentAmount() == gregtech.api.material.GTValues.U
+                                && machine.getSolidQueueView().size() == 1
+                                && machine.getDisplayedHeight() == 1
+                                && !machine.isDisplayedMolten()
+                                && machine.getDisplayedMaterial() == gregtech.content.material.Materials.Bronze,
+                        "Single cold bronze ingot in large crucible must enter solidQueue and display height >= 1"))
+                .thenExecute(() -> helper.assertTrue(
+                        level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+                                level, origin.getX() + 0.5, origin.getY() + 1.5, origin.getZ() + 0.5, moreBronze)),
+                        "Failed to drop remaining bronze ingots into large crucible"))
                 .thenWaitUntil(() -> helper.assertTrue(
                         machine.getCacheStack().isEmpty()
                                 && machine.getCrucibleContentAmount() == 8L * gregtech.api.material.GTValues.U
                                 && machine.getSolidQueueView().size() == 1
                                 && machine.getSolidQueueView().get(0).getCount() == 8,
-                        "Cold bronze ingots did not enter formed large crucible solid queue"))
+                        "Cold bronze ingots did not coalesce in formed large crucible solid queue"))
                 .thenExecute(() -> {
                     long tempBefore = machine.getTemperature();
                     helper.assertTrue(tempBefore < gregtech.content.material.Materials.Bronze.getMeltingPoint(),

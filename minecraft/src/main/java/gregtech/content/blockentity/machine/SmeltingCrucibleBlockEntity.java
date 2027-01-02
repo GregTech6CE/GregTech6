@@ -123,6 +123,12 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     private int displayedMaterialId = -1;
     private boolean displayedMolten;
+    /** Lightweight client-sync fields so block-entity updates never transmit the full solid queue. */
+    private boolean clientSynced;
+
+    private boolean clientHasCache;
+    private ItemStack clientTopSolid = ItemStack.EMPTY;
+    private int clientScrapMaterialId = -1;
     private final GTItemStackHandler cache = new GTItemStackHandler(1) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -338,7 +344,9 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                 totalAmount += Math.multiplyExact(part.amount, count);
             }
         }
-        displayedHeight = (byte) CrucibleMath.scale(totalAmount, maxMaterialAmount(), 255, false);
+        long scaledHeight = CrucibleMath.scale(totalAmount, maxMaterialAmount(), 255, false);
+        if (totalAmount > 0 && scaledHeight == 0) scaledHeight = 1;
+        displayedHeight = (byte) scaledHeight;
         if (totalAmount <= 0) {
             displayedMaterialId = -1;
             displayedMolten = false;
@@ -366,8 +374,49 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        updateDisplayState();
+        tag.putBoolean("gt.crucible.sync", true);
+        tag.putLong("gt.temperature", thermal.temperatureK());
+        tag.putByte("gt.display.height", displayedHeight);
+        tag.putInt("gt.display.material", displayedMaterialId);
+        tag.putBoolean("gt.display.molten", displayedMolten);
+        tag.putBoolean("gt.client.has_cache", !getCacheStack().isEmpty());
+        QueuedSolid topSolid = peekTopSolid();
+        if (topSolid != null) {
+            tag.put("gt.client.top_solid", NbtCompat.saveItem(topSolid.stack.copyWithCount(1), lookup));
+        }
+        gregtech.api.material.GTMaterial lightestSolid = findLightestSolidMaterial();
+        if (lightestSolid != null) {
+            tag.putInt("gt.client.scrap_material", lightestSolid.getId());
+        }
+        saveAttachments(tag, lookup);
+        gregtech.engine.multiblock.tracking.ClientFormedSync.write(this, tag);
+    }
+
+    @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
+        if (tag.getBoolean("gt.crucible.sync")) {
+            long temperature =
+                    tag.contains("gt.temperature") ? tag.getLong("gt.temperature") : GregTechConstants.DEF_ENV_TEMP;
+            thermal = new ThermalState(temperature, temperature, 0L, 100);
+            displayedHeight = tag.getByte("gt.display.height");
+            displayedMaterialId = tag.contains("gt.display.material") ? tag.getInt("gt.display.material") : -1;
+            displayedMolten = tag.getBoolean("gt.display.molten");
+            clientHasCache = tag.getBoolean("gt.client.has_cache");
+            clientTopSolid = tag.contains("gt.client.top_solid", Tag.TAG_COMPOUND)
+                    ? NbtCompat.readItem(tag.getCompound("gt.client.top_solid"), lookup)
+                    : ItemStack.EMPTY;
+            clientScrapMaterialId =
+                    tag.contains("gt.client.scrap_material") ? tag.getInt("gt.client.scrap_material") : -1;
+            clientSynced = true;
+            loadAttachments(tag, lookup);
+            if (this instanceof gregtech.engine.multiblock.tracking.TrackedMultiblock) {
+                gregtech.engine.multiblock.tracking.ClientFormedSync.read(this, tag);
+            }
+        } else {
+            super.readUpdateTag(tag, lookup);
+        }
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
             gregtech.client.CrucibleClientSync.refreshHull(worldPosition);
@@ -424,7 +473,9 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                 incomingTemperature);
         if (mixed == null) return 0;
         if (execute) {
+            long previousTemp = thermal.temperatureK();
             thermal = mixed;
+            settleHeatedSolids(thermal.temperatureK() > previousTemp);
             sync();
         }
         return accepted;
@@ -569,6 +620,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     public boolean addMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature) {
         if (pouring) return false;
+        long previousTemp = thermal.temperatureK();
         long contentCapacity = Math.max(0L, maxMaterialAmount() - queuedSolidUnits());
         ThermalState mixed = CrucibleProcess.admit(
                 content,
@@ -579,6 +631,8 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                 incomingTemperature);
         if (mixed == null) return false;
         thermal = mixed;
+        settleHeatedSolids(thermal.temperatureK() > previousTemp);
+        updateDisplayState();
         setChanged();
         return true;
     }
@@ -615,6 +669,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         if (!solidQueue.isEmpty()) {
             QueuedSolid tail = solidQueue.get(solidQueue.size() - 1);
             if (!tail.stack.isEmpty()
+                    && !tail.perItemParts.isEmpty()
                     && StackCompat.sameItem(tail.stack, single)
                     && tail.stack.getCount() < tail.stack.getMaxStackSize()) {
                 tail.stack.grow(1);
@@ -624,6 +679,12 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         List<CrucibleMaterialStack> frozen =
                 parts.stream().map(CrucibleMaterialStack::copy).toList();
         solidQueue.add(new QueuedSolid(single, frozen, perItemUnits, perItemMassKg));
+    }
+
+    private void settleHeatedSolids(boolean heated) {
+        if (heated && !solidQueue.isEmpty()) {
+            unpackDirectSolids(true);
+        }
     }
 
     private void unpackDirectSolids(boolean meltingOnly) {
@@ -744,9 +805,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         thermal = ThermalStep.advance(thermal, environmentTemperature(), totalThermalMassKg());
         boolean heated = thermal.temperatureK() > thermal.previousTemperatureK();
         thermal = CrucibleProcess.settleHeating(content, thermal);
-        if (heated && !solidQueue.isEmpty()) {
-            unpackDirectSolids(true);
-        }
+        settleHeatedSolids(heated);
         updateDisplayState();
         if (getTemperature() > getMeltDownLimitK()) {
             content.clear();
@@ -823,48 +882,15 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         }
 
         ItemStack held = player.getItemInHand(hand);
-        ItemStack cached = getCacheStack();
         if (GTToolHelper.isCrucibleScrapeShovel(held)) {
-            if (!cached.isEmpty()) {
-                giveItemPreferMainHand(player, cached.copy());
-                cache.setStackInSlot(0, ItemStack.EMPTY);
-                GTToolHelper.damageCrucibleScrape(held, 1, player, hand);
-                sync();
-                player.swing(hand, true);
-                return InteractionResult.CONSUME;
-            }
-            ItemStack topSolid = popTopSolidStack();
-            if (!topSolid.isEmpty()) {
-                giveItemPreferMainHand(player, topSolid);
-                GTToolHelper.damageCrucibleScrape(held, 1, player, hand);
-                sync();
-                player.swing(hand, true);
-                return InteractionResult.CONSUME;
-            }
             return scrapeSolidContent(player, hand, held);
         }
 
         if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)) {
-            EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-            if (!cached.isEmpty()) {
-                giveItemPreferMainHand(player, cached.copy());
-                cache.setStackInSlot(0, ItemStack.EMPTY);
-                GTToolHelper.damageForUse(held, 1, player, slot);
-                sync();
-                player.swing(hand, true);
-                return InteractionResult.CONSUME;
-            }
-            ItemStack topSolid = popTopSolidStack();
-            if (!topSolid.isEmpty()) {
-                giveItemPreferMainHand(player, topSolid);
-                GTToolHelper.damageForUse(held, 1, player, slot);
-                sync();
-                player.swing(hand, true);
-                return InteractionResult.CONSUME;
-            }
-            return InteractionResult.PASS;
+            return retrieveWithPincers(player, hand, held);
         }
 
+        ItemStack cached = getCacheStack();
         if (!cached.isEmpty()) {
             if (!canHandTakeCache(player, hand)) return InteractionResult.PASS;
             giveItemPreferMainHand(player, cached.copy());
@@ -875,8 +901,9 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             return InteractionResult.CONSUME;
         }
 
-        if (!solidQueue.isEmpty()) {
-            if (!canHandTakeSolid(player, hand)) return InteractionResult.PASS;
+        QueuedSolid topSolid = peekTopSolid();
+        if (topSolid != null) {
+            if (!canHandTakeSolid(player, hand, topSolid.stack)) return InteractionResult.PASS;
             ItemStack one = popOneTopSolid();
             if (one.isEmpty()) return InteractionResult.PASS;
             giveScrapToPlayer(player, hand, one);
@@ -886,8 +913,30 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             return InteractionResult.CONSUME;
         }
 
-        if (!canHandScrape(player, hand)) return InteractionResult.PASS;
+        CrucibleMaterialStack lightest = findLightestSolidStack();
+        if (lightest == null || !canHandScrape(player, hand, lightest.material)) return InteractionResult.PASS;
         return handScrapeSolidContent(player, hand);
+    }
+
+    private InteractionResult retrieveWithPincers(Player player, InteractionHand hand, ItemStack pincers) {
+        ItemStack taken = takeWholeCachedOrTopSolid();
+        if (taken.isEmpty()) return InteractionResult.PASS;
+        giveItemPreferMainHand(player, taken);
+        EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+        GTToolHelper.damageForUse(pincers, 1, player, slot);
+        sync();
+        player.swing(hand, true);
+        return InteractionResult.CONSUME;
+    }
+
+    private ItemStack takeWholeCachedOrTopSolid() {
+        ItemStack cached = getCacheStack();
+        if (!cached.isEmpty()) {
+            ItemStack taken = cached.copy();
+            cache.setStackInSlot(0, ItemStack.EMPTY);
+            return taken;
+        }
+        return popTopSolidStack();
     }
 
     @Nullable
@@ -922,16 +971,21 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         return ItemStack.EMPTY;
     }
 
-    private boolean canHandTakeCache(Player player, InteractionHand hand) {
-        if (!player.getItemInHand(hand).isEmpty()) return false;
-        return hand == InteractionHand.MAIN_HAND || player.getMainHandItem().isEmpty();
+    private static InteractionHand oppositeHand(InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 
-    private boolean canHandTakeSolid(Player player, InteractionHand hand) {
-        QueuedSolid top = peekTopSolid();
-        if (top == null) return false;
-        if (!isHandAllowedForSolid(player.getItemInHand(hand), top.stack)) return false;
-        return hand == InteractionHand.MAIN_HAND || isHandAllowedForSolid(player.getMainHandItem(), top.stack);
+    /** Both hands must be empty so an empty main hand does not steal an off-hand tool click. */
+    private boolean canHandTakeCache(Player player, InteractionHand hand) {
+        return player.getItemInHand(hand).isEmpty()
+                && player.getItemInHand(oppositeHand(hand)).isEmpty();
+    }
+
+    /** Both hands must be empty or hold matching stackable solid so an empty main hand yields to off-hand tools. */
+    private boolean canHandTakeSolid(Player player, InteractionHand hand, ItemStack topSolid) {
+        if (topSolid.isEmpty()) return false;
+        return isHandAllowedForSolid(player.getItemInHand(hand), topSolid)
+                && isHandAllowedForSolid(player.getItemInHand(oppositeHand(hand)), topSolid);
     }
 
     private static boolean isHandAllowedForSolid(ItemStack held, ItemStack topSolid) {
@@ -940,55 +994,81 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     /**
      * GT6 {@code onBlockActivated3}: both hands must be empty or hold matching {@code scrapGt}.
-     * Prevents off-hand empty clicks while the main hand carries unrelated items.
+     * Prevents either hand from stealing clicks when the other hand carries a tool or unrelated item.
      */
-    private boolean canHandScrape(Player player, InteractionHand hand) {
-        if (!isHandAllowedForScrape(player.getItemInHand(hand))) {
-            return false;
-        }
-        InteractionHand other =
-                hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        return isHandAllowedForScrape(player.getItemInHand(other));
+    private boolean canHandScrape(
+            Player player, InteractionHand hand, @Nullable gregtech.api.material.GTMaterial lightestSolid) {
+        if (lightestSolid == null) return false;
+        return isHandAllowedForScrape(player.getItemInHand(hand), lightestSolid)
+                && isHandAllowedForScrape(player.getItemInHand(oppositeHand(hand)), lightestSolid);
     }
 
-    private boolean isHandAllowedForScrape(ItemStack held) {
-        return held.isEmpty() || isMatchingSolidScrap(held);
+    private static boolean isHandAllowedForScrape(ItemStack held, gregtech.api.material.GTMaterial lightestSolid) {
+        return held.isEmpty() || isMatchingSolidScrap(held, lightestSolid);
     }
 
     /** GT6 {@code onBlockActivated3}: empty hand or matching {@code scrapGt} in the clicking hand. */
-    private boolean isMatchingSolidScrap(ItemStack held) {
+    private static boolean isMatchingSolidScrap(ItemStack held, gregtech.api.material.GTMaterial lightestSolid) {
         if (held.isEmpty()) {
             return false;
         }
-        CrucibleMaterialStack lightest = findLightestSolidStack();
-        if (lightest == null) {
-            return false;
-        }
-        ItemStack expected = GTItems.getStack(MaterialPrefix.scrapGt, lightest.material, 1);
+        ItemStack expected = GTItems.getStack(MaterialPrefix.scrapGt, lightestSolid, 1);
         return !expected.isEmpty() && StackCompat.sameItem(held, expected) && held.getCount() < held.getMaxStackSize();
+    }
+
+    private boolean hasCacheForPrediction() {
+        return clientSynced ? clientHasCache : !getCacheStack().isEmpty();
+    }
+
+    private ItemStack topSolidForPrediction() {
+        if (clientSynced) return clientTopSolid;
+        QueuedSolid top = peekTopSolid();
+        return top == null ? ItemStack.EMPTY : top.stack;
+    }
+
+    @Nullable
+    private gregtech.api.material.GTMaterial lightestSolidMaterialForPrediction() {
+        if (clientSynced) {
+            if (clientScrapMaterialId <= 0) return null;
+            var material = gregtech.engine.material.GTMaterialRegistry.get(clientScrapMaterialId);
+            return material.isValid() ? material : null;
+        }
+        return findLightestSolidMaterial();
+    }
+
+    @Nullable
+    private gregtech.api.material.GTMaterial findLightestSolidMaterial() {
+        gregtech.api.material.GTMaterial lightest = null;
+        for (CrucibleMaterialStack stack : content) {
+            if (stack == null || !stack.material.isValid() || stack.material == Materials.Air || stack.amount <= 0) {
+                continue;
+            }
+            if (getTemperature() >= stack.material.getMeltingPoint()) {
+                continue;
+            }
+            if (lightest == null || stack.material.getDensity() < lightest.getDensity()) {
+                lightest = stack.material;
+            }
+        }
+        return lightest;
     }
 
     private boolean wouldHandleUse(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (GTToolHelper.isCrucibleScrapeShovel(held)) {
-            return !getCacheStack().isEmpty() || peekTopSolid() != null || findLightestSolidStack() != null;
+            return lightestSolidMaterialForPrediction() != null;
         }
         if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)) {
-            return !getCacheStack().isEmpty() || peekTopSolid() != null;
+            return hasCacheForPrediction() || !topSolidForPrediction().isEmpty();
         }
-        if (!getCacheStack().isEmpty()) {
+        if (hasCacheForPrediction()) {
             return canHandTakeCache(player, hand);
         }
-        if (peekTopSolid() != null) {
-            return canHandTakeSolid(player, hand);
+        ItemStack topSolid = topSolidForPrediction();
+        if (!topSolid.isEmpty()) {
+            return canHandTakeSolid(player, hand, topSolid);
         }
-        if (!canHandScrape(player, hand)) {
-            return false;
-        }
-        if (!held.isEmpty()) {
-            return isMatchingSolidScrap(held);
-        }
-        return findLightestSolidStack() != null;
+        return canHandScrape(player, hand, lightestSolidMaterialForPrediction());
     }
 
     @Nullable
@@ -1169,48 +1249,58 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                 tag.contains("gt.temperature.old") ? tag.getLong("gt.temperature.old") : temperature,
                 tag.getLong("gt.energy.buffer"),
                 tag.contains("gt.cooldown") ? tag.getInt("gt.cooldown") : 100);
-        content.clear();
+        clientSynced = false;
+        clientHasCache = false;
+        clientTopSolid = ItemStack.EMPTY;
+        clientScrapMaterialId = -1;
         ListTag list = tag.getList("gt.materials", Tag.TAG_COMPOUND);
+        List<CrucibleMaterialStack> loadedContent = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             var material = gregtech.engine.material.StoredMaterial.readStackMaterial(entry);
             long amount = entry.getLong("amount");
-            if (material.isValid() && amount > 0) content.add(CrucibleMaterialStack.of(material, amount));
+            if (material.isValid() && amount > 0) loadedContent.add(CrucibleMaterialStack.of(material, amount));
         }
-        solidQueue.clear();
+        content.clear();
+        content.addAll(loadedContent);
+        List<QueuedSolid> loadedSolids = new ArrayList<>();
         if (tag.contains("gt.solids", Tag.TAG_LIST)) {
             ListTag solids = tag.getList("gt.solids", Tag.TAG_COMPOUND);
             for (int i = 0; i < solids.size(); i++) {
                 ItemStack loaded = NbtCompat.readItem(solids.getCompound(i), lookup);
                 if (loaded.isEmpty()) continue;
                 List<CrucibleMaterialStack> parts = CrucibleItemInput.parse(loaded.copyWithCount(1));
-                if (parts.isEmpty()) continue;
                 long units = 0;
-                boolean valid = true;
-                try {
-                    for (CrucibleMaterialStack part : parts) {
-                        if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) {
-                            valid = false;
-                            break;
+                boolean valid = !parts.isEmpty();
+                if (valid) {
+                    try {
+                        for (CrucibleMaterialStack part : parts) {
+                            if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) {
+                                valid = false;
+                                break;
+                            }
+                            units = Math.addExact(units, part.amount);
                         }
-                        units = Math.addExact(units, part.amount);
+                    } catch (ArithmeticException overflow) {
+                        valid = false;
                     }
-                } catch (ArithmeticException overflow) {
-                    valid = false;
                 }
-                if (!valid || units <= 0) continue;
-                List<CrucibleMaterialStack> frozen =
-                        parts.stream().map(CrucibleMaterialStack::copy).toList();
-                double mass = CrucibleMaterialStack.weight(frozen);
+                List<CrucibleMaterialStack> frozen = valid && units > 0
+                        ? parts.stream().map(CrucibleMaterialStack::copy).toList()
+                        : List.of();
+                long safeUnits = frozen.isEmpty() ? 0L : units;
+                double mass = frozen.isEmpty() ? 0.0D : CrucibleMaterialStack.weight(frozen);
                 int maxStack = Math.max(1, loaded.getMaxStackSize());
                 int remaining = loaded.getCount();
                 while (remaining > 0) {
                     int chunk = Math.min(remaining, maxStack);
-                    solidQueue.add(new QueuedSolid(loaded.copyWithCount(chunk), frozen, units, mass));
+                    loadedSolids.add(new QueuedSolid(loaded.copyWithCount(chunk), frozen, safeUnits, mass));
                     remaining -= chunk;
                 }
             }
         }
+        solidQueue.clear();
+        solidQueue.addAll(loadedSolids);
         if (tag.contains("gt.cache")) HandlerNbt.load(cache, tag.getCompound("gt.cache"), lookup);
         else cache.setStackInSlot(0, ItemStack.EMPTY);
         updateDisplayState();

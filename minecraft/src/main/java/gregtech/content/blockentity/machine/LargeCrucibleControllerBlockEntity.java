@@ -437,6 +437,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 if (!addMaterialStacks(
                         List.of(CrucibleMaterialStack.of(material, units)),
                         Math.max(fluidTemperature, material.getMeltingPoint() + 25L))) return 0;
+                sync();
             }
             return resource.amountInt();
         }

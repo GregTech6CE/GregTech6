@@ -2,11 +2,8 @@ package gregtech.compat.jade;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -83,34 +80,16 @@ public enum CrucibleJadeProvider implements IBlockComponentProvider, IServerData
         }
         var queuedSolids = crucible.getSolidQueueView();
         if (!queuedSolids.isEmpty()) {
-            List<ItemStack> templates = new ArrayList<>();
-            List<Integer> counts = new ArrayList<>();
-            for (ItemStack solid : queuedSolids) {
-                if (solid.isEmpty()) continue;
-                int index = -1;
-                for (int i = 0; i < templates.size(); i++) {
-                    if (StackCompat.sameItem(templates.get(i), solid)) {
-                        index = i;
-                        break;
-                    }
-                }
-                if (index >= 0) {
-                    counts.set(index, counts.get(index) + solid.getCount());
-                } else {
-                    templates.add(solid.copyWithCount(1));
-                    counts.add(solid.getCount());
-                }
-            }
+            var summary = new JadeItemSummary();
+            for (ItemStack solid : queuedSolids) summary.add(solid);
             var solidsTag = new net.minecraft.nbt.ListTag();
-            for (int i = 0; i < templates.size(); i++) {
+            summary.forEach((icon, count) -> {
                 var row = new CompoundTag();
-                row.put(
-                        "item",
-                        NbtCompat.saveItem(templates.get(i), crucible.getLevel().registryAccess()));
-                row.putInt("count", counts.get(i));
+                row.put("item", NbtCompat.saveItem(icon, crucible.getLevel().registryAccess()));
+                row.putInt("count", (int) Math.min(Integer.MAX_VALUE, count));
                 solidsTag.add(row);
-            }
-            tag.put(NBT_SOLIDS, solidsTag);
+            });
+            if (!solidsTag.isEmpty()) tag.put(NBT_SOLIDS, solidsTag);
         }
     }
 

@@ -26,6 +26,10 @@ final class JadeItemSummary {
         for (var entry : entries) JadeText.item(tooltip, entry.icon, entry.count);
     }
 
+    void forEach(java.util.function.BiConsumer<ItemStack, Long> consumer) {
+        for (var entry : entries) consumer.accept(entry.icon, entry.count);
+    }
+
     private static final class Entry {
         private final ItemStack icon;
         private long count;

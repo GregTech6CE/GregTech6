@@ -50,15 +50,12 @@ public final class CrucibleProcess {
             }
             GTMaterial material = stack.material;
             // The source's low-density branch fizzes but has no gas, fire or explosion effects.
-            if (material.getDensity() <= 0.0012F) {
+            if (isLowDensityGas(material)) {
                 content.remove(i--);
                 fizzCount++;
                 continue;
             }
-            if (temperature >= material.getBoilingPoint()
-                    || (temperature > GregTechConstants.C + 40
-                            && material.has(MaterialProperty.FLAMMABLE)
-                            && !material.hasAny(MaterialProperty.UNBURNABLE, MaterialProperty.MELTING))) {
+            if (vaporizesOrBurns(material, temperature)) {
                 content.remove(i--);
                 fizzCount++;
                 vapors.add(new Vapor(material, stack.amount));
@@ -68,7 +65,7 @@ public final class CrucibleProcess {
                 }
                 continue;
             }
-            if (material.has(MaterialProperty.ACID) && !acidProof) {
+            if (dissolvesCrucible(material, acidProof)) {
                 content.clear();
                 return new PhaseResult(fizzCount + 1, vapors, true, 0);
             }
@@ -96,15 +93,27 @@ public final class CrucibleProcess {
         for (CrucibleMaterialStack part : parts) {
             if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) continue;
             GTMaterial material = part.material.resolve();
-            if (temperature >= material.getMeltingPoint()) return true;
-            if (material.getDensity() <= 0.0012F) return true;
-            if (temperature >= material.getBoilingPoint()) return true;
-            if (temperature > GregTechConstants.C + 40
-                    && material.has(MaterialProperty.FLAMMABLE)
-                    && !material.hasAny(MaterialProperty.UNBURNABLE, MaterialProperty.MELTING)) return true;
-            if (!acidProof && material.has(MaterialProperty.ACID)) return true;
+            if (temperature >= material.getMeltingPoint()
+                    || isLowDensityGas(material)
+                    || vaporizesOrBurns(material, temperature)
+                    || dissolvesCrucible(material, acidProof)) return true;
         }
         return false;
+    }
+
+    private static boolean isLowDensityGas(GTMaterial material) {
+        return material.getDensity() <= 0.0012F;
+    }
+
+    private static boolean vaporizesOrBurns(GTMaterial material, long temperature) {
+        return temperature >= material.getBoilingPoint()
+                || (temperature > GregTechConstants.C + 40
+                        && material.has(MaterialProperty.FLAMMABLE)
+                        && !material.hasAny(MaterialProperty.UNBURNABLE, MaterialProperty.MELTING));
+    }
+
+    private static boolean dissolvesCrucible(GTMaterial material, boolean acidProof) {
+        return !acidProof && material.has(MaterialProperty.ACID);
     }
 
     /** Whether any component of a queued solid item has reached its melting point at {@code temperature}. */
