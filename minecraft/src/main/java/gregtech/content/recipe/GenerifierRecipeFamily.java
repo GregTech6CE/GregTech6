@@ -175,6 +175,14 @@ public final class GenerifierRecipeFamily {
         return RuleRows::new;
     }
 
+    /** A static conversion supersedes the generated row only if it runs for this input. */
+    static Recipe displayRow(ItemStack input) {
+        Recipe row = build(input);
+        if (row == null) return null;
+        var winner = MachineRecipeMaps.Generifier.findStaticRecipe(List.of(input), List.of(), candidate -> true);
+        return winner == null ? row : null;
+    }
+
     private static final class RuleRows implements Iterator<Recipe> {
         private final List<GTMaterial[]> pairs = pairs();
         private final List<MaterialPrefix> itemForms = itemForms();
@@ -208,28 +216,20 @@ public final class GenerifierRecipeFamily {
         private Recipe advance() {
             while (index < totalItems + pairs.size() * blockForms.size()) {
                 int position = index++;
+                ItemStack input;
                 if (position < totalItems) {
-                    Recipe row = build(GTItems.getCreativeStack(
-                            itemForms.get(position % itemForms.size()), pairs.get(position / itemForms.size())[0]));
-                    if (row != null && !shadowed(row)) return row;
+                    input = GTItems.getCreativeStack(
+                            itemForms.get(position % itemForms.size()), pairs.get(position / itemForms.size())[0]);
                 } else {
                     int blockPosition = position - totalItems;
-                    Recipe row = build(GTBlocks.getStack(
+                    input = GTBlocks.getStack(
                             blockForms.get(blockPosition % blockForms.size()),
-                            pairs.get(blockPosition / blockForms.size())[0]));
-                    if (row != null && !shadowed(row)) return row;
+                            pairs.get(blockPosition / blockForms.size())[0]);
                 }
+                Recipe row = displayRow(input);
+                if (row != null) return row;
             }
             return null;
-        }
-
-        /**
-         * The source map keeps one row per input: an explicit {@code RM.generify} call on the same
-         * item replaces the handler's row, which is why the original dump never lists both.
-         */
-        private static boolean shadowed(Recipe row) {
-            var indexed = MachineRecipeMaps.Generifier.recipesByInputItem.get(row.itemInputs[0].getItem());
-            return indexed != null && !indexed.isEmpty();
         }
 
         @Override

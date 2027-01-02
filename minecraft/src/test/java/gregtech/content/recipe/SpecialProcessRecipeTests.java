@@ -10,6 +10,7 @@ import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.material.SpecialProcessMethods;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
@@ -20,6 +21,7 @@ import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.bridge.platform.Mc;
 import java.util.Arrays;
 import java.util.List;
@@ -602,6 +604,34 @@ public final class SpecialProcessRecipeTests {
         var treated = GTItems.getStack(MaterialPrefix.plate, GTMaterialRegistry.get("WoodTreated"), 1);
         helper.assertTrue(oak != null && oak == birch && oak.hasItemAlternatives(0) && oak.fluidTag(0) != null
                         && ItemStack.matches(oak.itemOutputs[0], treated), "plank species share a treated wood recipe");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline")
+    public static void generifierDisplayOnlyYieldsToRunnableStaticRows(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Generifier;
+        var input = GTItems.getCreativeStack(MaterialPrefix.dust, Materials.Ruby);
+        var sapphire = GTItems.getCreativeStack(MaterialPrefix.dust, Materials.Sapphire);
+        var override = RecipeBuilder.of(0, 1)
+                .itemInputs(input)
+                .itemOutputs(new ItemStack(Items.REDSTONE))
+                .build()
+                .withItemInputGuard(0, stack -> stack.getCount() > 1);
+        map.add(override);
+        try {
+            var displayed = GenerifierRecipeFamily.displayRow(input);
+            var actual = map.findRecipe(List.of(input), List.of(), false, 1, 1);
+            helper.assertTrue(displayed != null && actual != null && !sapphire.isEmpty()
+                            && ItemStack.matches(displayed.getOutput(0), sapphire)
+                            && ItemStack.matches(actual.getOutput(0), sapphire),
+                    "guarded override hid the single-dust conversion: display=" + displayed + ", machine=" + actual);
+            var pair = input.copyWithCount(2);
+            var winner = map.findRecipe(List.of(pair), List.of(), false, 1, 1);
+            helper.assertTrue(winner == override && GenerifierRecipeFamily.displayRow(pair) == null,
+                    "runnable static conversion must take precedence, got " + winner);
+        } finally {
+            map.unlink(override);
+        }
         helper.succeed();
     }
 
