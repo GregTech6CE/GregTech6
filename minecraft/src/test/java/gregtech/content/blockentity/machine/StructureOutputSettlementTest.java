@@ -21,11 +21,9 @@ import gregtech.content.cover.ComponentCoverAccessTestAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.multiblock.OriginalLargeBoilerParameters;
-import gregtech.content.multiblock.OriginalMultiblockOutputRules;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.HeatExchangerData;
-import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.MachineAutoIOTestAccess;
@@ -800,52 +798,5 @@ class StructureOutputSettlementTest {
         };
         assertThrows(IllegalStateException.class, () -> pushStructure(outlet, 1000, fluidAccess(target, DOWN, sink)));
         assertEquals(1000, pipe.drain(1000, EXECUTE).amountInt());
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {0, 3, 5})
-    void removingADrillDuringDeliveryOnlyDropsTheUnacceptedStock(int accepted) {
-        var dropped = new AtomicInteger();
-        var receiverRef = new GTItemHandler[1];
-        var stockRef = new BedrockDrillControllerBlockEntity.Output[1];
-        var stock = new BedrockDrillControllerBlockEntity.Output(
-                machine,
-                output -> StructureOutputsTestAccess.items(
-                        machine,
-                        OriginalMultiblockOutputRules.DRILL_ITEMS,
-                        output,
-                        0,
-                        itemAccess(target, DOWN, receiverRef[0])),
-                output -> {
-                    for (var stack : BlockContents.take(output)) {
-                        if (!stack.isEmpty()) dropped.addAndGet(stack.getCount());
-                    }
-                });
-        stockRef[0] = stock;
-        stock.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
-        var port = stock.port(context);
-        var held = port.view(null);
-        var receiver = new GTItemStackHandler(1) {
-            @Override
-            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                assertSame(held, port.view(null));
-                assertTrue(held.extractItem(0, 5, false).isEmpty());
-                if (simulate) return ItemStack.EMPTY;
-                super.insertItem(slot, stack.copyWithCount(accepted), false);
-                stockRef[0].drop();
-                controller.setRemoved();
-                assertEquals(0, dropped.get());
-                return stack.copyWithCount(stack.getCount() - accepted);
-            }
-        };
-        receiverRef[0] = receiver;
-        stock.push();
-        assertTrue(stock.getStackInSlot(0).isEmpty());
-        assertEquals(5 - accepted, dropped.get());
-        stock.drop();
-        int received = receiver.getStackInSlot(0).getCount();
-        assertEquals(accepted, received);
-        assertEquals(5, received + dropped.get() + stock.getStackInSlot(0).getCount());
-        assertEquals(5 - accepted, dropped.get());
     }
 }

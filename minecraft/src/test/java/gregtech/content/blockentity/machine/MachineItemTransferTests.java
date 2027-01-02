@@ -3,6 +3,7 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
@@ -10,6 +11,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
+import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemStackHandler;
@@ -81,6 +83,49 @@ public final class MachineItemTransferTests {
             if (action != null) action.run();
             return true;
         }
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void drillRemovalSettlesOnlyUndeliveredStock(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int x = 1;
+        for (int accepted : new int[] {0, 3, 5}) {
+            var pos = helper.absolutePos(new BlockPos(x++, 1, 2));
+            level.setBlockAndUpdate(pos, GTMultiblocks.findPart(17999).get().defaultBlockState());
+            var drill = (BedrockDrillControllerBlockEntity) level.getBlockEntity(pos);
+            var stock = new GTItemStackHandler(1);
+            stock.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
+            var saved = NbtCompat.saveWithoutMetadata(drill, level.registryAccess());
+            saved.put("gt.output", HandlerNbt.save(stock, level.registryAccess()));
+            NbtCompat.loadBlockEntity(drill, saved, level.registryAccess());
+
+            var barrel = new CallbackBarrel(level, pos.above());
+            int original = accepted == 0 ? 0 : 64 - accepted;
+            if (original > 0) barrel.setItem(0, new ItemStack(Items.IRON_INGOT, original));
+            var held = drill.getItemCapability(Direction.UP);
+            helper.assertTrue(held != null && held.getStackInSlot(0).getCount() == 5, "Missing saved drill stock");
+            Runnable remove = () -> {
+                helper.assertTrue(held == drill.getItemCapability(Direction.UP) && held.extractItem(0, 5, false).isEmpty(),
+                        "A retained output must stay locked during delivery");
+                level.removeBlock(pos, false);
+                helper.assertTrue(drillDrops(level, pos) == 0, "Removal must wait for the barrel's receipt");
+            };
+            if (accepted == 0) barrel.onProbe = remove;
+            else barrel.onWrite = remove;
+            drill.tick();
+            helper.assertTrue(drill.isRemoved() && barrel.countItem(Items.IRON_INGOT) - original == accepted,
+                    "Unexpected drill receipt, expected " + accepted);
+            helper.assertTrue(drillDrops(level, pos) == 5 - accepted,
+                    "Missing or duplicate drops after the barrel accepted " + accepted);
+            drill.dropContents();
+            helper.assertTrue(drillDrops(level, pos) == 5 - accepted, "A second drop must not duplicate the stock");
+        }
+        helper.succeed();
+    }
+
+    private static int drillDrops(ServerLevel level, BlockPos pos) {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(pos)).stream()
+                .map(ItemEntity::getItem).filter(stack -> stack.is(Items.IRON_INGOT)).mapToInt(ItemStack::getCount).sum();
     }
 
     @GameTest(template = "test_empty", batch = BATCH)

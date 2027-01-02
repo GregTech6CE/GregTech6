@@ -50,28 +50,14 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
     private final Output output = new Output(this);
 
     /** Already-mined stock survives a broken shell, but not removal of the drill. */
-    static final class Output extends GTItemStackHandler {
+    private static final class Output extends GTItemStackHandler {
         private final TrackedMultiblock owner;
-        private final java.util.function.ToIntFunction<Output> pusher;
-        private final java.util.function.Consumer<Output> dropper;
         private boolean pushing;
         private boolean dropPending;
 
         Output(TrackedMultiblock owner) {
-            this(
-                    owner,
-                    stock -> StructureOutputs.items(owner, OriginalMultiblockOutputRules.DRILL_ITEMS, stock, 0),
-                    stock -> BlockContents.drop(owner.trackedEntity(), stock));
-        }
-
-        Output(
-                TrackedMultiblock owner,
-                java.util.function.ToIntFunction<Output> pusher,
-                java.util.function.Consumer<Output> dropper) {
             super(1);
-            this.owner = Objects.requireNonNull(owner, "owner");
-            this.pusher = Objects.requireNonNull(pusher, "pusher");
-            this.dropper = Objects.requireNonNull(dropper, "dropper");
+            this.owner = owner;
         }
 
         SidedPort<GTItemHandler> port(PartContext context) {
@@ -84,7 +70,7 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
             if (pushing || getStackInSlot(0).isEmpty()) return;
             pushing = true;
             try {
-                pusher.applyAsInt(this);
+                StructureOutputs.items(owner, OriginalMultiblockOutputRules.DRILL_ITEMS, this, 0);
             } finally {
                 pushing = false;
                 if (dropPending) {
@@ -97,7 +83,7 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
         void drop() {
             // The receiver can break the drill before returning its actual receipt.
             if (pushing) dropPending = true;
-            else dropper.accept(this);
+            else BlockContents.drop(owner.trackedEntity(), this);
         }
 
         @Override
