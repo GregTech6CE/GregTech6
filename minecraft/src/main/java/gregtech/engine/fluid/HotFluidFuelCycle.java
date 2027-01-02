@@ -3,75 +3,53 @@ package gregtech.engine.fluid;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.multiblock.HeatExchangerRules;
-import gregtech.engine.recipe.*;
+import gregtech.engine.recipe.RecipeInputs;
+import gregtech.engine.recipe.RecipeMap;
+import java.util.List;
 
 /** One native fluid/recipe boundary for both sizes of original heat exchanger. */
 public final class HotFluidFuelCycle {
 
     private HotFluidFuelCycle() {}
 
-    public record Result(long heat, Recipe recipe, boolean active) {}
+    public record Result(long heat, boolean active) {}
+
+    private record Batch(HeatExchangerRules.Charge charge, FluidAmount output) {}
 
     public static Result charge(
-            HeatExchangerRules.Settings settings,
-            FluidTankGT hot,
-            FluidTankGT cold,
-            long heat,
-            long history,
-            Recipe lastRecipe) {
-        var idleResult = new Result(heat, lastRecipe, false);
+            HeatExchangerRules.Settings settings, FluidTankGT hot, FluidTankGT cold, long heat, long history) {
+        var idle = new Result(heat, false);
         var map = RecipeMap.RECIPE_MAPS.get(settings.fuelMap());
-        if (hot.isEmpty() || map == null) return idleResult;
-        Recipe fuelRecipe = map.recipeRows.contains(lastRecipe) && matches(lastRecipe, hot) ? lastRecipe : null;
-        if (fuelRecipe == null) {
-            var candidates = map.fluidInputCandidates(hot.getFluidLong());
-            Iterable<Recipe> rows = candidates != null ? candidates : map.recipeRows;
-            for (var candidate : rows)
-                if (matches(candidate, hot)) {
-                    fuelRecipe = candidate;
-                    break;
-                }
-            if (fuelRecipe == null) {
-                // A configurable map may contain presence-only rows. Reject without purging their fluid.
-                for (var candidate : rows)
-                    if (matchesFluid(candidate, hot) && candidate.isPresenceFluidInput(0)) return idleResult;
-                hot.setEmpty();
-                return idleResult;
-            }
+        if (hot.isEmpty() || map == null) return idle;
+        var input = hot.getFluidLong();
+        var fluids = List.of(input);
+        var batch = map.planStaticRecipe(List.of(), fluids, row -> {
+            int cost = RecipeInputs.singleFluidCost(row);
+            if (cost == 0) return null;
+            var output = row.fluidOutputs.length == 0 ? FluidAmount.EMPTY : row.fluidOutputs[0];
+            if (!output.isEmpty() && !cold.isEmpty() && !StackCompat.sameFluid(cold.getFluidLong(), output))
+                return null;
+            var charge = HeatExchangerRules.charge(
+                    input.amount(),
+                    cost,
+                    cold.getAmount(),
+                    output.amountInt(),
+                    heat,
+                    settings.bufferTarget(),
+                    row.energyPerTick,
+                    row.durationTicks,
+                    settings.efficiency());
+            return charge == null ? null : new Batch(charge, output);
+        });
+        if (batch == null) {
+            // Only an incomplete charge expires after 64 idle ticks. Backpressure never spoils it.
+            if (!map.containsInput(input)
+                    || history == 0 && map.findStaticRecipe(List.of(), fluids, row -> true) == null) hot.setEmpty();
+            return idle;
         }
-        var output = fuelRecipe.fluidOutputs.length == 0 ? FluidAmount.EMPTY : fuelRecipe.fluidOutputs[0];
-        if (!output.isEmpty() && !cold.isEmpty() && !StackCompat.sameFluid(cold.getFluidLong(), output))
-            return idleResult;
-        var plan = HeatExchangerRules.charge(
-                hot.getAmount(),
-                fuelRecipe.fluidInputs[0].amountInt(),
-                cold.getAmount(),
-                output.amountInt(),
-                heat,
-                settings.bufferTarget(),
-                fuelRecipe.energyPerTick,
-                fuelRecipe.durationTicks,
-                settings.efficiency());
-        if (plan == null) {
-            if (hot.getAmount() < fuelRecipe.fluidInputs[0].amountInt() && history == 0) hot.setEmpty();
-            return idleResult;
-        }
+        var plan = batch.charge();
         hot.remove(plan.inputUsed());
-        if (plan.outputMade() > 0) cold.setFluid(output, cold.getAmount() + plan.outputMade());
-        return new Result(heat + plan.energyAdded(), fuelRecipe, true);
-    }
-
-    private static boolean matches(Recipe recipe, FluidTankGT hot) {
-        return matchesFluid(recipe, hot) && !recipe.isPresenceFluidInput(0);
-    }
-
-    private static boolean matchesFluid(Recipe recipe, FluidTankGT hot) {
-        return recipe != null
-                && recipe.enabled
-                && !recipe.fakeRecipe
-                && recipe.itemInputs.length == 0
-                && recipe.fluidInputs.length == 1
-                && !recipe.fluidInputs[0].isEmpty()
-                && recipe.matchesFluidInput(0, hot.getFluidLong());
+        if (plan.outputMade() > 0) cold.setFluid(batch.output(), cold.getAmount() + plan.outputMade());
+        return new Result(heat + plan.energyAdded(), true);
     }
 }

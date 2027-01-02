@@ -158,10 +158,11 @@ public class FusionReactorControllerBlockEntity extends MachineBlockEntity
     }
 
     private Recipe availableRecipe() {
-        var items = inventory.matchingInputItems();
-        var fluids = inventory.inputFluids();
-        var recipe = spec.recipeMap().findRecipe(items, fluids, false, inputSlots(), 0);
-        return recipe != null && recipe.energyPerTick <= 0 && recipe.energyPerTick != Long.MIN_VALUE ? recipe : null;
+        return spec.recipeMap()
+                .planRecipe(
+                        inventory.matchingInputItems(),
+                        inventory.inputFluids(),
+                        row -> row.energyPerTick <= 0 && row.energyPerTick != Long.MIN_VALUE ? row : null);
     }
 
     @Override
@@ -200,13 +201,13 @@ public class FusionReactorControllerBlockEntity extends MachineBlockEntity
 
     private boolean startRecipe() {
         if (mode.emptyOutputsOnly() && (inventory.hasItemOutput() || inventory.hasFluidOutput())) return false;
-        var items = inventory.matchingInputItems();
-        var fluids = inventory.inputFluids();
-        var recipe = spec.recipeMap().findRecipe(items, fluids, false, inputSlots(), 0);
-        if (recipe == null || recipe.energyPerTick > 0 || recipe.energyPerTick == Long.MIN_VALUE) {
+        var recipe = availableRecipe();
+        if (recipe == null) {
             continuousRecipe = null;
             return false;
         }
+        var items = inventory.matchingInputItems();
+        var fluids = inventory.inputFluids();
         var remaining = RecipeInputs.consume(recipe, items, fluids, 1);
         if (remaining == null) {
             continuousRecipe = null;

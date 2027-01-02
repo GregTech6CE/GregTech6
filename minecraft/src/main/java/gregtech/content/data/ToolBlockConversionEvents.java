@@ -132,7 +132,8 @@ public final class ToolBlockConversionEvents {
         } else {
             for (ItemStack drop : drops) {
                 if (drop.isEmpty()) continue;
-                Recipe perDrop = conversion.map().findRecipe(List.of(drop), List.of(), false, 1, 1);
+                // Each roll and each unit of wear converts one item, not the entire drop stack.
+                Recipe perDrop = conversion.map().findRecipe(List.of(drop.copyWithCount(1)), List.of(), false, 1, 1);
                 if (perDrop == null) {
                     converted.add(drop);
                     continue;

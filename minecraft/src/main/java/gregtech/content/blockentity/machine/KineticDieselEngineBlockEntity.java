@@ -14,7 +14,9 @@ import gregtech.engine.machine.DieselEngineSpec;
 import gregtech.engine.machine.EnergyBuffer;
 import gregtech.engine.machine.LiquidFuelCycle;
 import gregtech.engine.machine.MachineTanks;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.PlungerTarget;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -218,33 +220,41 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         if (previousHistory != activityHistory) setChanged();
     }
 
+    private record Charge(FluidAmount requested, FluidAmount exhaust, long credit) {}
+
     void burnFuel() {
         if (level == null) return;
         if (LiquidFuelCycle.needsFuel(credit.stored(), outputRate(), stopped)) active = false;
         while (LiquidFuelCycle.needsFuel(credit.stored(), outputRate(), stopped) && !fuelTank.isEmpty()) {
-            var tankFluid = fuelTank.getFluid();
-            var recipe = FuelRecipeMaps.Engine.findRecipe(
-                    java.util.Collections.emptyList(), java.util.List.of(tankFluid), false, 0, 0);
-            if (recipe == null) {
-                // A valid but incomplete batch may wait 64 inactive ticks before changing fuel.
-                if (!FuelRecipeMaps.Engine.containsInput(tankFluid) || activityHistory == 0) fuelTank.setEmpty();
+            var input = fuelTank.getFluid();
+            boolean[] matched = {false};
+            var charge = FuelRecipeMaps.Engine.planRecipe(List.of(), List.of(input), recipe -> {
+                matched[0] = true;
+                int amount = RecipeInputs.singleFluidCost(recipe);
+                long energy = LiquidFuelCycle.recipeEnergy(recipe.energyPerTick, recipe.durationTicks);
+                if (amount == 0 || energy <= 0) return null;
+                var requested = input.withAmount(amount);
+                if (fuelTank.drain(requested, GTFluidHandler.FluidAction.SIMULATE)
+                                .amountInt()
+                        != amount) return null;
+                var exhaust = recipe.fluidOutputs.length > 0 ? recipe.fluidOutputs[0] : FluidAmount.EMPTY;
+                if (!exhaust.isEmpty()
+                        && exhaustTank.fill(exhaust, GTFluidHandler.FluidAction.SIMULATE) != exhaust.amountInt())
+                    return null;
+                return new Charge(requested, exhaust, LiquidFuelCycle.credit(credit.stored(), energy));
+            });
+            if (charge == null) {
+                // No input match expires after 64 idle ticks; a full exhaust must not purge valid fuel.
+                if (!matched[0] && (!FuelRecipeMaps.Engine.containsInput(input) || activityHistory == 0))
+                    fuelTank.setEmpty();
                 return;
             }
-            if (recipe.fluidInputs == null || recipe.fluidInputs.length != 1 || recipe.fluidInputs[0] == null) return;
-            int amount = recipe.fluidInputs[0].amountInt();
-            long energy = LiquidFuelCycle.recipeEnergy(recipe.energyPerTick, recipe.durationTicks);
-            if (amount <= 0 || energy <= 0) return;
-            var requested = tankFluid.withAmount(amount);
-            if (fuelTank.drain(requested, GTFluidHandler.FluidAction.SIMULATE).amountInt() != amount) return;
-            var exhaust = recipe.fluidOutputs != null && recipe.fluidOutputs.length > 0 ? recipe.fluidOutputs[0] : null;
-            if (exhaust != null
-                    && !exhaust.isEmpty()
-                    && exhaustTank.fill(exhaust, GTFluidHandler.FluidAction.SIMULATE) != exhaust.amountInt()) return;
-            long credited = LiquidFuelCycle.credit(credit.stored(), energy);
-            if (fuelTank.drain(requested, GTFluidHandler.FluidAction.EXECUTE).amountInt() != amount)
+            if (fuelTank.drain(charge.requested(), GTFluidHandler.FluidAction.EXECUTE)
+                            .amount()
+                    != charge.requested().amount())
                 throw new IllegalStateException("Diesel fuel drain changed after simulation");
-            if (exhaust != null && !exhaust.isEmpty()) exhaustTank.fill(exhaust, GTFluidHandler.FluidAction.EXECUTE);
-            credit.restore(credited);
+            if (!charge.exhaust().isEmpty()) exhaustTank.fill(charge.exhaust(), GTFluidHandler.FluidAction.EXECUTE);
+            credit.restore(charge.credit());
             active = true;
             setChanged();
         }

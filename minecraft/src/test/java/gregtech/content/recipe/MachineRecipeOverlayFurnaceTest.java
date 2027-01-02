@@ -2,18 +2,26 @@ package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTCustomIngredient;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackData;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.MaterialPublication;
 import gregtech.engine.material.PackFormOverrides;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.testcompat.TestRecipeCompat;
 import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +36,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +50,83 @@ class MachineRecipeOverlayFurnaceTest {
     static void bootstrap() {
         VanillaTestBootstrap.ensureBootstrapped();
         access = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
+
+    @Test
+    void vanillaFurnaceUsesTheOvenWinnerRatherThanOutputNameOrBucketOrder() {
+        var furnace = newFurnaceMap("test.overlay.furnace.selection");
+        var overlay = isolatedOverlay(furnace);
+        try {
+            var level = mock(Level.class);
+            when(level.registryAccess()).thenReturn(access);
+            var manager = CraftingRecipeCompat.newScratchRecipeManager(access);
+            assertNotNull(furnace.addRecipe(ovenRow(Items.FLINT, Items.EMERALD, 20, 0)));
+            assertNotNull(furnace.addRecipe(ovenRow(Items.FLINT, Items.DIAMOND, 40, 0)));
+            assertNotNull(furnace.addRecipe(ovenRow(Items.NAUTILUS_SHELL, Items.DIAMOND, 20, 0)));
+            assertNotNull(furnace.addRecipe(ovenRow(Items.NAUTILUS_SHELL, Items.EMERALD, 40, 10)));
+            // A wet row must not seed a new vanilla input from another row's alternatives.
+            assertNotNull(furnace.addRecipe(ovenRow(Items.BONE, Items.BRICK, 10, 0)
+                    .withItemChoices(0, new InputChoices<>(Set.of(Items.BONE, Items.FEATHER), Set.of()))));
+            assertNotNull(furnace.register(RecipeBuilder.of(16, 20)
+                    .itemInputs(new ItemStack(Items.FEATHER))
+                    .fluidInputs(FluidAmount.of(Fluids.WATER, 50))
+                    .itemOutputs(new ItemStack(Items.EMERALD))));
+            overlay.publishFurnaceOverlay(manager, access);
+            assertFalse(TestRecipeCompat.hasCookingRecipe(
+                    manager, RecipeType.SMELTING, new ItemStack(Items.FEATHER), level));
+
+            // Publication breaks the tie for flint; explicit priority reverses it for the shell.
+            for (var item : List.of(Items.FLINT, Items.NAUTILUS_SHELL)) {
+                var input = new ItemStack(item);
+                var gt = furnace.findRecipe(List.of(input), List.of(), false, 1, 0);
+                assertNotNull(gt);
+                assertTrue(gt.getOutput(0).is(Items.EMERALD));
+                var vanilla = TestRecipeCompat.assembleCooking(manager, RecipeType.SMELTING, input, level);
+                assertTrue(vanilla.is(Items.EMERALD), "unexpected vanilla smelting result for " + item);
+            }
+        } finally {
+            overlay.clearOverlay();
+            RecipeMap.unregister(furnace);
+        }
+    }
+
+    @Test
+    void displayOnlyFluidAndGuardedRowsCannotSupplyPlainVanillaSmelting() {
+        var furnace = newFurnaceMap("test.overlay.furnace.not_exportable");
+        var overlay = isolatedOverlay(furnace);
+        try {
+            var level = mock(Level.class);
+            when(level.registryAccess()).thenReturn(access);
+            var manager = CraftingRecipeCompat.newScratchRecipeManager(access);
+            var item = Items.HEART_OF_THE_SEA;
+            assertNotNull(furnace.addRecipe(ovenRow(item, Items.DIAMOND, 20, 30), RecipeMap.Registration.DISPLAY));
+            assertNotNull(furnace.addRecipe(
+                    ovenRow(item, Items.EMERALD, 20, 20).withItemInputGuard(0, StackData::hasAnyData)));
+            assertNotNull(furnace.register(RecipeBuilder.of(16, 20)
+                    .itemInputs(new ItemStack(item))
+                    .fluidInputs(FluidAmount.of(Fluids.WATER, 50))
+                    .itemOutputs(new ItemStack(Items.BRICK))));
+
+            overlay.publishFurnaceOverlay(manager, access);
+            assertFalse(TestRecipeCompat.hasCookingRecipe(manager, RecipeType.SMELTING, new ItemStack(item), level));
+            assertTrue(OvenRecipeBridge.addedToVanillaFurnace().isEmpty());
+        } finally {
+            overlay.clearOverlay();
+            RecipeMap.unregister(furnace);
+        }
+    }
+
+    private static Recipe ovenRow(Item input, Item output, int ticks, int priority) {
+        return new Recipe(
+                        new ItemStack[] {new ItemStack(input)},
+                        new ItemStack[] {new ItemStack(output)},
+                        null,
+                        null,
+                        null,
+                        ticks,
+                        16,
+                        0)
+                .withPriority(priority);
     }
 
     @Test

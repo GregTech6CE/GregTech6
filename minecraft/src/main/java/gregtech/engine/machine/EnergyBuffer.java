@@ -153,9 +153,13 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
     }
 
     @Override
+    public boolean canGenerate(long energy) {
+        return !sending() && needed() > 0 && energy > 0 && energy <= limit - stored;
+    }
+
+    @Override
     public boolean generate(long energy) {
-        if (sending() || needed() == 0 || energy <= 0 || energy > limit - stored) return false;
-        return insert(energy, false) == energy;
+        return canGenerate(energy) && insert(energy, false) == energy;
     }
 
     @Override

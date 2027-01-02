@@ -1,12 +1,17 @@
 package gregtech.gametest;
 
+import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.material.GTValues;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.CokeOvenControllerBlock;
+import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTFluids;
+import gregtech.content.registry.GTFluidType;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.fluid.FluidAmount;
@@ -14,6 +19,8 @@ import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.ControlPanel;
+import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.FuelCycle;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineItemStore;
@@ -22,9 +29,13 @@ import gregtech.engine.machine.MachineRecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.DefaultMachineRuntime;
+import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MachineWorkCost;
+import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
@@ -374,6 +385,120 @@ public final class RecipeProcessorJobStateTests {
                     "A full reload retained an absent job or its rolled output");
         } finally {
             RecipeMap.unregister(map);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_lookup_table")
+    public static void processorOnlyPricesRowsThatCanRunInItsCurrentOutputSlots(GameTestHelper helper) {
+        var map = map("gt6ce_test_processor_selection", 1, 1, 0, 0);
+        try {
+            var input = new ItemStack(Items.IRON_INGOT);
+            var inventory = new MachineInventory(map, 1, () -> {});
+            var processor = processor(helper, map, inventory, false);
+            inventory.items().setStackInSlot(0, input.copy());
+            inventory.items().setStackInSlot(1, new ItemStack(Items.EMERALD));
+            var expensive = map.addRecipe(new Recipe(new ItemStack[] {input},
+                    new ItemStack[] {new ItemStack(Items.EMERALD)}, null, null, null, 20, 128, 0).withPriority(20));
+            var blocked = map.addRecipe(new Recipe(new ItemStack[] {input},
+                    new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 20, 16, 0).withPriority(10));
+            helper.assertTrue(expensive != null && blocked != null && processor.startJob() == RecipeProcessor.StartResult.NO_COST,
+                    "no feasible row is a cost refusal, not a cached absence");
+            var fits = map.addRecipe(new Recipe(new ItemStack[] {input},
+                    new ItemStack[] {new ItemStack(Items.EMERALD)}, null, null, null, 10, 16, 0));
+            var result = processor.evaluation();
+            helper.assertTrue(map.findRecipe(List.of(input), List.of(), false, 1, 0) == expensive
+                            && result != null && result.recipe() == fits && result.cost() != null
+                            && processor.startJob() == RecipeProcessor.StartResult.STARTED
+                            && inventory.items().getStackInSlot(0).isEmpty()
+                            && processor.pendingOutputs().inspectionItems(1).get(0).is(Items.EMERALD),
+                    "a 32 EU/t machine should select and consume the sole fitting row: " + result);
+        } finally {
+            RecipeMap.unregister(map);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_lookup_table")
+    public static void refusedMaterialBatchUsesPublicationOrderForTheMachineProbe(GameTestHelper helper) {
+        var map = map("gt6ce_test_refused_batches", 2, 1, 0, 0);
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        var output = new ItemStack[] {new ItemStack(Items.EMERALD)};
+        var first = new MaterialUnitRecipe(new Recipe(new ItemStack[] {iron}, output, null, null, null, 10, 128, 0),
+                0, GTMaterialRegistry.get("Iron"), GTValues.U, Rounding.EXACT_RATIO).source(iron, GTValues.U);
+        var second = new MaterialUnitRecipe(new Recipe(new ItemStack[] {copper}, output, null, null, null, 20, 64, 0),
+                0, GTMaterialRegistry.get("Copper"), GTValues.U, Rounding.EXACT_RATIO).source(copper, GTValues.U);
+        try {
+            helper.assertTrue(first.publish(map) != null && second.publish(map) != null, "publish both expensive templates");
+            var inventory = new MachineInventory(map, 1, () -> {});
+            inventory.items().setStackInSlot(0, copper.copy());
+            inventory.items().setStackInSlot(1, iron.copy());
+            var processor = processor(helper, map, inventory, false);
+            var selected = map.findRecipe(inventory.matchingInputItems(), List.of(), false, 2, 1);
+            var refused = processor.evaluation();
+            helper.assertTrue(selected != null && selected.durationTicks == 10 && refused != null
+                            && refused.recipe().durationTicks == 10 && processor.startJob() == RecipeProcessor.StartResult.NO_COST,
+                    "the first published template is the refusal even when its slot is last: " + refused);
+        } finally {
+            second.remove();
+            first.remove();
+            RecipeMap.unregister(map);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_lookup_table")
+    public static void gasChargeFollowsMapAndViewerAcrossPriorityChanges(GameTestHelper helper) {
+        var map = FuelRecipeMaps.Gas;
+        var gas = GTFluids.amount("Argon", 1);
+        var waste = FluidAmount.of(Fluids.WATER, 1);
+        helper.assertTrue(!gas.isEmpty() && !map.containsInput(gas), "expected an unused gas, got " + gas);
+        var a = new Recipe(null, null, null, new FluidAmount[] {gas}, new FluidAmount[] {waste}, 1, -32, 0);
+        var b = new Recipe(null, null, null, new FluidAmount[] {gas}, new FluidAmount[] {waste}, 2, -32, 0)
+                .withPriority(10);
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        var runtime = new DefaultMachineRuntime(level.getBlockEntity(pos)) {
+            @Override protected void flushChanges(Set<Change> changes) {}
+            @Override protected void invalidatePorts() {}
+        };
+        runtime.seal();
+        runtime.attach();
+        var output = new EnergyBuffer(runtime.context());
+        var tanks = MachineTanks.pair(runtime.context(), 1, 1, map::containsInput);
+        var cycle = new FuelCycle(runtime.context(), map, 10000, tanks, output);
+        try {
+            helper.assertTrue(map.addRecipe(a) == a && map.addRecipe(b) == b, "both gas variants must register");
+            // Same objects, same buckets: an index-first burner cannot pass both the priority and tie cases.
+            for (var winner : List.of(b, a, b)) {
+                b.withPriority(winner == b ? 10 : 0);
+                long expected = winner == b ? 64 : 32;
+                var selected = map.findRecipe(List.of(), List.of(gas), false, 0, 0);
+                helper.assertTrue(selected == winner, "unexpected gas row: " + selected);
+                var visible = new ArrayList<Recipe>();
+                map.visitDisplayRows((row, index) -> {
+                    if (row == a || row == b) visible.add(row);
+                });
+                helper.assertTrue(visible.equals(List.of(winner)), "JEI/EMI gas rows: " + visible);
+                var tooltip = GTFluidType.describeTooltip(gas, 1, false);
+                helper.assertTrue(tooltip.stream().anyMatch(line -> line.getSiblings().stream().anyMatch(part ->
+                                part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name
+                                && name.getKey().equals(map.internalName)) && line.getString().contains(": " + expected)),
+                        "gas tooltip should report " + expected + " per liter: " + tooltip);
+                tanks.inputs()[0].setFluid(gas);
+                tanks.outputs()[0].setEmpty();
+                output.restore(0);
+                runtime.serverTick(level, ignored -> cycle.burn(128, false));
+                helper.assertTrue(output.stored() == expected && tanks.inputs()[0].isEmpty()
+                                && waste.equals(tanks.outputs()[0].getFluid()),
+                        "one charge must give " + expected + " and one exhaust, got " + output.stored()
+                                + " / " + tanks.outputs()[0].getFluid());
+            }
+        } finally {
+            map.removeAll(List.of(a, b));
+            runtime.retire();
         }
         helper.succeed();
     }

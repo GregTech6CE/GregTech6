@@ -29,6 +29,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.energy.ElectricNetwork;
 import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
@@ -399,6 +400,41 @@ public final class TransportSchedulingTests {
                         && held.insertItem(0, input.copy(), false).getCount() == 1,
                 "The old handler must reject input even before native removal");
         level.removeBlock(pos, false);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void siftingAutomationMatchesOnlyWhatItsSlotCanInsert(GameTestHelper helper) {
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        helper.getLevel().setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(id("sifting_table")).defaultBlockState());
+        var handler = itemHandler(helper, pos, Direction.UP);
+        var map = MachineRecipeMaps.Sifting;
+        var input = new ItemStack(Items.HEART_OF_THE_SEA, 2);
+        var pair = new Recipe(new ItemStack[] {input.copy()}, new ItemStack[] {new ItemStack(Items.NAUTILUS_SHELL)},
+                null, null, null, 10, 16, 0);
+        try {
+            helper.assertTrue(map.addRecipe(pair) == pair
+                            && map.findRecipe(java.util.List.of(input), java.util.List.of(), false, 1, 12) == pair,
+                    "the full stack must match the manual batch");
+            helper.assertTrue(!handler.isItemValid(0, input)
+                            && handler.insertItem(0, input, true).getCount() == 2
+                            && handler.insertItem(0, input, false).getCount() == 2
+                            && handler.getStackInSlot(0).isEmpty(),
+                    "one-item automation cannot admit an unprocessable half batch");
+
+            var player = ToolParityRegressionTests.survivalPlayer(helper);
+            try {
+                player.setItemInHand(InteractionHand.MAIN_HAND, input.copy());
+                var table = (ManualToolBlockEntity) helper.getLevel().getBlockEntity(pos);
+                table.interact(player, InteractionHand.MAIN_HAND, Direction.UP);
+                helper.assertTrue(player.getMainHandItem().isEmpty() && ItemStack.matches(handler.getStackInSlot(0), input),
+                        "hand loading must still accept the whole batch");
+            } finally {
+                player.discard();
+            }
+        } finally {
+            map.unlink(pair);
+        }
         helper.succeed();
     }
 

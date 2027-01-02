@@ -20,7 +20,9 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.SourceOilSandRules.Byproduct;
 import gregtech.content.recipe.SourceOilSandRules.Request;
 import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
@@ -28,6 +30,7 @@ import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
+import gregtech.engine.recipe.RecipeMap;
 import gregtech.testcompat.TestRecipeCompat;
 import java.util.Arrays;
 import java.util.List;
@@ -39,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -103,11 +107,35 @@ public final class OreHostFormTests {
                 .itemOutputs(new ItemStack(Items.GRAVEL))
                 .build()
                 .withItemInputGuard(0, stack -> OreBlock.validHost(stack) == OreHostStone.BASALT);
-        var independent = List.of(custom);
-        assertDefaultHosts(helper, "OilSand", SharedOilSandRows.hostRows(stone, independent));
-        var ore = new SharedOreCrushingRows.Candidate(Materials.Iron, stone, SharedOreCrushingRows.NativeKind.HOST_ORE);
-        for (var machine : SourceOreCrushingRules.Machine.values()) {
-            assertDefaultHosts(helper, machine.name(), SharedOreCrushingRows.definitions(ore, machine, independent));
+        var independent = new RecipeMap(RecipeMapSpec.builder("gt.test.ore.hosts", "Ore", "textures/gui/test")
+                .items(1, 12, 1)
+                .fluids(1, 1, 0)
+                .build());
+        try {
+            helper.assertTrue(independent.addRecipe(custom) == custom, "basalt override must register");
+            var ore = new SharedOreCrushingRows.Candidate(Materials.Iron, stone, SharedOreCrushingRows.NativeKind.HOST_ORE);
+            for (var machine : SourceOreCrushingRules.Machine.values()) {
+                assertDefaultHosts(helper, machine.name(), SharedOreCrushingRows.definitions(ore, machine, independent));
+            }
+
+            var water = FluidAmount.of(Fluids.WATER, 100);
+            var wet = RecipeBuilder.of(16, 40)
+                    .itemInputs(stone)
+                    .fluidInputs(water)
+                    .itemOutputs(new ItemStack(Items.SAND))
+                    .build();
+            helper.assertTrue(independent.addRecipe(wet) == wet, "water-assisted centrifuge row must register");
+            var dry = SharedOilSandRows.hostRows(stone, independent);
+            assertDefaultHosts(helper, "OilSand", dry);
+            for (var row : dry) independent.addRecipe(row);
+            var selected = independent.findRecipe(List.of(stone), List.of(), false, 1, 12);
+            helper.assertTrue(selected != null && selected.fluidOutputs.length == 1
+                            && selected.fluidOutputs[0].equals(GTFluids.amount("Oil_Normal", 500)),
+                    "dry ore must keep its 500 mB oil yield: " + selected);
+            helper.assertTrue(independent.findRecipe(List.of(stone), List.of(water), false, 1, 12) == wet,
+                    "adding water must still select the earlier independent recipe");
+        } finally {
+            RecipeMap.unregister(independent);
         }
         helper.succeed();
     }

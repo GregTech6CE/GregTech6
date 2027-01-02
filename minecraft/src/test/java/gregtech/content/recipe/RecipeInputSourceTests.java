@@ -1,11 +1,16 @@
 package gregtech.content.recipe;
 
 import com.google.gson.JsonElement;
+import gregtech.api.addon.platform.AddonFluidStack;
+import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.registry.GTFluids;
+import gregtech.engine.recipe.MaterialUnitRecipe;
+import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -123,6 +128,51 @@ public final class RecipeInputSourceTests {
         var colored = map.findRecipe(List.of(red), List.of(), false, 1, 0);
         helper.assertTrue(colored != null && colored.itemInputs[0].is(red.getItem()),
                 "the colored variant owns its recovery");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_tag_convergence")
+    public static void thermalFoldingPreservesCompetingAddonBatches(GameTestHelper helper) {
+        var map = new RecipeMap(RecipeMapSpec.builder("gt.test.smelter.batches", "Smelter", "textures/gui/test")
+                .items(1, 1, 0).fluids(1, 1, 0).minimumInputs(1).build());
+        var owned = new ArrayList<MaterialUnitRecipe>();
+        try {
+            var api = AddonRecipes.map(map.internalName);
+            var dust = gt("dust_iron");
+            var pair = dust.copyWithCount(2);
+            var iron = GTFluids.amount("GenMolten_Iron", 144);
+            var doubleBatch = api.add(AddonRecipes.Line.builder().itemInputs(pair)
+                    .fluidOutputs(AddonFluidStack.of(iron.fluid(), 288)).duration(36).energyPerTick(16).build());
+            var singleBatch = api.add(AddonRecipes.Line.builder().itemInputs(dust)
+                    .fluidOutputs(AddonFluidStack.of(iron.fluid(), 144)).duration(20).energyPerTick(16).build());
+            helper.assertTrue(doubleBatch != null && singleBatch != null
+                            && doubleBatch.equals(api.find(List.of(pair), List.of(), false, 1, 1))
+                            && singleBatch.equals(api.find(List.of(dust), List.of(), false, 1, 1)),
+                    "both addon batches must run before thermal folding");
+
+            var titanium = gt("dust_titanium");
+            var melt = GTFluids.amount("GenMolten_Titanium", 144);
+            helper.assertTrue(api.add(AddonRecipes.Line.builder().itemInputs(titanium)
+                            .fluidOutputs(AddonFluidStack.of(melt.fluid(), 144)).duration(31).energyPerTick(16).build()) != null,
+                    "uncontested titanium recovery must register");
+            var thermal = new MoltenMetalUnitRecipes(map);
+            thermal.add(dust, iron, 64, 16, stack -> true);
+            thermal.publish(owned);
+
+            var one = map.findRecipe(List.of(dust), List.of(), false, 1, 1);
+            var two = map.findRecipe(List.of(pair), List.of(), false, 1, 1);
+            helper.assertTrue(one != null && one.durationTicks == 20 && one.fluidOutputs[0].amount() == 144
+                            && two != null && two.durationTicks == 36 && two.fluidOutputs[0].amount() == 288,
+                    "folding must keep both costs and yields, got " + one + " and " + two);
+            var simple = map.findRecipe(List.of(titanium), List.of(), false, 1, 1);
+            helper.assertTrue(simple != null && simple.durationTicks == 31 && simple.fluidOutputs[0].equals(melt)
+                            && owned.size() == 1 && owned.get(0).template.materialInputDisplay(0).alternatives()
+                                    .stream().anyMatch(stack -> stack.is(titanium.getItem())),
+                    "only uncontested titanium should have a unit page: " + owned);
+        } finally {
+            owned.forEach(MaterialUnitRecipe::remove);
+            RecipeMap.unregister(map);
+        }
         helper.succeed();
     }
 

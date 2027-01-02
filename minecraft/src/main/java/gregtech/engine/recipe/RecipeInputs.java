@@ -12,6 +12,16 @@ public final class RecipeInputs {
 
     public record Remaining(List<ItemStack> items, List<FluidAmount> fluids) {}
 
+    /** Amount debited by a matched single-fluid row. A retained input is not a fuel charge. */
+    public static int singleFluidCost(Recipe recipe) {
+        return recipe.itemInputs.length == 0
+                        && recipe.fluidInputs.length == 1
+                        && !recipe.isCatalystFluidInput(0)
+                        && !recipe.isPresenceFluidInput(0)
+                ? recipe.fluidInputs[0].amountInt()
+                : 0;
+    }
+
     public static Remaining consume(Recipe recipe, List<ItemStack> items, List<FluidAmount> fluids, int parallel) {
         var matcher = new Matcher(items, fluids);
         if (!matcher.matches(recipe, parallel)) return null;
@@ -28,6 +38,21 @@ public final class RecipeInputs {
                             : original.withAmount((long) matcher.fluidCounts[tank] + matcher.retainedFluids[tank]));
         }
         return new Remaining(remainingItems, remainingFluids);
+    }
+
+    /** A slot must pass the same stack restrictions whether quantities are pooled or kept on separate sides. */
+    public static boolean acceptsItem(Recipe recipe, int input, ItemStack available) {
+        if (!recipe.matchesItemInput(input, available)) return false;
+        if (recipe.itemChoices(input) == null
+                && recipe.exactItemInputs
+                && !sameItem(recipe.itemInputs[input], available)) return false;
+        if (recipe.requiresEmptyContainerInputs) {
+            if (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available)) return false;
+            if (recipe.hasItemAlternatives(input)
+                    && available.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
+                    && !StackCompat.fluidContained(available).isEmpty()) return false;
+        }
+        return !recipe.materialRecovery || gregtech.engine.material.ItemMaterialRegistry.canRecover(available);
     }
 
     /** Reusable count workspace: failed candidates never copy stacks or their NBT/components. */
@@ -66,7 +91,7 @@ public final class RecipeInputs {
                 long needed = (long) required.getCount() * (catalyst ? 1 : parallel);
                 for (int slot = 0; slot < items.size(); slot++) {
                     if (itemCounts[slot] <= 0) continue;
-                    if (!acceptsItem(recipe, input, required, items.get(slot))) continue;
+                    if (!acceptsItem(recipe, input, items.get(slot))) continue;
                     int take = (int) Math.min(needed, itemCounts[slot]);
                     itemCounts[slot] -= take;
                     if (catalyst) retainedItems[slot] += take;
@@ -78,7 +103,7 @@ public final class RecipeInputs {
                 // requirement no slot accepts, or whose accepting slots lack the total supply,
                 // still stays off the planner.
                 if (needed != 0) {
-                    return couldBeSatisfied(recipe, input, required, needed) && allocateItems(recipe, parallel);
+                    return couldBeSatisfied(recipe, input, needed) && allocateItems(recipe, parallel);
                 }
             }
             return true;
@@ -131,7 +156,7 @@ public final class RecipeInputs {
                 if (required == null || required.isEmpty()) continue;
                 demand[input] = (long) required.getCount() * (recipe.isCatalystInput(input) ? 1 : parallel);
                 for (int slot = 0; slot < items.size(); slot++)
-                    accepts[input][slot] = acceptsItem(recipe, input, required, items.get(slot));
+                    accepts[input][slot] = acceptsItem(recipe, input, items.get(slot));
             }
             var plan = IngredientAllocation.planMixed(itemCounts, demand, accepts);
             if (plan == null) return false;
@@ -148,10 +173,10 @@ public final class RecipeInputs {
          * without the remaining counts, because a greedy pass may already have spent the only slot
          * this requirement accepts and the planner is what undoes that.
          */
-        private boolean couldBeSatisfied(Recipe recipe, int input, ItemStack required, long needed) {
+        private boolean couldBeSatisfied(Recipe recipe, int input, long needed) {
             long supply = 0;
             for (int slot = 0; slot < items.size(); slot++) {
-                if (!acceptsItem(recipe, input, required, items.get(slot))) continue;
+                if (!acceptsItem(recipe, input, items.get(slot))) continue;
                 supply += items.get(slot).getCount();
                 if (supply >= needed) return true;
             }
@@ -180,19 +205,6 @@ public final class RecipeInputs {
             return true;
         }
 
-        private boolean acceptsItem(Recipe recipe, int input, ItemStack required, ItemStack available) {
-            if (!recipe.matchesItemInput(input, available)) return false;
-            if (recipe.itemChoices(input) == null && recipe.exactItemInputs && !sameItem(required, available))
-                return false;
-            if (recipe.requiresEmptyContainerInputs) {
-                if (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available)) return false;
-                if (recipe.hasItemAlternatives(input)
-                        && available.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
-                        && !StackCompat.fluidContained(available).isEmpty()) return false;
-            }
-            return !recipe.materialRecovery || gregtech.engine.material.ItemMaterialRegistry.canRecover(available);
-        }
-
         private void resetItems() {
             for (int slot = 0; slot < itemCounts.length; slot++)
                 itemCounts[slot] = items.get(slot).getCount();
@@ -215,7 +227,7 @@ public final class RecipeInputs {
                 homogeneousItems[input] = recipe.itemChoices(input) != null;
                 itemDemand[input] = (long) required.getCount() * (recipe.isCatalystInput(input) ? 1 : parallel);
                 for (int slot = 0; slot < items.size(); slot++) {
-                    itemAccepts[input][slot] = acceptsItem(recipe, input, required, items.get(slot));
+                    itemAccepts[input][slot] = acceptsItem(recipe, input, items.get(slot));
                 }
             }
             int[] itemIdentities = new int[items.size()];

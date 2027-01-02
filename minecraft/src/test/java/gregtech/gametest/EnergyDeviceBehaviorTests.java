@@ -4,7 +4,12 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
+import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
+import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.registry.GTEnergyNodes;
+import gregtech.engine.recipe.Recipe;
+import java.util.List;
+import net.minecraft.world.level.material.Fluids;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -66,6 +71,63 @@ public final class EnergyDeviceBehaviorTests {
     @Nullable
     private static GTFluidHandler fluidPort(EnergyNodeBlockEntity node, @Nullable Direction side) {
         return BlockCapabilities.fluidHandler(node, side);
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_lookup_table")
+    public static void heatExchangerReconsidersAStillRegisteredCharge(GameTestHelper helper) {
+        var map = FuelRecipeMaps.Hot;
+        var feed = GTFluids.amount("Argon", 1);
+        var water = FluidAmount.of(Fluids.WATER, 1);
+        var first = new Recipe(null, null, null, new FluidAmount[] {feed}, new FluidAmount[] {water}, 1, -32, 0);
+        var better = new Recipe(null, null, null, new FluidAmount[] {feed}, new FluidAmount[] {water}, 2, -32, 0)
+                .withPriority(10);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        helper.getLevel().setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("heat_exchanger_dense_invar")).defaultBlockState());
+        var machine = (HeatExchangerBlockEntity) helper.getLevel().getBlockEntity(pos);
+        var port = BlockCapabilities.fluidHandler(machine, Direction.NORTH);
+        try {
+            helper.assertTrue(map.addRecipe(first) == first && port.fill(feed, GTFluidHandler.FluidAction.EXECUTE) == 1,
+                    "first hot charge must enter the actual tank");
+            machine.tick();
+            helper.assertTrue(machine.heatStored() == 32, "first charge: " + machine.heatStored());
+            helper.assertTrue(map.addRecipe(better) == better && port.fill(feed, GTFluidHandler.FluidAction.EXECUTE) == 1,
+                    "second charge must enter after publication");
+            machine.tick();
+            helper.assertTrue(machine.heatStored() == 64 && water.withAmount(2).equals(port.getFluidInTank(1)),
+                    "the old charge took precedence after publication: " + machine.heatStored());
+        } finally {
+            map.removeAll(List.of(first, better));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_lookup_table")
+    public static void dieselExhaustRejectionIsNotAnExpiredCharge(GameTestHelper helper) {
+        var map = FuelRecipeMaps.Engine;
+        var feed = FluidAmount.of(Fluids.WATER, 10);
+        var waste = FluidAmount.of(Fluids.LAVA, 1);
+        var best = new Recipe(null, null, null, new FluidAmount[] {feed}, new FluidAmount[] {feed}, 2, -32, 0)
+                .withPriority(10);
+        var fallback = new Recipe(null, null, null, new FluidAmount[] {feed}, new FluidAmount[] {waste}, 1, -32, 0);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        helper.getLevel().setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("engine_diesel_invar")).defaultBlockState());
+        var engine = (KineticDieselEngineBlockEntity) helper.getLevel().getBlockEntity(pos);
+        try {
+            helper.assertTrue(map.addRecipe(best) == best, "water fixture must register");
+            engine.fuelTank().setFluid(feed);
+            engine.exhaustTank().setFluid(waste);
+            engine.tick();
+            helper.assertTrue(feed.equals(engine.fuelTank().getFluid()) && waste.equals(engine.exhaustTank().getFluid()),
+                    "a cold diesel engine must retain a full blocked charge");
+            helper.assertTrue(map.addRecipe(fallback) == fallback, "compatible charge must register");
+            engine.tick();
+            helper.assertTrue(engine.fuelTank().isEmpty() && waste.withAmount(2).equals(engine.exhaustTank().getFluid())
+                            && engine.getEnergyStored(GregTechTags.Energy.RU, null) == 32,
+                    "only the compatible exhaust should run: " + engine.exhaustTank().getFluid());
+        } finally {
+            map.removeAll(List.of(best, fallback));
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty")

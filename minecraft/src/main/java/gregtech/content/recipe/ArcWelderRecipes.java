@@ -19,6 +19,7 @@ import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -80,7 +81,7 @@ public final class ArcWelderRecipes {
     public record ViewerTemplate(String id, GasRoute gas, List<TemplateVariant> variants) {}
 
     private static final Map<SingleKey, Optional<Recipe>> SINGLE_CACHE = new ConcurrentHashMap<>();
-    private static final Map<CasingKey, Optional<Recipe>> CASING_CACHE = new ConcurrentHashMap<>();
+    private static final Map<CasingKey, Recipe> CASING_CACHE = new ConcurrentHashMap<>();
     private static volatile @Nullable Fluid cachedCo2Fluid;
     private static volatile @Nullable List<ViewerTemplate> cachedViewerTemplates;
     private static volatile @Nullable List<Recipe> cachedRepresentativeRecipes;
@@ -133,104 +134,52 @@ public final class ArcWelderRecipes {
     static @Nullable Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
         if (items == null || items.isEmpty() || fluids == null || fluids.isEmpty()) return null;
 
-        long inertAvailable = 0L;
-        long co2Available = 0L;
+        var gases = java.util.EnumSet.noneOf(GasRoute.class);
         for (FluidAmount fluid : fluids) {
             if (fluid == null || fluid.isEmpty()) continue;
-            GasRoute route = gasRouteFor(fluid.fluid());
-            if (route == GasRoute.INERT) inertAvailable += fluid.amount();
-            else if (route == GasRoute.CO2) co2Available += fluid.amount();
+            var route = gasRouteFor(fluid.fluid());
+            if (route != null) gases.add(route);
         }
-        if (inertAvailable <= 0L && co2Available <= 0L) return null;
+        if (gases.isEmpty()) return null;
 
         var circuits = new LinkedHashSet<Integer>();
-        // Keep unlike stack data in separate batches. Only bare inputs may share the Item cache.
         record Key(Item item, Object data) {}
-        record Batch(ItemStack stack, long count) {}
-        var itemCounts = new LinkedHashMap<Key, Batch>();
+        var materials = new LinkedHashMap<Key, ItemStack>();
         for (ItemStack stack : items) {
             if (stack == null || stack.isEmpty()) continue;
             int cfg = selectorConfig(stack);
-            if (cfg >= 0) {
-                circuits.add(cfg);
-            } else if (MaterialEquivalence.processingForm(stack) != null) {
-                var key = new Key(stack.getItem(), StackData.dataKey(stack));
-                itemCounts.merge(
-                        key, new Batch(stack, stack.getCount()), (a, b) -> new Batch(a.stack(), a.count() + b.count()));
-            }
+            if (cfg >= 0) circuits.add(cfg);
+            else if (MaterialEquivalence.processingForm(stack) != null)
+                materials.putIfAbsent(new Key(stack.getItem(), StackData.dataKey(stack)), stack);
         }
-        if (itemCounts.isEmpty()) return null;
 
-        // 1) Single-input + programming circuit recipes (multi-plates, pipes, welder family).
-        if (!circuits.isEmpty()) {
-            for (var entry : itemCounts.values()) {
-                ItemStack item = entry.stack();
-                long available = entry.count();
-                for (int circuit : circuits) {
-                    Recipe matched = pickByGas(
-                            inertAvailable,
-                            co2Available,
-                            gas -> resolveSingleCached(item, circuit, gas),
-                            recipe -> recipe.itemInputs.length > 0 && available >= recipe.itemInputs[0].getCount());
-                    if (matched != null) return matched;
-                }
+        var matcher = new RecipeInputs.Matcher(items, fluids);
+        for (var item : materials.values()) {
+            for (int circuit : circuits) {
+                Recipe matched = pickByGas(gases, matcher, gas -> resolveSingleCached(item, circuit, gas));
+                if (matched != null) return matched;
             }
         }
 
-        // 2) Two-item machine casing recipes (6x plate grade + 2x stickLong or 4x stick).
-        if (itemCounts.size() >= 2) {
-            for (var plateEntry : itemCounts.values()) {
-                if (plateEntry.count() < 6L) continue;
-                ItemStack plateItem = plateEntry.stack();
-                var plateForm = MaterialEquivalence.processingForm(plateItem);
-                if (plateForm == null || MachineCasingRecipes.gradeForPlate(plateForm.prefix()) == null) continue;
-                GTMaterial mat = plateForm.material().resolve();
-                if (!ArcWeldingRules.isWeldable(mat)) continue;
-
-                for (var rodEntry : itemCounts.values()) {
-                    ItemStack rodItem = rodEntry.stack();
-                    if (rodItem == plateItem) continue;
-                    long rodCount = rodEntry.count();
-                    if (rodCount < 2L) continue;
-                    var rodForm = MaterialEquivalence.processingForm(rodItem);
-                    if (rodForm == null || rodForm.material().resolve() != mat) continue;
-                    boolean longRod = rodForm.prefix() == MaterialPrefix.stickLong;
-                    if (!longRod && rodForm.prefix() != MaterialPrefix.stick) continue;
-                    long neededRods = longRod ? 2L : 4L;
-                    if (rodCount < neededRods) continue;
-
-                    Recipe matched = pickByGas(
-                            inertAvailable,
-                            co2Available,
-                            gas -> resolveCasingCached(plateItem, rodItem, gas),
-                            recipe -> true);
-                    if (matched != null) return matched;
-                }
+        for (var plate : materials.values()) {
+            var form = MaterialEquivalence.processingForm(plate);
+            if (MachineCasingRecipes.gradeForPlate(form.prefix()) == null) continue;
+            for (var rod : materials.values()) {
+                if (rod == plate) continue;
+                Recipe matched = pickByGas(gases, matcher, gas -> resolveCasingCached(plate, rod, gas));
+                if (matched != null) return matched;
             }
         }
         return null;
     }
 
+    /** Prefer inert shielding, but different members of the inert group cannot supply one charge. */
     private static @Nullable Recipe pickByGas(
-            long inertAvailable,
-            long co2Available,
-            java.util.function.Function<GasRoute, Recipe> resolver,
-            java.util.function.Predicate<Recipe> itemCheck) {
-        if (inertAvailable > 0L) {
-            Recipe inert = resolver.apply(GasRoute.INERT);
-            if (inert != null
-                    && itemCheck.test(inert)
-                    && (inert.fluidInputs.length == 0 || inertAvailable >= inert.fluidInputs[0].amount())) {
-                return inert;
-            }
-        }
-        if (co2Available > 0L) {
-            Recipe co2 = resolver.apply(GasRoute.CO2);
-            if (co2 != null
-                    && itemCheck.test(co2)
-                    && (co2.fluidInputs.length == 0 || co2Available >= co2.fluidInputs[0].amount())) {
-                return co2;
-            }
+            Set<GasRoute> gases, RecipeInputs.Matcher matcher, java.util.function.Function<GasRoute, Recipe> resolver) {
+        for (var route : List.of(GasRoute.INERT, GasRoute.CO2)) {
+            if (!gases.contains(route)) continue;
+            Recipe row = resolver.apply(route);
+            if (row != null && matcher.matches(row, 1)) return row;
         }
         return null;
     }
@@ -259,12 +208,8 @@ public final class ArcWelderRecipes {
                 || ItemMaterialForms.registeredForms(rodItem.getItem()).isEmpty())
             return buildCasingFromItems(plateItem, rodItem, gas);
         var key = new CasingKey(ItemMaterialForms.revision(), plateItem.getItem(), rodItem.getItem(), gas);
-        Optional<Recipe> cached = CASING_CACHE.get(key);
-        if (cached != null) return cached.orElse(null);
-        Recipe built = buildCasingFromItems(plateItem, rodItem, gas);
-        Optional<Recipe> wrapped = Optional.ofNullable(built);
-        Optional<Recipe> prev = CASING_CACHE.putIfAbsent(key, wrapped);
-        return (prev == null ? wrapped : prev).orElse(null);
+        // Do not retain the Cartesian product of unrelated items from the nine input slots.
+        return CASING_CACHE.computeIfAbsent(key, ignored -> buildCasingFromItems(plateItem, rodItem, gas));
     }
 
     private static @Nullable Recipe buildSingle(ItemStack item, int circuit, GasRoute gas) {

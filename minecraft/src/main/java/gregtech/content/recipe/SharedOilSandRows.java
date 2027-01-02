@@ -100,9 +100,8 @@ public final class SharedOilSandRows {
 
     private static List<Recipe> definitions(Candidate candidate) {
         ItemStack input = candidate.input();
-        var independent = MAP.admissionCandidates(input);
-        if (candidate.kind() == NativeKind.HOST_ORE) return hostRows(input, independent);
-        if (coveredByIndependent(independent, input)) return List.of();
+        if (candidate.kind() == NativeKind.HOST_ORE) return hostRows(input, MAP);
+        if (coveredByIndependent(MAP, input)) return List.of();
         long weight = candidate.kind() == NativeKind.RAW_BLOCK
                 ? WEIGHT_RAW_BLOCK
                 : candidate.kind() == NativeKind.DENSE ? WEIGHT_DENSE : WEIGHT_STANDARD;
@@ -110,14 +109,14 @@ public final class SharedOilSandRows {
         return row == null ? List.of() : List.of(row);
     }
 
-    static List<Recipe> hostRows(ItemStack input, Collection<Recipe> independent) {
+    static List<Recipe> hostRows(ItemStack input, RecipeMap map) {
         var rows = new ArrayList<Recipe>();
         OreBlock block = (OreBlock) ((BlockItem) input.getItem()).getBlock();
         for (OreHostStone host : OreHostStone.values()) {
             HostProfile profile = hostProfile(host.id());
             if (profile == null) continue;
             ItemStack ore = OreBlock.withStone(input.copy(), block.stateFor(host));
-            if (coveredByIndependent(independent, ore)) continue;
+            if (coveredByIndependent(map, ore)) continue;
             Recipe row = make(
                     ore,
                     new Request(profile.prefixWeight(), profile.byproducts()),

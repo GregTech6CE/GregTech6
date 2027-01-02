@@ -344,6 +344,14 @@ public final class ArcWelderTests {
                 fallbackCo2 != null && fallbackCo2.fluidInputs[0].fluid() == co2.fluid(),
                 "insufficient inert gas falls back to CO2 when CO2 is also available");
 
+        var plates = List.of(GTItems.getStack(MaterialPrefix.plate, steel, 2), tag2);
+        var mixed = find(arc, plates, List.of(argon.withAmount(10), helium.withAmount(10), co2.withAmount(50)));
+        var split = find(arc, plates, List.of(argon.withAmount(10), argon.withAmount(10), co2.withAmount(50)));
+        helper.assertTrue(mixed != null && mixed.fluidInputs[0].fluid() == co2.fluid(),
+                "two different 10 mB gases cannot mask a complete CO2 charge: " + mixed);
+        helper.assertTrue(split != null && split.matchesFluidInput(0, argon) && split.fluidInputs[0].amount() == 20,
+                "two 10 mB argon tanks still take precedence over CO2: " + split);
+
         var markedPlate = GTItems.getStack(MaterialPrefix.plate, steel, 2);
         gregtech.bridge.stack.StackData.putBoolean(markedPlate, "marked", true);
         helper.assertTrue(!fallbackCo2.matchesItemInput(0, markedPlate),

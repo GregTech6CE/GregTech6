@@ -16,6 +16,7 @@ import static org.mockito.Mockito.withSettings;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.content.blockentity.machine.KineticRotationEngineBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.FluidAmount;
@@ -155,21 +156,26 @@ class EnergySettlementTest {
         runtime.seal();
         runtime.attach();
         var water = FluidAmount.of(Fluids.WATER, 1000);
-        var map = mock(RecipeMap.class);
-        var recipe = new Recipe(null, null, null, new FluidAmount[] {water}, null, 1, -32, 0);
-        when(map.fluidInputCandidates(any())).thenReturn(List.of(recipe));
-        var tanks = new MachineTanks(1, 0, 4_000_000_000L, 0, fluid -> true, () -> {});
-        var tank = tanks.inputs()[0];
-        tank.setFluid(water.withAmount(3_000_000_000L));
-        var output = new EnergyBuffer(runtime.context());
-        var fuel = new FuelCycle(runtime.context(), map, 10000, tanks, output);
-        runtime.serverTick(level, ignored -> fuel.burn(32, false));
-        assertEquals(32, output.stored());
-        assertEquals(water.withAmount(2_999_999_000L), tank.getFluid());
+        var map = new RecipeMap(RecipeMapSpec.builder("test.long_tank", "Fuel", "test")
+                .fluids(1, 0, 1)
+                .build());
+        try {
+            var recipe = map.addRecipe(new Recipe(null, null, null, new FluidAmount[] {water}, null, 1, -32, 0));
+            var tanks = new MachineTanks(1, 0, 4_000_000_000L, 0, fluid -> true, () -> {});
+            var tank = tanks.inputs()[0];
+            tank.setFluid(water.withAmount(3_000_000_000L));
+            var output = new EnergyBuffer(runtime.context());
+            var fuel = new FuelCycle(runtime.context(), map, 10000, tanks, output);
+            runtime.serverTick(level, ignored -> fuel.burn(32, false));
+            assertEquals(32, output.stored());
+            assertEquals(water.withAmount(2_999_999_000L), tank.getFluid());
 
-        recipe.withPresenceFluidInputs(0);
-        runtime.serverTick(level, ignored -> fuel.burn(32, false));
-        assertEquals(32, output.stored());
-        assertEquals(water.withAmount(2_999_999_000L), tank.getFluid());
+            recipe.withPresenceFluidInputs(0);
+            runtime.serverTick(level, ignored -> fuel.burn(32, false));
+            assertEquals(32, output.stored());
+            assertEquals(water.withAmount(2_999_999_000L), tank.getFluid());
+        } finally {
+            RecipeMap.unregister(map);
+        }
     }
 }

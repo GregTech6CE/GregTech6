@@ -7,6 +7,7 @@ import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
+import gregtech.content.tool.AnvilWorkInputs;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ItemDelivery;
 import gregtech.engine.recipe.*;
@@ -406,50 +407,18 @@ public final class MaterialAnvilBlockEntity extends MachineBlockEntity
         return match == null ? 0 : match.baseWear();
     }
 
-    /**
-     * Shared candidate-narrowed recipe selector for both pre-strike demand checks and actual hammer
-     * strikes. Uses {@link RecipeMap#admissionCandidates} instead of scanning all rows while
-     * preserving mirrored workpieces, empty-slot markers, catalysts, and output backpressure.
-     */
+    /** The map ranks rows; the anvil additionally requires distinct, possibly mirrored work areas. */
     @Nullable
     private AnvilMatch findMatchingRecipe(AnvilRules.Surface surface, long budget, boolean checkOutputSpace) {
         if (durability == 0 || (work[0].isEmpty() && work[1].isEmpty())) return null;
-        RecipeMap map = recipeMapFor(surface);
-        if (work[0].isEmpty()) {
-            return matchCandidates(map.admissionCandidates(work[1]), null, budget, checkOutputSpace);
-        }
-        List<Recipe> first = map.admissionCandidates(work[0]);
-        AnvilMatch match = matchCandidates(first, null, budget, checkOutputSpace);
-        if (match != null || work[1].isEmpty() || StackCompat.sameItem(work[0], work[1])) {
-            return match;
-        }
-        return matchCandidates(map.admissionCandidates(work[1]), first, budget, checkOutputSpace);
-    }
-
-    @Nullable
-    private AnvilMatch matchCandidates(
-            List<Recipe> candidates, @Nullable List<Recipe> alreadyChecked, long budget, boolean checkOutputSpace) {
-        for (Recipe recipe : candidates) {
-            if (alreadyChecked != null && containsIdentity(alreadyChecked, recipe)) continue;
-            if (!recipe.enabled
-                    || recipe.fakeRecipe
-                    || recipe.fluidInputs.length != 0
-                    || recipe.fluidOutputs.length != 0) continue;
+        return recipeMapFor(surface).planStaticRecipe(List.of(work), List.of(), recipe -> {
+            if (recipe.fluidInputs.length != 0 || recipe.fluidOutputs.length != 0) return null;
             long baseWear = AnvilRules.wear(recipe.energyPerTick, recipe.durationTicks, 0, 0);
-            if (baseWear > budget) continue;
-            ItemStack[] remaining = consume(recipe);
-            if (remaining == null) continue;
-            if (checkOutputSpace && !canFitOutputs(recipe)) continue;
+            if (baseWear > budget) return null;
+            ItemStack[] remaining = AnvilWorkInputs.consume(work, recipe);
+            if (remaining == null || checkOutputSpace && !canFitOutputs(recipe)) return null;
             return new AnvilMatch(recipe, remaining, baseWear);
-        }
-        return null;
-    }
-
-    private static boolean containsIdentity(List<Recipe> list, Recipe target) {
-        for (int i = 0, size = list.size(); i < size; i++) {
-            if (list.get(i) == target) return true;
-        }
-        return false;
+        });
     }
 
     private static RecipeMap recipeMapFor(AnvilRules.Surface surface) {
@@ -575,10 +544,6 @@ public final class MaterialAnvilBlockEntity extends MachineBlockEntity
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeWithoutMetadata(tag, lookup);
-    }
-
-    private ItemStack[] consume(Recipe recipe) {
-        return gregtech.content.tool.AnvilWorkInputs.consume(work, recipe);
     }
 
     private void give(Player player, ItemStack item) {
