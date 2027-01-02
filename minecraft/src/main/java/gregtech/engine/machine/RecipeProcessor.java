@@ -294,7 +294,10 @@ public final class RecipeProcessor {
         totalWork = evaluation.cost().totalWork();
         displayFluidOutputs = evaluation.recipe().fluidOutputs;
         pendingOutputs = MachineWorkOutputs.roll(
-                evaluation.recipe(), evaluation.parallel(), owner.getLevel().random::nextInt, spec.exclusiveOutputs());
+                evaluation.recipe(),
+                evaluation.parallel(),
+                owner.getLevel().getRandom()::nextInt,
+                spec.exclusiveOutputs());
         inventory.applyRemainingItems(remaining.items());
         inventory.consumeFluids(fluids, remaining.fluids(), evaluation.outputTanks());
         parallel = evaluation.parallel();

@@ -107,8 +107,18 @@ public final class SharedOreSiftingRows {
         }
     }
 
+    @FunctionalInterface
+    interface FormStackResolver {
+        ItemStack resolve(MaterialPrefix prefix, GTMaterial material, int count);
+    }
+
     static ItemStack genericOutput(GenericOutput rule, GTMaterial material, ItemStack ordinaryGem) {
-        ItemStack stack = GTItems.getStack(rule.prefix(), material, rule.count());
+        return genericOutput(rule, material, ordinaryGem, GTItems::getStack);
+    }
+
+    static ItemStack genericOutput(
+            GenericOutput rule, GTMaterial material, ItemStack ordinaryGem, FormStackResolver resolver) {
+        ItemStack stack = resolver.resolve(rule.prefix(), material, rule.count());
         if (stack.isEmpty() && rule.fallbackGemCount() > 0) return ordinaryGem.copyWithCount(rule.fallbackGemCount());
         return stack;
     }

@@ -9,8 +9,6 @@ import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.Materials;
-import gregtech.content.recipe.SourceOreSiftingRules.GenericOutput;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
@@ -18,7 +16,6 @@ import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.event.MaterialWashingHandler;
 import gregtech.testcompat.TestGameCompat;
@@ -93,19 +90,6 @@ public final class MaterialProcessingRecipeTests {
         for (String external : List.of("Aluminium", "Uranium", "Cobalt")) {
             assertRawBlockRoundTrip(helper, external, false);
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline")
-    public static void sifterUsesDeclaredFormAndCountBeforeGemFallback(GameTestHelper helper) {
-        var material = Materials.Apatite;
-        var gem = GTItems.getStack(MaterialPrefix.gem, material);
-        var fines = SharedOreSiftingRows.genericOutput(new GenericOutput(MaterialPrefix.dustTiny, 3, 0), material, gem);
-        helper.assertTrue(!fines.isEmpty() && ItemStack.matches(fines, GTItems.getStack(MaterialPrefix.dustTiny, material, 3)),
-                "sifter must preserve the three tiny dusts from the rule, got " + fines);
-        var fallback = SharedOreSiftingRows.genericOutput(new GenericOutput(MaterialPrefix.gemFlawless, 1, 2), material, gem);
-        helper.assertTrue(!fallback.isEmpty() && ItemStack.matches(fallback, gem.copyWithCount(2)) && gem.getCount() == 1,
-                "missing gem grade must use the declared fallback without changing the sample, got " + fallback);
         helper.succeed();
     }
 
@@ -408,13 +392,6 @@ public final class MaterialProcessingRecipeTests {
         helper.assertTrue(ItemStack.matches(result, cooked), family + " smoking produced " + result + " instead of " + cooked);
         helper.assertTrue(!TestRecipeCompat.hasCookingRecipe(manager, RecipeType.BLASTING, raw, level),
                 family + " dust must not match a blasting recipe");
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void fierySteelDefaultsToABlazeHandle(GameTestHelper helper) {
-        helper.assertTrue(GTToolHelper.defaultHandle(GTMaterialRegistry.get("FierySteel")) == GTMaterialRegistry.get("Blaze"),
-                "FierySteel tools require a blaze handle");
-        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)

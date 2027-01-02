@@ -32,6 +32,16 @@ class OriginalToolMaterialsTest {
     }
 
     @Test
+    void fierySteelDefaultsToABlazeHandle() {
+        MaterialTestFixture.ensureInitialized();
+        assertEquals(
+                GTMaterialRegistry.get("Blaze"),
+                OriginalToolMaterials.defaultHandle(GTMaterialRegistry.get("FierySteel")));
+        assertEquals(
+                GTMaterialRegistry.get("Wood"), OriginalToolMaterials.defaultHandle(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
     void singleUseStrikersDoNotInheritTheStoneToolDurabilityFallback() {
         MaterialTestFixture.ensureInitialized();
         var tinder = ToolDefinition.FLINT_AND_TINDER;

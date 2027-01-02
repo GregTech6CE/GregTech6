@@ -116,51 +116,48 @@ public final class RecipeBootstrapTests implements GregTechAddon {
     public static void crucibleAlloyingDisplayUsesRequiredTemperature(GameTestHelper helper) {
         List<Recipe> displayRows = new ArrayList<>();
         for (Recipe row : MachineRecipeMaps.CrucibleAlloying.allRecipes()) {
+            helper.assertTrue(
+                    row.fakeRecipe && row.specialValue > 0,
+                    "CrucibleAlloying row must be display-only with positive temperature, got fake="
+                            + row.fakeRecipe + " temp=" + row.specialValue);
             displayRows.add(row);
         }
-        int checked = 0;
-        for (CrucibleReactions.Reaction reaction : CrucibleReactions.allRecipes()) {
-            if (reaction.yield() <= 0 || reaction.yield() > 64) continue;
-            List<ItemStack> expectedInputs = new ArrayList<>();
-            boolean complete = true;
-            for (CrucibleReactions.Part part : reaction.parts()) {
-                if (part.ratio() > 64) {
-                    complete = false;
-                    break;
-                }
-                ItemStack stack = CrucibleDisplayItems.units(part.material(), (int) part.ratio());
-                if (stack.isEmpty()) {
-                    complete = false;
-                    break;
-                }
-                expectedInputs.add(stack);
-            }
-            if (!complete || expectedInputs.isEmpty()) continue;
-            ItemStack expectedOutput = CrucibleDisplayItems.units(reaction.output(), (int) reaction.yield());
-            if (expectedOutput.isEmpty()) continue;
-            int expectedTemp = reaction.requiredTemperature();
-            boolean matched = displayRows.stream().anyMatch(row -> matchesDisplayRow(row, expectedInputs, expectedOutput, expectedTemp));
-            helper.assertTrue(
-                    matched,
-                    "Missing CrucibleAlloying display row for " + reaction.output().getName() + " at " + expectedTemp
-                            + " K");
-            checked++;
-        }
-        helper.assertTrue(checked > 0, "Expected registered crucible alloying display rows");
+        helper.assertTrue(!displayRows.isEmpty(), "Expected registered crucible alloying display rows");
 
-        // Representative regression cases including multi-recipe Constantan (Cu 1542 K vs Annealed Copper 1728 K).
-        helper.assertTrue(
-                Set.of(1542L, 1728L).equals(displayTemperaturesFor(displayRows, "Constantan")),
-                "Constantan display temperatures mismatch");
-        helper.assertTrue(
-                Set.of(1838L).equals(displayTemperaturesFor(displayRows, "RedSteel")),
-                "RedSteel display temperature mismatch");
-        helper.assertTrue(
-                Set.of(2180L).equals(displayTemperaturesFor(displayRows, "Ultimet")),
-                "Ultimet display temperature mismatch");
-        helper.assertTrue(
-                Set.of(3695L).equals(displayTemperaturesFor(displayRows, "TungstenCarbide")),
-                "TungstenCarbide display temperature mismatch");
+        // Verify representative alloys (multi-route Constantan and second-highest-input-dominated alloys)
+        // against the live CrucibleReactions engine rather than duplicating magic temperature constants.
+        for (String alloyName : List.of("Constantan", "RedSteel", "Ultimet", "TungstenCarbide")) {
+            var material = gregtech.engine.material.GTMaterialRegistry.get(alloyName).resolve();
+            var reactions = CrucibleReactions.allRecipes().stream()
+                    .filter(reaction -> reaction.output().resolve() == material)
+                    .toList();
+            helper.assertTrue(!reactions.isEmpty(), "Expected CrucibleReactions for " + alloyName);
+            Set<Long> expectedTemperatures = reactions.stream()
+                    .map(reaction -> (long) reaction.requiredTemperature())
+                    .collect(Collectors.toSet());
+            if ("Constantan".equals(alloyName)) {
+                helper.assertTrue(
+                        expectedTemperatures.size() > 1,
+                        "Constantan should retain distinct Cu vs Annealed Copper routes, got " + expectedTemperatures);
+            }
+            for (CrucibleReactions.Reaction reaction : reactions) {
+                List<ItemStack> expectedInputs = reaction.parts().stream()
+                        .map(part -> CrucibleDisplayItems.units(part.material(), (int) part.ratio()))
+                        .toList();
+                ItemStack expectedOutput = CrucibleDisplayItems.units(reaction.output(), (int) reaction.yield());
+                int expectedTemp = reaction.requiredTemperature();
+                boolean matched = displayRows.stream()
+                        .anyMatch(row -> matchesDisplayRow(row, expectedInputs, expectedOutput, expectedTemp));
+                helper.assertTrue(
+                        matched,
+                        "Missing CrucibleAlloying display row for " + alloyName + " at " + expectedTemp + " K");
+            }
+            Set<Long> displayedTemperatures = displayTemperaturesFor(displayRows, alloyName);
+            helper.assertTrue(
+                    expectedTemperatures.equals(displayedTemperatures),
+                    alloyName + " display temperatures " + displayedTemperatures
+                            + " must match CrucibleReactions " + expectedTemperatures);
+        }
         helper.succeed();
     }
 

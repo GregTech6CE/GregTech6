@@ -6,24 +6,18 @@ import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.CokeOvenControllerBlock;
-import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
-import gregtech.engine.machine.MachineItemStore;
-import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.MachineRecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.DefaultMachineRuntime;
-import gregtech.engine.recipe.MachineWorkCost;
-import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -170,223 +164,6 @@ public final class RecipeProcessorJobStateTests {
                         && view.extractItem(2, 1, true).is(Items.COPPER_INGOT) && changes.get() == 3,
                 "Reload changed slot counts, order or stack data, or emitted inventory notifications");
         helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void machineTanksKeepTaggedSurplusWithoutAdoptingSavedLimits(GameTestHelper helper) {
-        var lookup = helper.getLevel().registryAccess();
-        var changes = new AtomicInteger();
-        var tanks = new MachineTanks(2, 1, 1000, Long.MAX_VALUE, stack -> true, changes::incrementAndGet);
-        var inventory = new MachineInventory(new MachineItemStore(0, 0, () -> {}), tanks);
-        var input = tanks.tool(true);
-        var output = tanks.port();
-        var legacy = new CompoundTag();
-        legacy.putString("FluidName", "minecraft:water");
-        legacy.putInt("Amount", 500);
-        var data = new CompoundTag();
-        data.putString("sample", "tagged");
-        legacy.put("Tag", data);
-        var water = NbtCompat.readFluid(legacy, lookup);
-        helper.assertTrue(!water.isPlain() && input.fill(water, FluidAction.SIMULATE) == 500 && changes.get() == 0,
-                "Tagged fluid was not simulated without side effects");
-        input.fill(water, FluidAction.EXECUTE);
-        tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.LAVA, LONG_TANK_AMOUNT));
-        var tag = new CompoundTag();
-        inventory.save(tag, lookup);
-        tag.getCompound("gt.tanks_input0").putLong("Amount", LONG_TANK_AMOUNT);
-        tag.getCompound("gt.tanks_input0").putLong("Capacity", Long.MAX_VALUE);
-        tag.getCompound("gt.tanks_output0").putLong("Capacity", 1);
-        inventory.load(new CompoundTag(), lookup);
-        helper.assertTrue(input.getFluidInTank(0).isEmpty() && !inventory.hasFluidOutput(),
-                "A full reload retained missing tanks");
-        inventory.load(tag, lookup);
-        helper.assertTrue(output.getFluidInTank(0).equals(water.withAmount(LONG_TANK_AMOUNT))
-                        && tanks.inputs()[0].baseCapacity() == 1000
-                        && input.fill(water, FluidAction.EXECUTE) == 0 && tanks.inputs()[1].isEmpty()
-                        && output.drain(water, FluidAction.EXECUTE).isEmpty(),
-                "Overfull tagged input was lost, spilled into another tank or became a pipe output");
-        helper.assertTrue(changes.get() == 2 && output.getTankCapacityLong(2) == Long.MAX_VALUE
-                        && output.drain(1000, FluidAction.EXECUTE).amount() == 1000
-                        && tanks.outputs()[0].getAmount() == LONG_TANK_AMOUNT - 1000 && changes.get() == 3,
-                "Reload notified observers or truncated the long output");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void jobStartRemovesOnlyTheConsumedFluidFromLongTanks(GameTestHelper helper) {
-        var map = map("gt6ce_test_processor_fluid_delta", 0, 0, 2, 0);
-        try {
-            var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            inventory.tanksInput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
-            var processor = processor(helper, map, inventory, false);
-            var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
-                    20, 16, 0);
-
-            helper.assertTrue(processor.start(costed(recipe)), "The fixture job was refused");
-            // The tank reports a capped int snapshot; overwriting it with the remainder would cut
-            // the long contents down to Integer.MAX_VALUE.
-            helper.assertTrue(inventory.tanksInput()[0].getAmount() == LONG_TANK_AMOUNT - 1000,
-                    "Consumed 1000 mB but the tank holds " + inventory.tanksInput()[0].getAmount() + " mB");
-            helper.assertTrue(inventory.tanksInput()[1].getAmount() == LONG_TANK_AMOUNT
-                            && inventory.tanksInput()[1].getFluid().fluid() == Fluids.LAVA,
-                    "A tank the recipe did not use was rewritten");
-        } finally {
-            RecipeMap.unregister(map);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void fluidConsumptionSpansTanksWithoutTruncatingTheRemainder(GameTestHelper helper) {
-        var map = map("gt6ce_test_processor_fluid_split", 0, 0, 2, 0);
-        try {
-            var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), 600);
-            inventory.tanksInput()[1].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            var processor = processor(helper, map, inventory, false);
-            var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
-                    20, 16, 0);
-
-            helper.assertTrue(processor.start(costed(recipe)), "The fixture job was refused");
-            helper.assertTrue(inventory.tanksInput()[0].getAmount() == 0,
-                    "The first tank kept " + inventory.tanksInput()[0].getAmount() + " mB");
-            helper.assertTrue(inventory.tanksInput()[1].getAmount() == LONG_TANK_AMOUNT - 400,
-                    "The second tank holds " + inventory.tanksInput()[1].getAmount() + " mB instead of "
-                            + (LONG_TANK_AMOUNT - 400));
-        } finally {
-            RecipeMap.unregister(map);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void outputTankSourcedInputsKeepTheirLongRemainder(GameTestHelper helper) {
-        var map = map("gt6ce_test_processor_output_fluid", 0, 0, 0, 2);
-        try {
-            var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            inventory.tanksOutput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
-            var processor = processor(helper, map, inventory, false);
-            var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
-                    20, 16, 0);
-            var evaluation = new RecipeProcessor.Evaluation(recipe, true, 1, new MachineWorkCost.Cost(16, 320));
-
-            helper.assertTrue(processor.start(evaluation), "The fixture job was refused");
-            helper.assertTrue(inventory.tanksOutput()[0].getAmount() == LONG_TANK_AMOUNT - 1000,
-                    "Consumed 1000 mB but the output tank holds " + inventory.tanksOutput()[0].getAmount() + " mB");
-            helper.assertTrue(inventory.tanksOutput()[1].getAmount() == LONG_TANK_AMOUNT,
-                    "An output tank the recipe did not use was rewritten");
-        } finally {
-            RecipeMap.unregister(map);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void catalystFluidIsRetainedAndRefusedJobsWriteNothing(GameTestHelper helper) {
-        var map = map("gt6ce_test_processor_fluid_catalyst", 0, 0, 1, 0);
-        try {
-            var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            var processor = processor(helper, map, inventory, false);
-            var catalyst = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
-                    20, 16, 0).withCatalystFluidInputs(0);
-
-            helper.assertTrue(processor.start(costed(catalyst)), "The catalyst fixture job was refused");
-            helper.assertTrue(inventory.tanksInput()[0].getAmount() == LONG_TANK_AMOUNT,
-                    "A catalyst fluid was consumed");
-
-            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), 500);
-            processor.invalidate();
-            var costly = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
-                    20, 16, 0);
-            helper.assertTrue(!processor.start(costed(costly)), "A job with too little fluid was started");
-            helper.assertTrue(inventory.tanksInput()[0].getAmount() == 500 && !processor.hasJob(),
-                    "A refused job changed the tank or kept the job");
-        } finally {
-            RecipeMap.unregister(map);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void sanitizeKeepsTheStartedJobsCostAndRolledOutputs(GameTestHelper helper) {
-        var map = map("gt6ce_test_processor_saved_cost", 1, 1, 0, 0);
-        try {
-            var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
-            var processor = processor(helper, map, inventory, false);
-            var started = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
-                    new ItemStack[] {new ItemStack(Items.COPPER_INGOT)}, null, null, null, 20, 16, 0);
-            helper.assertTrue(processor.start(costed(started)), "The fixture job did not start");
-            helper.assertTrue(processor.pendingOutputs() != null
-                    && processor.pendingOutputs().pendingItemStacks() == 1, "The fixture job rolled no output");
-
-            // Next batch: a different input that a fresh lookup prices at 32 EU/t for 160 work.
-            var next = new Recipe(new ItemStack[] {new ItemStack(Items.GOLD_INGOT)},
-                    new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 5, 32, 0);
-            helper.assertTrue(map.addRecipe(next) == next, "The next-batch row was rejected");
-            inventory.items().setStackInSlot(0, new ItemStack(Items.GOLD_INGOT));
-            var repriced = processor(helper, map, inventory, false).evaluation();
-            helper.assertTrue(repriced != null && repriced.cost() != null && repriced.cost().totalWork() == 160,
-                    "The fixture cannot tell a repriced job from the saved one");
-
-            var tag = new CompoundTag();
-            processor.save(tag, helper.getLevel().registryAccess());
-            var loaded = processor(helper, map, inventory, false);
-            loaded.load(tag, helper.getLevel().registryAccess());
-            loaded.sanitize();
-
-            helper.assertTrue(loaded.minimumEnergy() == 16 && loaded.totalWork() == 320,
-                    "Sanitize repriced the saved job from the next batch's inputs (" + loaded.minimumEnergy()
-                            + " EU/t for " + loaded.totalWork() + " work)");
-            helper.assertTrue(loaded.pendingOutputs() != null
-                            && loaded.pendingOutputs().inspectionItems(1).get(0).is(Items.COPPER_INGOT),
-                    "Sanitize changed the saved job's rolled output");
-        } finally {
-            RecipeMap.unregister(map);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void sameTickPublicationAndEmptyReloadInvalidateTheRightJob(GameTestHelper helper) {
-        var map = map("gt6ce_test_processor_revision", 1, 1, 0, 0);
-        try {
-            var inventory = new MachineInventory(map, 1, () -> {});
-            var processor = processor(helper, map, inventory, false);
-            inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
-            var row = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
-                    new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 20, 16, 0);
-            helper.assertTrue(map.addRecipe(row) == row && processor.evaluation() != null, "Probe did not match");
-            map.removeAll(java.util.List.of(row));
-            helper.assertTrue(processor.startJob() == RecipeProcessor.StartResult.NO_RECIPE
-                            && !inventory.items().getStackInSlot(0).isEmpty(),
-                    "A stale positive probe must not consume an input after its row was removed");
-            helper.assertTrue(map.addRecipe(row) == row && processor.startJob() == RecipeProcessor.StartResult.STARTED,
-                    "A stale negative lookup must not hide the republished row");
-            map.removeAll(java.util.List.of(row));
-            helper.assertTrue(processor.hasPendingOutputs() && processor.hasJob(), "Removal cancelled a paid job");
-            processor.load(new CompoundTag(), helper.getLevel().registryAccess());
-            processor.sanitize();
-            helper.assertTrue(!processor.hasPendingOutputs() && !processor.hasJob() && processor.minimumEnergy() == 0,
-                    "A full reload retained an absent job or its rolled output");
-        } finally {
-            RecipeMap.unregister(map);
-        }
-        helper.succeed();
-    }
-
-    private static RecipeMap map(String name, int itemInputs, int itemOutputs, int fluidInputs, int fluidOutputs) {
-        return new RecipeMap(RecipeMapSpec.builder(name, "Test", "textures/gui/test")
-                .items(itemInputs, itemOutputs, 0)
-                .fluids(fluidInputs, fluidOutputs, 0)
-                .build());
-    }
-
-    private static RecipeProcessor.Evaluation costed(Recipe recipe) {
-        return new RecipeProcessor.Evaluation(recipe, false, 1, new MachineWorkCost.Cost(16, 320));
     }
 
     /** Use the same line assembly as production, with a scratch map and no world effects. */

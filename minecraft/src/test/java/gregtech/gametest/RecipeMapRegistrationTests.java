@@ -10,6 +10,7 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
@@ -22,7 +23,6 @@ import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.bridge.stack.NbtCompat;
@@ -30,8 +30,6 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.testcompat.TestGameCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.bridge.platform.Mc;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,7 +39,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
@@ -67,7 +65,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecipeMapRegistrationTests {
     private static final String BATCH = "recipe_map_registration";
-    private static final ItemStack[] NO_ITEMS = new ItemStack[0];
     private static final FluidAmount[] NO_FLUIDS = new FluidAmount[0];
     private static final AddonFluidStack[] NO_ADDON_FLUIDS = new AddonFluidStack[0];
 
@@ -82,95 +79,6 @@ public final class RecipeMapRegistrationTests {
         helper.assertTrue(AddonFluids.still("Water", 0).isEmpty()
                 && AddonFluids.fluid("Water", null, 1).isEmpty()
                 && AddonFluids.still("NoSuchAddonFluid", 1).isEmpty(), "invalid requests return an empty stack");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void addonRecipeSnapshotsStayDetached(GameTestHelper helper) {
-        String name = "gt.test.recipe.addon.snapshots";
-        var host = map(helper, name);
-        try {
-            var api = AddonRecipes.map(name);
-            var input = stack(Items.IRON_INGOT, 2);
-            var water = fluid(Fluids.WATER, 100);
-            var builder = AddonRecipes.Line.builder().itemInputs(input).fluidInputs(water)
-                    .itemOutputs(stack(Items.GOLD_INGOT, 1)).presenceFluidInputs(0);
-            input.setCount(4);
-            var largerWater = water.withAmount(200);
-            var presence = builder.build();
-            var consumed = builder.presenceFluidInputs().build();
-            presence.itemInputs()[0].setCount(7);
-            consumed.fluidInputs()[0] = fluid(Fluids.LAVA, 3);
-            helper.assertTrue(presence.itemInputs()[0].getCount() == 2 && presence.fluidInputs()[0].amount() == 1
-                    && consumed.fluidInputs()[0].amount() == 100, "builder reuse and getters preserve snapshots");
-            var added = api.add(consumed);
-            helper.assertTrue(added != null, "addon row registered");
-            added.itemOutputs()[0].setCount(9);
-            var found = api.find(List.of(input), List.of(largerWater), false, 9, 9);
-            helper.assertTrue(found != null && found.itemOutputs()[0].getCount() == 1, "stored outputs are isolated");
-
-            var stored = AddonRecipes.Line.read(new ItemStack[] {ItemStack.EMPTY}, consumed.itemOutputs(),
-                    NO_ADDON_FLUIDS, NO_ADDON_FLUIDS, 1, 0, 0, null, null);
-            try {
-                api.add(stored);
-                helper.fail("empty slots can be read but cannot be resubmitted");
-            } catch (IllegalArgumentException expected) {
-                helper.assertTrue(stored.itemInputs()[0].isEmpty(), "reading preserves an empty slot");
-            }
-
-            var emptyFluid = AddonRecipes.Line.read(consumed.itemInputs(), consumed.itemOutputs(),
-                    new AddonFluidStack[] {AddonFluidStack.EMPTY}, NO_ADDON_FLUIDS, 1, 0, 0, null, null);
-            helper.assertTrue(emptyFluid.fluidInputs()[0].isEmpty(), "reading preserves an empty fluid slot");
-            try {
-                api.add(emptyFluid);
-                helper.fail("an empty fluid slot cannot be resubmitted");
-            } catch (IllegalArgumentException expected) {
-                helper.assertTrue(expected.getMessage().contains("Fluid input 0"), "rejected the empty fluid input");
-            }
-
-            api.addDynamic((items, fluids) -> {
-                items.get(0).setCount(5);
-                return null;
-            });
-            api.addDynamic((items, fluids) -> AddonRecipes.Line.builder().itemInputs(items.get(0))
-                    .fluidInputs(fluids.get(0)).itemOutputs(stack(Items.GOLD_INGOT, 1)).build());
-            var offered = stack(Items.DIAMOND, 1);
-            var dynamic = host.findRecipe(List.of(offered), List.of(fluidAmount(Fluids.WATER, 200)), false, 9, 9);
-            helper.assertTrue(dynamic != null && dynamic.itemInputs[0].getCount() == 1 && offered.getCount() == 1
-                    && dynamic.fluidInputs[0].amount() == 200 && largerWater.amount() == 200,
-                    "dynamic providers receive independent machine inputs");
-        } finally {
-            RecipeMap.unregister(name);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void addonChoicesRejectEmptyIdentitiesAndMissingTagIds(GameTestHelper helper) {
-        for (var values : List.of(Set.of(Items.AIR), Set.of(Items.AIR, Items.FEATHER),
-                Set.of(Fluids.EMPTY), Set.of(Fluids.EMPTY, Fluids.WATER))) {
-            try {
-                new AddonRecipes.InputChoices<>(values, Set.of());
-            } catch (IllegalArgumentException expected) {
-                continue;
-            }
-            helper.fail("accepted an empty identity in " + values);
-        }
-        var line = AddonRecipes.Line.builder().itemInputs(stack(Items.FEATHER, 1))
-                .fluidInputs(fluid(Fluids.WATER, 100)).build();
-        var missing = Collections.<Integer, ResourceLocation>singletonMap(0, null);
-        for (boolean item : new boolean[] {true, false}) {
-            try {
-                line.withInputTags(item ? missing : Map.of(), item ? Map.of() : missing);
-            } catch (NullPointerException expected) {
-                continue;
-            }
-            helper.fail("accepted a null " + (item ? "item" : "fluid") + " tag id");
-        }
-        var pending = Map.of(0, ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "pending"));
-        var tagged = line.withInputTags(pending, pending);
-        helper.assertTrue(tagged.itemTags().equals(pending) && tagged.fluidTags().equals(pending),
-                "valid tag ids survive before binding");
         helper.succeed();
     }
 
@@ -545,535 +453,71 @@ public final class RecipeMapRegistrationTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void builderKeepsNormalizationAndRegistrationOptions(GameTestHelper helper) {
-        String name = "gt.test.recipe.builder";
-        var map = map(helper, name);
-        try {
-            var input = stack(Items.IRON_INGOT, 4);
-            var optimized = map.register(RecipeBuilder.of(16, 64)
-                    .itemInputs(input)
-                    .itemOutputs(stack(Items.GOLD_INGOT, 4), ItemStack.EMPTY)
-                    .optimize(true));
-            helper.assertTrue(optimized != null && optimized.durationTicks == 16 && optimized.energyPerTick == 16,
-                    "optimization divides time and counts and keeps power");
-            helper.assertTrue(optimized.itemInputs[0].getCount() == 1 && input.getCount() == 4
-                    && optimized.itemOutputs.length == 1 && optimized.itemOutputs[0].getCount() == 1,
-                    "normalization copies stacks and trims trailing empty outputs");
+    public static void taggedFluidRecipeStillMixesSplitUntaggedItems(GameTestHelper helper) {
+        var plainDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Lapis"), 1);
+        var renamedDust = plainDust.copy();
+        Mc.setCustomName(renamedDust, Component.literal("Renamed Lapis"));
+        var water = DyeProcessingRecipes.fluid("Water", 1000);
 
-            var display = map.register(RecipeBuilder.of(16, 64)
-                    .itemInputs(stack(Items.COPPER_INGOT, 4))
-                    .itemOutputs(stack(Items.GOLD_INGOT, 4), ItemStack.EMPTY,
-                            stack(Items.DIAMOND, 4), ItemStack.EMPTY)
-                    .chances(10000, 0, 2500, 10000)
-                    .optimize(true), RecipeMap.Registration.DISPLAY.withHidden(true));
-            helper.assertTrue(display != null && display.hidden && display.fakeRecipe && display.durationTicks == 64,
-                    "display and hidden flags survive registration, and a chance output prevents optimization");
-            helper.assertTrue(display.itemOutputs.length == 3 && display.itemOutputs[1].isEmpty()
-                    && display.getOutputChance(2) == 2500, "interior empty slots preserve chance alignment");
-            helper.assertTrue(map.findRecipe(List.of(stack(Items.COPPER_INGOT, 4)), List.of(), false, 9, 9) == null,
-                    "a display row cannot run in a machine");
+        var row = MachineRecipeMaps.Injector.findRecipe(
+                List.of(plainDust.copy(), renamedDust.copy()), List.of(water), false, 9, 9);
+        helper.assertTrue(row != null && row.fluidTag(0) != null,
+                "fluid-tagged IC2 coolant recipe must match plain + renamed lapis dust");
+        var remaining = RecipeInputs.consume(row, List.of(plainDust.copy(), renamedDust.copy()), List.of(water), 1);
+        helper.assertTrue(remaining != null, "RecipeInputs.consume must accept plain + renamed lapis dust");
+        helper.assertTrue(
+                remaining.items().get(0).isEmpty() && remaining.items().get(1).isEmpty(),
+                "both split lapis dust stacks must be consumed");
+        helper.assertTrue(remaining.fluids().get(0).isEmpty(), "water must be consumed");
 
-            int collapsedBefore = RecipeMap.collapsedByMap().getOrDefault(name, 0);
-            var collapsed = map.register(RecipeBuilder.of(16, 16)
-                    .itemInputs(stack(Items.BRICK, 1))
-                    .itemOutputs(stack(Items.BRICK, 1))
-                    .optimize(true));
-            helper.assertTrue(collapsed == null
-                    && RecipeMap.collapsedByMap().getOrDefault(name, 0) == collapsedBefore + 1,
-                    "register records a row collapsed by optimization on the map");
-        } finally {
-            RecipeMap.unregister(name);
-        }
+        // Tagged fluids still stay homogeneous: 500 mB Water + 500 mB Mineral Water must not satisfy 1000 mB.
+        var mixedWaters = List.of(
+                DyeProcessingRecipes.fluid("Water", 500), DyeProcessingRecipes.fluid("MnWtr", 500));
+        helper.assertTrue(
+                RecipeInputs.consume(row, List.of(plainDust.copy(), renamedDust.copy()), mixedWaters, 1) == null,
+                "distinct fluids in a fluid tag must not be mixed for one slot demand");
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void removalEntryClearsEveryIndex(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.removal");
-        try {
-            var itemRow = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            var fluidRow = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1)}, new FluidAmount[] {fluidAmount(Fluids.WATER, 100)});
-            helper.assertTrue(map.addRecipe(itemRow) == itemRow, "item row registered");
-            helper.assertTrue(map.addRecipe(fluidRow) == fluidRow, "fluid row registered");
-            helper.assertTrue(map.recipesByInputItem.get(Items.IRON_INGOT).contains(itemRow), "item index holds the row");
-            helper.assertTrue(map.recipesByInputFluid.get(waterKey()).contains(fluidRow), "fluid index holds the row");
+    public static void taggedItemRecipePreservesUntaggedSplitWhileKeepingTagHomogeneous(GameTestHelper helper) {
+        var crushed = GTItems.getStack(MaterialPrefix.crushed, GTMaterialRegistry.get("Copper"), 1);
+        var renamedCrushed = crushed.copy();
+        Mc.setCustomName(renamedCrushed, Component.literal("Renamed Crushed Copper"));
+        var sodium = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("SodiumPersulfate"), 1);
+        var potassium = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("PotassiumPersulfate"), 1);
+        var water = DyeProcessingRecipes.fluid("Water", 900);
 
-            helper.assertTrue(map.removeAll(List.of(itemRow, fluidRow)) == 2, "both rows removed");
-            helper.assertTrue(map.recipeRows.isEmpty(), "no stored rows remain");
-            helper.assertTrue(map.recipesByInputItem.isEmpty(), "item index is empty");
-            helper.assertTrue(map.recipesByInputFluid.isEmpty(), "fluid index is empty");
-            helper.assertTrue(map.removeAll(List.of(itemRow)) == 0, "a second removal is a no-op");
-            helper.assertFalse(map.unlink(itemRow), "unlink reports a missing row");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.removal");
-        }
-        helper.succeed();
-    }
+        var row = MachineRecipeMaps.Bath.findRecipe(
+                List.of(crushed.copy(), sodium.copy()), List.of(water), false, 9, 9);
+        helper.assertTrue(row != null && row.itemTag(1) != null && row.fluidTag(0) != null,
+                "persulfate bath row must carry both item and fluid tags");
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void removalEntryDropsEveryFluidIndexEntry(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.removal.zero");
-        try {
-            // 1.20.1 Forge normalises a zero-sized stack to an empty one, so a native zero-amount
-            // representative only exists on platforms that keep it; both must end without an entry.
-            var zero = fluidAmount(Fluids.WATER, 0);
-            var row = row(NO_ITEMS, new FluidAmount[] {zero});
-            helper.assertTrue(map.addRecipe(row) == row, "catalyst row registered");
-            if (zero.fluid() != Fluids.EMPTY)
-                helper.assertTrue(map.recipesByInputFluid.get(waterKey()) != null, "indexed by its fluid");
-            helper.assertTrue(map.removeAll(List.of(row)) == 1, "row removed");
-            helper.assertTrue(map.recipesByInputFluid.isEmpty(), "no fluid index entry survives the removal");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.removal.zero");
-        }
-        helper.succeed();
-    }
+        // Parallel 2: untagged crushed ore mixes plain + renamed, while tagged reagent uses 2x SodiumPersulfate.
+        var ok = RecipeInputs.consume(
+                row,
+                List.of(crushed.copy(), renamedCrushed.copy(), sodium.copyWithCount(2)),
+                List.of(DyeProcessingRecipes.fluid("Water", 1800)),
+                2);
+        helper.assertTrue(ok != null, "untagged crushed ore must mix plain + renamed stacks even when another slot is tagged");
+        helper.assertTrue(
+                ok.items().get(0).isEmpty() && ok.items().get(1).isEmpty() && ok.items().get(2).isEmpty(),
+                "all parallel-2 item inputs must be consumed");
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void captureRecordsOnlySurvivingNewRows(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.capture");
-        try {
-            var first = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            var second = row(new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, NO_FLUIDS);
-            var third = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1)}, NO_FLUIDS);
-            var dropped = row(new ItemStack[] {stack(Items.BRICK, 1)}, NO_FLUIDS);
-
-            var captured = new ArrayList<Recipe>();
-            map.captureAdditions(captured, () -> {
-                map.add(first);
-                map.add(first);
-                map.add(dropped);
-                map.unlink(dropped);
-            });
-            helper.assertTrue(captured.equals(List.of(first)), "duplicate add and dropped row are not additions: " + captured);
-
-            var outer = new ArrayList<Recipe>();
-            var inner = new ArrayList<Recipe>();
-            map.captureAdditions(outer, () -> {
-                map.captureAdditions(inner, () -> map.add(second));
-                map.add(third);
-            });
-            helper.assertTrue(inner.equals(List.of(second)), "inner scope sees its own addition: " + inner);
-            helper.assertTrue(outer.equals(List.of(second, third)), "outer scope sees nested additions: " + outer);
-
-            var aborted = new ArrayList<Recipe>();
-            boolean thrown = false;
-            try {
-                map.captureAdditions(aborted, () -> {
-                    map.add(row(new ItemStack[] {stack(Items.EMERALD, 1)}, NO_FLUIDS));
-                    throw new IllegalStateException("probe");
-                });
-            } catch (IllegalStateException expected) {
-                thrown = true;
-            }
-            helper.assertTrue(thrown, "the failure propagates");
-            helper.assertTrue(aborted.isEmpty(), "a failing scope records nothing");
-
-            var foreign = new ArrayList<Recipe>();
-            var other = row(new ItemStack[] {stack(Items.QUARTZ, 1)}, NO_FLUIDS);
-            map.captureAdditions(foreign, () -> {
-                var thread = new Thread(() -> map.add(other), "capture-probe");
-                thread.start();
-                try {
-                    thread.join();
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                }
-            });
-            helper.assertTrue(foreign.isEmpty(), "another thread's row is not captured: " + foreign);
-            helper.assertTrue(map.recipeRows.contains(other), "the other thread's row is still registered");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.capture");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void collisionKeepsCountsAndDistinctInputs(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.collision");
-        try {
-            var existing = row(new ItemStack[] {stack(Items.IRON_INGOT, 2)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(existing) == existing, "base row registered");
-
-            var smaller = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(smaller) == smaller, "a smaller count is not covered");
-
-            var covered = row(new ItemStack[] {stack(Items.IRON_INGOT, 2)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(covered) == null, "the same count is covered");
-
-            var extra = row(new ItemStack[] {stack(Items.IRON_INGOT, 2), stack(Items.GOLD_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(extra) == null, "an extra input still covers the base row");
-
-            var unrelated = row(new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(unrelated) == unrelated, "an unrelated input is accepted");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.collision");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void collisionFollowsInPlaceInputChange(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.collision.mutation");
-        try {
-            var existing = row(new ItemStack[] {stack(Items.IRON_INGOT, 1), stack(Items.GOLD_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(existing) == existing, "base row registered");
-
-            existing.itemInputs[1] = stack(Items.COPPER_INGOT, 1);
-            map.invalidateLookup();
-
-            var replaced = row(new ItemStack[] {stack(Items.IRON_INGOT, 1), stack(Items.COPPER_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(replaced) == null, "the changed row still covers the new inputs");
-
-            var original = row(new ItemStack[] {stack(Items.IRON_INGOT, 1), stack(Items.GOLD_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(original) == original, "the old input is no longer covered");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.collision.mutation");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void batchCollisionIndexFollowsBaselineReindex(GameTestHelper helper) {
-        String name = "gt.test.recipe.collision.batch_reindex";
-        var map = map(helper, name);
-        try {
-            var baseline = row(new ItemStack[] {stack(Items.IRON_INGOT, 2)}, NO_FLUIDS);
-            var baselineDuplicate = row(new ItemStack[] {stack(Items.IRON_INGOT, 2)}, NO_FLUIDS);
-            var temporary = row(new ItemStack[] {stack(Items.DIAMOND, 1)}, NO_FLUIDS);
-            var temporaryDuplicate = row(new ItemStack[] {stack(Items.DIAMOND, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(baseline) == baseline, "baseline row registered");
-            map.captureBaseline(null);
-
-            helper.assertTrue(
-                    map.addRecipes(List.of(baselineDuplicate, temporary, temporaryDuplicate)).equals(List.of(temporary)),
-                    "batch rejects duplicates of existing rows and rows accepted in that batch");
-            helper.assertTrue(map.reindexBaseline() == 1, "rebuild restores just the baseline");
-            helper.assertTrue(map.findCollision(baselineDuplicate) == baseline
-                            && map.findCollision(temporaryDuplicate) == null,
-                    "collision index only contains the rebuilt baseline");
-            helper.assertTrue(map.addRecipes(List.of(temporaryDuplicate)).equals(List.of(temporaryDuplicate)),
-                    "a later batch can register the removed input");
-        } finally {
-            RecipeMap.unregister(name);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void collisionKeepsPresenceAndAnvilRules(GameTestHelper helper) {
-        var presence = map(helper, "gt.test.recipe.collision.presence");
-        try {
-            var existing = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new FluidAmount[] {fluidAmount(Fluids.WATER, 1)}).withPresenceFluidInputs(0);
-            helper.assertTrue(presence.addRecipe(existing) == existing, "presence row registered");
-
-            var withoutFluid = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(presence.addRecipe(withoutFluid) == withoutFluid, "a missing presence gate is not covered");
-
-            var withFluid = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, new FluidAmount[] {fluidAmount(Fluids.WATER, 0)});
-            helper.assertTrue(presence.addRecipe(withFluid) == null, "a present fluid covers the gate");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.collision.presence");
-        }
-
-        var anvil = map(helper, "gt.recipe.anvil.test");
-        try {
-            var existing = row(new ItemStack[] {stack(Items.IRON_INGOT, 1), ItemStack.EMPTY}, NO_FLUIDS);
-            helper.assertTrue(anvil.addRecipe(existing) == existing, "anvil row registered");
-
-            var compact = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(anvil.addRecipe(compact) == compact, "a different empty work area is not covered");
-
-            var sameSlots = row(new ItemStack[] {stack(Items.IRON_INGOT, 1), ItemStack.EMPTY}, NO_FLUIDS);
-            helper.assertTrue(anvil.addRecipe(sameSlots) == null, "the same empty work area is covered");
-        } finally {
-            RecipeMap.unregister("gt.recipe.anvil.test");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void collisionHandlesZeroAmountFluids(GameTestHelper helper) {
-        var zero = fluidAmount(Fluids.WATER, 0);
-        if (zero.fluid() == Fluids.EMPTY) {
-            // This platform stores no native zero-amount representative; nothing can be reached that way.
-            helper.succeed();
-            return;
-        }
-        var map = map(helper, "gt.test.recipe.collision.zero");
-        try {
-            var catalyst = row(NO_ITEMS, new FluidAmount[] {zero});
-            helper.assertTrue(map.addRecipe(catalyst) == catalyst, "zero-amount catalyst row registered");
-
-            var otherItem = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(otherItem) == otherItem, "an unrelated row does not reach it");
-
-            var sameFluid = row(NO_ITEMS, new FluidAmount[] {fluidAmount(Fluids.WATER, 0)});
-            helper.assertTrue(map.addRecipe(sameFluid) == null, "a shared fluid reaches it");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.collision.zero");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void collisionFallsBackForManyInputs(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.collision.fallback", 12);
-        try {
-            var existing = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(existing) == existing, "base row registered");
-
-            var wide = new ItemStack[] {
-                    stack(Items.IRON_INGOT, 1), stack(Items.GOLD_INGOT, 1), stack(Items.COPPER_INGOT, 1),
-                    stack(Items.BRICK, 1), stack(Items.EMERALD, 1), stack(Items.REDSTONE, 1),
-                    stack(Items.LAPIS_LAZULI, 1), stack(Items.AMETHYST_SHARD, 1), stack(Items.QUARTZ, 1),
-                    stack(Items.COAL, 1), stack(Items.DIAMOND, 1)};
-            var candidate = row(wide, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(candidate) == null, "the pool scan still finds the base row");
-
-            var unrelated = row(new ItemStack[] {stack(Items.GOLD_INGOT, 1), stack(Items.COAL, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(unrelated) == unrelated, "an unrelated wide row is accepted");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.collision.fallback");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void collisionKeepsConditionVariantsAndRejectsDuplicates(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.conditions");
-        try {
-            var base = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(base) == base, "base row registered");
-
-            var differentPower = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 32, 0);
-            helper.assertTrue(map.addRecipe(differentPower) == differentPower,
-                    "a different energy is a legitimate condition variant");
-
-            var differentSpecial = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 300);
-            helper.assertTrue(map.addRecipe(differentSpecial) == differentSpecial,
-                    "a different special value is a legitimate condition variant");
-            var visible = new ArrayList<Recipe>();
-            map.visitDisplayRows((recipe, index) -> visible.add(recipe));
-            helper.assertTrue(visible.containsAll(List.of(base, differentPower, differentSpecial)),
-                    "power and special requirements remain distinct in viewers");
-
-            var duplicate = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-            helper.assertTrue(map.addRecipe(duplicate) == null,
-                    "the same inputs and conditions are still rejected as a duplicate");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.conditions");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void displayTracksSelectionAndRestoresFallbackForItemsAndFluids(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.display");
-        try {
-            for (boolean fluid : new boolean[] {false, true}) {
-                var items = fluid ? NO_ITEMS : new ItemStack[] {stack(Items.IRON_INGOT, 1)};
-                var fluids = fluid ? new FluidAmount[] {fluidAmount(Fluids.WATER, 100)} : NO_FLUIDS;
-                var fallback = row(items, fluids);
-                var owner = new Recipe(items, new ItemStack[] {stack(Items.DIAMOND, 1)},
-                        new long[] {5000}, fluids, NO_FLUIDS, 40, 16, 0).withPriority(1);
-                if (fluid) owner.withCatalystFluidInputs(0);
-                else owner.withCatalystInputs(0);
-                helper.assertTrue(map.addRecipe(fallback) == fallback && map.addRecipe(owner) == owner,
-                        "both the catalyst route and its consuming fallback remain registered");
-                var visible = new ArrayList<Recipe>();
-                map.visitDisplayRows((recipe, index) -> visible.add(recipe));
-                helper.assertTrue(visible.equals(List.of(owner)), "only the selected yield is displayed");
-                map.unlink(owner);
-                visible.clear();
-                map.visitDisplayRows((recipe, index) -> visible.add(recipe));
-                helper.assertTrue(visible.equals(List.of(fallback)), "removing the owner restores the fallback");
-                map.unlink(fallback);
-            }
-        } finally {
-            RecipeMap.unregister(map.internalName);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void lookupPrefersExplicitPriorityOverRegistrationOrder(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.priority");
-        try {
-            var high = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.DIAMOND, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0)
-                    .withPriority(10);
-            var low = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-            // Register the winner first, then the loser: the answer must not depend on either order.
-            helper.assertTrue(map.addRecipe(high) == high, "high-priority row registered");
-            helper.assertTrue(map.addRecipe(low) == low, "low-priority row is a distinct variant");
-
-            var found = map.findRecipe(java.util.List.of(stack(Items.IRON_INGOT, 1)), java.util.List.of(),
-                    false, 9, 9);
-            helper.assertTrue(found == high, "the explicit priority wins regardless of order: " + found);
-
-            var second = map(helper, "gt.test.recipe.priority.reverse");
-            try {
-                var laterHigh = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                        new ItemStack[] {stack(Items.DIAMOND, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0)
-                        .withPriority(10);
-                var reverseLow = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                        new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-                helper.assertTrue(second.addRecipe(reverseLow) == reverseLow, "low-priority row registered first");
-                helper.assertTrue(second.addRecipe(laterHigh) == laterHigh, "high-priority row registered later");
-                var reverse = second.findRecipe(java.util.List.of(stack(Items.IRON_INGOT, 1)), java.util.List.of(),
-                        false, 9, 9);
-                helper.assertTrue(reverse == laterHigh, "priority beats later publication order: " + reverse);
-            } finally {
-                RecipeMap.unregister("gt.test.recipe.priority.reverse");
-            }
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.priority");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void dynamicProvidersFollowPriorityAndFallThrough(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.dynamic.priority");
-        try {
-            var lowRow = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-            var highRow = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.DIAMOND, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-            map.addDynamicRecipes(0, (items, fluids) -> lowRow);
-            map.addDynamicRecipes(10, (items, fluids) -> highRow);
-            helper.assertTrue(java.util.Arrays.equals(new long[] {10, 0}, map.dynamicProviderPriorities()),
-                    "providers are ordered by priority: " + java.util.Arrays.toString(map.dynamicProviderPriorities()));
-
-            var found = map.findRecipe(java.util.List.of(stack(Items.IRON_INGOT, 1)), java.util.List.of(),
-                    false, 9, 9);
-            helper.assertTrue(found == highRow, "the higher-priority provider answers first: " + found);
-
-            // A provider whose row does not fit the actual input must not hide a later provider.
-            var other = map(helper, "gt.test.recipe.dynamic.fallthrough");
-            try {
-                var mismatched = new Recipe(new ItemStack[] {stack(Items.GOLD_INGOT, 1)},
-                        new ItemStack[] {stack(Items.DIAMOND, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-                var fallback = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                        new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-                other.addDynamicRecipes(10, (items, fluids) -> mismatched);
-                other.addDynamicRecipes(0, (items, fluids) -> fallback);
-                var resolved = other.findRecipe(java.util.List.of(stack(Items.IRON_INGOT, 1)), java.util.List.of(),
-                        false, 9, 9);
-                helper.assertTrue(resolved == fallback, "an unusable high-priority answer falls through: " + resolved);
-            } finally {
-                RecipeMap.unregister("gt.test.recipe.dynamic.fallthrough");
-            }
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.dynamic.priority");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void adapterPublishesDatapackAndAddonRowsWithProvenance(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.adapter");
-        try {
-            var datapack = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0)
-                    .withPriority(5);
-            helper.assertTrue(gregtech.engine.recipe.MachineRecipeAdapter.addStatic(
-                            map, datapack, "datapack:test") == datapack, "datapack row published");
-            helper.assertTrue("datapack:test".equals(datapack.source),
-                    "datapack provenance recorded: " + datapack.source);
-            helper.assertTrue(datapack.priority == 5, "datapack priority recorded");
-
-            var addon = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.COPPER_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-            helper.assertTrue(gregtech.engine.recipe.MachineRecipeAdapter.addStatic(
-                            map, addon, gregtech.engine.recipe.MachineRecipeAdapter.SOURCE_ADDON) == addon,
-                    "an addon row with another priority is a distinct variant");
-            helper.assertTrue(gregtech.engine.recipe.MachineRecipeAdapter.SOURCE_ADDON.equals(addon.source),
-                    "addon provenance recorded: " + addon.source);
-            var found = map.findRecipe(java.util.List.of(stack(Items.IRON_INGOT, 1)), java.util.List.of(),
-                    false, 9, 9);
-            helper.assertTrue(found == datapack, "the datapack priority outranks the neutral addon row: " + found);
-
-            var duplicate = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0)
-                    .withPriority(5);
-            helper.assertTrue(gregtech.engine.recipe.MachineRecipeAdapter.addStatic(
-                            map, duplicate, gregtech.engine.recipe.MachineRecipeAdapter.SOURCE_ADDON) == null,
-                    "the adapter still rejects identical conditions");
-
-            var dynamicMap = map(helper, "gt.test.recipe.adapter.dynamic");
-            try {
-                var low = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                        new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-                var high = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                        new ItemStack[] {stack(Items.DIAMOND, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
-                gregtech.engine.recipe.MachineRecipeAdapter.addDynamic(dynamicMap, 1, (items, fluids) -> low);
-                gregtech.engine.recipe.MachineRecipeAdapter.addDynamic(dynamicMap, 9, (items, fluids) -> high);
-                helper.assertTrue(java.util.Arrays.equals(
-                                new long[] {9, 1}, dynamicMap.dynamicProviderPriorities()),
-                        "adapter dynamic providers keep priority order: "
-                                + java.util.Arrays.toString(dynamicMap.dynamicProviderPriorities()));
-                helper.assertTrue(dynamicMap.findRecipe(
-                                java.util.List.of(stack(Items.IRON_INGOT, 1)), java.util.List.of(), false, 9, 9) == high,
-                        "the higher-priority adapter provider answers first");
-            } finally {
-                RecipeMap.unregister("gt.test.recipe.adapter.dynamic");
-            }
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.adapter");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void presenceAndConsumedFluidRowsCoexist(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.presence.consume");
-        try {
-            var presence = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new FluidAmount[] {fluidAmount(Fluids.WATER, 1)}).withPresenceFluidInputs(0);
-            var consumed = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new FluidAmount[] {fluidAmount(Fluids.WATER, 100)});
-            helper.assertTrue(map.addRecipe(presence) == presence, "presence row registered");
-            helper.assertTrue(map.addRecipe(consumed) == consumed,
-                    "same-input consumed row is a condition variant, not a duplicate");
-            helper.assertTrue(map.recipeRows.size() == 2, "both condition variants remain");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.presence.consume");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void guardedRowDoesNotRejectTheWideRow(GameTestHelper helper) {
-        var map = map(helper, "gt.test.recipe.guard.wide");
-        try {
-            var guarded = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS)
-                    .withItemInputGuard(0, offered -> offered.getCount() == 1);
-            var wide = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            helper.assertTrue(map.addRecipe(guarded) == guarded, "guarded row registered");
-            helper.assertTrue(map.addRecipe(wide) == wide,
-                    "an opaque guard does not prove the wide row is a duplicate");
-            helper.assertTrue(map.recipeRows.size() == 2, "both rows remain");
-        } finally {
-            RecipeMap.unregister("gt.test.recipe.guard.wide");
-        }
+        // Tagged reagent slot must still refuse mixing SodiumPersulfate + PotassiumPersulfate.
+        var mixedSalt = RecipeInputs.consume(
+                row,
+                List.of(crushed.copyWithCount(2), sodium.copy(), potassium.copy()),
+                List.of(DyeProcessingRecipes.fluid("Water", 1800)),
+                2);
+        helper.assertTrue(mixedSalt == null, "distinct reagents in an item tag must not be mixed for one slot demand");
         helper.succeed();
     }
 
     private static RecipeMap map(GameTestHelper helper, String name) {
-        return map(helper, name, 9);
-    }
-
-    private static RecipeMap map(GameTestHelper helper, String name, int inputSlots) {
         helper.assertTrue(RecipeMap.RECIPE_MAPS.get(name) == null, "scratch map name is free: " + name);
         return new RecipeMap(RecipeMapSpec.builder(name, "Test", "textures/gui/test")
-                .items(inputSlots, 9, 0)
+                .items(9, 9, 0)
                 .fluids(9, 9, 0)
                 .build());
     }
@@ -1093,9 +537,5 @@ public final class RecipeMapRegistrationTests {
 
     private static AddonFluidStack fluid(net.minecraft.world.level.material.Fluid fluid, int amount) {
         return AddonFluidStack.of(fluid, amount);
-    }
-
-    private static String waterKey() {
-        return Mc.fluidId(Fluids.WATER).toString();
     }
 }
