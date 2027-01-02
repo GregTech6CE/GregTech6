@@ -17,6 +17,7 @@ public final class RuntimeRecipeLifecycle {
         CraftingTools.clearCache();
         HandMaterialRules.invalidateCache();
         OriginalHandCraftingRules.invalidateCache();
+        StoneCraftingRules.invalidateCache();
         var batch = RuntimeRecipeBatch.fromManager(manager);
         contributeAll(batch, access);
         batch.commitDeduped(manager, access);

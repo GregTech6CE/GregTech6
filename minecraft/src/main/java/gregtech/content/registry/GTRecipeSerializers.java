@@ -20,6 +20,8 @@ import gregtech.content.recipe.NativeOreIngredient;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.QuarterFluidCraftingIngredient;
 import gregtech.content.recipe.SpikeConversionRecipe;
+import gregtech.content.recipe.StoneShapedCraftingRecipe;
+import gregtech.content.recipe.StoneShapelessCraftingRecipe;
 import gregtech.content.recipe.TapeRepackRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
@@ -63,6 +65,8 @@ public final class GTRecipeSerializers {
         RECIPE_SERIALIZERS.register("form_conversion", () -> FormConversionCraftingRecipe.SERIALIZER);
         RECIPE_SERIALIZERS.register("hand_material", () -> HandMaterialCraftingRecipe.SERIALIZER);
         RECIPE_SERIALIZERS.register("original_hand_crafting", () -> OriginalHandCraftingRecipe.SERIALIZER);
+        RECIPE_SERIALIZERS.register("stone_shaped_crafting", () -> StoneShapedCraftingRecipe.SERIALIZER);
+        RECIPE_SERIALIZERS.register("stone_shapeless_crafting", () -> StoneShapelessCraftingRecipe.SERIALIZER);
         RECIPE_SERIALIZERS.register("electric_tool_modular", () -> ElectricToolModularRecipe.SERIALIZER);
         RECIPE_SERIALIZERS.register("electric_tool_direct_assembly", () -> ElectricToolDirectAssemblyRecipe.SERIALIZER);
         RECIPE_SERIALIZERS.register("tool_assembly", () -> GTToolRecipeSerializers.ASSEMBLY);

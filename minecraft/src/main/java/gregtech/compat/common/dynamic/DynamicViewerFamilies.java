@@ -5,6 +5,7 @@ import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
 import gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily;
 import gregtech.compat.common.dynamic.families.ManualToolRecipeFamily;
 import gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily;
+import gregtech.compat.common.dynamic.families.StoneCraftingRecipeFamily;
 import gregtech.compat.common.dynamic.families.ToolRepairRecipeFamily;
 import gregtech.compat.common.dynamic.families.WireSizeRecipeFamily;
 import gregtech.compat.common.dynamic.families.WoodenBucketLookupFamily;
@@ -31,6 +32,7 @@ public final class DynamicViewerFamilies {
         register(registry, FormConversionRecipeFamily.FAMILY_ID, FormConversionRecipeFamily::new);
         register(registry, HandMaterialRecipeFamily.FAMILY_ID, HandMaterialRecipeFamily::new);
         register(registry, OriginalHandCraftingRecipeFamily.FAMILY_ID, OriginalHandCraftingRecipeFamily::new);
+        register(registry, StoneCraftingRecipeFamily.FAMILY_ID, StoneCraftingRecipeFamily::new);
         register(registry, WoodenBucketLookupFamily.FAMILY_ID, WoodenBucketLookupFamily::new);
         register(registry, ToolRepairRecipeFamily.FAMILY_ID, ToolRepairRecipeFamily::new);
     }

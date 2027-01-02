@@ -315,6 +315,34 @@ public final class CraftingOutputComponentTests {
                         && disabledRoundTrip.isMaterialDisabled(Materials.Bronze)
                         && !disabledRoundTrip.isMaterialDisabled(Materials.Steel),
                 "OriginalHandCraftingRecipe preserves server-synced disabledHeadMaterials across STREAM_CODEC");
+
+        var stoneSawRoundTrip = assertRoundTrip(
+                helper,
+                access,
+                (gregtech.content.recipe.StoneShapedCraftingRecipe)
+                        rows.get(gregtech.content.recipe.StoneCraftingRules.templateRecipeId("block_to_slab_by_saw")),
+                "StoneShapedCraftingRecipe(block_to_slab_by_saw)");
+        helper.assertTrue(
+                "block_to_slab_by_saw".equals(stoneSawRoundTrip.templateId()) && !stoneSawRoundTrip.allowMirror(),
+                "StoneShapedCraftingRecipe preserves templateId and allowMirror=false");
+        var stoneStairsRoundTrip = assertRoundTrip(
+                helper,
+                access,
+                (gregtech.content.recipe.StoneShapedCraftingRecipe)
+                        rows.get(gregtech.content.recipe.StoneCraftingRules.templateRecipeId("rocks_to_stairs")),
+                "StoneShapedCraftingRecipe(rocks_to_stairs)");
+        helper.assertTrue(
+                "rocks_to_stairs".equals(stoneStairsRoundTrip.templateId()) && stoneStairsRoundTrip.allowMirror(),
+                "StoneShapedCraftingRecipe preserves allowMirror=true");
+        var stoneVineRoundTrip = assertRoundTrip(
+                helper,
+                access,
+                (gregtech.content.recipe.StoneShapelessCraftingRecipe)
+                        rows.get(gregtech.content.recipe.StoneCraftingRules.templateRecipeId("mossy_from_vine")),
+                "StoneShapelessCraftingRecipe(mossy_from_vine)");
+        helper.assertTrue(
+                "mossy_from_vine".equals(stoneVineRoundTrip.templateId()) && stoneVineRoundTrip.ingredientCount() == 2,
+                "StoneShapelessCraftingRecipe preserves templateId and ingredientCount");
     }
 
     @SuppressWarnings("unchecked")

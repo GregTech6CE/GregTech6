@@ -8,6 +8,7 @@ import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
 import gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily;
 import gregtech.compat.common.dynamic.families.ManualToolRecipeFamily;
 import gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily;
+import gregtech.compat.common.dynamic.families.StoneCraftingRecipeFamily;
 import gregtech.compat.common.dynamic.families.ToolRepairRecipeFamily;
 import gregtech.compat.common.dynamic.families.WireSizeRecipeFamily;
 import gregtech.compat.common.dynamic.families.WoodenBucketLookupFamily;
@@ -25,6 +26,7 @@ final class DynamicViewerFamiliesTest {
         var formConversion = registry.family(FormConversionRecipeFamily.FAMILY_ID);
         var handMaterial = registry.family(HandMaterialRecipeFamily.FAMILY_ID);
         var originalHand = registry.family(OriginalHandCraftingRecipeFamily.FAMILY_ID);
+        var stoneCrafting = registry.family(StoneCraftingRecipeFamily.FAMILY_ID);
         var woodenBucket = registry.family(WoodenBucketLookupFamily.FAMILY_ID);
         var toolRepair = registry.family(ToolRepairRecipeFamily.FAMILY_ID);
 
@@ -39,6 +41,7 @@ final class DynamicViewerFamiliesTest {
                         FormConversionRecipeFamily.FAMILY_ID,
                         HandMaterialRecipeFamily.FAMILY_ID,
                         OriginalHandCraftingRecipeFamily.FAMILY_ID,
+                        StoneCraftingRecipeFamily.FAMILY_ID,
                         WoodenBucketLookupFamily.FAMILY_ID,
                         ToolRepairRecipeFamily.FAMILY_ID),
                 registry.families().stream().map(DynamicRecipeFamily::familyId).toList());
@@ -57,6 +60,10 @@ final class DynamicViewerFamiliesTest {
                 originalHand,
                 registry.family(OriginalHandCraftingRecipeFamily.FAMILY_ID),
                 "reloads keep the original-hand-crafting instance");
+        assertSame(
+                stoneCrafting,
+                registry.family(StoneCraftingRecipeFamily.FAMILY_ID),
+                "reloads keep the stone-crafting instance");
         assertSame(
                 woodenBucket,
                 registry.family(WoodenBucketLookupFamily.FAMILY_ID),

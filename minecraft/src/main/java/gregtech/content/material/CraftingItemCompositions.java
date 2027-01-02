@@ -9,6 +9,7 @@ import gregtech.compat.kubejs.CraftingCompositionSupport;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.CraftingTemplateSlots;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.DiggableRecipes;
 import gregtech.content.recipe.ElectronicsRecipes;
@@ -262,8 +263,8 @@ public final class CraftingItemCompositions {
             var inputs = new ArrayList<List<ItemStack>>();
             boolean valid = true;
             for (var slot : entry.slots()) {
-                if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Empty
-                        || slot instanceof OriginalHandCraftingRules.SlotMatcher.Tool) continue;
+                if (slot instanceof CraftingTemplateSlots.SlotMatcher.Empty
+                        || slot instanceof CraftingTemplateSlots.SlotMatcher.Tool) continue;
                 var choices = originalHandChoices(slot);
                 if (choices.isEmpty()) {
                     valid = false;
@@ -277,14 +278,14 @@ public final class CraftingItemCompositions {
         }
     }
 
-    private static List<ItemStack> originalHandChoices(OriginalHandCraftingRules.SlotMatcher slot) {
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.ExactItem exact) {
+    private static List<ItemStack> originalHandChoices(CraftingTemplateSlots.SlotMatcher slot) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? List.of() : List.of(new ItemStack(exact.item()));
         }
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Tag tag) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.Tag tag) {
             return choices(Ingredient.of(tag.tag()));
         }
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.TagWithExtras tagWithExtras) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.TagWithExtras tagWithExtras) {
             var seen = new LinkedHashSet<Item>();
             var list = new ArrayList<ItemStack>();
             for (var stack : choices(Ingredient.of(tagWithExtras.tag()))) {
@@ -295,7 +296,7 @@ public final class CraftingItemCompositions {
             }
             return List.copyOf(list);
         }
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Items items) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.Items items) {
             var list = new ArrayList<ItemStack>(items.items().size());
             for (var item : items.items()) {
                 if (item != Items.AIR) list.add(new ItemStack(item));

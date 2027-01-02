@@ -575,7 +575,7 @@ public final class MaterialAtlas {
         var activeOriginalTemplates = gregtech.content.recipe.OriginalHandCraftingRules.activeTemplates(manager);
         if (!activeOriginalTemplates.isEmpty()) {
             var toolCache = new HashMap<
-                    gregtech.content.recipe.OriginalHandCraftingRules.SlotMatcher.Tool,
+                    gregtech.content.recipe.CraftingTemplateSlots.SlotMatcher.Tool,
                     net.minecraft.world.item.crafting.Ingredient>();
             var tagCache = new HashMap<net.minecraft.tags.TagKey<Item>, net.minecraft.world.item.crafting.Ingredient>();
             for (var templateEntry : activeOriginalTemplates.entrySet()) {
@@ -627,6 +627,34 @@ public final class MaterialAtlas {
                             gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily.exactRecipeId(entry);
                     previews.put(result.getItem(), new Assembly(result, previewId, null, recipe, List.of()));
                     previewOrder.put(result.getItem(), entry.id());
+                }
+            }
+        }
+        var activeStoneTemplates = gregtech.content.recipe.StoneCraftingRules.activeTemplates(manager);
+        if (!activeStoneTemplates.isEmpty()) {
+            var toolCache = new HashMap<
+                    gregtech.content.recipe.CraftingTemplateSlots.SlotMatcher.Tool,
+                    net.minecraft.world.item.crafting.Ingredient>();
+            var tagCache = new HashMap<net.minecraft.tags.TagKey<Item>, net.minecraft.world.item.crafting.Ingredient>();
+            for (var templateId : activeStoneTemplates.keySet()) {
+                for (var entry : gregtech.content.recipe.StoneCraftingRules.entriesForTemplate(templateId)) {
+                    var result = entry.output();
+                    if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
+                    var existing = previews.get(result.getItem());
+                    var existingOrder = previewOrder.get(result.getItem());
+                    if (existing != null
+                            && (directHead(existing)
+                                    || (existingOrder != null ? existingOrder : existing.id()).compareTo(entry.id())
+                                            <= 0)) {
+                        continue;
+                    }
+                    var recipe = gregtech.content.recipe.StoneCraftingRules.displayRecipe(entry, toolCache, tagCache);
+                    if (recipe != null) {
+                        var previewId =
+                                gregtech.compat.common.dynamic.families.StoneCraftingRecipeFamily.exactRecipeId(entry);
+                        previews.put(result.getItem(), new Assembly(result, previewId, null, recipe, List.of()));
+                        previewOrder.put(result.getItem(), entry.id());
+                    }
                 }
             }
         }

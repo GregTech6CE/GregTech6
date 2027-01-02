@@ -34,6 +34,7 @@ final class CraftingRecipeIssueTableTest {
             assertTrue(row.resultCount() >= 0, "negative result count in " + row);
             assertTrue(
                     row.setup().equals("fill")
+                            || row.setup().startsWith("fill@")
                             || row.setup().startsWith("one@")
                             || row.setup().startsWith("reject@"),
                     "unknown setup in " + row);

@@ -15,6 +15,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingTemplateSlots;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.OriginalHandCraftingRules;
 import gregtech.content.recipe.WireSizeRules;
@@ -513,7 +514,7 @@ public final class OriginalHandCraftingRecipeFamilyTests {
                 wireRecipe != null && wireRecipe.getIngredients().get(0).test(copperPlate),
                 "wire template native slot 0 ingredient must accept copper plate");
         int checkedTemplateEntries = 0;
-        var displayToolCache = new HashMap<OriginalHandCraftingRules.SlotMatcher.Tool, Ingredient>();
+        var displayToolCache = new HashMap<CraftingTemplateSlots.SlotMatcher.Tool, Ingredient>();
         var displayTagCache = new HashMap<TagKey<Item>, Ingredient>();
         for (var templateEntry : OriginalHandCraftingRules.activeTemplates(manager).entrySet()) {
             var recipe = templateEntry.getValue();
@@ -526,7 +527,7 @@ public final class OriginalHandCraftingRecipeFamilyTests {
             var sampleEntry = templateEntries.get(0);
             var sampleItems = new ItemStack[expectedSize];
             for (int i = 0; i < expectedSize; i++) {
-                boolean occupied = !(sampleEntry.slots().get(i) instanceof OriginalHandCraftingRules.SlotMatcher.Empty);
+                boolean occupied = !(sampleEntry.slots().get(i) instanceof CraftingTemplateSlots.SlotMatcher.Empty);
                 var items = ingredients.get(i).getItems();
                 if (occupied) {
                     helper.assertTrue(
