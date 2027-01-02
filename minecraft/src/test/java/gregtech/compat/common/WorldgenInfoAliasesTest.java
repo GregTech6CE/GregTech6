@@ -3,32 +3,22 @@ package gregtech.compat.common;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
 
+import gregtech.api.addon.worldgen.HeightCoordinates;
+import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreHostStone;
+import gregtech.content.worldgen.GTOreVeins;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
-/** Per-function unit tests for {@link WorldgenInfoData} alias helpers. */
-@ExtendWith(MockitoExtension.class)
+/** Unit tests for {@link WorldgenInfoData} alias collection and host-stone selection. */
 class WorldgenInfoAliasesTest {
-    @Mock
-    private WorldgenInfoData.AliasSink sink;
+    private int nextMaterialId = 1;
 
-    private static GTMaterial material(String name) {
-        GTMaterial m = mock(GTMaterial.class);
-        when(m.resolve()).thenReturn(m);
-        when(m.getName()).thenReturn(name);
-        return m;
+    private GTMaterial material(String name) {
+        return new GTMaterial(nextMaterialId++, name, name, 0);
     }
 
     @Test
@@ -78,138 +68,153 @@ class WorldgenInfoAliasesTest {
 
     @Test
     void collectOreAliasesEmitsRawAllRockHostsSmallHostsAndCrushedForOrdinaryOre() {
+        var sink = new RecordingAliasSink();
         GTMaterial tetra = material("Tetrahedrite");
 
         WorldgenInfoData.collectOreAliases(tetra, "", sink, () -> material("Iron"));
 
-        verify(sink).addRaw(tetra);
-        verify(sink).addCatalogOres(tetra, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addSmallOres(tetra, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addCrushed(tetra);
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(tetra), sink.raw);
+        assertEquals(List.of(tetra), sink.crushed);
+        assertEquals(hostEntries(tetra, OreHostStone.NON_BEDROCK_HOSTS), sink.catalogOres);
+        assertEquals(hostEntries(tetra, OreHostStone.NON_BEDROCK_HOSTS), sink.smallOres);
+        assertEquals(List.of(), sink.explicitBlocks);
     }
 
     @Test
     void collectOreAliasesEmitsExplicitRockOreBlockAndKeepsFringeSmallHosts() {
+        var sink = new RecordingAliasSink();
         GTMaterial coal = material("Coal");
 
         WorldgenInfoData.collectOreAliases(coal, "gt6ce:block_ore_anthracite", sink, () -> material("Iron"));
 
-        verify(sink).addRaw(coal);
-        verify(sink).addCatalogOres(coal, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addSmallOres(coal, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addCrushed(coal);
-        verify(sink).addExplicitBlock("gt6ce:block_ore_anthracite");
-        verify(sink).addExplicitBlock("minecraft:coal_ore");
-        verify(sink).addExplicitBlock("minecraft:deepslate_coal_ore");
-        verify(sink).addExplicitBlock("minecraft:coal");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(coal), sink.raw);
+        assertEquals(List.of(coal), sink.crushed);
+        assertEquals(hostEntries(coal, OreHostStone.NON_BEDROCK_HOSTS), sink.catalogOres);
+        assertEquals(hostEntries(coal, OreHostStone.NON_BEDROCK_HOSTS), sink.smallOres);
+        assertEquals(
+                List.of(
+                        "gt6ce:block_ore_anthracite",
+                        "minecraft:coal_ore",
+                        "minecraft:deepslate_coal_ore",
+                        "minecraft:coal"),
+                sink.explicitBlocks);
     }
 
     @Test
     void collectOreAliasesSkipsSmallOreForVanillaBlocksAndEmitsVanillaBlocksWithoutDuplicates() {
+        var sink = new RecordingAliasSink();
         GTMaterial iron = material("Iron");
 
         WorldgenInfoData.collectOreAliases(iron, "minecraft:iron_ore", sink, () -> iron);
 
-        verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink, never()).addSmallOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addCrushed(iron);
-        verify(sink, times(1)).addExplicitBlock("minecraft:iron_ore");
-        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
-        verify(sink).addExplicitBlock("minecraft:raw_iron");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(iron), sink.raw);
+        assertEquals(List.of(iron), sink.crushed);
+        assertEquals(hostEntries(iron, OreHostStone.NON_BEDROCK_HOSTS), sink.catalogOres);
+        assertEquals(List.of(), sink.smallOres);
+        assertEquals(
+                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"),
+                sink.explicitBlocks);
     }
 
     @Test
     void collectOreAliasesEmitsCustomVanillaBlockIdNotInDefaultList() {
+        var sink = new RecordingAliasSink();
         GTMaterial custom = material("CustomOre");
 
         WorldgenInfoData.collectOreAliases(custom, "minecraft:gilded_blackstone", sink, () -> material("Iron"));
 
-        verify(sink).addExplicitBlock("minecraft:gilded_blackstone");
-        verify(sink, never()).addSmallOres(custom, OreHostStone.NON_BEDROCK_HOSTS);
+        assertEquals(List.of(custom), sink.raw);
+        assertEquals(List.of(custom), sink.crushed);
+        assertEquals(hostEntries(custom, OreHostStone.NON_BEDROCK_HOSTS), sink.catalogOres);
+        assertEquals(List.of(), sink.smallOres);
+        assertEquals(List.of("minecraft:gilded_blackstone"), sink.explicitBlocks);
     }
 
     @Test
     void collectOreAliasesBridgesIronAliasesForHematite() {
+        var sink = new RecordingAliasSink();
         GTMaterial hematite = material("Hematite");
         GTMaterial iron = material("Iron");
 
         WorldgenInfoData.collectOreAliases(hematite, "", sink, () -> iron);
 
-        verify(sink).addRaw(hematite);
-        verify(sink).addCatalogOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addSmallOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addCrushed(hematite);
-        verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addExplicitBlock("minecraft:iron_ore");
-        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
-        verify(sink).addExplicitBlock("minecraft:raw_iron");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(hematite, iron), sink.raw);
+        assertEquals(List.of(hematite), sink.crushed);
+        assertEquals(
+                concat(
+                        hostEntries(hematite, OreHostStone.NON_BEDROCK_HOSTS),
+                        hostEntries(iron, OreHostStone.NON_BEDROCK_HOSTS)),
+                sink.catalogOres);
+        assertEquals(hostEntries(hematite, OreHostStone.NON_BEDROCK_HOSTS), sink.smallOres);
+        assertEquals(
+                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"),
+                sink.explicitBlocks);
     }
 
     @Test
     void collectSpecialSiteAliasesDeduplicatesMaterialsAndBridgesHematite() {
+        var sink = new RecordingAliasSink();
         GTMaterial coltan = material("Coltan");
         GTMaterial hematite = material("Hematite");
         GTMaterial iron = material("Iron");
 
         WorldgenInfoData.collectSpecialSiteAliases(List.of(coltan, coltan, hematite), sink, () -> iron);
 
-        verify(sink, times(1)).addCatalogOres(coltan, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink, times(1)).addRaw(coltan);
-        verify(sink, times(1)).addCrushed(coltan);
-        verify(sink).addCatalogOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addRaw(hematite);
-        verify(sink).addCrushed(hematite);
-        verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addExplicitBlock("minecraft:iron_ore");
-        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
-        verify(sink).addExplicitBlock("minecraft:raw_iron");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(coltan, hematite, iron), sink.raw);
+        assertEquals(List.of(coltan, hematite), sink.crushed);
+        assertEquals(
+                concat(
+                        hostEntries(coltan, OreHostStone.NON_BEDROCK_HOSTS),
+                        hostEntries(hematite, OreHostStone.NON_BEDROCK_HOSTS),
+                        hostEntries(iron, OreHostStone.NON_BEDROCK_HOSTS)),
+                sink.catalogOres);
+        assertEquals(List.of(), sink.smallOres);
+        assertEquals(
+                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"),
+                sink.explicitBlocks);
     }
 
     @Test
     void collectSmallOreAliasesDeduplicatesAndAddsAllHostVariantsAndVanillaAliases() {
+        var sink = new RecordingAliasSink();
         GTMaterial diamond = material("Diamond");
 
         WorldgenInfoData.collectSmallOreAliases(List.of(diamond, diamond), sink, () -> material("Iron"));
 
-        verify(sink, times(1)).addCatalogOres(diamond, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink, times(1)).addSmallOres(diamond, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink, times(1)).addRaw(diamond);
-        verify(sink, times(1)).addCrushed(diamond);
-        verify(sink).addExplicitBlock("minecraft:diamond_ore");
-        verify(sink).addExplicitBlock("minecraft:deepslate_diamond_ore");
-        verify(sink).addExplicitBlock("minecraft:diamond");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(diamond), sink.raw);
+        assertEquals(List.of(diamond), sink.crushed);
+        assertEquals(hostEntries(diamond, OreHostStone.NON_BEDROCK_HOSTS), sink.catalogOres);
+        assertEquals(hostEntries(diamond, OreHostStone.NON_BEDROCK_HOSTS), sink.smallOres);
+        assertEquals(
+                List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:diamond"),
+                sink.explicitBlocks);
     }
 
     @Test
     void collectBedrockAliasesEmitsRawAllHostsVanillaAndIronBridgeWithoutCrushedOrSmall() {
+        var sink = new RecordingAliasSink();
         GTMaterial hematite = material("Hematite");
         GTMaterial iron = material("Iron");
 
         WorldgenInfoData.collectBedrockAliases(hematite, sink, () -> iron);
 
-        verify(sink).addRaw(hematite);
-        verify(sink).addCatalogOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
-        verify(sink).addExplicitBlock("minecraft:iron_ore");
-        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
-        verify(sink).addExplicitBlock("minecraft:raw_iron");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(hematite, iron), sink.raw);
+        assertEquals(List.of(), sink.crushed);
+        assertEquals(
+                concat(
+                        hostEntries(hematite, OreHostStone.NON_BEDROCK_HOSTS),
+                        hostEntries(iron, OreHostStone.NON_BEDROCK_HOSTS)),
+                sink.catalogOres);
+        assertEquals(List.of(), sink.smallOres);
+        assertEquals(
+                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"),
+                sink.explicitBlocks);
     }
 
     @Test
     void veinAliasHostsNarrowIntrusiveVeinsAndWholeRockLayersOutOfSediments() {
         GTMaterial mat = material("Cassiterite");
-        var intrusive = new gregtech.content.worldgen.GTOreVeins.OreVein(
+        var intrusive = new GTOreVeins.OreVein(
                 "cassiterite",
                 -32,
                 64,
@@ -220,13 +225,12 @@ class WorldgenInfoAliasesTest {
                 mat,
                 mat,
                 mat,
-                gregtech.api.addon.worldgen.HeightCoordinates.ABSOLUTE,
+                HeightCoordinates.ABSOLUTE,
                 160,
                 List.of("GraniteBlack", "GraniteRed"),
                 List.of(mat),
-                gregtech.content.worldgen.GTOreVeins.DepositKind.VEIN);
-        var intrusiveHosts =
-                WorldgenInfoData.veinAliasHosts(gregtech.api.addon.worldgen.OreVeinDeclaration.OVERWORLD, intrusive);
+                GTOreVeins.DepositKind.VEIN);
+        var intrusiveHosts = WorldgenInfoData.veinAliasHosts(OreVeinDeclaration.OVERWORLD, intrusive);
         assertEquals(
                 List.of(
                         OreHostStone.GRANITE_BLACK,
@@ -235,11 +239,11 @@ class WorldgenInfoAliasesTest {
                         OreHostStone.DEEPSLATE),
                 intrusiveHosts);
         for (var sediment : OreHostStone.SEDIMENTS) {
-            org.junit.jupiter.api.Assertions.assertFalse(intrusiveHosts.contains(sediment));
+            assertFalse(intrusiveHosts.contains(sediment));
         }
-        org.junit.jupiter.api.Assertions.assertFalse(intrusiveHosts.contains(OreHostStone.SANDSTONE));
+        assertFalse(intrusiveHosts.contains(OreHostStone.SANDSTONE));
 
-        var layer = new gregtech.content.worldgen.GTOreVeins.OreVein(
+        var layer = new GTOreVeins.OreVein(
                 "coal",
                 16,
                 80,
@@ -250,27 +254,85 @@ class WorldgenInfoAliasesTest {
                 mat,
                 mat,
                 mat,
-                gregtech.api.addon.worldgen.HeightCoordinates.ABSOLUTE,
+                HeightCoordinates.ABSOLUTE,
                 160,
                 List.of(),
                 List.of(mat),
-                gregtech.content.worldgen.GTOreVeins.DepositKind.LAYER);
-        var layerHosts =
-                WorldgenInfoData.veinAliasHosts(gregtech.api.addon.worldgen.OreVeinDeclaration.OVERWORLD, layer);
+                GTOreVeins.DepositKind.LAYER);
+        var layerHosts = WorldgenInfoData.veinAliasHosts(OreVeinDeclaration.OVERWORLD, layer);
         assertEquals(List.of(OreHostStone.STONE, OreHostStone.DEEPSLATE), layerHosts);
 
         var endHosts = WorldgenInfoData.veinAliasHosts(
-                gregtech.api.addon.worldgen.OreVeinDeclaration.END,
-                new gregtech.content.worldgen.GTOreVeins.OreVein("cassiterite", 10, 60, 40, 4, 20, mat, mat, mat, mat));
+                OreVeinDeclaration.END, new GTOreVeins.OreVein("cassiterite", 10, 60, 40, 4, 20, mat, mat, mat, mat));
         assertEquals(List.of(OreHostStone.END_STONE), endHosts);
 
         // Whole-rock layer alias emission skips fringe small ores.
+        var sink = new RecordingAliasSink();
         WorldgenInfoData.collectOreAliases(
                 mat, "gt6ce:block_ore_anthracite", layerHosts, false, sink, () -> material("Iron"));
-        verify(sink).addRaw(mat);
-        verify(sink).addCatalogOres(mat, layerHosts);
-        verify(sink).addCrushed(mat);
-        verify(sink).addExplicitBlock("gt6ce:block_ore_anthracite");
-        verifyNoMoreInteractions(sink);
+        assertEquals(List.of(mat), sink.raw);
+        assertEquals(List.of(mat), sink.crushed);
+        assertEquals(hostEntries(mat, layerHosts), sink.catalogOres);
+        assertEquals(List.of(), sink.smallOres);
+        assertEquals(List.of("gt6ce:block_ore_anthracite"), sink.explicitBlocks);
+    }
+
+    private static List<HostEntry> hostEntries(GTMaterial material, List<OreHostStone> hosts) {
+        var entries = new ArrayList<HostEntry>(hosts.size());
+        for (OreHostStone host : hosts) {
+            entries.add(new HostEntry(material, host));
+        }
+        return entries;
+    }
+
+    @SafeVarargs
+    private static <T> List<T> concat(List<T>... lists) {
+        var out = new ArrayList<T>();
+        for (List<T> list : lists) {
+            out.addAll(list);
+        }
+        return out;
+    }
+
+    private record HostEntry(GTMaterial material, OreHostStone host) {}
+
+    private static final class RecordingAliasSink implements WorldgenInfoData.AliasSink {
+        final List<HostEntry> catalogOres = new ArrayList<>();
+        final List<HostEntry> smallOres = new ArrayList<>();
+        final List<GTMaterial> raw = new ArrayList<>();
+        final List<GTMaterial> crushed = new ArrayList<>();
+        final List<String> explicitBlocks = new ArrayList<>();
+
+        @Override
+        public void addCatalogOre(GTMaterial material, OreHostStone host) {
+            catalogOres.add(new HostEntry(material, host));
+        }
+
+        @Override
+        public void addRaw(GTMaterial material) {
+            raw.add(material);
+        }
+
+        @Override
+        public void addCrushed(GTMaterial material) {
+            crushed.add(material);
+        }
+
+        @Override
+        public void addSmallOre(GTMaterial material) {
+            smallOres.add(new HostEntry(material, OreHostStone.STONE));
+        }
+
+        @Override
+        public void addSmallOres(GTMaterial material, List<OreHostStone> hosts) {
+            for (OreHostStone host : hosts) {
+                smallOres.add(new HostEntry(material, host));
+            }
+        }
+
+        @Override
+        public void addExplicitBlock(String blockId) {
+            explicitBlocks.add(blockId);
+        }
     }
 }

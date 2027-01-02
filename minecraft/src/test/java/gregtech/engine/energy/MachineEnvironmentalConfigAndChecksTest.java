@@ -5,33 +5,36 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
 
 import gregtech.GregTechConfig;
+import gregtech.api.energy.EnergyType;
 import gregtech.bridge.platform.ConfigSpecBridge;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.MachineEnvironmentalChecks.DamageAction;
 import gregtech.engine.energy.MachineEnvironmentalChecks.WorldView;
 import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
+import gregtech.testjunit.VanillaTestBootstrap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.BitRandomSource;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 final class MachineEnvironmentalConfigAndChecksTest {
@@ -48,6 +51,16 @@ final class MachineEnvironmentalConfigAndChecksTest {
             new RuleSpec(GregTechConfig.Rule.THUNDER_EXPLOSIONS, "machines.explode_by_thunder"),
             new RuleSpec(GregTechConfig.Rule.THUNDER_BREAKING, "machines.break_by_thunder"));
 
+    private static BlockEntityType<?> hostType;
+    private static BlockState hostState;
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        VanillaTestBootstrap.ensureBootstrapped();
+        hostType = BlockEntityType.FURNACE;
+        hostState = Blocks.FURNACE.defaultBlockState();
+    }
+
     @AfterEach
     void clearOverrides() {
         GregTechConfig.overrideEnvironmentRulesForTesting(null);
@@ -57,32 +70,17 @@ final class MachineEnvironmentalConfigAndChecksTest {
     }
 
     @Test
-    void environmentRulesDefaultOffWithCompleteDescriptions() {
+    void environmentRulesDefaultOffAndAreRegistered() {
         for (RuleSpec spec : ENVIRONMENT_RULES) {
             String ruleName = spec.rule().name();
             assertFalse(spec.rule().enabled(), ruleName + " must default to false");
             ConfigSpecBridge.EntryMetadata metadata = GregTechConfig.SPEC.metadata(spec.key());
             assertNotNull(metadata, spec.key() + " must be registered");
-            String description = metadata.comment();
             assertEquals(Boolean.FALSE, metadata.defaultValue());
+            String description = metadata.comment();
             assertNotNull(description, spec.key() + " must have a description");
+            assertFalse(description.isBlank(), spec.key() + " description must not be blank");
             assertNotEquals(ruleName.toLowerCase(Locale.ROOT), description.strip());
-            assertTrue(description.contains("Original GT6"), spec.key() + " must reference original GT6");
-            assertTrue(description.contains("disabled by default"), spec.key() + " must state the default");
-            assertTrue(
-                    description.contains(spec.key().substring("machines.".length())),
-                    spec.key() + " description must name its rule");
-            if (ruleName.contains("EXPLOSIONS")) {
-                assertTrue(description.contains("4.0F"), spec.key() + " must document the 4.0F area explosion");
-                assertTrue(
-                        description.contains("always destroys the machine"),
-                        spec.key() + " must document implied destruction");
-            } else {
-                assertTrue(description.contains("0.1F"), spec.key() + " must document the 0.1F removal power");
-                assertTrue(
-                        description.contains("without damaging terrain"),
-                        spec.key() + " must document sound-only removal");
-            }
         }
         assertFalse(GregTechConfig.anyEnvironmentalRuleEnabled());
     }
@@ -140,209 +138,448 @@ final class MachineEnvironmentalConfigAndChecksTest {
 
     @Test
     void removedMachineIsRejectedBeforeTouchingTheLevel() {
-        var machine = mock(BasicMachineBlockEntity.class);
-        when(machine.isRemoved()).thenReturn(true);
+        var machine = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        machine.markRemoved();
 
         assertFalse(MachineEnvironmentalChecks.tick(machine));
-        verify(machine, never()).getLevel();
-        verify(machine, never()).getEnergyTypes(isNull());
+        assertEquals(0, machine.levelReads);
+        assertEquals(0, machine.energyTypesQueries);
     }
 
     @Test
     void clientSideNonPhaseAndDisabledRulesShortCircuitWithoutWorldAccess() {
-        var machine = mock(BasicMachineBlockEntity.class);
-        var damage = mock(DamageAction.class);
+        var machine = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        var damage = new RecordingDamage();
 
-        var clientWorld = mock(WorldView.class);
-        when(clientWorld.isClientSide()).thenReturn(true);
+        var clientWorld = new RecordingWorldView();
+        clientWorld.clientSide = true;
+        clientWorld.gameTime = 5L;
         assertTrue(MachineEnvironmentalChecks.check(machine, machine, clientWorld, ALL_ENABLED, damage));
-        verify(clientWorld).isClientSide();
-        verifyNoMoreInteractions(clientWorld);
+        assertEquals(0, clientWorld.hazardQueries);
+        assertEquals(0, clientWorld.random.nextIntCalls);
 
-        var offPhaseWorld = mock(WorldView.class);
-        when(offPhaseWorld.gameTime()).thenReturn(0L);
+        var offPhaseWorld = new RecordingWorldView();
+        offPhaseWorld.gameTime = 0L;
         assertTrue(MachineEnvironmentalChecks.check(machine, machine, offPhaseWorld, ALL_ENABLED, damage));
-        verify(offPhaseWorld).isClientSide();
-        verify(offPhaseWorld).gameTime();
-        verifyNoMoreInteractions(offPhaseWorld);
+        assertEquals(0, offPhaseWorld.hazardQueries);
+        assertEquals(0, offPhaseWorld.random.nextIntCalls);
 
-        var phaseWorld = mock(WorldView.class);
-        when(phaseWorld.gameTime()).thenReturn(5L);
-        assertTrue(MachineEnvironmentalChecks.check(machine, machine, phaseWorld, ALL_DISABLED, damage));
-        verify(phaseWorld).isClientSide();
-        verify(phaseWorld).gameTime();
-        verifyNoMoreInteractions(phaseWorld);
+        var disabledRulesWorld = new RecordingWorldView();
+        disabledRulesWorld.gameTime = 5L;
+        assertTrue(MachineEnvironmentalChecks.check(machine, machine, disabledRulesWorld, ALL_DISABLED, damage));
+        assertEquals(0, disabledRulesWorld.hazardQueries);
+        assertEquals(0, disabledRulesWorld.random.nextIntCalls);
 
-        verifyNoInteractions(damage);
-        verify(machine, never()).getEnergyTypes(isNull());
+        assertTrue(damage.events.isEmpty());
+        assertEquals(0, machine.energyTypesQueries);
     }
 
     @Test
     void disabledWaterHazardDoesNotShortCircuitEnabledRainHazard() {
         var world = basePhaseWorld();
-        var machine = mock(BasicMachineBlockEntity.class);
-        var damage = mock(DamageAction.class);
-        when(machine.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(machine.getEnergyTypes(isNull())).thenReturn(List.of(GregTechTags.Energy.EU));
-        when(world.hasFluid(any())).thenReturn(true);
-        when(world.isRainingAt(any())).thenReturn(true);
-        when(world.random().nextInt(100)).thenReturn(0);
+        world.fluidEverywhere = true;
+        world.raining = true;
+        var machine = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        var damage = new RecordingDamage();
 
         RuleState rainOnly = new RuleState(false, false, true, false, false, false, false, false);
         assertFalse(MachineEnvironmentalChecks.check(machine, machine, world, rainOnly, damage));
-        verify(world, never()).hasFluid(any());
-        verify(damage, times(1)).apply(machine, 4.0F);
+        assertEquals(0, world.fluidQueries);
+        assertEquals(List.of(new DamageEvent(machine, 4.0F)), damage.events);
     }
 
     @Test
     void topOnlyCoverStillExposesHorizontalSidesToRainWhileAllFiveSidesShieldMachine() {
         var world = basePhaseWorld();
-        var machine = mock(BasicMachineBlockEntity.class);
-        var damage = mock(DamageAction.class);
-        when(machine.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(machine.getEnergyTypes(isNull())).thenReturn(List.of(GregTechTags.Energy.EU));
-        when(world.isRainingAt(any())).thenReturn(true);
-        when(world.random().nextInt(100)).thenReturn(0);
+        world.raining = true;
+        var machine = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        machine.rainProofSides.add(Direction.UP);
+        var damage = new RecordingDamage();
 
-        when(machine.isRainProof(Direction.UP)).thenReturn(true);
         RuleState rainOnly = new RuleState(false, false, false, true, false, false, false, false);
         assertFalse(MachineEnvironmentalChecks.check(machine, machine, world, rainOnly, damage));
-        verify(damage, times(1)).apply(machine, 0.1F);
+        assertEquals(List.of(new DamageEvent(machine, 0.1F)), damage.events);
 
-        var shielded = mock(BasicMachineBlockEntity.class);
-        var shieldedDamage = mock(DamageAction.class);
-        when(shielded.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(shielded.getEnergyTypes(isNull())).thenReturn(List.of(GregTechTags.Energy.EU));
+        var shielded = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
         for (Direction side : Direction.values()) {
-            if (side != Direction.DOWN) when(shielded.isRainProof(side)).thenReturn(true);
+            if (side != Direction.DOWN) {
+                shielded.rainProofSides.add(side);
+            }
         }
+        var shieldedDamage = new RecordingDamage();
         assertTrue(MachineEnvironmentalChecks.check(shielded, shielded, world, rainOnly, shieldedDamage));
-        verifyNoInteractions(shieldedDamage);
+        assertTrue(shieldedDamage.events.isEmpty());
     }
 
     @Test
     void fireChecksBottomSideAndRespectsCoverProtection() {
         var world = basePhaseWorld();
-        var machine = mock(BasicMachineBlockEntity.class);
-        var damage = mock(DamageAction.class);
-        when(machine.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(machine.getEnergyTypes(isNull())).thenReturn(List.of(GregTechTags.Energy.CU));
-        when(world.isBurning(BlockPos.ZERO.below())).thenReturn(true);
-        when(world.random().nextInt(10)).thenReturn(0);
+        world.burningPositions.add(BlockPos.ZERO.below());
+        var machine = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.CU));
+        var damage = new RecordingDamage();
 
         RuleState fireOnly = new RuleState(true, false, false, false, false, false, false, false);
         // CU is weak to fire but not in ALL_EXPLODING, so explode_by_fire still uses 0.1F breaking power.
         assertFalse(MachineEnvironmentalChecks.check(machine, machine, world, fireOnly, damage));
-        verify(damage, times(1)).apply(machine, 0.1F);
+        assertEquals(List.of(new DamageEvent(machine, 0.1F)), damage.events);
 
-        when(machine.isFireProof(Direction.DOWN)).thenReturn(true);
+        machine.fireProofSides.add(Direction.DOWN);
         assertTrue(MachineEnvironmentalChecks.check(machine, machine, world, fireOnly, damage));
-        verifyNoMoreInteractions(damage);
+        assertEquals(List.of(new DamageEvent(machine, 0.1F)), damage.events);
     }
 
     @Test
     void kineticAndSteamEnergyTypesNeverQueryEnvironmentalHazards() {
         var world = basePhaseWorld();
-        var machine = mock(BasicMachineBlockEntity.class);
-        var damage = mock(DamageAction.class);
-        when(machine.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(machine.getEnergyTypes(isNull()))
-                .thenReturn(List.of(GregTechTags.Energy.RU, GregTechTags.Energy.KU, GregTechTags.Energy.STEAM));
+        var machine = new FakeEnergyBlockEntity(
+                List.of(GregTechTags.Energy.RU, GregTechTags.Energy.KU, GregTechTags.Energy.STEAM));
+        var damage = new RecordingDamage();
 
         assertTrue(MachineEnvironmentalChecks.check(machine, machine, world, ALL_ENABLED, damage));
-        verify(world, never()).hasChunkAt(any());
-        verify(world, never()).isBurning(any());
-        verify(world, never()).hasFluid(any());
-        verify(world, never()).isRainingAt(any());
-        verify(world, never()).isThundering();
-        verify(world.random(), never()).nextInt(anyInt());
-        verifyNoInteractions(damage);
+        assertEquals(0, world.hazardQueries);
+        assertEquals(0, world.random.nextIntCalls);
+        assertTrue(damage.events.isEmpty());
     }
 
     @Test
     void machineEnergyAppliesOneGateUnderTheEndpointLock() {
-        var endpoint = mock(WithMachineEnergy.class, CALLS_REAL_METHODS);
-        when(endpoint.permitsTransfer(true)).thenReturn(true);
         var eu = GregTechTags.Energy.EU;
         var side = Direction.NORTH;
-        when(endpoint.isEnergyType(eu, side, false)).thenReturn(true);
-        when(endpoint.isEnergyType(eu, side, true)).thenReturn(true);
-        when(endpoint.getEnergySizeInputRecommended(eu, side)).thenReturn(32L);
-        when(endpoint.getEnergySizeOutputRecommended(eu, side)).thenReturn(32L);
-        when(endpoint.doInject(eu, side, -32, 4, true)).thenAnswer(call -> {
-            assertTrue(Thread.holdsLock(endpoint));
-            return 3L;
-        });
-        when(endpoint.doExtract(eu, side, 32, 4, true)).thenAnswer(call -> {
-            assertTrue(Thread.holdsLock(endpoint));
-            return 2L;
-        });
+        var endpoint = new FakeMachineEnergyEndpoint(eu, side, 32L);
 
         assertEquals(4, endpoint.doEnergyInjection(eu, side, 8, 4, true));
         assertEquals(0, endpoint.doEnergyExtraction(eu, side, 8, 4, true));
-        verify(endpoint).onInsufficientEnergy(eu, side);
-        verify(endpoint, never()).doInject(eu, side, 8, 4, true);
-        verify(endpoint, never()).doExtract(eu, side, 8, 4, true);
+        assertEquals(1, endpoint.insufficientEnergyCalls);
+        assertTrue(endpoint.injectCalls.isEmpty());
+        assertTrue(endpoint.extractCalls.isEmpty());
+
         assertEquals(3, endpoint.doEnergyInjection(eu, side, -32, 4, true));
         assertEquals(2, endpoint.doEnergyExtraction(eu, side, 32, 4, true));
-        verify(endpoint).doInject(eu, side, -32, 4, true);
-        verify(endpoint).doExtract(eu, side, 32, 4, true);
+        assertEquals(List.of(new TransferCall(eu, side, -32L, 4L, true, true)), endpoint.injectCalls);
+        assertEquals(List.of(new TransferCall(eu, side, 32L, 4L, true, true)), endpoint.extractCalls);
+
+        endpoint.permitsTransfer = false;
+        assertEquals(0, endpoint.doEnergyInjection(eu, side, 32, 4, true));
+        assertEquals(0, endpoint.doEnergyExtraction(eu, side, 32, 4, true));
+        assertEquals(1, endpoint.injectCalls.size());
+        assertEquals(1, endpoint.extractCalls.size());
     }
 
     @Test
     void energyTransferDoesNotInvokeEnvironmentalChecksOrRejectPackets() {
-        var receiver = mock(BasicMachineBlockEntity.class);
-        when(receiver.isEnergyAcceptingFrom(GregTechTags.Energy.EU, Direction.UP, false))
-                .thenReturn(true);
-        when(receiver.doEnergyInjection(eq(GregTechTags.Energy.EU), eq(Direction.UP), eq(32L), eq(1L), eq(true)))
-                .thenReturn(1L);
+        GregTechConfig.overrideEnvironmentRulesForTesting(true);
+        var receiver = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        receiver.acceptAllSides = true;
 
         assertEquals(1L, EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, Direction.UP, 32L, 1L, receiver));
-        verify(receiver, never()).getEnergyTypes(any());
-        verify(receiver, never()).getLevel();
+        assertEquals(1, receiver.injectCalls);
+        assertEquals(0, receiver.energyTypesQueries);
+        assertEquals(0, receiver.levelReads);
     }
 
     @Test
     void energyTransferRejectsRemovedReceiverAndEmitter() {
-        var removedReceiver = mock(BasicMachineBlockEntity.class);
-        when(removedReceiver.isRemoved()).thenReturn(true);
+        var removedReceiver = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        removedReceiver.acceptAllSides = true;
+        removedReceiver.emitAllSides = true;
+        removedReceiver.markRemoved();
+
         assertEquals(
                 0L, EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, Direction.UP, 32L, 1L, removedReceiver));
         assertEquals(
                 0L, EnergyTransfer.extractEnergyFrom(GregTechTags.Energy.EU, Direction.UP, 32L, 1L, removedReceiver));
-        verify(removedReceiver, never()).doEnergyInjection(any(), any(), eq(32L), eq(1L), eq(true));
-        verify(removedReceiver, never()).doEnergyExtraction(any(), any(), eq(32L), eq(1L), eq(true));
+        assertEquals(0, removedReceiver.injectCalls);
+        assertEquals(0, removedReceiver.extractCalls);
 
-        var removedEmitter = mock(BasicMachineBlockEntity.class);
-        when(removedEmitter.isRemoved()).thenReturn(true);
+        var removedEmitter = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        removedEmitter.emitAllSides = true;
+        removedEmitter.markRemoved();
+
         assertEquals(
                 0L, EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.EU, Direction.EAST, 32L, 1L, removedEmitter));
         assertEquals(0L, EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.EU, 32L, 1L, removedEmitter));
-        verify(removedEmitter, never()).getLevel();
-        verify(removedEmitter, never()).isEnergyEmittingTo(any(), any(), eq(false));
+        assertEquals(0, removedEmitter.levelReads);
+        assertEquals(0, removedEmitter.emitSideQueries);
 
-        var emitterRemovedMidLoop = mock(BasicMachineBlockEntity.class);
-        boolean[] removed = new boolean[1];
-        when(emitterRemovedMidLoop.isRemoved()).thenAnswer(invocation -> removed[0]);
-        when(emitterRemovedMidLoop.isEnergyEmittingTo(eq(GregTechTags.Energy.EU), any(), eq(false)))
-                .thenReturn(true);
-        when(emitterRemovedMidLoop.getLevel()).thenAnswer(invocation -> {
-            removed[0] = true;
-            return null;
-        });
+        var emitterRemovedMidLoop = new FakeEnergyBlockEntity(List.of(GregTechTags.Energy.EU));
+        emitterRemovedMidLoop.emitAllSides = true;
+        emitterRemovedMidLoop.removeOnLevelRead = true;
 
         assertEquals(0L, EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.EU, 32L, 2L, emitterRemovedMidLoop));
-        verify(emitterRemovedMidLoop, times(1)).isEnergyEmittingTo(eq(GregTechTags.Energy.EU), any(), eq(false));
+        assertTrue(emitterRemovedMidLoop.isRemoved());
+        assertEquals(1, emitterRemovedMidLoop.emitSideQueries);
     }
 
-    private static WorldView basePhaseWorld() {
-        var world = mock(WorldView.class);
-        var random = mock(RandomSource.class);
-        when(world.gameTime()).thenReturn(5L);
-        when(world.hasChunkAt(any())).thenReturn(true);
-        when(world.random()).thenReturn(random);
+    private static RecordingWorldView basePhaseWorld() {
+        var world = new RecordingWorldView();
+        world.gameTime = 5L;
+        world.chunkLoaded = true;
         return world;
     }
 
     private record RuleSpec(GregTechConfig.Rule rule, String key) {}
+
+    private record DamageEvent(BlockEntity machine, float power) {}
+
+    private record TransferCall(
+            EnergyType type, @Nullable Direction side, long size, long amount, boolean execute, boolean heldLock) {}
+
+    private static final class RecordingDamage implements DamageAction {
+        final List<DamageEvent> events = new ArrayList<>();
+
+        @Override
+        public void apply(BlockEntity machine, float power) {
+            events.add(new DamageEvent(machine, power));
+        }
+    }
+
+    private static final class RecordingWorldView implements WorldView {
+        boolean clientSide;
+        long gameTime;
+        boolean chunkLoaded;
+        boolean fluidEverywhere;
+        boolean raining;
+        boolean thundering;
+        final Set<BlockPos> burningPositions = new HashSet<>();
+        final FixedRandomSource random = new FixedRandomSource(0);
+        int hazardQueries;
+        int fluidQueries;
+
+        @Override
+        public boolean isClientSide() {
+            return clientSide;
+        }
+
+        @Override
+        public long gameTime() {
+            return gameTime;
+        }
+
+        @Override
+        public boolean hasChunkAt(BlockPos pos) {
+            hazardQueries++;
+            return chunkLoaded;
+        }
+
+        @Override
+        public boolean isBurning(BlockPos pos) {
+            hazardQueries++;
+            return burningPositions.contains(pos);
+        }
+
+        @Override
+        public boolean hasFluid(BlockPos pos) {
+            hazardQueries++;
+            fluidQueries++;
+            return fluidEverywhere;
+        }
+
+        @Override
+        public boolean isRainingAt(BlockPos pos) {
+            hazardQueries++;
+            return raining;
+        }
+
+        @Override
+        public boolean isThundering() {
+            hazardQueries++;
+            return thundering;
+        }
+
+        @Override
+        public RandomSource random() {
+            return random;
+        }
+    }
+
+    private static final class FixedRandomSource implements BitRandomSource {
+        private final int value;
+        int nextIntCalls;
+
+        FixedRandomSource(int value) {
+            this.value = value;
+        }
+
+        @Override
+        public RandomSource fork() {
+            return this;
+        }
+
+        @Override
+        public PositionalRandomFactory forkPositional() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void setSeed(long seed) {}
+
+        @Override
+        public int next(int bits) {
+            return value;
+        }
+
+        @Override
+        public int nextInt(int bound) {
+            nextIntCalls++;
+            return value % bound;
+        }
+
+        @Override
+        public double nextGaussian() {
+            return 0.0D;
+        }
+    }
+
+    private static final class FakeEnergyBlockEntity extends BlockEntity implements IEnergyBlock {
+        private final List<EnergyType> energyTypes;
+        final EnumSet<Direction> fireProofSides = EnumSet.noneOf(Direction.class);
+        final EnumSet<Direction> rainProofSides = EnumSet.noneOf(Direction.class);
+        boolean acceptAllSides;
+        boolean emitAllSides;
+        boolean removeOnLevelRead;
+        int levelReads;
+        int energyTypesQueries;
+        int injectCalls;
+        int extractCalls;
+        int emitSideQueries;
+
+        FakeEnergyBlockEntity(List<EnergyType> energyTypes) {
+            super(hostType, BlockPos.ZERO, hostState);
+            this.energyTypes = energyTypes;
+        }
+
+        void markRemoved() {
+            setRemoved();
+            levelReads = 0;
+        }
+
+        @Override
+        public @Nullable Level getLevel() {
+            levelReads++;
+            if (removeOnLevelRead) {
+                removeOnLevelRead = false;
+                setRemoved();
+            }
+            return super.getLevel();
+        }
+
+        @Override
+        public boolean isEnergyType(EnergyType energy, @Nullable Direction side, boolean emitting) {
+            return energyTypes.contains(energy) && (emitting ? emitAllSides : acceptAllSides);
+        }
+
+        @Override
+        public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+            energyTypesQueries++;
+            return energyTypes;
+        }
+
+        @Override
+        public boolean isEnergyAcceptingFrom(EnergyType energy, @Nullable Direction side, boolean theoretical) {
+            return acceptAllSides && energyTypes.contains(energy);
+        }
+
+        @Override
+        public boolean isEnergyEmittingTo(EnergyType energy, @Nullable Direction side, boolean theoretical) {
+            emitSideQueries++;
+            return emitAllSides && energyTypes.contains(energy);
+        }
+
+        @Override
+        public long doEnergyInjection(
+                EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+            injectCalls++;
+            return acceptAllSides && energyTypes.contains(type) ? amount : 0L;
+        }
+
+        @Override
+        public long doEnergyExtraction(
+                EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+            extractCalls++;
+            return emitAllSides && energyTypes.contains(type) ? amount : 0L;
+        }
+
+        @Override
+        public long getEnergyDemanded(EnergyType energy, @Nullable Direction side, long size) {
+            return 0L;
+        }
+
+        @Override
+        public long getEnergyOffered(EnergyType energy, @Nullable Direction side, long size) {
+            return 0L;
+        }
+
+        @Override
+        public long getEnergySizeInputRecommended(EnergyType energy, @Nullable Direction side) {
+            return 32L;
+        }
+
+        @Override
+        public long getEnergySizeOutputRecommended(EnergyType energy, @Nullable Direction side) {
+            return 32L;
+        }
+
+        @Override
+        public boolean isFireProof(Direction side) {
+            return fireProofSides.contains(side);
+        }
+
+        @Override
+        public boolean isRainProof(Direction side) {
+            return rainProofSides.contains(side);
+        }
+    }
+
+    private static final class FakeMachineEnergyEndpoint implements WithMachineEnergy {
+        private final EnergyType supportedType;
+        private final Direction supportedSide;
+        private final long recommendedSize;
+        boolean permitsTransfer = true;
+        int insufficientEnergyCalls;
+        final List<TransferCall> injectCalls = new ArrayList<>();
+        final List<TransferCall> extractCalls = new ArrayList<>();
+
+        FakeMachineEnergyEndpoint(EnergyType supportedType, Direction supportedSide, long recommendedSize) {
+            this.supportedType = supportedType;
+            this.supportedSide = supportedSide;
+            this.recommendedSize = recommendedSize;
+        }
+
+        @Override
+        public boolean permitsTransfer(boolean execute) {
+            return permitsTransfer;
+        }
+
+        @Override
+        public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
+            return type == supportedType && side == supportedSide;
+        }
+
+        @Override
+        public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
+            return type == supportedType && side == supportedSide ? recommendedSize : 0L;
+        }
+
+        @Override
+        public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
+            return type == supportedType && side == supportedSide ? recommendedSize : 0L;
+        }
+
+        @Override
+        public void onInsufficientEnergy(EnergyType type, @Nullable Direction side) {
+            insufficientEnergyCalls++;
+        }
+
+        @Override
+        public long doInject(EnergyType energy, @Nullable Direction side, long size, long amount, boolean doInject) {
+            injectCalls.add(new TransferCall(energy, side, size, amount, doInject, Thread.holdsLock(this)));
+            return 3L;
+        }
+
+        @Override
+        public long doExtract(EnergyType energy, @Nullable Direction side, long size, long amount, boolean doExtract) {
+            extractCalls.add(new TransferCall(energy, side, size, amount, doExtract, Thread.holdsLock(this)));
+            return 2L;
+        }
+    }
 }

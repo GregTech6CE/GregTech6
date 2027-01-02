@@ -19,6 +19,11 @@ import snownee.jade.api.view.FluidView;
 public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
     INSTANCE;
 
+    @FunctionalInterface
+    interface DetailSink {
+        void detail(String key, Object... args);
+    }
+
     @Override
     public ResourceLocation getUid() {
         return ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_vessel");
@@ -54,6 +59,10 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+        appendTooltip(tooltip, accessor, config, (key, args) -> JadeText.detail(tooltip, key, args));
+    }
+
+    void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config, DetailSink details) {
         if (accessor.getBlockEntity() instanceof gregtech.content.blockentity.inventory.EnderGarbageBlockEntity) {
             // The int-sized fluid capability describes a transfer window, not finite storage.
             tooltip.remove(UNIVERSAL_FLUID_STORAGE);
@@ -65,12 +74,8 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
         tooltip.remove(UNIVERSAL_FLUID_STORAGE);
         String kind = data.getString("kind");
         if (kind.equals("network_pipe")) {
-            JadeText.detail(
-                    tooltip,
-                    "tooltip.gt6ce.pipe.flow",
-                    data.getLong("flow"),
-                    data.getLong("bandwidth"),
-                    FluidUnits.unit());
+            details.detail(
+                    "tooltip.gt6ce.pipe.flow", data.getLong("flow"), data.getLong("bandwidth"), FluidUnits.unit());
         } else if (kind.equals("creative_tank")) {
             if (data.contains("fluid")) {
                 var view = JadeBars.readFluid(data.getCompound("fluid"));
