@@ -77,14 +77,6 @@ legacyForge {
             programArgument '--nogui'
         }
 
-        data {
-            data()
-            gameDirectory = project.file('run-data')
-            programArguments.addAll '--mod', mod_id, '--all',
-                    '--output', rootProject.file('minecraft/versions/1.20.1-forge/src/main/resources/').absolutePath,
-                    '--existing', file('build/resources/main/').absolutePath
-        }
-
         // ./gradlew :minecraft:1.20.1-forge:runGameTestServer
         gameTestServer {
             type = 'gameTestServer'

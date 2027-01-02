@@ -33,4 +33,4 @@
 
 优先定位首个实际失败原因（工具链、代理、依赖解析、源码编译、Mixin 或运行期异常）。将失败命令及关键日志保留在 `work/<任务名>/`，修复真实源输入后重新运行受影响检查，保持本地构建缓存完整。
 
-Forge `runData` 会写入源码资源，使用前查阅[资源指南](../architecture/resources.md#数据生成与打包)。
+资源组织、构建期处理与零 `runData` 约定见[资源指南](../architecture/resources.md#数据生成与打包)与[资源生成架构与准入边界](../decisions/resource-generation.md)。

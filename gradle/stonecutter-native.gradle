@@ -12,6 +12,6 @@ tasks.register('assembleBothPlatforms') {
 
 // Backward-compatible root CLI entries delegate to the Forge node.
 ['compileJava', 'processResources', 'distributionJar', 'addonSdkJar',
- 'runClient', 'runServer', 'runData'].each { entry ->
+ 'runClient', 'runServer'].each { entry ->
     tasks.register(entry) { dependsOn ":minecraft:1.20.1-forge:${entry}" }
 }

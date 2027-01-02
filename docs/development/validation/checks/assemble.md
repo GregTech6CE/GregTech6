@@ -25,7 +25,6 @@
 - 打包成功不等于运行正常；仍需编译、GameTest 或游戏内验证。
 - Forge 中间 `jar` 与 `reobfJar` 输出到 `build/forge-intermediates/`，不作为最终安装包。
 - 开发包、SDK、sources、javadoc JAR 不是模组，不能放进 `mods/`。
-- 不使用 `runData` 代替只读检查；它会写生产资源。
 - 资源路径大小写、有效 JSON、目标版本路径、引用存在、发行包不含临时文件；各 package 的具体规则写在对应 package 文档的验收章节。
 
 ## 运行命令

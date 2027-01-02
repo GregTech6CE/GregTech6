@@ -23,10 +23,15 @@
 
 ## 两类生成内容
 
-- **维护的生成输入**：`core/src/main/java/gregtech/content/{data,material,recipe}/generated/` 等内容表、正交机器模型表 `core/src/main/resources/assets/gt6ce/machine_models.tsv`（846 行、15 列，配合 `textures/block/machines/casing/` 与 `shared_overlay/` 归并贴图，机器目录贴图上限 999 张）、阶段 A 同构过渡表（`model_definitions.tsv` 4,220 行 strict 4 列扁平表配合 `ProceduralModels` 1,596 条共 5,816 个运行期模型；`blockstate_definitions.tsv` 1,229 行仅保留 6 种通用几何 `Kind`，配合 `FamilyBlockstateGenerators` 289 条与 `ProceduralModels` 390 条共 1,908 个运行期方块状态；另有 `VirtualAssetPackResources` / `SharedInventoryModelPack` 运行期为 145 个冶炼组件与 82 个占位漏斗生成石块方块状态占位、继承 `models/block/blocks/<id>` 的物品模型及兼容铁块父模型 `models/block/blocks/<id>.json`，并为 6 个既有六向漏斗生成共享六向方块状态与物品父模型；上述两张过渡表后续将在 [#419](https://github.com/GregTech6CE/GregTech6/issues/419) 阶段 C 彻底退役——可推导项迁入运行期虚拟包、历史异名特例回归标准静态 JSON，全程保持 0 `runData`）、`StackGroupCatalog`（111 条规则 `TAG` 分组由代码直接生成，配合单一用途同构薄表 `stack_groups_items.tsv` 306 行与 `stack_groups_regex.tsv` 44 行共 461 个分组延迟展开为 `stack_groups/material_forms/*.json`，源码树保留 320 个静态模型与 100 个静态方块状态共 420 份，静态 JSON 上限 450）以及动态调色合成表 `core/src/main/resources/assets/gt6ce/texture_palettes.tsv`（281 条 `tex` 映射 + 5 条 `mcmeta` 预设，由 `TexturePaletteTable` 两遍解析并与 `DynamicTextureSynthesis` 运行期从模板图按像素还原流体、瓶与罐头贴图，统一 `alpha == 0` 透明像素并由 `TexturePaletteAndBucketVisualTest` 逐条校验像素 CRC32）均参与生产编译、客户端模型烘焙或运行期资源合成，需要纳入版本控制；部分 Java 内容表文件头可能引用历史转换工具。
+- **维护的生成输入**：资源生成分工与零 `runData` 约束见[资源生成架构与准入边界](../decisions/resource-generation.md)。需要纳入版本控制的维护输入包括：
+  - `core/src/main/java/gregtech/content/{data,material,recipe}/generated/` 等 Java 内容表；
+  - 正交机器模型表 `core/src/main/resources/assets/gt6ce/machine_models.tsv`（配合 `textures/block/machines/casing/` 与 `shared_overlay/` 归并贴图，机器目录贴图上限 `999` 张）；
+  - 过渡同构表 `model_definitions.tsv`（strict 4 列扁平表）与 `blockstate_definitions.tsv`（通用几何 `Kind`），配合 `ProceduralModels`、`FamilyBlockstateGenerators` 及 `VirtualAssetPackResources` / `SharedInventoryModelPack` 运行期虚拟模型与方块状态（含冶炼组件与漏斗占位模型/方块状态及六向漏斗共享状态）；两张过渡表将在 [#419](https://github.com/GregTech6CE/GregTech6/issues/419) 阶段 C 退役，可推导项迁入运行期声明式生成器，历史异名特例回归标准静态 JSON；
+  - `StackGroupCatalog`（规则 `TAG` 分组由代码直接生成，配合单一用途同构薄表 `stack_groups_items.tsv` 与 `stack_groups_regex.tsv` 延迟展开为 `stack_groups/material_forms/*.json`）；源码静态模型与方块状态 JSON 总数由 `check_packaged_resources.py` 锁定上限（默认 `450`）；
+  - 动态调色合成表 `core/src/main/resources/assets/gt6ce/texture_palettes.tsv`（由 `TexturePaletteTable` 两遍解析并与 `DynamicTextureSynthesis` 运行期从模板图按像素还原流体、瓶与罐头贴图，统一 `alpha == 0` 透明像素并由 `TexturePaletteAndBucketVisualTest` 逐条校验像素 CRC32）。
 - **可再生构建输出**：`core/build/generated/material-index/`、各节点 `build/generated/stonecutter/`、`build/generated/recipe-resources/`、编译类、资源副本、JAR 与构建报告由 Gradle 生成，Git 忽略，不能手工维护。
 
-`build/generated/recipe-resources/` 只出现在 1.21.1 NeoForge 节点：`tools/buildtools` 把 core 中按 1.20.1 形状维护的剩余静态配方（当前 546 条）与物品标签树转换为 `recipe/`、`tags/item/`，开发运行与发行 JAR 消费同一份结果。源数据、排除表与转换器纳入版本控制，生成树不纳入；输入、依赖、输出与运行命令见 [buildtools README](../../tools/buildtools/README.md)，生成树与源数据的对应关系由 `tools/recipes/audit_recipes.py --converted` 检查。强规则展开的配方家庭（如 `clay_molds`、`extruder_shapes`、`decorative_panels`、`bookshelves`、`scaffolds`、`chemical_batteries`、`engines`、`energy_nodes`、`long_distance`、`components`、`smeltery_survival` 等）则直接由 `RecipePublishing`（`gt6ce:generated_recipes`）在运行期按双平台格式发布并由单元测试与 GameTest 校验等价性。
+`build/generated/recipe-resources/` 只出现在 1.21.1 NeoForge 节点：`tools/buildtools` 把 core 中按 1.20.1 形状维护的剩余静态配方与物品标签树转换为 `recipe/`、`tags/item/`，开发运行与发行 JAR 消费同一份结果。源数据、排除表与转换器纳入版本控制，生成树不纳入；输入、依赖、输出与运行命令见 [buildtools README](../../tools/buildtools/README.md)，生成树与源数据的对应关系由 `tools/recipes/audit_recipes.py --converted` 检查。强规则展开的配方家庭（如 `clay_molds`、`extruder_shapes`、`decorative_panels`、`bookshelves`、`scaffolds`、`chemical_batteries`、`engines`、`energy_nodes`、`long_distance`、`components`、`smeltery_survival` 等）则直接由 `RecipePublishing`（`gt6ce:generated_recipes`）在运行期按双平台格式发布并由单元测试与 GameTest 校验等价性。
 
 例如部分配方表引用 `tools/transpile_gt6_chem.py`。当前工作树未包含这些工具，不能把这些命令写成可直接运行的流程。需要改表时先确认上游来源与转换方式；一次性导入/再生成脚本放本机被忽略的 `work/local-tools/`，不随仓库提交。生成器不在仓库时，确需修表应说明依据、局部变更及无法重新生成的限制。
 
@@ -48,7 +53,7 @@
 
 ## 数据生成与打包
 
-Forge `runData` 的 `--output` 当前直接指向 `minecraft/versions/1.20.1-forge/src/main/resources/`，见 [Forge 配置](../../gradle/platform-forge.gradle)。它会写生产输入，不能把整个运行结果无审查提交，也不能当成仅读取的验证命令；运行后的审查与检查要求见 [content 包](packages/content.md)。运行工作目录 `run-data/` 本身仍被忽略。
+本仓库不配置也不使用 Forge / NeoForge `runData` 落盘展开；大批量规律资源由运行期虚拟包注入，手工特例直接维护标准静态 JSON，轻量跨版本转换与清单生成由纯 Java 构建工具输出至 `build/`，详细分工见[资源生成架构与准入边界](../decisions/resource-generation.md)。
 
 [增量资源脚本](../../gradle/incremental-resources.gradle)负责资源同步，共享资源体积较大。它按源文件增量复制，删除的源文件同时从 `build/resources/main` 移除，并用 `build/tmp/resource-sync/` 下的清单裁决完整重建时需要清理的旧产物；空目录不会被复制或保留。不要为了排查而随意复制整个目录、改 ZIP64、取消重复项失败检查或每次清缓存。新增资源后先检查来源，再按 [content 包](packages/content.md) 的资源规则检查两节点 `processResources` 与发行 JAR。
 
