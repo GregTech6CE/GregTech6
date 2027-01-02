@@ -39,6 +39,7 @@ public final class CoverConnections {
         var owner = host.coverOwner();
         var level = owner.getLevel();
         if (level == null || level.isClientSide) return;
+        if (owner instanceof gregtech.content.blockentity.CoveredBlockEntity covered) covered.refreshPortAccess();
         var state = owner.getBlockState();
         var bit = property(state, side);
         if (bit != null && state.getValue(bit) != connected)

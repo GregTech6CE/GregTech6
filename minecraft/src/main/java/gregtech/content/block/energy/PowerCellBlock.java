@@ -2,7 +2,6 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
-import gregtech.bridge.platform.Mc;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.energy.PowerCellBlockEntity;
 import gregtech.content.energy.PowerCellSpec;

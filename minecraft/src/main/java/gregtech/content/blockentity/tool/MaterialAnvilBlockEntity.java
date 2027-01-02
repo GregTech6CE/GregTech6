@@ -34,6 +34,7 @@ public final class MaterialAnvilBlockEntity extends MachineBlockEntity
     public boolean supportsCovers() {
         return false;
     }
+
     private static final String NBT_DURABILITY = "gt.durability";
     private final ItemStack[] work = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] output = {ItemStack.EMPTY, ItemStack.EMPTY};

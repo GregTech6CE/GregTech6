@@ -42,9 +42,13 @@ public abstract class CoveredBlockEntity extends GTBlockEntity implements Fallba
         return supportsCovers();
     }
 
-    /** GT6 {@code allowCover(aSide, aCover)} for host-intrinsic cover type restrictions. */
+    /**
+     * GT6 {@code allowCover(aSide, aCover)} for additional host-intrinsic cover type restrictions.
+     * {@link gregtech.content.cover.CoverAdmission#allowCover} checks host support and face rules
+     * before calling this hook.
+     */
     public boolean allowCover(Direction side, ItemStack stack) {
-        return allowCovers(side);
+        return true;
     }
 
     @Nullable
@@ -109,7 +113,7 @@ public abstract class CoveredBlockEntity extends GTBlockEntity implements Fallba
 
     @Override
     public final boolean filtersSide(Direction side) {
-        return ComponentCoverFallback.gates(this, side);
+        return ComponentCoverFallback.uses(this);
     }
 
     @Override

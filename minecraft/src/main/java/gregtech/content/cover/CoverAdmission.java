@@ -69,12 +69,14 @@ public final class CoverAdmission {
         return ((CoveredBlockEntity) owner).allowCover(side, stack);
     }
 
-    /** GT6 {@code ICover.isDecorative}: texture, canvas and crafting covers. */
+    /** GT6 {@code ICover.isDecorative}: texture, blank, warning, canvas and crafting covers. */
     public static boolean isDecorative(ItemStack stack) {
         String id = CoverItems.behavior(stack);
         return "material_plate_cover".equals(id)
                 || "decorative_panel".equals(id)
                 || "canvas_cover".equals(id)
+                || CoverUtilityBehaviors.BLANK_COVER.equals(id)
+                || CoverUtilityBehaviors.WARNING_COVER.equals(id)
                 || CoverUtilityBehaviors.ASPHALT_PANEL.equals(id)
                 || CoverUtilityBehaviors.CRAFTING_TABLE.equals(id);
     }

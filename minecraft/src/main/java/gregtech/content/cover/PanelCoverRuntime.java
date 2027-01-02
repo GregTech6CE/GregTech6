@@ -227,6 +227,8 @@ public final class PanelCoverRuntime {
         if (CoverAdmission.activeSide(host.coverOwner(), side)) releaseControl(host, side, stack);
         disabledFaces &= ~(1 << side.ordinal());
         refreshStopped();
+        if (host.coverOwner() instanceof gregtech.content.blockentity.CoveredBlockEntity covered)
+            covered.refreshPortAccess();
         changed();
         afterTick();
         CoverWorldInteraction.removalSound(host.coverOwner(), stack);

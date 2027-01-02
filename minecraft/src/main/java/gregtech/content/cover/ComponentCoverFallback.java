@@ -54,11 +54,6 @@ public final class ComponentCoverFallback {
         return ownClass(owner) && FALLBACK.get(owner.getClass());
     }
 
-    /** Capability lookup may precede level assignment. */
-    public static boolean gates(BlockEntity owner, Direction side) {
-        return uses(owner);
-    }
-
     public static boolean eligible(BlockEntity owner) {
         if (!ownClass(owner) || owner.getLevel() == null || owner.isRemoved()) return false;
         // The active fallback service provides cover ticks even for otherwise passive GT storage.

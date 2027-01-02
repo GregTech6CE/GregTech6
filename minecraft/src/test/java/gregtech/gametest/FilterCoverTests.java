@@ -3351,19 +3351,11 @@ public final class FilterCoverTests {
     }
 
     @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
-    public static void coverAdmissionAlignsBarrelsMassStorageAndDisallowedHosts(GameTestHelper helper) {
+    public static void massStorageFrontCoversHideDisplayAndBlockPanelClicks(GameTestHelper helper) {
         var level = helper.getLevel();
         var shutter = new ItemStack(item("shutter_cover"));
         var itemFilter = new ItemStack(item("item_filter"));
-        var fluidFilter = new ItemStack(item("fluid_filter"));
         var decorative = new ItemStack(item("crafting_table_cover"));
-        helper.assertTrue(
-                gregtech.content.cover.CoverAdmission.isDecorative(decorative)
-                        && !gregtech.content.cover.CoverAdmission.isDecorative(shutter),
-                "fixture cover classification mismatch");
-
-        // 1. Mass storage, logistics mass storage, and item barrels allow functional covers (not decorative-only),
-        //    hide front display under opaque front covers, and block front panel clicks while covered.
         var itemBarrelBlock = BuiltInRegistries.BLOCK.stream()
                 .filter(b -> b instanceof gregtech.content.block.inventory.ItemBarrelBlock)
                 .findFirst()
@@ -3431,7 +3423,8 @@ public final class FilterCoverTests {
                         block + " logistics front cover must mark front covered without hiding display");
                 interactPlayer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT, 2));
                 var busBlocked = ((gregtech.content.block.inventory.MassStorageBlock) block)
-                        .useBlock(store.getBlockState(), level, pos, interactPlayer, InteractionHand.MAIN_HAND, centerFront);
+                        .useBlock(
+                                store.getBlockState(), level, pos, interactPlayer, InteractionHand.MAIN_HAND, centerFront);
                 helper.assertTrue(
                         busBlocked == net.minecraft.world.InteractionResult.PASS && store.stored() == 4,
                         block + " must ignore front deposit while logistics cover occupies front face");
@@ -3440,8 +3433,164 @@ public final class FilterCoverTests {
             store.removeCover(Direction.UP);
             level.removeBlock(pos, false);
         }
+        helper.succeed();
+    }
 
-        // 2. Wood barrel and plastic fluid canister accept decorative covers only; metal drum & logistics tank accept all.
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void massStorageAutomaticOutputRespectsBottomCovers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var storagePos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var belowPos = storagePos.below();
+        var storageBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "mass_storage_steel"));
+        level.setBlockAndUpdate(belowPos, Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(storagePos, storageBlock.defaultBlockState());
+        var store = (gregtech.content.blockentity.inventory.MassStorageBlockEntity) level.getBlockEntity(storagePos);
+        var barrel = (net.minecraft.world.level.block.entity.BarrelBlockEntity) level.getBlockEntity(belowPos);
+        helper.assertTrue(store != null && barrel != null, "missing mass storage or vanilla barrel fixture");
+
+        helper.assertTrue(store.insert(new ItemStack(Items.IRON_INGOT, 4)) == 4, "failed to load iron ingots");
+        store.toggleAutoOutput();
+        var closedShutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(closedShutter, INVERTED_KEY, true);
+        helper.assertTrue(
+                store.attachCover(Direction.DOWN, closedShutter) && store.isCoverShuttered(Direction.DOWN),
+                "closed shutter must seal bottom face of mass storage");
+        var bottomCap = gregtech.bridge.capability.BlockCapabilities.itemHandler(level, storagePos, Direction.DOWN);
+        helper.assertTrue(
+                bottomCap != null && bottomCap.extractItem(0, 4, true).isEmpty(),
+                "closed bottom shutter must block simulated bottom capability extraction");
+
+        store.tickAutomaticOutput();
+        helper.assertTrue(
+                store.stored() == 4 && barrel.getItem(0).isEmpty(),
+                "closed bottom shutter must block automatic output into container below");
+
+        // Opening the shutter restores automatic output into the barrel below.
+        helper.assertTrue(
+                store.panels().configure(Direction.DOWN, false, false) && !store.isCoverShuttered(Direction.DOWN),
+                "configuring shutter should open bottom face");
+        store.tickAutomaticOutput();
+        helper.assertTrue(
+                store.stored() == 0 && barrel.getItem(0).is(Items.IRON_INGOT) && barrel.getItem(0).getCount() == 4,
+                "opening bottom shutter must restore automatic output into container below");
+
+        // Verify the drop-into-air ejection path also honors a closed bottom shutter.
+        level.removeBlock(belowPos, false);
+        var dropBox = new AABB(belowPos).inflate(1.0);
+        level.getEntitiesOfClass(ItemEntity.class, dropBox).forEach(ItemEntity::discard);
+        helper.assertTrue(store.insert(new ItemStack(Items.IRON_INGOT, 3)) == 3, "failed to reload iron ingots");
+        helper.assertTrue(
+                store.panels().configure(Direction.DOWN, false, false) && store.isCoverShuttered(Direction.DOWN),
+                "re-closing shutter must seal bottom face before air ejection");
+        store.tickAutomaticOutput();
+        helper.assertTrue(
+                store.stored() == 3
+                        && level.getEntitiesOfClass(ItemEntity.class, dropBox, e -> e.getItem().is(Items.IRON_INGOT))
+                                .isEmpty(),
+                "closed bottom shutter must block air ejection below");
+
+        helper.assertTrue(
+                store.panels().configure(Direction.DOWN, false, false) && !store.isCoverShuttered(Direction.DOWN),
+                "re-opening shutter must allow air ejection");
+        store.tickAutomaticOutput();
+        var dropped = level.getEntitiesOfClass(ItemEntity.class, dropBox, e -> e.getItem().is(Items.IRON_INGOT));
+        helper.assertTrue(
+                store.stored() == 0 && dropped.size() == 1 && dropped.get(0).getItem().getCount() == 3,
+                "opening bottom shutter must restore air ejection below");
+        dropped.forEach(ItemEntity::discard);
+        store.removeCover(Direction.DOWN);
+        level.removeBlock(storagePos, false);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void massStorageToolsBypassItemFilterWithoutOverwritingSample(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = (gregtech.content.block.inventory.MassStorageBlock) BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "mass_storage_steel"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var store = (gregtech.content.blockentity.inventory.MassStorageBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(store != null, "missing mass storage fixture");
+        var front = store.getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+        var filter = new ItemStack(item("item_filter"));
+        helper.assertTrue(store.attachCover(front, filter), "failed to attach front item filter");
+
+        var player = mockPlayer(helper);
+        player.setShiftKeyDown(false);
+        var frontHit = new BlockHitResult(
+                new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ()), front, pos, false);
+
+        // Set iron ingot as filter sample via the real RightClickBlock cover event path.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT));
+        var sampleEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, frontHit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(sampleEvent));
+        helper.assertTrue(
+                sampleEvent.isCanceled() && storedItem(store.getCover(front), lookup).is(Items.IRON_INGOT),
+                "iron ingot click must configure front item filter sample");
+
+        // Monkey wrench must not overwrite filter sample and must reach host mode toggle.
+        var monkeyWrench = GTToolHelper.displayTool(GTToolType.MONKEY_WRENCH);
+        player.setItemInHand(InteractionHand.MAIN_HAND, monkeyWrench);
+        var monkeyEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, frontHit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(monkeyEvent));
+        helper.assertTrue(
+                !monkeyEvent.isCanceled() && storedItem(store.getCover(front), lookup).is(Items.IRON_INGOT),
+                "monkey wrench must bypass item filter without overwriting its iron ingot sample");
+        var monkeyUse = block.useBlock(store.getBlockState(), level, pos, player, InteractionHand.MAIN_HAND, frontHit);
+        helper.assertTrue(
+                monkeyUse.consumesAction() && store.autoOutput(),
+                "monkey wrench must still toggle mass storage auto-output");
+
+        // Wire cutter must not overwrite filter sample and must reach host overflow toggle.
+        var wireCutter = GTToolHelper.displayTool(GTToolType.WIRE_CUTTER);
+        player.setItemInHand(InteractionHand.MAIN_HAND, wireCutter);
+        var cutterEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, frontHit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(cutterEvent));
+        helper.assertTrue(
+                !cutterEvent.isCanceled() && storedItem(store.getCover(front), lookup).is(Items.IRON_INGOT),
+                "wire cutter must bypass item filter without overwriting its iron ingot sample");
+        var cutterUse = block.useBlock(store.getBlockState(), level, pos, player, InteractionHand.MAIN_HAND, frontHit);
+        helper.assertTrue(
+                cutterUse.consumesAction() && store.emitsOverflow(),
+                "wire cutter must still toggle mass storage overflow");
+
+        // Screwdriver keeps cover configuration priority (toggles filter invert instead of host filter-reset).
+        boolean wasInverted = inverted(store.getCover(front));
+        var screwdriver = GTToolHelper.displayTool(GTToolType.SCREWDRIVER);
+        player.setItemInHand(InteractionHand.MAIN_HAND, screwdriver);
+        var screwEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, frontHit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(screwEvent));
+        helper.assertTrue(
+                screwEvent.isCanceled()
+                        && inverted(store.getCover(front)) != wasInverted
+                        && storedItem(store.getCover(front), lookup).is(Items.IRON_INGOT)
+                        && !store.resetsFilter(),
+                "screwdriver must still prioritize toggling filter mode over host filter-reset");
+
+        store.removeCover(front);
+        level.removeBlock(pos, false);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void fluidBarrelsAndCanistersAcceptOnlyDecorativeCovers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var shutter = new ItemStack(item("shutter_cover"));
+        var fluidFilter = new ItemStack(item("fluid_filter"));
+        var crafting = new ItemStack(item("crafting_table_cover"));
+        var blank = new ItemStack(item("blank_cover"));
+        var warning = new ItemStack(item("warning_cover"));
+        helper.assertTrue(
+                gregtech.content.cover.CoverAdmission.isDecorative(crafting)
+                        && gregtech.content.cover.CoverAdmission.isDecorative(blank)
+                        && gregtech.content.cover.CoverAdmission.isDecorative(warning)
+                        && !gregtech.content.cover.CoverAdmission.isDecorative(shutter),
+                "decorative cover classification mismatch");
+
         var plasticCanisterBlock = BuiltInRegistries.BLOCK.stream()
                 .filter(b -> b instanceof gregtech.content.block.machine.TankBlock tank
                         && tank.spec().type() == gregtech.engine.machine.TankSpec.TankType.PLASTIC_CANISTER)
@@ -3456,11 +3605,18 @@ public final class FilterCoverTests {
                     be instanceof PanelCoverHost host
                             && !gregtech.content.cover.CoverAdmission.allowCover(be, Direction.UP, shutter)
                             && !gregtech.content.cover.CoverAdmission.allowCover(be, Direction.UP, fluidFilter)
-                            && !host.attachCover(Direction.UP, shutter.copy())
-                            && gregtech.content.cover.CoverAdmission.allowCover(be, Direction.UP, decorative)
-                            && host.attachCover(Direction.UP, decorative.copy()),
-                    block + " must restrict covers to decorative only");
-            ((PanelCoverHost) be).removeCover(Direction.UP);
+                            && !CoverPlacement.canPlace(level, pos, Direction.UP, shutter)
+                            && !host.attachCover(Direction.UP, shutter.copy()),
+                    block + " must refuse functional covers");
+            var host = (PanelCoverHost) be;
+            for (var decorative : List.of(crafting, blank, warning)) {
+                helper.assertTrue(
+                        gregtech.content.cover.CoverAdmission.allowCover(be, Direction.UP, decorative)
+                                && CoverPlacement.canPlace(level, pos, Direction.UP, decorative)
+                                && host.attachCover(Direction.UP, decorative.copy()),
+                        block + " must preview and attach decorative cover " + decorative);
+                host.removeCover(Direction.UP);
+            }
             level.removeBlock(pos, false);
         }
         for (var path : List.of("drum_steel", "logistics_tank")) {
@@ -3469,19 +3625,38 @@ public final class FilterCoverTests {
             helper.assertTrue(
                     be instanceof PanelCoverHost host
                             && gregtech.content.cover.CoverAdmission.allowCover(be, Direction.UP, shutter)
-                            && gregtech.content.cover.CoverAdmission.allowCover(be, Direction.NORTH, decorative)
+                            && gregtech.content.cover.CoverAdmission.allowCover(be, Direction.NORTH, blank)
+                            && gregtech.content.cover.CoverAdmission.allowCover(be, Direction.SOUTH, warning)
                             && host.attachCover(Direction.UP, shutter.copy())
-                            && host.attachCover(Direction.NORTH, decorative.copy()),
+                            && host.attachCover(Direction.NORTH, blank.copy())
+                            && host.attachCover(Direction.SOUTH, warning.copy()),
                     path + " must accept both functional and decorative covers");
             var host = (PanelCoverHost) be;
             host.removeCover(Direction.UP);
             host.removeCover(Direction.NORTH);
+            host.removeCover(Direction.SOUTH);
             level.removeBlock(tankPos, false);
         }
+        helper.succeed();
+    }
 
-        // 3. Disallowed GT6 hosts are not CoverHostBlock, reject covers, and non-machine hosts are not PanelCoverHost.
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void disallowedHostsRefuseCoversAndKeepDynamicShapeAndLoot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var shutter = new ItemStack(item("shutter_cover"));
+        var decorative = new ItemStack(item("crafting_table_cover"));
+        var chestBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "chest_steel"));
+        var zpmBlock = BuiltInRegistries.BLOCK.stream()
+                .filter(b -> b instanceof gregtech.content.block.energy.ZpmModuleBlock)
+                .findFirst()
+                .orElseThrow();
+        var portalBlock = BuiltInRegistries.BLOCK.stream()
+                .filter(b -> b instanceof gregtech.content.block.misc.DungeonPortalBlock)
+                .findFirst()
+                .orElseThrow();
         var disallowedBlocks = List.of(
-                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "chest_steel")),
+                chestBlock,
                 BuiltInRegistries.BLOCK.stream()
                         .filter(b -> b instanceof gregtech.content.block.inventory.LootChestBlock)
                         .findFirst()
@@ -3494,10 +3669,7 @@ public final class FilterCoverTests {
                         .filter(b -> b instanceof gregtech.content.block.energy.PowerCellBlock)
                         .findFirst()
                         .orElseThrow(),
-                BuiltInRegistries.BLOCK.stream()
-                        .filter(b -> b instanceof gregtech.content.block.energy.ZpmModuleBlock)
-                        .findFirst()
-                        .orElseThrow(),
+                zpmBlock,
                 BuiltInRegistries.BLOCK.stream()
                         .filter(b -> b instanceof gregtech.content.block.FluidSpringBlock)
                         .findFirst()
@@ -3507,10 +3679,7 @@ public final class FilterCoverTests {
                         .findFirst()
                         .orElseThrow(),
                 gregtech.content.registry.GTSandwich.SANDWICH_BLOCK.get(),
-                BuiltInRegistries.BLOCK.stream()
-                        .filter(b -> b instanceof gregtech.content.block.misc.DungeonPortalBlock)
-                        .findFirst()
-                        .orElseThrow(),
+                portalBlock,
                 BuiltInRegistries.BLOCK.stream()
                         .filter(b -> b instanceof gregtech.content.block.misc.PileBlock)
                         .findFirst()
@@ -3534,17 +3703,100 @@ public final class FilterCoverTests {
             level.removeBlock(pos, false);
         }
 
-        // 4. Signal-emitting non-cover blocks retain isSignalSource() after leaving CoveredBlock.
-        var portalBlock = BuiltInRegistries.BLOCK.stream()
-                .filter(b -> b instanceof gregtech.content.block.misc.DungeonPortalBlock)
-                .findFirst()
-                .orElseThrow();
+        // Signal-emitting non-cover blocks retain isSignalSource() after leaving CoveredBlock.
+        var sandwichBlock = gregtech.content.registry.GTSandwich.SANDWICH_BLOCK.get();
         helper.assertTrue(
-                gregtech.content.registry.GTSandwich.SANDWICH_BLOCK.get().defaultBlockState().isSignalSource()
+                sandwichBlock.defaultBlockState().isSignalSource()
                         && portalBlock.defaultBlockState().isSignalSource(),
                 "SandwichBlock and DungeonPortalBlock must remain redstone signal sources");
 
-        // 5. Sneaking with a compatible item on PileBlockEntity still routes allowBlockUse without PanelCoverHost.
+        // SandwichBlock retains dynamicShape() so 2-arg and 3-arg collision queries match live entity height.
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, sandwichBlock.defaultBlockState());
+        var sandwichState = level.getBlockState(pos);
+        var sandwich = (gregtech.content.blockentity.misc.SandwichBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(sandwich != null, "missing sandwich fixture");
+        double defaultHeight = sandwich.sizePixels() / 16.0;
+        helper.assertTrue(
+                sandwichState.getCollisionShape(level, pos).max(Direction.Axis.Y) == defaultHeight
+                        && sandwichState
+                                        .getCollisionShape(
+                                                level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())
+                                        .max(Direction.Axis.Y)
+                                == defaultHeight,
+                "default sandwich 2-arg and 3-arg collision shapes must both match entity height");
+        sandwich.seedBase(new ItemStack(item("toast")));
+        double toastHeight = sandwich.sizePixels() / 16.0;
+        helper.assertTrue(
+                toastHeight < defaultHeight
+                        && sandwichState.getCollisionShape(level, pos).max(Direction.Axis.Y) == toastHeight
+                        && sandwichState
+                                        .getCollisionShape(
+                                                level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())
+                                        .max(Direction.Axis.Y)
+                                == toastHeight,
+                "single-toast sandwich 2-arg and 3-arg collision shapes must both match updated entity height");
+        level.removeBlock(pos, false);
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5)).forEach(ItemEntity::discard);
+
+        // Decoupled blocks still settle native loot and preserve portable device payloads (MetalChest, ZpmModule).
+        level.setBlockAndUpdate(pos, zpmBlock.defaultBlockState());
+        var zpmBe = (gregtech.content.blockentity.energy.ZpmModuleBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(zpmBe != null, "missing zpm fixture");
+        zpmBe.initializeDungeonEnergy(true);
+        var zpmDrops = net.minecraft.world.level.block.Block.getDrops(
+                level.getBlockState(pos), level, pos, zpmBe);
+        helper.assertTrue(
+                zpmDrops.size() == 1
+                        && zpmDrops.get(0).is(zpmBlock.asItem())
+                        && zpmBe.energy() > 0
+                        && gregtech.content.energy.ZpmEnergy.stored(zpmDrops.get(0)) == zpmBe.energy(),
+                "ZpmModuleBlock getDrops must preserve stored energy via native loot table: " + zpmDrops);
+        level.removeBlock(pos, false);
+
+        level.setBlockAndUpdate(pos, chestBlock.defaultBlockState());
+        var chestDrops = net.minecraft.world.level.block.Block.getDrops(
+                level.getBlockState(pos), level, pos, level.getBlockEntity(pos));
+        helper.assertTrue(
+                chestDrops.size() == 1 && chestDrops.get(0).is(chestBlock.asItem()),
+                "MetalChestBlock getDrops must settle shell via native loot table: " + chestDrops);
+        level.removeBlock(pos, false);
+
+        // Harvesting a PileBlock defers onRemove's fallback spill so playerDestroy rolls the loot table once.
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            var platePile = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "plate_pile"));
+            level.setBlockAndUpdate(pos, platePile.defaultBlockState());
+            var pileBe = (gregtech.content.blockentity.misc.PileBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(
+                    pileBe != null && pileBe.add(new ItemStack(item("plate_iron"), 4)) == 4,
+                    "failed to seed plate_pile");
+            var pileState = level.getBlockState(pos);
+            var box = new AABB(pos).inflate(1.5);
+            level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+            helper.assertTrue(
+                    pileState.onDestroyedByPlayer(level, pos, survival, true, level.getFluidState(pos)),
+                    "survival break of plate_pile must succeed");
+            helper.assertTrue(
+                    level.getEntitiesOfClass(ItemEntity.class, box).isEmpty() && !pileBe.isEmpty(),
+                    "harvesting break of plate_pile must defer spill from onRemove to getDrops");
+            platePile.playerDestroy(level, survival, pos, pileState, pileBe, ItemStack.EMPTY);
+            var pileDrops = level.getEntitiesOfClass(
+                    ItemEntity.class, box, e -> e.getItem().is(item("plate_iron")));
+            helper.assertTrue(
+                    pileDrops.size() == 1 && pileDrops.get(0).getItem().getCount() == 4,
+                    "playerDestroy must drop pile contents through loot table once: " + pileDrops);
+            pileDrops.forEach(ItemEntity::discard);
+        } finally {
+            survival.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "cover_drop_lifecycle", timeoutTicks = 40)
+    public static void pileBlockSneakingStillRoutesAllowBlockUse(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var platePile = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "plate_pile"));
         level.setBlockAndUpdate(pos, platePile.defaultBlockState());
         var pile = (gregtech.content.blockentity.misc.PileBlockEntity) level.getBlockEntity(pos);

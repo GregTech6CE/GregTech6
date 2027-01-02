@@ -230,16 +230,26 @@ public class MassStorageBlock extends CoveredHorizontalDirectionalBlock
         }
     }
 
+    /** Shared rule for storage tools handled by this block outside {@link #toolInteraction}. */
+    public static boolean handlesTool(MassStorageBlockEntity store, ItemStack held) {
+        return isStorageModeTool(held) || (store.isPacked() && isUnpackingTool(held));
+    }
+
+    private static boolean isStorageModeTool(ItemStack held) {
+        return gregtech.engine.tool.GTToolHelper.isMonkeyWrench(held)
+                || gregtech.engine.tool.GTToolHelper.isWireCutter(held)
+                || gregtech.engine.tool.GTToolHelper.isScrewdriver(held);
+    }
+
     private static boolean isUnpackingTool(ItemStack held) {
         return (gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.SCISSORS)
                 || gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.KNIFE));
     }
 
     private static boolean useStorageModeTool(MassStorageBlockEntity store, Player player, ItemStack held) {
+        if (!isStorageModeTool(held)) return false;
         boolean monkey = gregtech.engine.tool.GTToolHelper.isMonkeyWrench(held);
         boolean cutter = gregtech.engine.tool.GTToolHelper.isWireCutter(held);
-        boolean screw = gregtech.engine.tool.GTToolHelper.isScrewdriver(held);
-        if (!monkey && !cutter && !screw) return false;
         if (!player.level().isClientSide) {
             String key;
             if (monkey) {

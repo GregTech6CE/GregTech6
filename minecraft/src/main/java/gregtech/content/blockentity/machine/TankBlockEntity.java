@@ -48,7 +48,6 @@ public class TankBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean allowCover(Direction side, ItemStack stack) {
-        if (!allowCovers(side)) return false;
         // GT6 MultiTileEntityBarrelWood / MultiTileEntityBarrelPlastic: decorative covers only.
         var type = spec.type();
         if (type == TankSpec.TankType.WOOD_BARREL || type == TankSpec.TankType.PLASTIC_CANISTER)

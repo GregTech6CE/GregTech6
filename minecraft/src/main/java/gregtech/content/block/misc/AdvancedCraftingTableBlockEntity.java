@@ -35,6 +35,7 @@ public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity impleme
         Direction facing = blockFacing(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
         return facing == null || side != Direction.UP && side.getAxis() != facing.getAxis();
     }
+
     public static final int SIZE = gregtech.content.storage.AdvancedCraftingRules.SIZE;
     public static final int[] INPUTS = gregtech.content.storage.AdvancedCraftingRules.inputs();
     public static final int[] STORAGE = gregtech.content.storage.AdvancedCraftingRules.storage();

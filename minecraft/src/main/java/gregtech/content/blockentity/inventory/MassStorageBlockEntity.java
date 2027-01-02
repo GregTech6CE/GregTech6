@@ -367,7 +367,9 @@ public class MassStorageBlockEntity extends CoveredBlockEntity
         do {
             int amount = (int) Math.min(64, autoOutput() ? stored() : stored() - baseCapacity());
             ItemStack offered = extract(amount, true);
-            if (offered.isEmpty()) return;
+            if (offered.isEmpty()
+                    || !gregtech.content.cover.ComponentCoverAccess.allowsItem(this, Direction.DOWN, offered, false))
+                return;
             ItemStack rest = GTItemHandlers.insertItem(target, offered.copy(), true);
             int accepted = offered.getCount() - rest.getCount();
             if (accepted <= 0) return;
@@ -387,11 +389,27 @@ public class MassStorageBlockEntity extends CoveredBlockEntity
         if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return;
         do {
             int amount = (int) Math.min(64, autoOutput() ? stored() : stored() - baseCapacity());
+            ItemStack preview = extract(amount, true);
+            if (preview.isEmpty()
+                    || !gregtech.content.cover.ComponentCoverAccess.allowsItem(this, Direction.DOWN, preview, false))
+                return;
             ItemStack stack = extract(amount, false);
             if (stack.isEmpty()) return;
             gregtech.util.GTItemDrops.dropItemStack(
                     level, below.getX() + 0.5, below.getY() + 0.5, below.getZ() + 0.5, stack);
         } while (!autoOutput() && stored() > baseCapacity());
+    }
+
+    @Override
+    public void refreshPortAccess() {
+        super.refreshPortAccess();
+        inventoryChanged = true;
+    }
+
+    @Override
+    public boolean consumesTool(ItemStack tool) {
+        return gregtech.content.cover.PanelCoverHost.blockConsumesTool(this, tool)
+                || gregtech.content.block.inventory.MassStorageBlock.handlesTool(this, tool);
     }
 
     @Override

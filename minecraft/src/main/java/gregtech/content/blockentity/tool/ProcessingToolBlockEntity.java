@@ -37,6 +37,7 @@ public final class ProcessingToolBlockEntity extends MachineBlockEntity implemen
     public boolean supportsCovers() {
         return false;
     }
+
     private final RecipeMap recipes;
     private final boolean juicer;
     private final boolean wooden;
