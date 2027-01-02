@@ -115,6 +115,43 @@ final class CrucibleReactionsTest {
         }
     }
 
+    @Test
+    void winningReactionDeficitComputesOnlyMissingQueuedReactants() {
+        int constantanTemp = Materials.Constantan.getMeltingPoint();
+        assertTrue(constantanTemp < Materials.Nickel.getMeltingPoint(), "constantan melts below nickel");
+
+        List<CrucibleMaterialStack> copperContent = List.of(CrucibleMaterialStack.of(Materials.Copper, GTValues.U));
+        List<CrucibleMaterialStack> excessNickelQueued =
+                List.of(CrucibleMaterialStack.of(Materials.Nickel, 4L * GTValues.U));
+        assertTrue(
+                CrucibleReactions.winningReactionDeficit(copperContent, excessNickelQueued, constantanTemp - 1L)
+                        .isEmpty(),
+                "no deficit below reaction temperature");
+        var constantanDeficit =
+                CrucibleReactions.winningReactionDeficit(copperContent, excessNickelQueued, constantanTemp);
+        assertEquals(GTValues.U, constantanDeficit.get(Materials.Nickel.resolve()));
+        assertEquals(1, constantanDeficit.size());
+
+        List<CrucibleMaterialStack> satisfiedContent = List.of(
+                CrucibleMaterialStack.of(Materials.Copper, GTValues.U),
+                CrucibleMaterialStack.of(Materials.Nickel, GTValues.U));
+        assertTrue(
+                CrucibleReactions.winningReactionDeficit(satisfiedContent, excessNickelQueued, constantanTemp)
+                        .isEmpty(),
+                "already satisfied content must not unpack extra queued nickel");
+
+        int tungstenSteelTemp = requiredTemperaturesFor("TungstenSteel").stream()
+                .mapToInt(Integer::intValue)
+                .min()
+                .orElseThrow();
+        assertTrue(tungstenSteelTemp < Materials.TungstenSintered.getMeltingPoint());
+        var tsDeficit = CrucibleReactions.winningReactionDeficit(
+                List.of(CrucibleMaterialStack.of(Materials.Steel, GTValues.U)),
+                List.of(CrucibleMaterialStack.of(Materials.TungstenSintered, GTValues.U)),
+                tungstenSteelTemp);
+        assertEquals(GTValues.U, tsDeficit.get(Materials.TungstenSintered.resolve()));
+    }
+
     private static Set<Integer> requiredTemperaturesFor(String outputName) {
         GTMaterial target = GTMaterialRegistry.get(outputName).resolve();
         assertTrue(target.isValid(), outputName);

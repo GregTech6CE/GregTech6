@@ -123,10 +123,10 @@ public final class DustFunnelPersistenceTests {
         Mc.setCustomName(dust, Component.literal("Iron sample"));
         helper.assertTrue(MaterialEquivalence.pureForm(dust) == null,
                 "a named dust cannot be substituted by a plain item");
-        var parts = CrucibleItemInput.parseReady(dust, 293);
+        var parts = CrucibleItemInput.parse(dust);
         helper.assertTrue(parts.size() == 1 && parts.get(0).material == Materials.Iron
                         && parts.get(0).amount == GTValues.U,
-                "named iron dust supplies one unit of loose iron at room temperature");
+                "named iron dust supplies one unit of iron");
         var top = BlockCapabilities.itemHandler(funnel, Direction.UP);
         helper.assertTrue(top != null && top.insertItem(0, dust, true).isEmpty()
                         && funnel.inputForInspection().isEmpty(),
@@ -136,18 +136,18 @@ public final class DustFunnelPersistenceTests {
 
         var scrap = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Iron, 1);
         Mc.setCustomName(scrap, Component.literal("Iron scrap"));
-        helper.assertTrue(CrucibleItemInput.parseReady(scrap, 293).size() == 1 && funnel.insert(scrap) == 0,
-                "named scrap is loose crucible feed but not dust");
+        helper.assertTrue(CrucibleItemInput.parse(scrap).size() == 1 && funnel.insert(scrap) == 0,
+                "named scrap is valid crucible feed but not dust");
         var loaded = dust.copy();
         StackData.update(loaded, tag -> tag.put("Items", new ListTag()));
-        helper.assertTrue(CrucibleItemInput.parseReady(loaded, 293).isEmpty() && funnel.insert(loaded) == 0,
-                "stored contents still block both loose-feed paths");
+        helper.assertTrue(CrucibleItemInput.parse(loaded).isEmpty() && funnel.insert(loaded) == 0,
+                "stored contents still block both crucible and funnel paths");
 //? if >=1.21.1 {
         /*var bundled = dust.copy();
         bundled.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
                 new net.minecraft.world.item.component.BundleContents(List.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND))));
         helper.assertTrue(MaterialEquivalence.processingForm(bundled) == null
-                        && CrucibleItemInput.parseReady(bundled, 293).isEmpty() && funnel.insert(bundled) == 0,
+                        && CrucibleItemInput.parse(bundled).isEmpty() && funnel.insert(bundled) == 0,
                 "attached bundle contents cannot be consumed as dust");
 *///?}
         helper.succeed();

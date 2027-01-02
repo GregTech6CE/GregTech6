@@ -98,6 +98,30 @@ class CrucibleProcessTest {
         assertTrue(charge.stream().anyMatch(s -> s.material.resolve() == Materials.Redstone && s.amount == U));
     }
 
+    @Test
+    void unpackSolidAppliesSelfMeltYieldOnceAndRespectsDirectThresholds() {
+        var bronze = List.of(CrucibleMaterialStack.of(Materials.Bronze, U));
+        assertFalse(CrucibleProcess.shouldUnpackDirectly(bronze, 293, false));
+        assertTrue(CrucibleProcess.shouldUnpackDirectly(bronze, Materials.Bronze.getMeltingPoint(), false));
+
+        var gunpowder = List.of(CrucibleMaterialStack.of(Materials.Gunpowder, U));
+        assertFalse(CrucibleProcess.shouldUnpackDirectly(gunpowder, 293, false));
+        assertTrue(CrucibleProcess.shouldUnpackDirectly(gunpowder, 320, false));
+
+        var acid = List.of(CrucibleMaterialStack.of(Materials.SulfuricAcid, U));
+        long frozenAcidTemp = Materials.SulfuricAcid.getMeltingPoint() - 10L;
+        assertTrue(CrucibleProcess.shouldUnpackDirectly(acid, frozenAcidTemp, false));
+        assertFalse(CrucibleProcess.shouldUnpackDirectly(acid, frozenAcidTemp, true));
+
+        charge.clear();
+        var state = CrucibleProcess.unpackSolid(
+                charge, List.of(CrucibleMaterialStack.of(Materials.Rubber, 3 * U)), new ThermalState(620, 289, 0, 100));
+        assertEquals(2 * U, CrucibleMaterialStack.total(charge));
+        assertEquals(620, state.previousTemperatureK());
+        CrucibleProcess.process(charge, state, false);
+        assertEquals(2 * U, CrucibleMaterialStack.total(charge));
+    }
+
     private ThermalState feed(ThermalState state, long amount, long temperature) {
         var mixed = CrucibleProcess.admit(
                 charge,

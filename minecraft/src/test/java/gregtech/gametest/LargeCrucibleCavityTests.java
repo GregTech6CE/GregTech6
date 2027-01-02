@@ -619,13 +619,58 @@ public final class LargeCrucibleCavityTests {
         }
     }
 
-    /** The falling block drops as an item, or the vessel absorbs that item into its cache. */
+    /** The falling block drops as an item, or the vessel absorbs that item into its cache or solid queue. */
     private static boolean sandDropped(net.minecraft.world.level.Level level, BlockPos origin) {
         var area = new net.minecraft.world.phys.AABB(origin).inflate(3.0D);
         for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area))
             if (entity.getItem().is(Blocks.SAND.asItem())) return true;
-        return level.getBlockEntity(origin) instanceof LargeCrucibleControllerBlockEntity crucible
-                && crucible.getCacheStack().is(Blocks.SAND.asItem());
+        if (!(level.getBlockEntity(origin) instanceof LargeCrucibleControllerBlockEntity crucible)) return false;
+        if (crucible.getCacheStack().is(Blocks.SAND.asItem())) return true;
+        return crucible.getSolidQueueView().stream().anyMatch(stack -> stack.is(Blocks.SAND.asItem()));
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 120)
+    public static void coldIngotsEnterFormedLargeCrucibleWithThermalMassAndSolidDisplay(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var machine = buildCrucible(helper, origin);
+        var bronzeIngots = gregtech.content.registry.GTItems.getStack(
+                gregtech.content.data.MaterialPrefix.ingot, gregtech.content.material.Materials.Bronze, 8);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
+                        "Large crucible fixture did not form"))
+                .thenExecute(() -> helper.assertTrue(
+                        level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+                                level, origin.getX() + 0.5, origin.getY() + 1.5, origin.getZ() + 0.5, bronzeIngots)),
+                        "Failed to drop bronze ingots into large crucible"))
+                .thenWaitUntil(() -> helper.assertTrue(
+                        machine.getCacheStack().isEmpty()
+                                && machine.getCrucibleContentAmount() == 8L * gregtech.api.material.GTValues.U
+                                && machine.getSolidQueueView().size() == 1
+                                && machine.getSolidQueueView().get(0).getCount() == 8,
+                        "Cold bronze ingots did not enter formed large crucible solid queue"))
+                .thenExecute(() -> {
+                    long tempBefore = machine.getTemperature();
+                    helper.assertTrue(tempBefore < gregtech.content.material.Materials.Bronze.getMeltingPoint(),
+                            "Large crucible must still be below bronze melting point");
+                    helper.assertTrue(machine.getDisplayedHeight() != 0
+                                    && !machine.isDisplayedMolten()
+                                    && machine.getDisplayedMaterial() == gregtech.content.material.Materials.Bronze,
+                            "Cold bronze in large crucible must display solid content");
+                    long expectedCost = gregtech.engine.machine.crucible.ThermalStep.requiredEnergy(
+                            machine.spec().smeltingThermalMassKg()
+                                    + machine.weightKilograms(gregtech.api.machine.BlockFace.UP));
+                    long emptyCost = gregtech.engine.machine.crucible.ThermalStep.requiredEnergy(
+                            machine.spec().smeltingThermalMassKg());
+                    helper.assertTrue(expectedCost > emptyCost, "8 U bronze must increase large crucible thermal mass");
+                    machine.insertHeat(expectedCost * 5L, false);
+                    gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity.serverTick(
+                            level, origin, machine.getBlockState(), machine);
+                    helper.assertTrue(machine.getTemperature() == tempBefore + 5L,
+                            "Large crucible heating rate must include cold bronze thermal mass, got "
+                                    + machine.getTemperature());
+                })
+                .thenSucceed();
     }
 
     private static gregtech.content.blockentity.machine.MultiblockPortBlockEntity port(
