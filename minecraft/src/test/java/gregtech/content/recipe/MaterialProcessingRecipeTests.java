@@ -9,6 +9,8 @@ import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
+import gregtech.content.recipe.SourceOreSiftingRules.GenericOutput;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
@@ -91,6 +93,19 @@ public final class MaterialProcessingRecipeTests {
         for (String external : List.of("Aluminium", "Uranium", "Cobalt")) {
             assertRawBlockRoundTrip(helper, external, false);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline")
+    public static void sifterUsesDeclaredFormAndCountBeforeGemFallback(GameTestHelper helper) {
+        var material = Materials.Apatite;
+        var gem = GTItems.getStack(MaterialPrefix.gem, material);
+        var fines = SharedOreSiftingRows.genericOutput(new GenericOutput(MaterialPrefix.dustTiny, 3, 0), material, gem);
+        helper.assertTrue(!fines.isEmpty() && ItemStack.matches(fines, GTItems.getStack(MaterialPrefix.dustTiny, material, 3)),
+                "sifter must preserve the three tiny dusts from the rule, got " + fines);
+        var fallback = SharedOreSiftingRows.genericOutput(new GenericOutput(MaterialPrefix.gemFlawless, 1, 2), material, gem);
+        helper.assertTrue(!fallback.isEmpty() && ItemStack.matches(fallback, gem.copyWithCount(2)) && gem.getCount() == 1,
+                "missing gem grade must use the declared fallback without changing the sample, got " + fallback);
         helper.succeed();
     }
 

@@ -107,24 +107,10 @@ public final class SharedOreSiftingRows {
         }
     }
 
-    private static ItemStack[] genericOutputsFor(GTMaterial m, ItemStack gem, ItemStack dust) {
-        var outputs = new ItemStack[genericOutputs().size()];
-        for (int index = 0; index < outputs.length; index++) {
-            var rule = genericOutputs().get(index);
-            if (rule.fallbackGemCount() > 0) {
-                outputs[index] = gradeOrGem(rule.prefix(), m, rule.count(), gem, rule.fallbackGemCount());
-            } else {
-                outputs[index] = (rule.prefix() == MaterialPrefix.gem ? gem : dust).copy();
-            }
-        }
-        return outputs;
-    }
-
-    private static ItemStack gradeOrGem(
-            MaterialPrefix prefix, GTMaterial m, int count, ItemStack ordinaryGem, int fallbackCount) {
-        ItemStack graded = GTItems.getStack(prefix, m, count);
-        if (!graded.isEmpty()) return graded;
-        return ordinaryGem.copyWithCount(fallbackCount);
+    static ItemStack genericOutput(GenericOutput rule, GTMaterial material, ItemStack ordinaryGem) {
+        ItemStack stack = GTItems.getStack(rule.prefix(), material, rule.count());
+        if (stack.isEmpty() && rule.fallbackGemCount() > 0) return ordinaryGem.copyWithCount(rule.fallbackGemCount());
+        return stack;
     }
 
     static List<Definition> definitions(Collection<GTMaterial> selected) {
@@ -256,7 +242,9 @@ public final class SharedOreSiftingRows {
                 !whole.isEmpty(),
                 !tiny.isEmpty(),
                 !gem.isEmpty())) return;
-        ItemStack[] outputs = genericOutputsFor(m, gem, dust);
+        ItemStack[] outputs = genericOutputs().stream()
+                .map(rule -> genericOutput(rule, m, gem))
+                .toArray(ItemStack[]::new);
         for (Size size : Size.values()) {
             out.add(new Definition(
                     OPTIMIZE,
