@@ -7,6 +7,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.CrucibleDisplayItems;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.machine.crucible.CrucibleReactions;
+import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
@@ -126,11 +127,15 @@ public final class RecipeBootstrapTests implements GregTechAddon {
 
         // Verify representative alloys (multi-route Constantan and second-highest-input-dominated alloys)
         // against the live CrucibleReactions engine rather than duplicating magic temperature constants.
-        for (String alloyName : List.of("Constantan", "RedSteel", "Ultimet", "TungstenCarbide")) {
-            var material = gregtech.engine.material.GTMaterialRegistry.get(alloyName).resolve();
-            var reactions = CrucibleReactions.allRecipes().stream()
-                    .filter(reaction -> reaction.output().resolve() == material)
-                    .toList();
+        var selected = List.of("Constantan", "RedSteel", "Ultimet", "TungstenCarbide").stream()
+                .map(name -> GTMaterialRegistry.get(name).resolve())
+                .collect(Collectors.toSet());
+        var byOutput = CrucibleReactions.allRecipes().stream()
+                .filter(reaction -> selected.contains(reaction.output().resolve()))
+                .collect(Collectors.groupingBy(reaction -> reaction.output().resolve()));
+        for (var material : selected) {
+            String alloyName = material.getName();
+            var reactions = byOutput.getOrDefault(material, List.of());
             helper.assertTrue(!reactions.isEmpty(), "Expected CrucibleReactions for " + alloyName);
             Set<Long> expectedTemperatures = reactions.stream()
                     .map(reaction -> (long) reaction.requiredTemperature())
