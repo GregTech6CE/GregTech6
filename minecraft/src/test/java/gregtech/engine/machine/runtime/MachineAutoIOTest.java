@@ -13,16 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.StructurePorts;
 import gregtech.bridge.inventory.ItemHandlerAdapters;
 import gregtech.content.blockentity.CapabilityRelayBlockEntity;
-import gregtech.content.cover.ComponentCoverAccessTestAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.engine.energy.FaceConfig;
@@ -48,8 +45,6 @@ import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.StructureOutputsTestAccess;
 import gregtech.engine.multiblock.StructurePortHandlers;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
-import gregtech.engine.multiblock.tracking.StructureLevelData;
-import gregtech.engine.multiblock.tracking.StructureWatchIndex;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayDeque;
@@ -69,7 +64,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -164,11 +158,7 @@ class MachineAutoIOTest {
     }
 
     private ServerLevel createServerLevel() {
-        var world = mock(ServerLevel.class, withSettings().extraInterfaces(StructureLevelData.class));
-        var server = mock(MinecraftServer.class);
-        when(world.getServer()).thenReturn(server);
-        when(server.isSameThread()).thenReturn(true);
-        when(((StructureLevelData) world).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
+        var world = RecordingRuntime.serverLevel();
         when(world.hasChunkAt(BlockPos.ZERO)).thenAnswer(call -> {
             ownerChunkLookups.incrementAndGet();
             return true;
@@ -760,33 +750,6 @@ class MachineAutoIOTest {
         assertTrue(fluids.executedFills.isEmpty());
         assertFalse(runtime.context().canRead());
         assertEquals(water, tanks.outputs()[0].getFluid());
-    }
-
-    @Test
-    void automaticDrainSkipsTheSameFilteredTanksAsAPassivePipe() {
-        var lava = FluidAmount.of(Fluids.LAVA, 500);
-        var water = taggedWater("allowed");
-        var storage = new MachineTanks(0, 2, 0, 1000, fluid -> false, () -> {});
-        storage.outputs()[0].setFluid(lava);
-        storage.outputs()[1].setFluid(water);
-        configureIO(MachineAutoIOTestAccess.ports(
-                runtime.context(),
-                new MachineInventory(items, storage),
-                FaceConfig.ALL_SIDES,
-                () -> NORTH,
-                stack -> true,
-                () -> formed,
-                owner,
-                MachinePorts.Access.SIDED,
-                (side, stack) -> true,
-                (side, fluid) -> ComponentCoverAccessTestAccess.allowsFluid(owner, side, fluid, false, water::equals)));
-        fluids.onFill = (stack, action) -> water.equals(stack) ? (action == SIMULATE ? 500 : 125) : 0;
-        io.outputFluids(EAST);
-        assertFalse(fluids.simulatedFills.contains(lava));
-        assertFalse(fluids.executedFills.contains(lava));
-        assertEquals(List.of(water), fluids.executedFills);
-        assertEquals(lava, storage.outputs()[0].getFluid());
-        assertEquals(water.minus(125), storage.outputs()[1].getFluid());
     }
 
     @ParameterizedTest

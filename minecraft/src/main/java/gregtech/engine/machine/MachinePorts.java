@@ -11,7 +11,6 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import java.util.EnumMap;
-import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -31,24 +30,6 @@ public final class MachinePorts implements FluidToolTarget {
         UNSIDED
     }
 
-    interface CoverFilter {
-        CoverFilter DEFAULT = new CoverFilter() {
-            @Override
-            public boolean allowsItem(PanelCoverHost host, Direction side, ItemStack stack, boolean inserting) {
-                return ComponentCoverAccess.allowsItem(host, side, stack, inserting);
-            }
-
-            @Override
-            public boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount stack, boolean filling) {
-                return ComponentCoverAccess.allowsFluid(host, side, stack, filling);
-            }
-        };
-
-        boolean allowsItem(PanelCoverHost host, Direction side, ItemStack stack, boolean inserting);
-
-        boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount stack, boolean filling);
-    }
-
     private final Access access;
     final BlockEntity owner;
     final MachineInventory inventory;
@@ -62,7 +43,6 @@ public final class MachinePorts implements FluidToolTarget {
     @Nullable
     private final PanelCoverHost covers;
 
-    private final CoverFilter coverFilter;
     private final GTItemHandler[] itemSides = new GTItemHandler[7];
     private final GTFluidHandler[] fluidSides = new GTFluidHandler[7];
     private EnumMap<Role, GTItemHandler> itemRoles;
@@ -77,7 +57,7 @@ public final class MachinePorts implements FluidToolTarget {
             Predicate<ItemStack> accepts,
             BooleanSupplier formed,
             @Nullable PanelCoverHost covers) {
-        this(context, inventory, faces, facing, accepts, formed, covers, Access.SIDED, CoverFilter.DEFAULT);
+        this(context, inventory, faces, facing, accepts, formed, covers, Access.SIDED);
     }
 
     public MachinePorts(
@@ -89,19 +69,6 @@ public final class MachinePorts implements FluidToolTarget {
             BooleanSupplier formed,
             @Nullable PanelCoverHost covers,
             Access access) {
-        this(context, inventory, faces, facing, accepts, formed, covers, access, CoverFilter.DEFAULT);
-    }
-
-    MachinePorts(
-            PartContext context,
-            MachineInventory inventory,
-            FaceConfig faces,
-            Supplier<Direction> facing,
-            Predicate<ItemStack> accepts,
-            BooleanSupplier formed,
-            @Nullable PanelCoverHost covers,
-            Access access,
-            CoverFilter coverFilter) {
         this.access = access;
         this.context = context;
         this.owner = context.owner();
@@ -113,7 +80,6 @@ public final class MachinePorts implements FluidToolTarget {
         this.accepts = accepts;
         this.formed = formed;
         this.covers = covers;
-        this.coverFilter = Objects.requireNonNull(coverFilter, "coverFilter");
     }
 
     private boolean current() {
@@ -175,11 +141,11 @@ public final class MachinePorts implements FluidToolTarget {
 
     // Active transfers have their own declared directions, but share all passive cover checks.
     boolean allowsItemTraffic(Direction side, ItemStack stack, boolean inserting) {
-        return covers == null || coverFilter.allowsItem(covers, side, stack, inserting);
+        return covers == null || ComponentCoverAccess.allowsItem(covers, side, stack, inserting);
     }
 
     boolean allowsFluidTraffic(Direction side, FluidAmount stack, boolean filling) {
-        return covers == null || coverFilter.allowsFluid(covers, side, stack, filling);
+        return covers == null || ComponentCoverAccess.allowsFluid(covers, side, stack, filling);
     }
 
     record OutputOffer(GTFluidHandler tank, FluidAmount sample) {}

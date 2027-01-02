@@ -4,6 +4,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.multiblock.VonDaGraaggSpawnInhibitor;
 import gregtech.content.registry.GTMultiblocks;
@@ -206,6 +207,64 @@ public final class ControllerLifecycleTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(host), "Resumed controller must reform"))
                 .thenSucceed();
+    }
+
+    private static BasicMachineBlockEntity fluidMachine(GameTestHelper helper, BlockPos pos) {
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(pos, Mc.block(Mc.id("gt6ce_api_test", "ports_api_receiver")).defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        machine.connect();
+        return machine;
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle")
+    public static void removedReceiverRefundsThroughTheLiveNeighbourPort(GameTestHelper helper) {
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var receiver = fluidMachine(helper, pos);
+        var source = fluidMachine(helper, pos.east());
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        var output = source.getTanksOutput()[0];
+        output.setFluid(water);
+        output.setOnChanged(() -> {
+            if (output.isEmpty()) helper.getLevel().removeBlock(pos, false);
+        });
+        try {
+            receiver.autoIO.inputFluids(Direction.EAST);
+            helper.assertTrue(receiver.isRemoved() && output.isEmpty(), "Removal must happen inside the debit");
+            helper.assertTrue(water.equals(source.getTanksInput()[0].getFluid())
+                            && source.getTanksInput()[1].isEmpty() && receiver.getTanksInput()[0].isEmpty(),
+                    "Removal retires the adjacent cache, not the source's live refund port");
+        } finally {
+            output.setOnChanged(source::inventoryChanged);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle")
+    public static void automaticAndPassiveDrainsSkipTheSameFilteredTank(GameTestHelper helper) {
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var source = fluidMachine(helper, pos);
+        var receiver = fluidMachine(helper, pos.east());
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        var lava = FluidAmount.of(Fluids.LAVA, 500);
+        var filter = new ItemStack(Mc.item(Mc.gregtechId("fluid_filter")));
+        helper.assertTrue(source.attachCover(Direction.EAST, filter)
+                        && CoverUtilityBehaviors.setFluidFilter(source.getCover(Direction.EAST), water,
+                                helper.getLevel().registryAccess()), "Water filter must attach to the outlet");
+        var outputs = source.getTanksOutput();
+        outputs[0].setFluid(lava);
+        outputs[1].setFluid(water);
+        var input = receiver.getTanksInput()[0];
+        input.setFluid(water, input.getCapacity() - 125);
+        var pipe = BlockCapabilities.fluidHandler(source, Direction.EAST);
+        helper.assertTrue(pipe != null && water.equals(pipe.drain(500, FluidAction.SIMULATE))
+                        && pipe.drain(lava, FluidAction.SIMULATE).isEmpty(),
+                "Passive extraction must skip the denied lava tank");
+        source.autoIO.outputFluids(Direction.EAST);
+        helper.assertTrue(lava.equals(outputs[0].getFluid()) && water.minus(125).equals(outputs[1].getFluid())
+                        && input.getAmount() == input.getCapacity() && receiver.getTanksInput()[1].isEmpty(),
+                "Automatic output must debit only the accepted water and never transfer lava");
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 100)
