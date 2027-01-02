@@ -42,8 +42,10 @@ public final class MachineRecipeClient {
     public static void recipes(RecipeManager recipes) {
         var client = Minecraft.getInstance().getConnection();
         if (client == null || recipes != client.getRecipeManager()) return;
-        // Integrated clients share the server's maps and tooltip index.
+        // Integrated clients share the server's machine maps, but bind their own synced RecipeManager
+        // for lazy tooltip indexing so the Render thread never reads the server's live RecipeManager.
         if (LoaderHooks.currentServer() != null || client.getConnection().isMemoryConnection()) {
+            ClientShapelessRecipeTooltipIndexEvents.onRecipesUpdated(recipes);
             refresh(MachineRecipeOverlay.lastResult());
             return;
         }
@@ -80,8 +82,8 @@ public final class MachineRecipeClient {
     public static void disconnected(@Nullable Connection connection) {
         if (INBOX.disconnect(connection) && LoaderHooks.currentServer() == null) {
             MachineRecipeOverlay.clearClient();
-            ShapelessRecipeTooltipIndex.rebuild(null, null);
         }
+        ShapelessRecipeTooltipIndex.rebuild(null, null);
         DynamicLookupRegistry.global().invalidateCaches();
     }
 

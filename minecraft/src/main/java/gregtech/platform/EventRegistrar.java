@@ -52,7 +52,6 @@ import gregtech.event.LogStrippingEvents;
 import gregtech.event.MaterialWashingHandler;
 import gregtech.event.MultiblockMenuEvents;
 import gregtech.event.OriginalItemFuelEvents;
-import gregtech.event.ShapelessRecipeTooltipIndexEvents;
 import gregtech.event.SmelteryInteractionHandler;
 import gregtech.event.TankContainerInteractionHandler;
 import gregtech.event.VanillaFlintAndSteelHandler;
@@ -142,7 +141,6 @@ public final class EventRegistrar {
 
         // Server, datapack, reload, command lifecycle
         EventBusBridge.onServerStarted(Priority.HIGHEST, MachineRecipeLifecycle::started);
-        EventBusBridge.onServerStarted(Priority.NORMAL, ShapelessRecipeTooltipIndexEvents::onServerStarted);
         EventBusBridge.onServerStarted(Priority.LOW, StructureLayoutLifecycle::started);
 
         EventBusBridge.onServerStopped(server -> {
@@ -165,7 +163,6 @@ public final class EventRegistrar {
             StructureLayoutLifecycle.sync(player, players);
             PacketSyncOreGeneration.sync(player, players);
         });
-        EventBusBridge.onDatapackSync(Priority.LOWEST, ShapelessRecipeTooltipIndexEvents::onDatapackSync);
 
         EventBusBridge.onAddReloadListeners(
                 (recipeManager, addListener) -> WorldgenDatapackLoader.addReloadListeners(addListener));

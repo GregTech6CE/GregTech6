@@ -346,4 +346,95 @@ class RecipeLookupTableTest {
     private static FluidAmount fluid(Fluid fluid, int amount) {
         return FluidAmount.of(fluid, amount);
     }
+
+    @Test
+    void parallelPrebuildIndexesMultipleMapsWithSharedKeyProvider() {
+        String nameA = "gt.test.lookup.prebuild_a";
+        String nameB = "gt.test.lookup.prebuild_b";
+        try {
+            var mapA = new RecipeMap(RecipeMapSpec.builder(nameA, "TestA", "textures/gui/test")
+                    .items(4, 4, 0)
+                    .fluids(4, 4, 0)
+                    .build());
+            var mapB = new RecipeMap(RecipeMapSpec.builder(nameB, "TestB", "textures/gui/test")
+                    .items(4, 4, 0)
+                    .fluids(4, 4, 0)
+                    .build());
+
+            var rowA = new Recipe(
+                    new ItemStack[] {new ItemStack(Items.IRON_INGOT, 1)},
+                    new ItemStack[] {new ItemStack(Items.STONE, 1)},
+                    null,
+                    new FluidAmount[] {FluidAmount.of(Fluids.WATER, 100)},
+                    NO_FLUIDS,
+                    20,
+                    16,
+                    0);
+            var pureFluidRow = new Recipe(
+                    NO_ITEMS,
+                    new ItemStack[] {new ItemStack(Items.CLAY_BALL, 1)},
+                    null,
+                    new FluidAmount[] {FluidAmount.of(Fluids.LAVA, 250)},
+                    NO_FLUIDS,
+                    20,
+                    16,
+                    0);
+            var groupedRow = new Recipe(
+                            new ItemStack[] {new ItemStack(Items.COAL, 1)},
+                            new ItemStack[] {new ItemStack(Items.CHARCOAL, 1)},
+                            null,
+                            NO_FLUIDS,
+                            NO_FLUIDS,
+                            20,
+                            16,
+                            0)
+                    .withItemChoices(0, new AddonRecipes.InputChoices<>(Set.of(Items.COAL, Items.CHARCOAL), Set.of()));
+            var damagedStack = new ItemStack(Items.IRON_PICKAXE, 1);
+            damagedStack.setDamageValue(5);
+            var nonPlainRow = new Recipe(
+                    new ItemStack[] {damagedStack},
+                    new ItemStack[] {new ItemStack(Items.DIAMOND, 1)},
+                    null,
+                    NO_FLUIDS,
+                    NO_FLUIDS,
+                    20,
+                    16,
+                    0);
+
+            assertSame(rowA, mapA.addRecipe(rowA));
+            assertSame(pureFluidRow, mapA.addRecipe(pureFluidRow));
+            assertSame(groupedRow, mapB.addRecipe(groupedRow));
+            assertSame(nonPlainRow, mapB.addRecipe(nonPlainRow));
+
+            // Before prebuild, unbuilt lookup tables conservatively report true.
+            assertTrue(mapA.hasLiveItemPredicates());
+            assertTrue(mapB.hasLiveItemPredicates());
+
+            RecipeMap.prebuildLookupIndexes();
+
+            // Immediately after prebuild (before any findRecipe call), both tables must already be materialized.
+            assertFalse(mapA.hasLiveItemPredicates());
+            assertFalse(mapB.hasLiveItemPredicates());
+
+            assertSame(
+                    rowA,
+                    mapA.findRecipe(
+                            List.of(new ItemStack(Items.IRON_INGOT, 1)),
+                            List.of(FluidAmount.of(Fluids.WATER, 100)),
+                            false,
+                            4,
+                            4));
+            assertSame(
+                    pureFluidRow, mapA.findRecipe(List.of(), List.of(FluidAmount.of(Fluids.LAVA, 250)), false, 4, 4));
+            assertSame(groupedRow, mapB.findRecipe(List.of(new ItemStack(Items.CHARCOAL, 1)), List.of(), false, 4, 4));
+            assertSame(nonPlainRow, mapB.findRecipe(List.of(damagedStack.copy()), List.of(), false, 4, 4));
+            assertEquals(List.of(rowA), mapA.admissionCandidates(new ItemStack(Items.IRON_INGOT, 1)));
+            assertEquals(List.of(pureFluidRow), mapA.fluidInputCandidates(FluidAmount.of(Fluids.LAVA, 250)));
+            assertEquals(100L, mapA.minTankSize("minecraft:water"));
+            assertEquals(250L, mapA.minTankSize("minecraft:lava"));
+        } finally {
+            RecipeMap.unregister(nameA);
+            RecipeMap.unregister(nameB);
+        }
+    }
 }

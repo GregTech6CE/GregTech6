@@ -1013,7 +1013,14 @@ public class RecipeMap {
 
     /** Builds the candidate index for every map at a registration or reload boundary. */
     public static void prebuildLookupIndexes() {
-        for (var map : RECIPE_MAP_LIST) map.lookupTable.rebuildNow();
+        var maps = List.copyOf(RECIPE_MAP_LIST);
+        if (maps.size() <= 1 || gregtech.engine.material.MaterialGeneration.isScoped()) {
+            var sharedKeys = new RecipeLookupTable.KeyProvider(false);
+            for (var map : maps) map.lookupTable.rebuildNow(sharedKeys);
+            return;
+        }
+        var sharedKeys = new RecipeLookupTable.KeyProvider(true);
+        maps.parallelStream().forEach(map -> map.lookupTable.rebuildNow(sharedKeys));
     }
 
     /**

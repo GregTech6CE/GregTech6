@@ -15,68 +15,100 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Mirrors GT6 {@code AdvancedCrafting1ToY}/{@code AdvancedCraftingXToY} tooltip indexing.
  * <p>
  * When an item is shown in tooltip, GT6 lists input amounts for shapeless prefix conversions
  * (e.g. 1 crushed  -> 9 crushedTiny). The GT workbench uses the same managers at craft time.
+ * The index builds lazily on the first tooltip query so headless servers and reload ticks pay
+ * no upfront scan cost when tooltips are never rendered.
  */
 public final class ShapelessRecipeTooltipIndex {
-    private static final Map<String, List<Integer>> INPUT_COUNTS = new HashMap<>();
+    private static volatile @Nullable Map<String, List<Integer>> inputCounts;
+    private static @Nullable RecipeManager pendingRecipes;
+    private static @Nullable net.minecraft.core.HolderLookup.Provider pendingLookup;
 
     private ShapelessRecipeTooltipIndex() {}
 
-    public static void rebuild(
-            RecipeManager recipes,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        INPUT_COUNTS.clear();
-        registerBuiltInPrefixChains();
+    /** Records the latest recipe snapshot; materialization is deferred until the first query. */
+    public static synchronized void rebuild(
+            @Nullable RecipeManager recipes, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+        pendingRecipes = recipes;
+        pendingLookup = lookup;
+        inputCounts = null;
+    }
+
+    static boolean isBuilt() {
+        return inputCounts != null;
+    }
+
+    private static Map<String, List<Integer>> ensureBuilt() {
+        var counts = inputCounts;
+        if (counts != null) return counts;
+        synchronized (ShapelessRecipeTooltipIndex.class) {
+            counts = inputCounts;
+            if (counts != null) return counts;
+            counts = buildIndex(pendingRecipes, pendingLookup);
+            pendingRecipes = null;
+            pendingLookup = null;
+            inputCounts = counts;
+            return counts;
+        }
+    }
+
+    private static Map<String, List<Integer>> buildIndex(
+            @Nullable RecipeManager recipes, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+        var counts = new HashMap<String, List<Integer>>();
+        registerBuiltInPrefixChains(counts);
         if (recipes != null) {
             if (FormConversionRules.isActive(recipes)) {
-                registerDynamicFormConversions();
+                registerDynamicFormConversions(counts);
             }
             if (HandMaterialRules.isActive(recipes)) {
-                registerDynamicHandMaterials();
+                registerDynamicHandMaterials(counts);
             }
-            scanShapelessRecipes(recipes, lookup);
+            scanShapelessRecipes(counts, recipes, lookup);
         }
-        INPUT_COUNTS.replaceAll((k, v) -> List.copyOf(new TreeSet<>(v)));
+        var frozen = new HashMap<String, List<Integer>>(counts.size() * 2);
+        counts.forEach((k, v) -> frozen.put(k, List.copyOf(new TreeSet<>(v))));
+        return Collections.unmodifiableMap(frozen);
     }
 
     /** GT6 {@code Loader_Recipes_Handlers} 1-input prefix chains. */
-    private static void registerBuiltInPrefixChains() {
-        chain(MaterialPrefix.crushed, MaterialPrefix.crushedTiny, 1);
-        chain(MaterialPrefix.crushedPurified, MaterialPrefix.crushedPurifiedTiny, 1);
-        chain(MaterialPrefix.crushedCentrifuged, MaterialPrefix.crushedCentrifugedTiny, 1);
-        chain(MaterialPrefix.ingot, MaterialPrefix.nugget, 1);
-        chain(MaterialPrefix.ingot, MaterialPrefix.chunkGt, 1);
-        chain(MaterialPrefix.billet, MaterialPrefix.nugget, 1);
-        chain(MaterialPrefix.dust, MaterialPrefix.dustTiny, 1);
-        chain(MaterialPrefix.dust, MaterialPrefix.dustSmall, 1);
-        chain(MaterialPrefix.dustTiny, MaterialPrefix.dustDiv72, 1);
-        chain(MaterialPrefix.dustSmall, MaterialPrefix.dustDiv72, 1);
-        chain(MaterialPrefix.gem, MaterialPrefix.gemChipped, 1);
-        chain(MaterialPrefix.gem, MaterialPrefix.gemFlawed, 1);
-        chain(MaterialPrefix.plate, MaterialPrefix.plateTiny, 1);
-        chain(MaterialPrefix.plateGem, MaterialPrefix.plateGemTiny, 1);
-        chain(MaterialPrefix.stick, MaterialPrefix.bolt, 1);
-        chain(MaterialPrefix.stickLong, MaterialPrefix.bolt, 1);
-        chain(MaterialPrefix.oreRaw, MaterialPrefix.gem, 1);
+    private static void registerBuiltInPrefixChains(Map<String, List<Integer>> counts) {
+        chain(counts, MaterialPrefix.crushed, MaterialPrefix.crushedTiny, 1);
+        chain(counts, MaterialPrefix.crushedPurified, MaterialPrefix.crushedPurifiedTiny, 1);
+        chain(counts, MaterialPrefix.crushedCentrifuged, MaterialPrefix.crushedCentrifugedTiny, 1);
+        chain(counts, MaterialPrefix.ingot, MaterialPrefix.nugget, 1);
+        chain(counts, MaterialPrefix.ingot, MaterialPrefix.chunkGt, 1);
+        chain(counts, MaterialPrefix.billet, MaterialPrefix.nugget, 1);
+        chain(counts, MaterialPrefix.dust, MaterialPrefix.dustTiny, 1);
+        chain(counts, MaterialPrefix.dust, MaterialPrefix.dustSmall, 1);
+        chain(counts, MaterialPrefix.dustTiny, MaterialPrefix.dustDiv72, 1);
+        chain(counts, MaterialPrefix.dustSmall, MaterialPrefix.dustDiv72, 1);
+        chain(counts, MaterialPrefix.gem, MaterialPrefix.gemChipped, 1);
+        chain(counts, MaterialPrefix.gem, MaterialPrefix.gemFlawed, 1);
+        chain(counts, MaterialPrefix.plate, MaterialPrefix.plateTiny, 1);
+        chain(counts, MaterialPrefix.plateGem, MaterialPrefix.plateGemTiny, 1);
+        chain(counts, MaterialPrefix.stick, MaterialPrefix.bolt, 1);
+        chain(counts, MaterialPrefix.stickLong, MaterialPrefix.bolt, 1);
+        chain(counts, MaterialPrefix.oreRaw, MaterialPrefix.gem, 1);
     }
 
-    private static void registerDynamicFormConversions() {
+    private static void registerDynamicFormConversions(Map<String, List<Integer>> counts) {
         for (var entry : FormConversionRules.allEntries()) {
             if (!entry.conversion().single()) continue;
             MaterialPrefix outputPrefix =
                     PrefixRegistry.byName(entry.conversion().output());
             if (outputPrefix != null) {
-                add(outputPrefix, entry.material(), 1);
+                add(counts, outputPrefix, entry.material(), 1);
             }
         }
     }
 
-    private static void registerDynamicHandMaterials() {
+    private static void registerDynamicHandMaterials(Map<String, List<Integer>> counts) {
         for (var entry : HandMaterialRules.allEntries()) {
             if (entry.shaped() || entry.slots().size() != 1) continue;
             var outputItem = gregtech.engine.material.MaterialEquivalence.pureForm(entry.output());
@@ -86,22 +118,24 @@ public final class ShapelessRecipeTooltipIndex {
             var inputItem = gregtech.engine.material.MaterialEquivalence.pureForm(exact.item());
             if (inputItem == null) continue;
             if (inputItem.material().resolve() != outputItem.material().resolve()) continue;
-            add(outputItem.prefix(), outputItem.material(), 1);
+            add(counts, outputItem.prefix(), outputItem.material(), 1);
         }
     }
 
-    private static void chain(MaterialPrefix input, MaterialPrefix output, int inputCount) {
+    private static void chain(
+            Map<String, List<Integer>> counts, MaterialPrefix input, MaterialPrefix output, int inputCount) {
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (!input.isValidFor(material) || !output.isValidFor(material)) {
                 continue;
             }
-            add(output, material, inputCount);
+            add(counts, output, material, inputCount);
         }
     }
 
     private static void scanShapelessRecipes(
+            Map<String, List<Integer>> counts,
             RecipeManager recipes,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+            @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         for (var recipe : RecipeLookupCompat.craftingRecipes(recipes)) {
             if (!(recipe instanceof ShapelessRecipe shapeless)) {
                 continue;
@@ -129,16 +163,20 @@ public final class ShapelessRecipeTooltipIndex {
             if (inputItem.material().resolve() != outputItem.material().resolve()) {
                 continue;
             }
-            add(outputItem.prefix(), outputItem.material(), inputs.get(0).getCount());
+            add(
+                    counts,
+                    outputItem.prefix(),
+                    outputItem.material(),
+                    inputs.get(0).getCount());
         }
     }
 
-    private static void add(MaterialPrefix outputPrefix, GTMaterial material, int inputCount) {
+    private static void add(
+            Map<String, List<Integer>> counts, MaterialPrefix outputPrefix, GTMaterial material, int inputCount) {
         if (outputPrefix == null || material == null || inputCount <= 0) {
             return;
         }
-        INPUT_COUNTS
-                .computeIfAbsent(key(outputPrefix, material), k -> new ArrayList<>())
+        counts.computeIfAbsent(key(outputPrefix, material), k -> new ArrayList<>())
                 .add(inputCount);
     }
 
@@ -147,7 +185,7 @@ public final class ShapelessRecipeTooltipIndex {
             return List.of();
         }
         GTMaterial resolved = material.resolve();
-        List<Integer> amounts = INPUT_COUNTS.get(key(outputPrefix, resolved));
+        List<Integer> amounts = ensureBuilt().get(key(outputPrefix, resolved));
         return amounts == null ? List.of() : amounts;
     }
 
@@ -156,6 +194,6 @@ public final class ShapelessRecipeTooltipIndex {
     }
 
     public static Map<String, List<Integer>> debugView() {
-        return Collections.unmodifiableMap(INPUT_COUNTS);
+        return ensureBuilt();
     }
 }

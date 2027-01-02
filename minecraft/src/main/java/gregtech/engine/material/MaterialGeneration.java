@@ -86,6 +86,11 @@ public final class MaterialGeneration implements AutoCloseable {
         }
     }
 
+    /** Whether the current thread holds a scoped build or static-read view that worker threads do not inherit. */
+    public static boolean isScoped() {
+        return BUILD.get() != null || STATIC_READ.get() != null;
+    }
+
     private static View read() {
         if (STATIC_READ.get() != null) return baseline;
         var build = BUILD.get();

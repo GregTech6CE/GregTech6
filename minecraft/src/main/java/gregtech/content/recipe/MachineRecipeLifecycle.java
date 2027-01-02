@@ -49,5 +49,6 @@ public final class MachineRecipeLifecycle {
     public static void stopped(MinecraftServer server) {
         RecipePublication.clear(server);
         MachineRecipeOverlay.clear();
+        ShapelessRecipeTooltipIndex.rebuild(null, null);
     }
 }

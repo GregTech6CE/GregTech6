@@ -166,8 +166,12 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
 
     /** Builds the index now, ignoring any cached generation; call only at a stable registration point. */
     synchronized void rebuildNow() {
+        rebuildNow(new KeyProvider(false));
+    }
+
+    synchronized void rebuildNow(KeyProvider keys) {
         invalidate();
-        state = build();
+        state = build(keys);
     }
 
     /**
@@ -300,9 +304,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     }
 
     private IndexState build() {
+        return build(new KeyProvider(false));
+    }
+
+    private IndexState build(KeyProvider keys) {
         long started = LOGGER.isDebugEnabled() ? System.nanoTime() : 0L;
         long composition = gregtech.engine.material.ItemMaterialRegistry.compositionRevision();
-        IndexState built = buildIndexes(rows.toArray(Recipe[]::new), composition);
+        IndexState built = buildIndexes(rows.toArray(Recipe[]::new), composition, keys);
         if (LOGGER.isDebugEnabled()) {
             long millis = (System.nanoTime() - started) / 1_000_000L;
             LOGGER.debug(
@@ -328,7 +336,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return false;
     }
 
-    private IndexState buildIndexes(Recipe[] snapshot, long composition) {
+    private IndexState buildIndexes(Recipe[] snapshot, long composition, KeyProvider keys) {
         int n = snapshot.length;
         // Occurrences over required inputs: only used to pick the least shared entry per row.
         Map<Item, Integer> itemFrequency = new IdentityHashMap<>();
@@ -380,7 +388,6 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             else if (!indexGroupedAnchor(row, i, itemBuckets, fluidBuckets)) exactFallback.add(i);
         }
 
-        var keys = new KeyProvider();
         // Key frequency over every required item input of every row: an anchor is only as cheap as
         // the rows its expanded keys can pull in, not as rare as its raw item identity.
         Map<Object, Integer> keyFrequency = new HashMap<>();
@@ -470,13 +477,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
                 composition,
                 livePredicates(snapshot),
                 emptyOutputRows(snapshot),
-                freeze(itemBuckets),
-                freeze(fluidBuckets),
+                freezeIdentity(itemBuckets),
+                freezeIdentity(fluidBuckets),
                 exactFallback.toArray(),
                 freeze(aliasBuckets),
                 aliasFallback.toArray(),
                 freeze(admissionBuckets),
-                freeze(fluidInputBuckets),
+                freezeIdentity(fluidInputBuckets),
                 Collections.unmodifiableMap(directFluidTankSizes),
                 Map.copyOf(taggedFluidTankSizes));
     }
@@ -499,9 +506,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return false;
     }
 
-    /** Exact and alias keys of one required stack; cached per plain item during one build. */
-    private static final class KeyProvider {
-        private final IdentityHashMap<Item, Object[]> plain = new IdentityHashMap<>();
+    /** Exact and alias keys of one required stack; cached per plain item during one build or parallel prebuild. */
+    static final class KeyProvider {
+        private final Map<Item, Object[]> plain;
+
+        KeyProvider(boolean concurrent) {
+            this.plain = concurrent ? new java.util.concurrent.ConcurrentHashMap<>() : new IdentityHashMap<>();
+        }
 
         Object[] require(Recipe recipe, int slot) {
             var group = recipe.itemChoices(slot);
@@ -516,8 +527,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         Object[] require(ItemStack stack) {
             if (!plain(stack)) return compute(stack);
             Object[] cached = plain.get(stack.getItem());
-            if (cached == null) plain.put(stack.getItem(), cached = compute(stack));
-            return cached;
+            if (cached != null) return cached;
+            Object[] computed = compute(stack);
+            Object[] existing = plain.putIfAbsent(stack.getItem(), computed);
+            return existing != null ? existing : computed;
         }
 
         private static Object[] compute(ItemStack stack) {
@@ -536,10 +549,19 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     }
 
     private static <K> Map<K, int[]> freeze(Map<K, IntList> buckets) {
+        if (buckets.isEmpty()) return Map.of();
         var frozen = new HashMap<K, int[]>(buckets.size() * 2);
         for (var entry : buckets.entrySet())
             frozen.put(entry.getKey(), entry.getValue().toArray());
-        return Map.copyOf(frozen);
+        return Collections.unmodifiableMap(frozen);
+    }
+
+    private static <K> Map<K, int[]> freezeIdentity(Map<K, IntList> buckets) {
+        if (buckets.isEmpty()) return Map.of();
+        var frozen = new IdentityHashMap<K, int[]>(buckets.size());
+        for (var entry : buckets.entrySet())
+            frozen.put(entry.getKey(), entry.getValue().toArray());
+        return Collections.unmodifiableMap(frozen);
     }
 
     private static final class IntList {

@@ -51,7 +51,11 @@ public final class RecipePublication {
                 () -> PackFormOverrides.load(server.getResourceManager()),
                 working -> RuntimeRecipeLifecycle.contribute(working, access),
                 MachineRecipeOverlay.production(),
-                () -> ShapelessRecipeTooltipIndex.rebuild(manager, access))) return;
+                () -> {
+                    // Integrated clients bind their own synced RecipeManager on the Render thread in
+                    // MachineRecipeClient so lazy tooltip indexing never touches the server's live manager.
+                    if (!server.isSingleplayer()) ShapelessRecipeTooltipIndex.rebuild(manager, access);
+                })) return;
         // Indexes, previews and viewers read the committed generation, never a half-applied table.
         for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
         MachineRecipeLifecycle.prebuild(server);
