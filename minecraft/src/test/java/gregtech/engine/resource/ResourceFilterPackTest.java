@@ -1,5 +1,11 @@
 package gregtech.engine.resource;
 
+import static gregtech.testcompat.TestResourcePacks.SIX_WAY_HOPPER_IDS;
+import static gregtech.testcompat.TestResourcePacks.collectPngPaths;
+import static gregtech.testcompat.TestResourcePacks.filterMcmeta;
+import static gregtech.testcompat.TestResourcePacks.gtResource;
+import static gregtech.testcompat.TestResourcePacks.memoryPack;
+import static gregtech.testcompat.TestResourcePacks.namespacedMemoryPack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -9,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialTextureSet;
-import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.client.CrucibleBowlIcons;
 import gregtech.client.CrucibleCrossingIcons;
 import gregtech.client.CrucibleFaucetIcons;
@@ -23,12 +28,10 @@ import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.testjunit.VanillaTestBootstrap;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +41,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceFilterSection;
@@ -66,13 +68,6 @@ class ResourceFilterPackTest {
             "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/gold_block\"}}";
 
     private static final String[] SIX_WAY_FACINGS = {"down", "up", "north", "south", "west", "east"};
-    private static final List<String> SIX_WAY_HOPPER_IDS = List.of(
-            "hopper_bronze",
-            "hopper_steel",
-            "hopper_tungsten",
-            "queue_hopper_bronze",
-            "queue_hopper_steel",
-            "queue_hopper_tungsten");
     private static final List<String> SAMPLE_HULL_IDS = List.of(
             "smelting_crucible_ceramic",
             "mold_ceramic",
@@ -349,10 +344,9 @@ class ResourceFilterPackTest {
         List<String> blockModels = new ArrayList<>(hulls);
         blockModels.addAll(SAMPLE_PLAIN_HOPPER_IDS);
 
-        List<ResourceLocation> hullLocations =
-                hulls.stream().map(ResourceFilterPackTest::gtResource).toList();
-        List<ResourceLocation> hopperLocations =
-                hoppers.stream().map(ResourceFilterPackTest::gtResource).toList();
+        var models = new LinkedHashMap<ResourceLocation, byte[]>();
+        for (var id : hulls) VirtualAssetPackResources.emitBlockParentPlaceholder(models, gtResource(id));
+        for (var id : hoppers) VirtualAssetPackResources.emitHopperPlaceholder(models, gtResource(id));
 
         Predicate<ResourceLocation> gtNamespace = id -> GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace());
         byte[] childModel =
@@ -360,8 +354,7 @@ class ResourceFilterPackTest {
         byte[] externalChildModel = "{\"parent\":\"gt6ce:item/hopper_lead\"}".getBytes(StandardCharsets.UTF_8);
         byte[] overriddenHopperModel = GOLD_BLOCK_MODEL_JSON.getBytes(StandardCharsets.UTF_8);
         ResourceLocation stickModel = ResourceLocation.fromNamespaceAndPath("minecraft", "models/item/stick.json");
-        PackResources placeholderPack =
-                VirtualAssetPackResources.catalogWithPlaceholders(PLACEHOLDER_PACK_ID, hullLocations, hopperLocations);
+        PackResources placeholderPack = namespacedMemoryPack(PLACEHOLDER_PACK_ID, null, models);
         PackResources childPack = namespacedMemoryPack(
                 PLACEHOLDER_CHILD_PACK_ID,
                 null,
@@ -466,10 +459,6 @@ class ResourceFilterPackTest {
         return json.append("}}").toString();
     }
 
-    private static ResourceLocation gtResource(String path) {
-        return ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, path);
-    }
-
     @Nullable
     private static String listedPackId(Map<ResourceLocation, Resource> listed, ResourceLocation id) {
         Resource resource = listed.get(id);
@@ -522,102 +511,5 @@ class ResourceFilterPackTest {
         }
         chain.add(current);
         return chain;
-    }
-
-    private static Set<String> collectPngPaths(ResourceManager manager, String directory) {
-        Set<String> icons = new HashSet<>();
-        manager.listResources(
-                        directory,
-                        id -> GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace())
-                                && id.getPath().endsWith(".png"))
-                .keySet()
-                .forEach(id -> icons.add(id.getPath()));
-        return icons;
-    }
-
-    private static byte[] filterMcmeta(String... blockedPaths) {
-        StringBuilder blocks = new StringBuilder();
-        for (int i = 0; i < blockedPaths.length; i++) {
-            if (i > 0) blocks.append(',');
-            blocks.append("{\"namespace\":\"")
-                    .append(GregTechIdentity.REGISTRY_NAMESPACE)
-                    .append("\",\"path\":\"")
-                    .append(blockedPaths[i].replace("\\", "\\\\"))
-                    .append("\"}");
-        }
-        String json = "{\"pack\":{\"pack_format\":15,\"description\":\"filter test\"}," + "\"filter\":{\"block\":["
-                + blocks + "]}}";
-        return json.getBytes(StandardCharsets.UTF_8);
-    }
-
-    private static PackResources memoryPack(String id, @Nullable byte[] packMcmeta, Map<String, byte[]> files) {
-        Map<ResourceLocation, byte[]> namespaced = new LinkedHashMap<>();
-        files.forEach((rel, bytes) -> namespaced.put(gtResource(rel), bytes));
-        return namespacedMemoryPack(id, packMcmeta, namespaced);
-    }
-
-    private static PackResources namespacedMemoryPack(
-            String id, @Nullable byte[] packMcmeta, Map<ResourceLocation, byte[]> files) {
-        return new InMemoryPack(BuiltInPackResources.descriptor(id), packMcmeta, files);
-    }
-
-    private static final class InMemoryPack extends BuiltInPackResources {
-        @Nullable
-        private final byte[] packMcmeta;
-
-        private final Map<ResourceLocation, byte[]> files;
-        private final Set<String> namespaces;
-
-        private InMemoryPack(
-                BuiltInPackResources.Descriptor descriptor,
-                @Nullable byte[] packMcmeta,
-                Map<ResourceLocation, byte[]> files) {
-            super(descriptor);
-            this.packMcmeta = packMcmeta;
-            this.files = Map.copyOf(files);
-            this.namespaces = namespacesOf(this.files);
-        }
-
-        private static Set<String> namespacesOf(Map<ResourceLocation, byte[]> files) {
-            Set<String> namespaces = new HashSet<>();
-            files.keySet().forEach(id -> namespaces.add(id.getNamespace()));
-            return Set.copyOf(namespaces);
-        }
-
-        @Override
-        @Nullable
-        public IoSupplier<InputStream> getRootResource(String... paths) {
-            if (paths.length == 1 && "pack.mcmeta".equals(paths[0]) && packMcmeta != null) {
-                return () -> new ByteArrayInputStream(packMcmeta);
-            }
-            return null;
-        }
-
-        @Override
-        @Nullable
-        public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
-            if (type != PackType.CLIENT_RESOURCES) return null;
-            byte[] bytes = files.get(id);
-            return bytes == null ? null : () -> new ByteArrayInputStream(bytes);
-        }
-
-        @Override
-        public void listResources(PackType type, String namespace, String path, ResourceOutput output) {
-            if (type != PackType.CLIENT_RESOURCES) return;
-            String prefix = path.isEmpty() ? "" : path + "/";
-            files.forEach((id, bytes) -> {
-                if (id.getNamespace().equals(namespace) && id.getPath().startsWith(prefix)) {
-                    output.accept(id, () -> new ByteArrayInputStream(bytes));
-                }
-            });
-        }
-
-        @Override
-        public Set<String> getNamespaces(PackType type) {
-            return type == PackType.CLIENT_RESOURCES ? namespaces : Set.of();
-        }
-
-        @Override
-        public void close() {}
     }
 }
