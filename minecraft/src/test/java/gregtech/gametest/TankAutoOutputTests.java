@@ -310,6 +310,210 @@ public final class TankAutoOutputTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void placedTanksResolveMeltdownCorrosionAndThermometerLikeOriginal(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var fire = net.minecraft.world.level.block.Blocks.FIRE;
+
+        // 1. >= 1,000 mB vanilla lava turns a melting wooden barrel into a lava source and ignites neighbors.
+        var lavaBarrelPos = helper.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlockAndUpdate(lavaBarrelPos.below(), stone);
+        level.setBlockAndUpdate(lavaBarrelPos.north().below(), stone);
+        level.setBlockAndUpdate(lavaBarrelPos.east().below(), stone);
+        var lavaBarrel = placeTank(helper, lavaBarrelPos, "wood_barrel_treated");
+        level.setBlockAndUpdate(
+                lavaBarrelPos.east(), net.minecraft.world.level.block.Blocks.WHITE_CARPET.defaultBlockState());
+        level.setBlockAndUpdate(lavaBarrelPos.west(), Mc.block(Mc.gregtechId("pipe_medium_steel")).defaultBlockState());
+        helper.assertTrue(
+                lavaBarrel.fill(FluidAmount.of(net.minecraft.world.level.material.Fluids.LAVA, 1000), EXECUTE) == 1000,
+                "placed treated wood barrel must accept 1,000 mB lava");
+        tick(lavaBarrel);
+        var lavaState = level.getBlockState(lavaBarrelPos);
+        helper.assertTrue(
+                lavaState.is(net.minecraft.world.level.block.Blocks.LAVA) && lavaState.getFluidState().isSource(),
+                "barrel melting with >= 1,000 mB lava must become a lava source");
+        helper.assertTrue(
+                level.getBlockState(lavaBarrelPos.north()).is(fire)
+                        && level.getBlockState(lavaBarrelPos.east()).is(fire),
+                "melting barrel must ignite adjacent air and carpet via PipeIgnition");
+        helper.assertTrue(
+                level.getBlockState(lavaBarrelPos.west()).is(Mc.block(Mc.gregtechId("pipe_medium_steel"))),
+                "non-flammable GT pipe adjacent to melting barrel must not be replaced by fire");
+
+        // 2. < 1,000 mB lava sets the melting vessel to fire instead of lava.
+        var fireCanisterPos = helper.absolutePos(new BlockPos(4, 2, 1));
+        level.setBlockAndUpdate(fireCanisterPos.below(), stone);
+        level.setBlockAndUpdate(fireCanisterPos.north().below(), stone);
+        var canister = placeTank(helper, fireCanisterPos, "plastic_canister");
+        helper.assertTrue(
+                canister.fill(FluidAmount.of(net.minecraft.world.level.material.Fluids.LAVA, 500), EXECUTE) == 500,
+                "placed plastic canister must accept 500 mB lava");
+        tick(canister);
+        helper.assertTrue(
+                level.getBlockState(fireCanisterPos).is(fire)
+                        && level.getBlockState(fireCanisterPos.north()).is(fire),
+                "barrel melting with < 1,000 mB lava must turn into fire and ignite neighbors");
+
+        // 3. Unprotected acid dissolves a drum (tungstensteel is not acid-proof in GT6).
+        var acidDrumPos = helper.absolutePos(new BlockPos(1, 2, 4));
+        var acidDrum = placeTank(helper, acidDrumPos, "drum_tungsten_steel");
+        var nitricAcid = GTFluids.amount("GenLiquid_NitricAcid", 100);
+        helper.assertTrue(
+                acidDrum.fill(nitricAcid, EXECUTE) == 100, "placed tungstensteel drum must accept nitric acid");
+        tick(acidDrum);
+        helper.assertTrue(
+                acidDrum.isRemoved() && level.getBlockState(acidDrumPos).isAir(),
+                "unprotected tungstensteel drum must dissolve when holding acid");
+
+        // 4. Non-gas-proof barrel fizzes away gas without breaking.
+        var gasBarrelPos = helper.absolutePos(new BlockPos(4, 2, 4));
+        var gasBarrel = placeTank(helper, gasBarrelPos, "wood_barrel");
+        helper.assertTrue(
+                gasBarrel.fill(GTFluids.amount("Nitrogen", 200), EXECUTE) == 200,
+                "placed wooden barrel must accept nitrogen before tick fizz");
+        tick(gasBarrel);
+        helper.assertTrue(
+                !gasBarrel.isRemoved() && amount(gasBarrel) == 0,
+                "unprotected wooden barrel must fizz gas without destroying itself");
+
+        // 5. Thermometer reads stored fluid temperature on TankBlockEntity, and sealed drum blocks fill/drain.
+        var hotDrumPos = helper.absolutePos(new BlockPos(2, 2, 4));
+        var hotDrum = placeTank(helper, hotDrumPos, "drum_bronze");
+        helper.assertTrue(
+                hotDrum.fill(FluidAmount.of(net.minecraft.world.level.material.Fluids.LAVA, 1000), EXECUTE) == 1000,
+                "bronze drum (1487 K) must hold 1300 K lava");
+        tick(hotDrum);
+        helper.assertTrue(!hotDrum.isRemoved() && amount(hotDrum) == 1000, "bronze drum must survive 1300 K lava");
+        var messages = new java.util.ArrayList<String>();
+        var player = new net.minecraft.server.level.ServerPlayer(
+                level.getServer(), level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "thermo")
+//? if >=1.21.1 {
+                /*, net.minecraft.server.level.ClientInformation.createDefault()*/
+//?}
+        ) {
+            @Override
+            public void displayClientMessage(net.minecraft.network.chat.Component msg, boolean actionBar) {
+                messages.add(msg.getString());
+            }
+        };
+        var thermometer = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("thermometer")));
+        var outcome = gregtech.content.item.behavior.BehaviorThermometer.useOn(level, hotDrumPos, player, thermometer);
+        helper.assertTrue(
+                outcome.acted() && messages.stream().anyMatch(m -> m.contains("1300")),
+                "thermometer on lava-filled bronze drum must report 1300 K, got: " + messages);
+
+        hotDrum.toggleSoftHammerState();
+        helper.assertTrue(
+                hotDrum.fill(FluidAmount.of(net.minecraft.world.level.material.Fluids.LAVA, 100), EXECUTE) == 0
+                        && hotDrum.drain(100, EXECUTE).isEmpty(),
+                "sealed drum must reject fill and drain");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output", timeoutTicks = 40)
+    public static void multiblockTankMeltdownUsesPipeIgnitionAndCorrodesShell(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var centre = helper.absolutePos(new BlockPos(2, 2, 2));
+        var valvePos = centre.north();
+        var first = new gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity[] {
+            placeWoodTank(helper, centre, valvePos)
+        };
+        var second = new gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity[1];
+        var carpetPos = centre.east(2);
+        var pipePos = centre.west(2);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(first[0].isStructureOk(), "first 3x3x3 wood tank must form"))
+                .thenExecute(() -> {
+                    // 1. Non-simple fluid fizzes away without breaking the formed tank.
+                    var cfoam = GTFluids.amount("CFoam", 500);
+                    helper.assertTrue(
+                            first[0].fluidHandler().fill(cfoam, EXECUTE) == 500, "formed wood tank accepts CFoam");
+                    first[0].tick();
+                    helper.assertTrue(
+                            !first[0].isRemoved() && first[0].fluidAmountForInspection() == 0,
+                            "formed wood tank must fizz non-simple fluid without breaking");
+
+                    // 2. Unprotected acid removes the valve and empties the tank.
+                    var nitricAcid = GTFluids.amount("GenLiquid_NitricAcid", 500);
+                    helper.assertTrue(
+                            first[0].fluidHandler().fill(nitricAcid, EXECUTE) == 500, "formed wood tank accepts acid");
+                    first[0].tick();
+                    helper.assertTrue(
+                            first[0].isRemoved() && level.getBlockState(valvePos).isAir(),
+                            "unprotected wood multiblock tank must dissolve valve on acid");
+
+                    // 3. Rebuild 3x3x3 wood tank for lava meltdown verification.
+                    second[0] = placeWoodTank(helper, centre, valvePos);
+                    level.setBlockAndUpdate(
+                            carpetPos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                    level.setBlockAndUpdate(
+                            carpetPos, net.minecraft.world.level.block.Blocks.WHITE_CARPET.defaultBlockState());
+                    level.setBlockAndUpdate(pipePos, Mc.block(Mc.gregtechId("pipe_medium_steel")).defaultBlockState());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(second[0].isStructureOk(), "rebuilt 3x3x3 wood tank must form"))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            second[0]
+                                            .fluidHandler()
+                                            .fill(
+                                                    FluidAmount.of(
+                                                            net.minecraft.world.level.material.Fluids.LAVA, 1000),
+                                                    EXECUTE)
+                                    == 1000,
+                            "formed wood tank accepts 1,000 mB lava");
+                    second[0].tick();
+                    helper.assertTrue(
+                            level.getBlockState(valvePos).is(net.minecraft.world.level.block.Blocks.FIRE)
+                                    && level.getBlockState(centre).is(net.minecraft.world.level.block.Blocks.LAVA)
+                                    && level.getBlockState(centre).getFluidState().isSource(),
+                            "3x3x3 wood tank meltdown must turn valve to fire and centre to lava source");
+                    helper.assertTrue(
+                            level.getBlockState(carpetPos).is(net.minecraft.world.level.block.Blocks.FIRE),
+                            "multiblock tank meltdown must ignite adjacent carpet via PipeIgnition");
+                    helper.assertTrue(
+                            level.getBlockState(pipePos).is(Mc.block(Mc.gregtechId("pipe_medium_steel"))),
+                            "multiblock tank meltdown must not overwrite non-flammable GT pipe");
+                })
+                .thenSucceed();
+    }
+
+    private static gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity placeWoodTank(
+            GameTestHelper helper, BlockPos centre, BlockPos valvePos) {
+        var level = helper.getLevel();
+        var wall = gregtech.content.multiblock.LargeMachineParts.block(18001);
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    var cell = centre.offset(dx, dy, dz);
+                    if (dx == 0 && dy == 0 && dz == 0) {
+                        level.setBlockAndUpdate(cell, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    } else if (cell.equals(valvePos)) {
+                        level.setBlockAndUpdate(
+                                cell,
+                                Mc.block(Mc.gregtechId("wood_tank_main_valve"))
+                                        .defaultBlockState()
+                                        .setValue(
+                                                net.minecraft.world.level.block.DirectionalBlock.FACING,
+                                                Direction.NORTH));
+                    } else {
+                        level.setBlockAndUpdate(cell, wall.defaultBlockState());
+                    }
+                }
+        var controller = (gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity)
+                level.getBlockEntity(valvePos);
+        helper.assertTrue(controller != null, "wood tank valve entity missing");
+        return controller;
+    }
+
+    private static TankBlockEntity placeTank(GameTestHelper helper, BlockPos pos, String id) {
+        helper.getLevel().setBlockAndUpdate(pos, Mc.block(Mc.gregtechId(id)).defaultBlockState());
+        var tank = (TankBlockEntity) helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(tank != null, "tank fixture for " + id);
+        return tank;
+    }
+
     private static CreativeFluidTankBlockEntity placeCreativeTank(
             GameTestHelper helper, BlockPos relative, String fluidName) {
         var level = helper.getLevel();

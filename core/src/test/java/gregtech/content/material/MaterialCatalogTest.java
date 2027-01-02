@@ -815,39 +815,44 @@ class MaterialCatalogTest {
         var tanksById = gregtech.content.transport.fluid.FluidTransportDefinitions.tanks().stream()
                 .collect(java.util.stream.Collectors.toMap(
                         gregtech.engine.machine.TankSpec::id, java.util.function.Function.identity()));
-        for (String id : java.util.List.of(
-                "wood_barrel",
-                "wood_barrel_bismuth",
-                "wood_barrel_bronze",
-                "wood_barrel_brass",
-                "wood_barrel_treated",
-                "plastic_canister",
-                "drum_bronze",
-                "drum_invar",
-                "drum_steel",
-                "drum_stainless_steel",
-                "drum_titanium")) {
-            var spec = tanksById.get(id);
-            assertNotNull(spec, id);
-            assertFalse(
-                    spec.protections().contains(gregtech.engine.fluid.FluidHazard.MAGIC),
-                    id + " must not be magic-proof");
+        var gas = gregtech.engine.fluid.FluidHazard.GAS;
+        var acid = gregtech.engine.fluid.FluidHazard.ACID;
+        var plasma = gregtech.engine.fluid.FluidHazard.PLASMA;
+        var magic = gregtech.engine.fluid.FluidHazard.MAGIC;
+        java.util.Map<String, java.util.Set<gregtech.engine.fluid.FluidHazard>> expectedProtections =
+                java.util.Map.ofEntries(
+                        java.util.Map.entry("wood_barrel", java.util.Set.of()),
+                        java.util.Map.entry("wood_barrel_bismuth", java.util.Set.of()),
+                        java.util.Map.entry("wood_barrel_bronze", java.util.Set.of()),
+                        java.util.Map.entry("wood_barrel_brass", java.util.Set.of()),
+                        java.util.Map.entry("wood_barrel_treated", java.util.Set.of()),
+                        java.util.Map.entry("wood_barrel_ironwood", java.util.Set.of(magic)),
+                        java.util.Map.entry("plastic_canister", java.util.Set.of(gas)),
+                        java.util.Map.entry("drum_bronze", java.util.Set.of(gas)),
+                        java.util.Map.entry("drum_invar", java.util.Set.of(gas)),
+                        java.util.Map.entry("drum_steel", java.util.Set.of(gas)),
+                        java.util.Map.entry("drum_stainless_steel", java.util.Set.of(gas, acid)),
+                        java.util.Map.entry("drum_efrine", java.util.Set.of(gas, plasma, magic)),
+                        java.util.Map.entry("drum_thaumium", java.util.Set.of(gas, acid, magic)),
+                        java.util.Map.entry("drum_titanium", java.util.Set.of(gas)),
+                        java.util.Map.entry("drum_netherite", java.util.Set.of(gas, acid, plasma, magic)),
+                        java.util.Map.entry("drum_tungsten_steel", java.util.Set.of(gas, magic)),
+                        java.util.Map.entry("drum_tungsten", java.util.Set.of(gas, acid, magic)),
+                        java.util.Map.entry("drum_tantalum_hafnium_carbide", java.util.Set.of(gas, magic)),
+                        java.util.Map.entry("drum_adamantium", java.util.Set.of(gas, acid, plasma, magic)));
+        assertEquals(expectedProtections.keySet(), tanksById.keySet(), "tank catalog IDs");
+        for (var entry : expectedProtections.entrySet()) {
+            var spec = tanksById.get(entry.getKey());
+            assertNotNull(spec, entry.getKey());
+            assertEquals(entry.getValue(), spec.protections(), entry.getKey() + " protections");
         }
-        for (String id : java.util.List.of(
-                "wood_barrel_ironwood",
-                "drum_efrine",
-                "drum_thaumium",
-                "drum_netherite",
-                "drum_tungsten_steel",
-                "drum_tungsten",
-                "drum_tantalum_hafnium_carbide",
-                "drum_adamantium")) {
-            var spec = tanksById.get(id);
-            assertNotNull(spec, id);
-            assertTrue(
-                    spec.protections().contains(gregtech.engine.fluid.FluidHazard.MAGIC),
-                    id + " should be magic-proof");
-        }
+        assertEquals(340L, tanksById.get("wood_barrel").maxTemperature(), "cheap wood barrel max temp");
+        assertEquals(340L, tanksById.get("wood_barrel_treated").maxTemperature(), "treated wood barrel max temp");
+        assertEquals(370L, tanksById.get("plastic_canister").maxTemperature(), "plastic canister max temp");
+        assertEquals(
+                (long) (tanksById.get("wood_barrel_ironwood").material().getMeltingPoint() * 1.25D),
+                tanksById.get("wood_barrel_ironwood").maxTemperature(),
+                "ironwood barrel max temp");
         // MT.Hg.liquid(U, T) is one material unit; the drink rows are 250 mB portions.
         assertEquals(144, gregtech.content.food.GTBottles.amountOf("mercury_bottle"));
         assertEquals(250, gregtech.content.food.GTBottles.amountOf("soda"));

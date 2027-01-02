@@ -103,7 +103,7 @@ public final class FluidNetworkCastingTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void evenOneMillibucketOfAcidBreaksUnprotectedSteel(GameTestHelper helper) {
         var inlet = pipe(helper, 1, "pipe_medium_steel", WEST, EAST);
-        var sink = tungstenSteelDrum(helper, inlet.getBlockPos().east());
+        var sink = drum(helper, inlet.getBlockPos().east(), "drum_tungsten");
         var acid = GTFluids.amount("GenLiquid_NitricAcid", 1);
         helper.runAfterDelay(3, () -> {
             var face = BlockCapabilities.fluidHandler(inlet, WEST);
@@ -116,7 +116,11 @@ public final class FluidNetworkCastingTests {
     }
 
     private static TankBlockEntity tungstenSteelDrum(GameTestHelper helper, BlockPos pos) {
-        var drum = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "drum_tungsten_steel"));
+        return drum(helper, pos, "drum_tungsten_steel");
+    }
+
+    private static TankBlockEntity drum(GameTestHelper helper, BlockPos pos, String id) {
+        var drum = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", id));
         helper.getLevel().setBlockAndUpdate(pos, drum.defaultBlockState());
         return (TankBlockEntity) helper.getLevel().getBlockEntity(pos);
     }

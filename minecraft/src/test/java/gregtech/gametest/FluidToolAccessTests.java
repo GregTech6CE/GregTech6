@@ -658,20 +658,23 @@ public final class FluidToolAccessTests {
                         && !neutralMatter.isEmpty() && !rainbowSap.isEmpty(),
                 "Test fluids must be registered");
 
-        // Wooden barrel enforces SIMPLE and MAGIC: accepts Water/Mercury, rejects non-SIMPLE and MAGIC fluids.
-        helper.assertTrue(barrel.isFluidValid(0, water), "Wooden barrel must accept water");
-        helper.assertTrue(barrel.isFluidValid(0, mercury), "Wooden barrel must accept simple mercury");
-        helper.assertFalse(barrel.isFluidValid(0, cfoam), "Wooden barrel must reject non-SIMPLE CFoam");
-        helper.assertFalse(barrel.isFluidValid(0, nitroFuel), "Wooden barrel must reject non-SIMPLE NitroFuel");
-        helper.assertFalse(barrel.isFluidValid(0, neutralMatter), "Wooden barrel must reject non-SIMPLE MatterNeutral");
-        helper.assertFalse(barrel.isFluidValid(0, rainbowSap), "Ordinary wooden barrel must reject MAGIC Rainbow Sap");
+        // Placed barrels follow GT6 TileEntityBase08Barrel: accept fills and resolve hazards on server tick.
+        helper.assertTrue(barrel.isFluidValid(0, water) && barrel.isFluidValid(0, mercury),
+                "Placed wooden barrel must accept water and mercury");
+        helper.assertTrue(barrel.fill(cfoam, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                "Placed wooden barrel must accept non-SIMPLE CFoam before tick corrosion");
+        barrel.tick();
         helper.assertTrue(
-                barrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 0
-                        && barrel.fill(cfoam, GTFluidHandler.FluidAction.EXECUTE) == 0
-                        && barrel.fill(mercury, GTFluidHandler.FluidAction.EXECUTE) == 144,
-                "Wooden barrel fill must enforce simpleOnly and MAGIC");
+                !barrel.isRemoved() && barrel.getFluidInTank(0).isEmpty(),
+                "Placed wooden barrel must fizz and empty non-SIMPLE CFoam without breaking");
+        helper.assertTrue(barrel.fill(mercury, GTFluidHandler.FluidAction.EXECUTE) == 144,
+                "Placed wooden barrel must still hold SIMPLE Mercury");
+        barrel.tick();
+        helper.assertTrue(
+                !barrel.isRemoved() && barrel.getFluidInTank(0).amount() == 144,
+                "Placed wooden barrel must retain SIMPLE Mercury");
 
-        // Magic-proof wooden barrel accepts SIMPLE+MAGIC Rainbow Sap while still rejecting non-SIMPLE CFoam.
+        // Magic-proof wooden barrel retains SIMPLE+MAGIC Rainbow Sap, while non-SIMPLE CFoam still fizzes.
         var magicBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
         var magicBarrelBlock =
                 BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_ironwood"));
@@ -679,24 +682,32 @@ public final class FluidToolAccessTests {
         var magicBarrel = (TankBlockEntity) level.getBlockEntity(magicBarrelPos);
         helper.assertTrue(magicBarrel != null, "Ironwood barrel fixture failed");
         helper.assertTrue(
-                magicBarrel.isFluidValid(0, rainbowSap)
-                        && magicBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                magicBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
                 "Ironwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
-        helper.assertFalse(magicBarrel.isFluidValid(0, cfoam), "Ironwood barrel must still reject non-SIMPLE CFoam");
+        magicBarrel.tick();
+        helper.assertTrue(
+                !magicBarrel.isRemoved() && magicBarrel.getFluidInTank(0).amount() == 250,
+                "Magic-proof ironwood barrel must retain Rainbow Sap across ticks");
 
-        // Handheld PortableTankHandler enforces the same tank restrictions as its placed form.
+        // Handheld PortableTankHandler keeps GT6 IFluidContainerItem pre-rejection.
         var cheapWoodItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));
         var bronzeDrumItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+        var tungstenSteelDrumItem =
+                BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_tungsten_steel"));
         var adamantiumDrumItem =
                 BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_adamantium"));
         var steam = GTFluids.amount("Steam", 250);
-        helper.assertTrue(!steam.isEmpty(), "Steam must be registered");
+        var nitricAcid = GTFluids.amount("GenLiquid_NitricAcid", 250);
+        helper.assertTrue(!steam.isEmpty() && !nitricAcid.isEmpty(), "Steam and NitricAcid must be registered");
         var cheapWoodHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(cheapWoodItem));
         var bronzeDrumHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(bronzeDrumItem));
+        var tungstenSteelHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(tungstenSteelDrumItem));
         var adamantiumHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(adamantiumDrumItem));
         helper.assertTrue(
                 cheapWoodHandler.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 0
                         && cheapWoodHandler.fill(cfoam, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && cheapWoodHandler.fill(nitroFuel, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && cheapWoodHandler.fill(neutralMatter, GTFluidHandler.FluidAction.EXECUTE) == 0
                         && cheapWoodHandler.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 250,
                 "Handheld wooden barrel must reject MAGIC and non-SIMPLE fluids");
         helper.assertTrue(
@@ -704,21 +715,27 @@ public final class FluidToolAccessTests {
                         && adamantiumHandler.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "Handheld barrels/drums must reject POWER_CONDUCTING fluids such as Steam");
         helper.assertTrue(
+                tungstenSteelHandler.fill(nitricAcid, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && tungstenSteelHandler.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                "Handheld tungstensteel drum must reject ACID and accept MAGIC");
+        helper.assertTrue(
                 adamantiumHandler.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
                 "Handheld adamantium drum must accept MAGIC Rainbow Sap");
 
-        // Placed barrels/drums also reject POWER_CONDUCTING Steam.
+        // Placed drum accepts POWER_CONDUCTING Steam and fizzes it away on tick without destroying the drum.
         var bronzePos = helper.absolutePos(new BlockPos(3, 1, 3));
         var bronzeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
         level.setBlockAndUpdate(bronzePos, bronzeBlock.defaultBlockState());
         var bronzeDrum = (TankBlockEntity) level.getBlockEntity(bronzePos);
         helper.assertTrue(
-                bronzeDrum != null
-                        && !bronzeDrum.isFluidValid(0, steam)
-                        && bronzeDrum.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 0,
-                "Placed drum must reject POWER_CONDUCTING Steam");
+                bronzeDrum != null && bronzeDrum.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                "Placed drum must accept Steam before tick fizz");
+        bronzeDrum.tick();
+        helper.assertTrue(
+                !bronzeDrum.isRemoved() && bronzeDrum.getFluidInTank(0).isEmpty(),
+                "Placed drum must fizz POWER_CONDUCTING Steam without breaking");
 
-        // Right-clicking an ordinary wooden barrel (or its funnel) with Rainbow Sap display or filled adamantium drum must not fill it.
+        // Pouring MAGIC Rainbow Sap into an ordinary placed wooden barrel succeeds and destroys it on tick.
         var cheapBarrelPos = helper.absolutePos(new BlockPos(1, 1, 3));
         var cheapBarrelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));
         level.setBlockAndUpdate(cheapBarrelPos, cheapBarrelBlock.defaultBlockState());
@@ -737,17 +754,28 @@ public final class FluidToolAccessTests {
             player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, cheapHit);
             helper.assertTrue(
-                    cheapBarrel.getFluidInTank(0).isEmpty(),
-                    "Pre-filled creative tank must not fill ordinary wooden barrel with MAGIC Rainbow Sap");
+                    cheapBarrel.getFluidInTank(0).sameFluid(rainbowSap),
+                    "Pre-filled creative tank must pour MAGIC Rainbow Sap into ordinary wooden barrel");
+            cheapBarrel.tick();
+            helper.assertTrue(
+                    cheapBarrel.isRemoved() && level.getBlockState(cheapBarrelPos).isAir(),
+                    "Ordinary wooden barrel must dissolve on tick when holding MAGIC Rainbow Sap");
 
             var filledAdamantium = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.fluid(), 1000);
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
+            level.setBlockAndUpdate(cheapBarrelPos, cheapBarrelBlock.defaultBlockState());
+            var secondBarrel = (TankBlockEntity) level.getBlockEntity(cheapBarrelPos);
+            helper.assertTrue(secondBarrel != null, "Second wooden barrel fixture failed");
             player.getInventory().setItem(0, filledAdamantium.copy());
             player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, cheapHit);
             helper.assertTrue(
-                    cheapBarrel.getFluidInTank(0).isEmpty(),
-                    "Filled adamantium drum must not pour MAGIC Rainbow Sap into ordinary wooden barrel");
+                    secondBarrel.getFluidInTank(0).amount() == 1000,
+                    "Filled adamantium drum must pour MAGIC Rainbow Sap into ordinary wooden barrel");
+            secondBarrel.tick();
+            helper.assertTrue(
+                    secondBarrel.isRemoved() && level.getBlockState(cheapBarrelPos).isAir(),
+                    "Wooden barrel poured from drum must dissolve on tick");
 
             // Right-clicking wooden bathing pot with fluid containers (rejected fluid or empty) must never stuff the container into input slots.
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -913,15 +941,15 @@ public final class FluidToolAccessTests {
         barrel.toggleSoftHammerState();
         helper.assertTrue(barrel.getSoftHammerState(), "Barrel must seal");
 
-        // Placed sealed barrel: isFluidValid still reports compatible fluids, while fill/drain are blocked.
+        // Placed sealed barrel: does not pre-reject fluid kinds, while seal blocks fill/drain.
         helper.assertTrue(
                 barrel.isFluidValid(0, water)
-                        && !barrel.isFluidValid(0, cfoam)
+                        && barrel.isFluidValid(0, cfoam)
                         && barrel.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0
                         && barrel.drain(250, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
-                "Placed sealed barrel must keep isFluidValid true for water while blocking fill/drain");
+                "Placed sealed barrel must keep isFluidValid permissive while blocking fill/drain");
 
-        // Harvested sealed barrel item: PortableTankHandler must report the exact same contract.
+        // Harvested sealed barrel item: PortableTankHandler still pre-rejects incompatible fluids.
         var harvested = new ItemStack(barrelBlock.asItem());
         gregtech.bridge.stack.BlockEntityData.write(
                 harvested, barrel.saveItemData(level.registryAccess()), gregtech.content.registry.GTBlockEntities.TANK.get());
@@ -932,7 +960,7 @@ public final class FluidToolAccessTests {
                         && handheld.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0
                         && handheld.drain(250, GTFluidHandler.FluidAction.EXECUTE).isEmpty()
                         && handheld.getFluidInTank(0).amount() == 1000,
-                "Handheld sealed barrel must report isFluidValid true for water while blocking fill/drain");
+                "Handheld sealed barrel must reject incompatible fluids via isFluidValid while blocking fill/drain");
         helper.succeed();
     }
 

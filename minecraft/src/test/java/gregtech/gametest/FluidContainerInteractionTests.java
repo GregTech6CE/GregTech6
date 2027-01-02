@@ -839,6 +839,10 @@ public final class FluidContainerInteractionTests {
                 tapPos, tapBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.WEST));
         var barrel = (TankBlockEntity) level.getBlockEntity(barrelPos);
         helper.assertTrue(barrel != null, "Barrel fixture failed to initialize");
+        // Pre-fill with water so pouring a different fluid is refused by tank identity mismatch.
+        helper.assertTrue(
+                barrel.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE) == 1000,
+                "Barrel fixture must hold water");
 
         var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
@@ -857,7 +861,8 @@ public final class FluidContainerInteractionTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, funnelHit);
             helper.assertTrue(
                     funnelRes.consumesAction()
-                            && barrel.getFluidInTank(0).isEmpty()
+                            && barrel.getFluidInTank(0).amount() == 1000
+                            && barrel.getFluidInTank(0).fluid() == Fluids.WATER
                             && level.isEmptyBlock(funnelPos.above())
                             && player.getMainHandItem().is(adamantiumDrumItem)
                             && containedFluid(player.getMainHandItem()).amount() == 1000,
@@ -881,7 +886,8 @@ public final class FluidContainerInteractionTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, barrelHit);
             helper.assertTrue(
                     barrelRes.consumesAction()
-                            && barrel.getFluidInTank(0).isEmpty()
+                            && barrel.getFluidInTank(0).amount() == 1000
+                            && barrel.getFluidInTank(0).fluid() == Fluids.WATER
                             && level.isEmptyBlock(barrelPos.above())
                             && player.getMainHandItem().is(adamantiumDrumItem),
                     "Refused direct tank click must consume without placing the portable tank");
