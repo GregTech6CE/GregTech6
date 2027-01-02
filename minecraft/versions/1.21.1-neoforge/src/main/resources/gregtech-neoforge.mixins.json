@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "gregtech.mixin",
-  "plugin": "gregtech.mixin.GTOptimizationMixinPlugin",
+  "plugin": "gregtech.mixin.GTMixinConfigPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractMinecartSpeedCapMixin",
@@ -48,13 +48,11 @@
   },
   "client": [
     "EmiFocusHookMixin",
-    "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",
     "GeneratedTagLanguageMixin",
     "JadeOreHarvestToolMixin",
     "OreTerrainParticleMixin",
-    "ReliableEmiNamespaceMixin",
     "SpectatorBlockOutlineMixin",
     "SpectatorCrosshairMixin",
     "SuffixArrayMixin"

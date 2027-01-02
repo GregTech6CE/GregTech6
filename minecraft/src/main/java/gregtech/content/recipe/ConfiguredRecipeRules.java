@@ -61,6 +61,7 @@ public final class ConfiguredRecipeRules {
                 || result.keySet().stream().anyMatch(k -> !k.equals(key) && !k.equals("count"))
                 || (result.has("count")
                         && (!result.get("count").isJsonPrimitive()
+                                || !result.get("count").getAsJsonPrimitive().isNumber()
                                 || result.get("count").getAsInt() != 1))) return json;
         var positioned = recipe.deepCopy();
         positioned.addProperty("type", "gt6ce:tool_shapeless");

@@ -556,7 +556,10 @@ public final class CraftingRecipeCompat {
 //? if <1.21.1 {
     private static PlainIngredientKind inspectPlainJson(JsonElement json, Predicate<ResourceLocation> itemIdMatches) {
         if (json.isJsonObject() && json.getAsJsonObject().has("tag")) {
-            var tagId = ResourceLocation.tryParse(json.getAsJsonObject().get("tag").getAsString());
+            var tagElement = json.getAsJsonObject().get("tag");
+            var tagId = tagElement != null && tagElement.isJsonPrimitive() && tagElement.getAsJsonPrimitive().isString()
+                    ? ResourceLocation.tryParse(tagElement.getAsString())
+                    : null;
             return tagId != null ? new PlainIngredientKind.SingleTag(tagId) : new PlainIngredientKind.None();
         }
         if (hasMatchingJsonItem(json, itemIdMatches)) {
@@ -573,7 +576,11 @@ public final class CraftingRecipeCompat {
         } else if (json.isJsonObject()) {
             var object = json.getAsJsonObject();
             if (object.has("item")) {
-                var id = ResourceLocation.tryParse(object.get("item").getAsString());
+                var itemElement = object.get("item");
+                if (itemElement == null
+                        || !itemElement.isJsonPrimitive()
+                        || !itemElement.getAsJsonPrimitive().isString()) return false;
+                var id = ResourceLocation.tryParse(itemElement.getAsString());
                 return id != null && itemIdMatches.test(id);
             }
         }

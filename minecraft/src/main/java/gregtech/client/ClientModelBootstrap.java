@@ -11,9 +11,9 @@ import org.slf4j.Logger;
  * Single shared orchestration point for every client model pass.
  *
  * <p>Block-item transforms are captured first, every NORMAL map mutator follows, then the LOW
- * portable-fluid pass, and finally the LOWEST alpha pass, which rebuilds the tool resolver before
- * installing the saved-state item models. Nothing here may be wrapped in {@code SetupOnce}: F3+T
- * and resource-pack reloads repeat the whole bake.
+ * portable-fluid pass, and finally the LOWEST pass, which rebuilds the tool resolver before
+ * installing the bottle-crate and saved-state item models. Nothing here may be wrapped in
+ * {@code SetupOnce}: F3+T and resource-pack reloads repeat the whole bake.
  */
 public final class ClientModelBootstrap {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -63,7 +63,7 @@ public final class ClientModelBootstrap {
     }
 
     public static void modifyBakingResultLowest(BakedModelMap models) {
-        ConfiguredAlphaModels.models(models);
+        GTToolModelResolver.rebuild(models);
         BottleCrateItemRenderer.models(models);
         SavedBlockItemModels.models(models);
     }

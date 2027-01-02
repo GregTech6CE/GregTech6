@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Controlled single fail-safe display hook for EMI focus-based recipe lookups.
  *
- * <p>Loaded conditionally by {@code GTOptimizationMixinPlugin} only when EMI is present. Observes
+ * <p>Loaded conditionally by {@code GTMixinConfigPlugin} only when EMI is present. Observes
  * {@code EmiApi#pruneSources} and {@code EmiApi#pruneUses} on UI lookups without touching EMI's
  * background recipe index or recipe-tree paths.</p>
  */

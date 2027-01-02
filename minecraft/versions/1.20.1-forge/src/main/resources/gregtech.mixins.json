@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "gregtech.mixin",
-  "plugin": "gregtech.mixin.GTOptimizationMixinPlugin",
+  "plugin": "gregtech.mixin.GTMixinConfigPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "gregtech.refmap.json",
   "mixins": [
@@ -51,7 +51,6 @@
   "client": [
     "CreativeModeInventoryScreenMixin",
     "EmiFocusHookMixin",
-    "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",
     "GeneratedTagLanguageMixin",
@@ -59,7 +58,6 @@
     "OreTerrainParticleMixin",
     "PacketFrameDecoderMixin",
     "RecipeBookSearchMixin",
-    "ReliableEmiNamespaceMixin",
     "SpectatorBlockOutlineMixin",
     "SpectatorCrosshairMixin",
     "SuffixArrayMixin"

@@ -180,10 +180,7 @@ public final class PortableFluidItemModel extends GTBakedModelWrapper<BakedModel
 
         @Override
         public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
-            return List.of(
-                    gregtech.GregTechConfig.Rule.GT_ALPHA.enabled()
-                            ? RenderType.itemEntityTranslucentCull(InventoryMenu.BLOCK_ATLAS)
-                            : RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+            return List.of(RenderType.itemEntityTranslucentCull(InventoryMenu.BLOCK_ATLAS));
         }
 
         @Override

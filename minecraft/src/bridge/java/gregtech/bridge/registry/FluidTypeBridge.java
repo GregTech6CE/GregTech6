@@ -5,11 +5,9 @@ import gregtech.client.FluidAppearance;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.fluid.FluidPhysicalProperties;
 import gregtech.engine.mod.GregTechIdentity;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
@@ -35,12 +33,12 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /** Loader-neutral bridge for {@link FluidType} registry lookups and construction. */
 public final class FluidTypeBridge {
-    private static final Set<FluidType> NON_LIQUID_TYPES = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final Set<FluidType> NON_LIQUID_TYPES = ConcurrentHashMap.newKeySet();
     private static final ResourceKey<Registry<FluidType>> FLUID_TYPE_KEY = fluidTypeRegistryKey();
 
     public static final DeferredRegistry<FluidType> FLUID_TYPES =
             DeferredRegistry.create(FLUID_TYPE_KEY, GregTechIdentity.REGISTRY_NAMESPACE);
-    private static final Map<String, DeferredRegistry<FluidType>> ADDON_FLUID_TYPES = new LinkedHashMap<>();
+    private static final Map<String, DeferredRegistry<FluidType>> ADDON_FLUID_TYPES = new ConcurrentHashMap<>();
 
     private FluidTypeBridge() {}
 

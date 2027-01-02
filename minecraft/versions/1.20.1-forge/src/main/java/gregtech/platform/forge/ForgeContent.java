@@ -36,7 +36,7 @@ public final class ForgeContent implements PlatformBootstrap {
     public void submit(ModBus bus) {
         IEventBus raw = bus.raw();
         GTEnchantments.register(raw);
-        raw.addListener((FMLLoadCompleteEvent event) -> ForgePotionBrewing.probe());
+        raw.addListener((FMLLoadCompleteEvent event) -> event.enqueueWork(ForgePotionBrewing::probe));
     }
 
     @Override

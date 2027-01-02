@@ -29,11 +29,15 @@ final class MachineFluidInputComponent implements RecipeComponent<FluidComponent
         while (value instanceof dev.latvian.mods.rhino.Wrapper wrapper) value = wrapper.unwrap();
         if (value instanceof FluidComponent component) return component;
         if (value instanceof FluidStackJS stack) return new FluidComponent(stack.getId(), stack.getAmount());
-        if (value instanceof JsonObject json)
+        if (value instanceof JsonObject json) {
+            var amount = json.get("amount");
+            if (amount == null
+                    || !amount.isJsonPrimitive()
+                    || !amount.getAsJsonPrimitive().isNumber())
+                throw new IllegalArgumentException("Machine fluid input requires numeric 'amount': " + json);
             return new FluidComponent(
-                    json.has("fluid") ? json.get("fluid").getAsString() : null,
-                    json.has("tag") ? json.get("tag").getAsString() : null,
-                    json.get("amount").getAsLong());
+                    MachineItemJson.text(json, "fluid"), MachineItemJson.text(json, "tag"), amount.getAsLong());
+        }
         return ScriptValues.fluid(value);
     }
 }

@@ -83,7 +83,7 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 
 配方查看器（EMI / JEI）默认仅允许调用公开 API 制品，严禁内部实现类反射、`@Overwrite`/`@Redirect`、触碰 `EmiRecipes$Manager` 等后台索引热路径或劫持原版 `CraftingMenu` 转移器；一般能力缺失优先通过提升最低支持版本下界与调整自身数据结构解决。
 
-**唯一受控例外**：鉴于 EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点 API（`emilyploszaj/emi#652`），参照社区通行做法（`StarT-Core`、`emi-discovery`、`Reliable-EMI`），允许在客户端保留**唯一**条件加载的 fail-safe 展示层 Mixin `EmiFocusHookMixin`，对公开类 `dev.emi.emi.api.EmiApi#pruneSources` / `pruneUses` 做非侵入式 `@Inject(at = @At("RETURN"), cancellable = true, require = 0)` 探测。该例外必须同时满足：`@Pseudo`、`remap = false`、`require = 0`、由 `GTOptimizationMixinPlugin` 在仅检测到 `emi` 模组时启用、受客户端配置开关 `compat.emi_focus_lookup`（默认 `true`）控制，并在未命中、关闭或异常时静默回退至静态摘要与既有优先级。除上述唯一焦点钩子外，**未经专项 PR 评审严禁新增任何其他 EMI/JEI 钩子、Mixin 或内部反射**。动态配方查看器的完整四层架构、中立层契约与新增家族接入清单见[动态配方查看器框架](../dynamic-recipe-viewers.md)。
+**唯一受控例外**：鉴于 EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点 API（`emilyploszaj/emi#652`），参照社区通行做法（`StarT-Core`、`emi-discovery`、`Reliable-EMI`），允许在客户端保留**唯一**条件加载的 fail-safe 展示层 Mixin `EmiFocusHookMixin`，对公开类 `dev.emi.emi.api.EmiApi#pruneSources` / `pruneUses` 做非侵入式 `@Inject(at = @At("RETURN"), cancellable = true, require = 0)` 探测。该例外必须同时满足：`@Pseudo`、`remap = false`、`require = 0`、由 `GTMixinConfigPlugin` 在仅检测到 `emi` 模组时启用、受客户端配置开关 `compat.emi_focus_lookup`（默认 `true`）控制，并在未命中、关闭或异常时静默回退至静态摘要与既有优先级。除上述唯一焦点钩子外，**未经专项 PR 评审严禁新增任何其他 EMI/JEI 钩子、Mixin 或内部反射**。动态配方查看器的完整四层架构、中立层契约与新增家族接入清单见[动态配方查看器框架](../dynamic-recipe-viewers.md)。
 
 ## 材料形态同步与查看器刷新
 
@@ -110,7 +110,7 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 - 客户端只负责展示与交互入口；真实槽位、库存、权限与配方由服务端 Menu 和服务端状态决定。修改 GUI 模板后先做静态预览，再在客户端与专用服务端分别确认。
 - 网络包检查方向、解码上限、执行线程、目标实体有效性与请求者权限；Mixin 按[Mixin 准入与兼容规范](../mixin/README.md)与[白名单台账](../mixin/whitelist.md)检查两个节点的配置、注入器类型、目标签名、插件门控与未命中行为。
 - 可选集成沿配置与现有入口条件加载；分别验证未安装目标模组与安装匹配版本。
-- 配方查看器（EMI / JEI）仅允许调用公开 API 制品，严禁内部实现类反射与非受控钩子；唯一允许的受控例外为条件加载的 fail-safe 展示层 `EmiFocusHookMixin`（目标 `dev.emi.emi.api.EmiApi#pruneSources`/`pruneUses`，须具备 `@Pseudo`、`remap = false`、`require = 0`、`GTOptimizationMixinPlugin` 模组存在守卫、客户端配置开关 `compat.emi_focus_lookup` 与静默回退路径，仅因 EMI 缺失上游动态查询焦点 API `emilyploszaj/emi#652` 且沿用社区通行做法）。未经专项 PR 评审不得新增任何其他 EMI/JEI 钩子、Mixin 或内部反射；最低支持版本下界与双端模组清单声明保持一致。
+- 配方查看器（EMI / JEI）仅允许调用公开 API 制品，严禁内部实现类反射与非受控钩子；唯一允许的受控例外为条件加载的 fail-safe 展示层 `EmiFocusHookMixin`（目标 `dev.emi.emi.api.EmiApi#pruneSources`/`pruneUses`，须具备 `@Pseudo`、`remap = false`、`require = 0`、`GTMixinConfigPlugin` 模组存在守卫、客户端配置开关 `compat.emi_focus_lookup` 与静默回退路径，仅因 EMI 缺失上游动态查询焦点 API `emilyploszaj/emi#652` 且沿用社区通行做法）。未经专项 PR 评审不得新增任何其他 EMI/JEI 钩子、Mixin 或内部反射；最低支持版本下界与双端模组清单声明保持一致。
 - 运输网络快照只在布局变化时失效，空闲电线/管道不执行 tick；外部 fill/drain、覆盖板、扳手、邻居变化和区块加载都必须接到失效或唤醒钩子。
 - 共享 Minecraft 输入遵循 Stonecutter 条件与版本资源路径；渲染、GUI、网络与 Mixin 的结论不能用单平台结果推出另一平台。
 

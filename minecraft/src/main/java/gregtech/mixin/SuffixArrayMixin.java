@@ -39,7 +39,7 @@ public abstract class SuffixArrayMixin {
         throw new AssertionError();
     }
 
-    @Inject(method = "generate", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "generate", at = @At("HEAD"), cancellable = true, require = 0)
     private void gregtech$sortSuffixes(CallbackInfo callback) {
         int[] positions = SuffixArraySort.positions(chars, maxStringLength);
         int[] sortedWords = new int[positions.length];

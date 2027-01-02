@@ -9,6 +9,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "com.illusivesoulworks.polymorph.common.capability.RecipeCache", remap = false)
 public abstract class PolymorphFormConversionCacheMixin {
-    @Inject(method = "get", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "get", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void gregtech$matchPositionedForm(
             Level level,
             RecipeType<?> type,
@@ -29,12 +30,13 @@ public abstract class PolymorphFormConversionCacheMixin {
             CallbackInfoReturnable<List<RecipeHolder<?>>> callback) {
         if (!(input instanceof CraftingInput crafting) || crafting.ingredientCount() != 1) return;
         if (!CraftingMaterialForms.positionSensitive(crafting.getItem(0))) return;
-        callback.setReturnValue(uncached(level, type, crafting));
+        callback.setReturnValue(gregtech$uncached(level, type, crafting));
     }
 
     /** The same lookup Polymorph performs on a cache miss, minus the entry it would insert. */
+    @Unique
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static List<RecipeHolder<?>> uncached(Level level, RecipeType<?> type, CraftingInput input) {
+    private static List<RecipeHolder<?>> gregtech$uncached(Level level, RecipeType<?> type, CraftingInput input) {
         return (List) level.getRecipeManager().getRecipesFor((RecipeType) type, input, level);
     }
 }

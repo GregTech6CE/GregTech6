@@ -199,8 +199,6 @@ public final class GregTechConfig {
         BUMBLEBEES("visibility.Bumblebees", false, true),
         FLUID_DISPLAY("visibility.HiddenGTFluidDisplay", false, true),
         TOOL_SOUNDS("general.sound_tools", true, true),
-        GT_ALPHA("general.useGTAlphaBlending", true, true),
-        MC_ALPHA("general.useMCAlphaBlending", true, true),
         COVER_SNEAK("covers.require_sneaking", true);
 
         private final String key;

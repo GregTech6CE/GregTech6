@@ -13,12 +13,17 @@
 
 ### FerriteCore
 
-- 实现：双端 `GTOptimizationMixinPlugin`（检测到 `ferritecore` 时放弃加载 `GTStateTransitionsMixin`）。
+- 实现：双端 `GTMixinConfigPlugin`（检测到 `ferritecore` 时放弃加载 `GTStateTransitionsMixin`）。
 - 作用：避免与 FerriteCore 的方块状态邻接表优化发生重复改造或冲突。
+
+### JustEnoughCharacters / ModernFix（搜索树）
+
+- 实现：双端 `GTMixinConfigPlugin`（检测到 `jecharacters` 或 `modernfix` 时放弃加载 `SuffixArrayMixin`）。
+- 作用：将后缀树构建交由专用搜索树/拼音搜索优化模组接管，避免 `HEAD` 截断导致拼音索引失效。
 
 ### Packet Fixer / XL Packets
 
-- 实现：`1.20.1-forge` 的 `GTOptimizationMixinPlugin`（检测到 `packetfixer` 或 `xlpackets` 时放弃加载 3 个联机帧长/登录载荷上限 Mixin）。
+- 实现：`1.20.1-forge` 的 `GTMixinConfigPlugin`（检测到 `packetfixer` 或 `xlpackets` 时放弃加载 3 个联机帧长/登录载荷上限 Mixin）。
 - 作用：将联机包长放宽交由专用网络上限模组接管；1.21.1 NeoForge 无需此避让。
 
 ### Dynamic Trees

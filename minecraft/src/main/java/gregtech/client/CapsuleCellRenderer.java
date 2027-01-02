@@ -32,7 +32,7 @@ public final class CapsuleCellRenderer implements BlockEntityRenderer<PortableCo
         if (texture == null) return;
         var sprite = CrucibleRenderSprites.resolve(texture);
         int tint = ClientFluidVisuals.tintColor(fluid);
-        var consumer = buffers.getBuffer(ConfiguredAlphaModels.gtTranslucent());
+        var consumer = buffers.getBuffer(RenderType.translucent());
         if (!shape.equals("cell")) {
             float min = shape.equals("measuring_pot") ? 5 / 16f : 6 / 16f;
             float max = 1 - min;
@@ -41,7 +41,7 @@ public final class CapsuleCellRenderer implements BlockEntityRenderer<PortableCo
             float top = shape.equals("jug") ? 14 / 16f : shape.equals("cup") ? 5 / 16f : 8 / 16f;
             float y = bottom + (top - bottom - .001f) * Math.min(1f, fluid.amount() / (float) Math.max(1, capacity));
             SmeltingCrucibleRenderer.drawFluidTop(
-                    pose, buffers, texture, tint, y, min, min, max, max, light, ConfiguredAlphaModels.gtTranslucent());
+                    pose, buffers, texture, tint, y, min, min, max, max, light, RenderType.translucent());
             return;
         }
         for (int[] bounds : gregtech.content.tool.PortableContainerShapes.bounds("cell")) {

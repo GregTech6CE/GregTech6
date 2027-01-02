@@ -19,7 +19,7 @@ public abstract class GTStateTransitionsMixin {
     private Table<Property<?>, Comparable<?>, Object> neighbours;
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    @Inject(method = "populateNeighbours", at = @At("HEAD"), cancellable = true, require = 1)
+    @Inject(method = "populateNeighbours", at = @At("HEAD"), cancellable = true, require = 0)
     private void gt6ce$shareTransitions(Map<Map<Property<?>, Comparable<?>>, ?> states, CallbackInfo callback) {
         if (neighbours != null || !((Object) this instanceof BlockState state)) return;
         var shared = GTStateTransitions.create(state, states);

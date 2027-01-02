@@ -16,11 +16,21 @@ final class MachineItemJson {
     }
 
     static String text(JsonObject json, String key) {
-        return json.has(key) && !json.get(key).isJsonNull() ? json.get(key).getAsString() : null;
+        var value = json.get(key);
+        return value != null
+                        && value.isJsonPrimitive()
+                        && value.getAsJsonPrimitive().isString()
+                ? value.getAsString()
+                : null;
     }
 
     static int integer(JsonObject json, String key, int fallback) {
-        return json.has(key) && !json.get(key).isJsonNull() ? json.get(key).getAsInt() : fallback;
+        var value = json.get(key);
+        return value != null
+                        && value.isJsonPrimitive()
+                        && value.getAsJsonPrimitive().isNumber()
+                ? value.getAsInt()
+                : fallback;
     }
 
     static JsonObject map(java.util.Map<?, ?> values) {

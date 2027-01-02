@@ -1,21 +1,18 @@
 package gregtech.bridge.client;
 
+import java.util.Map;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.Map;
-import java.util.function.BiFunction;
-
 /**
  * Node-neutral view of the bakery model map. Call sites never declare the version-specific key type:
  * 1.20.1 keys its map by {@link ResourceLocation} and 1.21.1 by {@link ModelResourceLocation}.
  *
  * <p>Every lookup rejects the bakery missing sentinel: {@link #get}, {@link #getPlain} and
- * {@link #find} return {@code null} when the key is absent or resolves to the sentinel. Only
- * {@link #missing()} exposes the raw sentinel, for identity checks such as the alpha pass.</p>
+ * {@link #find} return {@code null} when the key is absent or resolves to the sentinel.</p>
  */
 public final class BakedModelMap {
     /** Same key as both bakeries; keep lookups independent of the renderer bootstrap. */
@@ -49,7 +46,7 @@ public final class BakedModelMap {
         BakedModel plain = getPlain(id);
         if (plain != null) return plain;
         // "standalone" is the 1.21.1 RegisterAdditional variant; the other keys cover block/item models.
-        for (String variant : new String[]{"standalone", "", "inventory", "normal"}) {
+        for (String variant : new String[] {"standalone", "", "inventory", "normal"}) {
             BakedModel model = get(id, variant);
             if (model != null) return model;
         }
@@ -59,11 +56,6 @@ public final class BakedModelMap {
     /** True when the model exists and is not the canonical missing sentinel. */
     public boolean isUsable(BakedModel model) {
         return model != null && model != rawGet(MISSING);
-    }
-
-    /** The raw missing sentinel; only for identity checks, never for rendering. */
-    public BakedModel missing() {
-        return rawGet(MISSING);
     }
 
     public void put(ResourceLocation id, String variant, BakedModel model) {
@@ -78,10 +70,6 @@ public final class BakedModelMap {
         models.put(BlockModelShaper.stateToModelLocation(blockId, state), model);
     }
 
-    public void replaceAll(BiFunction<ResourceLocation, BakedModel, BakedModel> replacer) {
-        models.replaceAll((key, model) -> replacer.apply(modelId(key), model));
-    }
-
     private BakedModel rawGet(Object key) {
         return models.get(key);
     }
@@ -89,14 +77,4 @@ public final class BakedModelMap {
     private BakedModel usable(BakedModel model) {
         return isUsable(model) ? model : null;
     }
-
-//? if >=1.21.1 {
-    /*private static ResourceLocation modelId(Object key) {
-        return ((ModelResourceLocation) key).id();
-    }
-*///?} else {
-    private static ResourceLocation modelId(Object key) {
-        return (ResourceLocation) key;
-    }
-//?}
 }

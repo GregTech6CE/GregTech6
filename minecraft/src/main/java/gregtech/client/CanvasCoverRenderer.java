@@ -67,7 +67,7 @@ public final class CanvasCoverRenderer {
             CoverSurfaceRenderer.draw(
                     image.bright() ? null : owner,
                     pose,
-                    buffers.getBuffer(ConfiguredAlphaModels.gtTranslucent()),
+                    buffers.getBuffer(RenderType.translucent()),
                     side,
                     image.sprite(),
                     image.bright() ? LightTexture.FULL_BRIGHT : light,

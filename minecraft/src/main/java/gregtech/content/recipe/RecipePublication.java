@@ -23,7 +23,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 public final class RecipePublication {
     // A processed crafting table can coexist with a failed overlay. Only MaterialPublication
     // records a successful overlay. Logins reuse the table. The next tag generation retries the overlay.
-    private static final Map<Object, ProcessedTable> PROCESSED = new WeakHashMap<>();
+    private static final Map<Object, ProcessedTable> PROCESSED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private record ProcessedTable(RecipeManager manager, Set<Object> rows, Consumer<RecipeManager> seed) {}
 

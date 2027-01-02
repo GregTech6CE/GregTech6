@@ -177,7 +177,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 
 1. **伪目标与免重映射**：类标注 `@Pseudo` 与 `@Mixin(targets = "dev.emi.emi.api.EmiApi", remap = false)`。
 2. **非侵入可选注入**：仅对 `pruneSources` 与 `pruneUses` 使用 `@Inject(at = @At("RETURN"), cancellable = true, require = 0, remap = false)`，方法签名变更时静默跳过。
-3. **条件加载与状态置位**：在双节点 `GTOptimizationMixinPlugin#shouldApplyMixin` 中仅当 `LoadingModList` 存在 `emi` 模组时启用，并在 `postApply` 调用 `EmiFocusHook.markHookInstalled()`；未装 EMI 时零类加载触碰。
+3. **条件加载与状态置位**：在双节点 `GTMixinConfigPlugin#shouldApplyMixin` 中仅当 `LoadingModList` 存在 `emi` 模组时启用，并在 `postApply` 调用 `EmiFocusHook.markHookInstalled()`；未装 EMI 时零类加载触碰。
 4. **客户端逃生开关**：受 `GregTechConfig` 的客户端配置项 `compat.emi_focus_lookup`（默认 `true`）门控，关闭后立刻原样返回。
 5. **异常隔离**：`DynamicLookupRegistry` 与 `EmiDynamicLookupBridge` 逐处理器捕获异常并限流告警，单家族异常绝不影响查看器打开。
 6. **静默降级路径**：当未装 EMI、钩子未命中、配置关闭或回调异常时，EMI 自动回退至各家族 `staticEmiSpecs` 注册的摘要轮播页与基础静态优先级，保证不崩溃、不出现空页。

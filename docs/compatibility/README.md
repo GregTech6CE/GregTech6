@@ -35,5 +35,5 @@
 - `NbtCompat.computeSavedData` 与 `ToolAttributeCompat`：MC `1.20.1` 与 `1.21.1` 平台原生 API 差异桥接。
 - `LegacyPartDesignModels`：第三方客户端资源包旧贴图路径兼容（仅资源重载时触发）。
 - `MaterialTagPack` 保留旧方块标签、`UsbDataMedia` 缺失 `tier` 默认值 `0`、`FuelTurbineBlockEntity` 无输出口布局默认输出：通用标签与运行期兜底。
-- Forge `1.20.1` 联机帧长/登录载荷上限 Mixin（`LoginQueryPayloadMixin`、`PacketFrameDecoderMixin`、`PacketFrameEncoderMixin`）与双端 `GTOptimizationMixinPlugin`（双端均避让 `ferritecore`，Forge 侧另避让 `packetfixer` / `xlpackets`）。
+- Forge `1.20.1` 联机帧长/登录载荷上限 Mixin（`LoginQueryPayloadMixin`、`PacketFrameDecoderMixin`、`PacketFrameEncoderMixin`）与双端 `GTMixinConfigPlugin`（双端均避让 `ferritecore`、`jecharacters`、`modernfix`，按需门控可选模组 Mixin；Forge 侧另避让 `packetfixer` / `xlpackets`）。
 - 构建期工具链配置（`disableRecompilation = false`、`neoFormRuntimeExternalTools`、`-Xshare:off` + `-javaagent:byte-buddy-agent`）。

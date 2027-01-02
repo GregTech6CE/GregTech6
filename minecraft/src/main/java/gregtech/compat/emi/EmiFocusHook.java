@@ -5,7 +5,7 @@ import gregtech.GregTechConfig;
 /**
  * Runtime installation state and client config gate for {@code EmiFocusHookMixin}.
  *
- * <p>Intentionally contains zero {@code dev.emi.*} imports so {@code GTOptimizationMixinPlugin}
+ * <p>Intentionally contains zero {@code dev.emi.*} imports so {@code GTMixinConfigPlugin}
  * can record mixin installation without triggering EMI class loading.</p>
  */
 public final class EmiFocusHook {

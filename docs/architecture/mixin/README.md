@@ -34,21 +34,21 @@
 - **受控例外硬条件（缺一不可，且须经专项 PR 评审）**：仅当上游公开 API 明确缺失且已核实无纯 API 替代路径时，允许极少量展示/只读层特例，并同时满足：
   1. 标注 `@Pseudo`、`@Mixin(targets = "...", remap = false)`；
   2. 全部注入显式声明 `require = 0, remap = false`，且禁止使用 `@Overwrite` / `@Redirect` / `@ModifyConstant` / `@ModifyArgs`；
-  3. 在双节点 `GTOptimizationMixinPlugin#shouldApplyMixin` 中按目标 `modId` 条件门控，未安装目标模组时不触发任何类加载；
+  3. 在双节点 `GTMixinConfigPlugin#shouldApplyMixin` 中按目标 `modId` 条件门控，未安装目标模组时不触发任何类加载；
   4. 具备静默或限流告警降级路径（关键特例另配客户端/通用配置逃生开关），目标签名变更或反射异常绝不导致启动或重载崩溃；
   5. 登记至[白名单台账](whitelist.md)并记录上游追踪议题与退场条件。
 - 当前唯一已批复的 EMI 焦点特例 `EmiFocusHookMixin` 的详细设计、六项护栏与边界约束见[动态配方查看器框架](../dynamic-recipe-viewers.md#5-emifocushookmixin-受控治理边界)，本文不重复维护；其余存量核心工具特例（如 `JadeOreHarvestToolMixin`）统一登记于[白名单台账 B 类](whitelist.md#二b-类第三方模组-pseudo-mixin-特例台账)。
 
-### 3. 第三方软兼容模组（Polymorph / REMI 等）
+### 3. 第三方软兼容模组（Polymorph 等）
 
-- 仅允许低成本、零清单依赖的软修补，须遵守与上节相同的五项安全护栏：`@Pseudo`、`remap = false`、`require = 0`、`GTOptimizationMixinPlugin` 按 `modId` 门控、非排他注入。
+- 仅允许低成本、零清单依赖的软修补，须遵守与上节相同的五项安全护栏：`@Pseudo`、`remap = false`、`require = 0`、`GTMixinConfigPlugin` 按 `modId` 门控、非排他注入。
 - **反射/调用异常必须降级**：对第三方内部方法进行反射调用时，捕获 `ReflectiveOperationException` / `LinkageError` 后记录一次性限流告警并原样放行，**严禁向上抛出 `IllegalStateException` 等未捕获异常**导致配方/EMI 重载失败。
 - 同步在[白名单台账](whitelist.md)与[现行运行期兼容与联动台账](../../integration/runtime-compat.md)登记。
 
 ### 4. 可选性能与底层优化类 Mixin
 
 - 适用于 `GTStateTransitionsMixin`、`SuffixArrayMixin`、1.20.1 联机包长上限 Mixin 等面向性能或联机上限的改造。
-- **让权给专用优化模组**：当整合包已安装同领域专用优化模组（如 `ferritecore`、`packetfixer`、`xlpackets`、`jecharacters`、`modernfix` 等）时，应在 `GTOptimizationMixinPlugin` 中自动退让，由专用模组接管；同时尽量提供独立配置开关供整合包按需关闭。
+- **让权给专用优化模组**：当整合包已安装同领域专用优化模组（如 `ferritecore`、`packetfixer`、`xlpackets`、`jecharacters`、`modernfix` 等）时，应在 `GTMixinConfigPlugin` 中自动退让，由专用模组接管；同时尽量提供独立配置开关供整合包按需关闭。
 - **不主动收窄上限**：涉及协议/缓冲区上限放宽的 Mixin 不得强行覆盖其他模组设定的更大上限。
 
 ### 5. 跨版本桥接 Mixin（`bridge.mixin`）
@@ -115,8 +115,8 @@
 3. **`require` 划界**：
    - **核心玩法必需的原版注入**：允许沿用 `defaultRequire: 1`（或显式 `require = 1`），保证 MC/加载器升级导致核心玩法失效时能在启动期尽早暴露，而非静默坏档。
    - **外部模组 `@Pseudo`、可选性能优化、软兼容补丁**：一律显式标注 `require = 0`，确保第三方模组升级改名或优化模组改写目标方法时静默降级、不崩溃。
-4. **`GTOptimizationMixinPlugin` 门控纪律**：
-   - 凡涉及可选第三方模组或存在已知冲突优化模组的 Mixin，必须在双节点 `GTOptimizationMixinPlugin#shouldApplyMixin` 中显式注册门控规则。
+4. **`GTMixinConfigPlugin` 门控纪律**：
+   - 凡涉及可选第三方模组或存在已知冲突优化模组的 Mixin，必须在双节点 `GTMixinConfigPlugin#shouldApplyMixin` 中显式注册门控规则。
    - 插件内**仅允许读取 `LoadingModList`** 与纯字符串类名判断，严禁引用目标模组或 Minecraft 游戏类，防止触发提前类加载。
 
 ---
@@ -133,13 +133,13 @@
 
 后续接入 MixinExtras 时，建议配套纯 JVM（L1a）字节码静态单测门禁（基于 ASM `ClassReader` 扫描 `*.mixins.json` 指向的编译产物）：
 
-- **适合由门禁自动拦截（高可靠、低误报）**：未登记白名单的 `@Overwrite` / `@Redirect` / `@ModifyConstant` / `@ModifyArgs`、`LocalCapture.CAPTURE_FAILHARD`、未带 `gregtech$` / `@Unique` 的合并成员、外部 `@Pseudo` Mixin 漏写 `require = 0` 或未注册 `GTOptimizationMixinPlugin` 门控、以及白名单中已清理却未删除的过期条目。
+- **适合由门禁自动拦截（高可靠、低误报）**：未登记白名单的 `@Overwrite` / `@Redirect` / `@ModifyConstant` / `@ModifyArgs`、`LocalCapture.CAPTURE_FAILHARD`、未带 `gregtech$` / `@Unique` 的合并成员、外部 `@Pseudo` Mixin 漏写 `require = 0` 或未注册 `GTMixinConfigPlugin` 门控、以及白名单中已清理却未删除的过期条目。
 - **仍须靠人工评审与双平台测试把关（门禁不可替代）**：语义层冲突（如只读回调内触发递归/区块加载、无条件 `HEAD cancel` 断掉他模组逻辑）、合理区分核心 `require = 1` 与可选 `require = 0`、以及目标方法运行期实际匹配与业务正确性。
 
 ### 3. 同步维护与验收清单
 
 - 新增、修改或删除 Mixin 时，同步核对：
-  1. 双节点 `*.mixins.json` 与 `GTOptimizationMixinPlugin` 是否一致；
+  1. 双节点 `*.mixins.json` 与 `GTMixinConfigPlugin` 是否一致；
   2. [白名单台账](whitelist.md)是否已同步增删；
   3. 涉及外部模组软兼容/冲突避让时，同步更新[现行运行期兼容与联动台账](../../integration/runtime-compat.md)；
   4. 涉及跨大版本原版易碎面时，同步更新[易碎 API 清单](../stonecutter/fragile-apis.md#三mixin-脆弱域账本)；

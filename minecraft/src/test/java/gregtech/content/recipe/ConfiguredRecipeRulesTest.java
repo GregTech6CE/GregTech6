@@ -43,4 +43,32 @@ class ConfiguredRecipeRulesTest {
         }
         assertEquals(JsonParser.parseString(json), recipes.get(id));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"""
+                {
+                  "type": "minecraft:crafting_shapeless",
+                  "ingredients": [{"item": "minecraft:bone_meal"}],
+                  "result": {"id": "minecraft:white_dye", "count": "1"}
+                }
+                """, """
+                {
+                  "type": "minecraft:crafting_shapeless",
+                  "ingredients": [{"item": "minecraft:bone_meal"}],
+                  "result": {"item": "minecraft:white_dye", "count": true}
+                }
+                """})
+    void applyIgnoresNonNumericWhiteDyeCount(String json) {
+        var id = ResourceLocation.fromNamespaceAndPath("minecraft", "white_dye");
+        var recipes = new HashMap<ResourceLocation, JsonElement>();
+        recipes.put(id, JsonParser.parseString(json));
+
+        GregTechConfig.overrideToolMergingForTesting(true);
+        try {
+            ConfiguredRecipeRules.apply(recipes, ResourceManager.Empty.INSTANCE);
+        } finally {
+            GregTechConfig.overrideToolMergingForTesting(null);
+        }
+        assertEquals(JsonParser.parseString(json), recipes.get(id));
+    }
 }

@@ -241,7 +241,7 @@ public final class WorldToolClientRegistration {
         }
         for (Block block : constructionBlocks()) {
             if (block instanceof ColoredGlassBlock || block instanceof ColoredGlassSlabBlock) {
-                setup.renderLayer(block, ConfiguredAlphaModels.gtTranslucent());
+                setup.renderLayer(block, RenderType.translucent());
             }
         }
         ResourceLocation compassFrame = Mc.gregtechId("compass_frame");

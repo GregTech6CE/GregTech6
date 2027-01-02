@@ -3,9 +3,9 @@ package gregtech.content.loot;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.LootCompat;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -57,9 +57,9 @@ public final class LootTableInjection {
             Map.entry("BONUS_CHEST", table("chests/spawn_bonus_chest")));
 
     /** The 1.20.1 chest table -> the GT6 tables feeding it (built once, tests read it). */
-    private static final Map<ResourceLocation, List<String>> CATEGORIES = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, List<String>> CATEGORIES = new ConcurrentHashMap<>();
 
-    private static final List<String> ENTRIES = new ArrayList<>();
+    private static final Map<ResourceLocation, List<String>> ENTRIES_BY_CHEST = new ConcurrentHashMap<>();
 
     private LootTableInjection() {}
 
@@ -74,7 +74,16 @@ public final class LootTableInjection {
 
     /** Rows the last load added, for tests and reports ({@code <chest>|<item>|<row>}). */
     public static List<String> entries() {
-        return List.copyOf(ENTRIES);
+        var result = new ArrayList<String>();
+        for (ResourceLocation chest : VANILLA_TABLES.values()) {
+            var rows = ENTRIES_BY_CHEST.get(chest);
+            if (rows == null) continue;
+            for (String row : rows) {
+                if (result.size() >= 400) return List.copyOf(result);
+                result.add(row);
+            }
+        }
+        return List.copyOf(result);
     }
 
     /** The chest tables this loader feeds (tests read it). */
@@ -90,6 +99,7 @@ public final class LootTableInjection {
         CATEGORIES.put(name, List.of(category));
 
         LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1));
+        var chestEntries = new ArrayList<String>();
         int rows = 0;
         for (GTLootTables.Row row : GTLootTables.rows(category)) {
             var entry = LootItem.lootTableItem(row.stack().getItem())
@@ -99,10 +109,11 @@ public final class LootTableInjection {
             LootCompat.applyStackData(entry, row.stack());
             pool.add(entry);
             rows++;
-            if (ENTRIES.size() < 400) {
-                ENTRIES.add(name.getPath() + "|" + row.stack().getItem() + "|" + row.spec());
+            if (chestEntries.size() < 400) {
+                chestEntries.add(name.getPath() + "|" + row.stack().getItem() + "|" + row.spec());
             }
         }
+        ENTRIES_BY_CHEST.put(name, List.copyOf(chestEntries));
         if (rows > 0) table.addPool(pool.build());
         Mc.logger().info("GT loot: {} rows added to {} ({})", rows, name, category);
     }
