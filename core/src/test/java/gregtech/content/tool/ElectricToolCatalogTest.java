@@ -78,7 +78,12 @@ final class ElectricToolCatalogTest {
                     }
                 }
             }
-            assertTrue(headSlots >= 1, def.id() + " must declare at least 1 head slot");
+            int requiredHeads = switch (def.id()) {
+                case "electric_mixer", ElectricToolCatalog.JACKHAMMER_HV_ID -> 3;
+                case "electric_trimmer" -> 2;
+                default -> 1;
+            };
+            assertEquals(requiredHeads, headSlots, def.id() + " head inputs for installation and replacement");
             assertEquals(1, batterySlots, def.id() + " must have exactly 1 battery slot");
             int nonEmptyRows = (rowHasFixed[0] ? 1 : 0) + (rowHasFixed[1] ? 1 : 0) + (rowHasFixed[2] ? 1 : 0);
             int expectedRows = def.isJackHammer() ? 2 : 3;

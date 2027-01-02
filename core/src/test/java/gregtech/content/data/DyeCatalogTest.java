@@ -76,6 +76,9 @@ final class DyeCatalogTest {
         assertTrue(extraCount > 0, "Expected non-Dye* materials recognized as extra dyes");
         assertEquals("black", DyeCatalog.dyeColor("Carbon"));
         assertEquals("light_gray", DyeCatalog.dyeColor("Ashes"));
+        for (String shade : Set.of("Yellow", "Brown")) {
+            assertEquals(DyeCatalog.dyeColor("Dye" + shade), DyeCatalog.dyeColor(shade + "Limonite"));
+        }
         assertNull(DyeCatalog.dyeColor("Iron"));
         assertNull(DyeCatalog.dyeColor(""));
         assertNull(DyeCatalog.dyeColor(null));

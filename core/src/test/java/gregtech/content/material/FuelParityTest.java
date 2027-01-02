@@ -68,6 +68,15 @@ class FuelParityTest {
     }
 
     @Test
+    void halfAUnitOfCrudeOilFuelsThirtySmeltsWithoutAsh() {
+        var oil = ImportedMaterialData.CrudeOil;
+        assertEquals(
+                30 * GregTechConstants.TICKS_PER_SMELT,
+                MaterialFuelRules.getBurnValue(oil, MaterialPrefix.dust, GregTechConstants.U2));
+        assertEquals(0, MaterialFuelRules.ashTinyCount(oil, GregTechConstants.U2));
+    }
+
+    @Test
     void onlyWoodenRodsReceiveTheWoodFuelMinimum() {
         var nonWood = GTMaterialRegistry.get("Steeleaf");
         assertEquals(0, MaterialFuelRules.getBurnValue(nonWood, MaterialPrefix.stick, GregTechConstants.U2));
