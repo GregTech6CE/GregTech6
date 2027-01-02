@@ -1,6 +1,11 @@
 package gregtech.compat.jei;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.mod.ModData;
@@ -9,12 +14,17 @@ import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.runtime.IIngredientManager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -72,5 +82,17 @@ final class GregTechJEIPluginPagesTest {
             WorldgenDatapackConfig.resetToDefaults();
             OreSourceCatalog.reloadDatapack();
         }
+    }
+
+    @Test
+    void removeHiddenIngredientsSkipsJeiCallWhenNothingToHide() {
+        VanillaTestBootstrap.ensureBootstrapped();
+        var ingredients = mock(IIngredientManager.class);
+        when(ingredients.getAllIngredients(VanillaTypes.ITEM_STACK))
+                .thenReturn(List.of(new ItemStack(Items.IRON_INGOT)));
+
+        GregTechJEIPlugin.removeHiddenIngredients(ingredients);
+
+        verify(ingredients, never()).removeIngredientsAtRuntime(any(), any());
     }
 }

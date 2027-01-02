@@ -81,7 +81,18 @@ public final class GregTechJEIPlugin implements IModPlugin {
     }
 
     private void applyVisibility() {
-        var ingredients = runtime.getIngredientManager();
+        removeHiddenIngredients(runtime.getIngredientManager());
+        if (!LoaderHooks.isModLoaded("emi")) {
+            DynamicViewerFamilies.ensureRegistered();
+            var level = Minecraft.getInstance().level;
+            var recipeManager = level == null ? null : level.getRecipeManager();
+            JeiBridge.hideCraftingRecipes(
+                    runtime.getRecipeManager(),
+                    id -> DynamicLookupRegistry.global().hidesNativeRecipeInJei(id, recipeManager));
+        }
+    }
+
+    static void removeHiddenIngredients(mezz.jei.api.runtime.IIngredientManager ingredients) {
         var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
                 .filter(stack -> (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(stack)
                                 && !gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(stack))
@@ -90,14 +101,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
                                 && !gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric))
                         || !CatalogVisibility.visible(stack))
                 .toList();
-        ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
-        if (!LoaderHooks.isModLoaded("emi")) {
-            DynamicViewerFamilies.ensureRegistered();
-            var level = Minecraft.getInstance().level;
-            var recipeManager = level == null ? null : level.getRecipeManager();
-            JeiBridge.hideCraftingRecipes(
-                    runtime.getRecipeManager(),
-                    id -> DynamicLookupRegistry.global().hidesNativeRecipeInJei(id, recipeManager));
+        if (!hidden.isEmpty()) {
+            ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
         }
     }
 
