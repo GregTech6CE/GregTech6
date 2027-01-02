@@ -19,6 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.recipebook.PlaceRecipe;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -69,7 +70,12 @@ public final class CraftingRecipeCompat {
         int resolveOffset(Recipe<?> recipe, int width, int height);
     }
 
-    /** Distinguish a blank slot from an unresolved tag or a predicate that item ids cannot express. */
+    /**
+     * Enumerates plain item alternatives. Only {@link Ingredient#EMPTY} denotes a blank slot and
+     * returns an empty set. Any other ingredient with no usable candidates (including an unresolved
+     * tag) returns {@code null}, as do data-bearing stacks and predicates that item IDs cannot express.
+     * Callers must not skip such a slot.
+     */
     public static @Nullable Set<Item> plainCandidates(Ingredient ingredient) {
         if (ingredient == Ingredient.EMPTY) return Set.of();
         // NeoForge decodes JSON arrays as CompoundIngredient. Simple unions still enumerate every item.
@@ -80,6 +86,14 @@ public final class CraftingRecipeCompat {
             items.add(stack.getItem());
         }
         return items.isEmpty() ? null : items;
+    }
+
+    private static @Nullable TagKey<Item> ingredientTag(Ingredient.TagValue tagged) {
+//? if >=1.21.1 {
+        /*return tagged.tag();
+*///?} else {
+        return tagged instanceof gregtech.mixin.IngredientTagValueAccessor accessor ? accessor.gt6ce$tag() : null;
+//?}
     }
 
     private static int adjustedSlot(int offset, int resultSlot) {
@@ -284,27 +298,8 @@ public final class CraftingRecipeCompat {
         return Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow();
     }
 
-    public static PlainIngredientKind inspectPlainIngredient(
-            Ingredient ingredient, Predicate<ResourceLocation> itemIdMatches) {
-        if (ingredient == null || ingredient == Ingredient.EMPTY || ingredient.isCustom()) {
-            return new PlainIngredientKind.None();
-        }
-        var values = ingredient.getValues();
-        if (values.length == 0) return new PlainIngredientKind.None();
-        if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
-            return new PlainIngredientKind.SingleTag(tagValue.tag().location());
-        }
-        for (var value : values) {
-            if (value instanceof Ingredient.ItemValue itemValue) {
-                for (var stack : itemValue.getItems()) {
-                    var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-                    if (key != null && itemIdMatches.test(key)) {
-                        return new PlainIngredientKind.Items(values.length == 1);
-                    }
-                }
-            }
-        }
-        return new PlainIngredientKind.None();
+    private static Ingredient.Value[] ingredientValues(Ingredient ingredient) {
+        return ingredient.getValues();
     }
 
     public static <T> void placeRecipeWithFixedOffset(
@@ -517,38 +512,49 @@ public final class CraftingRecipeCompat {
         return ingredient.toJson();
     }
 
+    private static Ingredient.Value @Nullable [] ingredientValues(Ingredient ingredient) {
+        return ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor ? accessor.gt6ce$values() : null;
+    }
+//?}
+
+    /** Inspects declared values without resolving tag members, even before tags are bound. */
     public static PlainIngredientKind inspectPlainIngredient(
             Ingredient ingredient, Predicate<ResourceLocation> itemIdMatches) {
-        if (ingredient == null
-                || ingredient == Ingredient.EMPTY
-                || ingredient.getClass() != Ingredient.class
-                || ingredient.isEmpty()) {
-            return new PlainIngredientKind.None();
-        }
-        if (ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor) {
-            var values = accessor.gt6ce$values();
+        if (ingredient != null && ingredient != Ingredient.EMPTY && !isCustomIngredient(ingredient)) {
+            var values = ingredientValues(ingredient);
             if (values != null) {
                 if (values.length == 0) return new PlainIngredientKind.None();
                 if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
-                    var tag = tagValue instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor
-                            ? tagAccessor.gt6ce$tag()
-                            : null;
+                    var tag = ingredientTag(tagValue);
                     return tag != null ? new PlainIngredientKind.SingleTag(tag.location()) : new PlainIngredientKind.None();
                 }
-                for (var value : values) {
-                    if (value instanceof Ingredient.ItemValue itemValue) {
-                        for (var stack : itemValue.getItems()) {
-                            var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-                            if (key != null && itemIdMatches.test(key)) {
-                                return new PlainIngredientKind.Items(values.length == 1);
-                            }
-                        }
+                return inspectPlainItems(values, itemIdMatches);
+            }
+//? if <1.21.1 {
+            // Forge unit tests run without the accessor mixins.
+            return inspectPlainJson(ingredient.toJson(), itemIdMatches);
+//?}
+        }
+        return new PlainIngredientKind.None();
+    }
+
+    private static PlainIngredientKind inspectPlainItems(
+            Ingredient.Value[] values, Predicate<ResourceLocation> itemIdMatches) {
+        for (var value : values) {
+            if (value instanceof Ingredient.ItemValue itemValue) {
+                for (var stack : itemValue.getItems()) {
+                    var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                    if (key != null && itemIdMatches.test(key)) {
+                        return new PlainIngredientKind.Items(values.length == 1);
                     }
                 }
-                return new PlainIngredientKind.None();
             }
         }
-        var json = ingredient.toJson();
+        return new PlainIngredientKind.None();
+    }
+
+//? if <1.21.1 {
+    private static PlainIngredientKind inspectPlainJson(JsonElement json, Predicate<ResourceLocation> itemIdMatches) {
         if (json.isJsonObject() && json.getAsJsonObject().has("tag")) {
             var tagId = ResourceLocation.tryParse(json.getAsJsonObject().get("tag").getAsString());
             return tagId != null ? new PlainIngredientKind.SingleTag(tagId) : new PlainIngredientKind.None();
