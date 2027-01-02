@@ -215,7 +215,7 @@ public final class HopperOutputTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 130)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void queueHopperDrainsAfterOutletReopens(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = at(helper, 1, 2, 1);
@@ -228,15 +228,15 @@ public final class HopperOutputTests {
         int last = hopper.getSlots() - 1;
         helper.assertTrue(hopper.insertItem(0, new ItemStack(Items.DIAMOND), false).isEmpty(), "queue accepts diamond");
 
-        helper.runAtTickTime(14, () -> {
+        helper.runAtTickTime(6, () -> {
             helper.assertTrue(hopper.getStackInSlot(last).is(Items.DIAMOND), "diamond reaches blocked outlet");
             helper.assertTrue(hopper.insertItem(0, new ItemStack(Items.EMERALD), false).isEmpty(), "queue accepts emerald");
         });
-        helper.runAtTickTime(30, () -> {
+        helper.runAtTickTime(15, () -> {
             helper.assertTrue(hopper.getStackInSlot(last - 1).is(Items.EMERALD), "emerald queues behind diamond");
             level.setBlockAndUpdate(outlet, Blocks.BARREL.defaultBlockState());
         });
-        helper.runAtTickTime(110, () -> {
+        helper.runAtTickTime(25, () -> {
             var barrel = (Container) level.getBlockEntity(outlet);
             helper.assertTrue(barrel.getItem(0).is(Items.DIAMOND), "diamond reaches barrel first");
             helper.assertTrue(barrel.getItem(1).is(Items.EMERALD), "emerald reaches barrel without fresh input");

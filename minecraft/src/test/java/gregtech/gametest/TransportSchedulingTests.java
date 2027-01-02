@@ -47,6 +47,8 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -237,12 +239,12 @@ public final class TransportSchedulingTests {
         });
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void idleFluidPipeWakesOnExternalFill(GameTestHelper helper) {
         var inlet = pipe(helper, 1, "pipe_medium_steel", Direction.WEST, Direction.EAST);
         var outlet = pipe(helper, 2, "pipe_medium_steel", Direction.WEST, Direction.EAST);
         var sink = drum(helper, outlet.getBlockPos().east());
-        helper.runAfterDelay(45, () -> {
+        helper.runAfterDelay(4, () -> {
             helper.assertTrue(inlet.isIdle() && outlet.isIdle(), "both pipes are idle before the external fill");
             var face = BlockCapabilities.fluidHandler(inlet, Direction.WEST);
             helper.assertTrue(face.fill(water(80), EXECUTE) == 80 && amount(sink) == 80,
@@ -250,7 +252,7 @@ public final class TransportSchedulingTests {
             helper.assertTrue(inlet.progressValue(null) == 80 && outlet.progressValue(null) == 80,
                     "both pipes report the transfer");
         });
-        helper.runAfterDelay(47, () -> {
+        helper.runAfterDelay(6, () -> {
             helper.assertTrue(inlet.progressValue(null) == 0 && outlet.progressValue(null) == 0,
                     "both pipes wake to clear progress on the first tick without traffic");
             assertPipeFlow(helper, outlet, 0);
@@ -400,7 +402,7 @@ public final class TransportSchedulingTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 120)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void siftingTableAcceptsAutomationInputAndOutput(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
         helper.getLevel().setBlockAndUpdate(pos,
@@ -437,25 +439,35 @@ public final class TransportSchedulingTests {
                 "output slots are not insertable");
 
         ServerPlayer player = placeSiftingPlayer(helper, pos);
+        // Haste III (increment 4 vs threshold 8) exercises two real siftDue steps in <= 10 ticks.
+        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 200, 2));
         helper.runAfterDelay(2, () -> table.interact(player, InteractionHand.MAIN_HAND, Direction.UP));
-        helper.runAfterDelay(60, () -> {
-            ItemStack output = ItemStack.EMPTY;
-            for (int slot = 1; slot < handler.getSlots() && output.isEmpty(); slot++) {
-                output = handler.extractItem(slot, 64, false);
+        helper.runAfterDelay(14, () -> {
+            try {
+                ItemStack output = ItemStack.EMPTY;
+                for (int slot = 1; slot < handler.getSlots() && output.isEmpty(); slot++) {
+                    output = handler.extractItem(slot, 64, false);
+                }
+                helper.assertFalse(output.isEmpty(), "sifting produced an extractable output");
+                helper.assertTrue(handler.getStackInSlot(0).isEmpty(), "the input was consumed");
+                helper.assertTrue(handler.insertItem(0, input.copyWithCount(1), false).isEmpty(),
+                        "the next input is accepted once the output is drained");
+            } catch (Throwable failure) {
+                helper.getLevel().getServer().getPlayerList().remove(player);
+                throw failure;
             }
-            helper.assertFalse(output.isEmpty(), "sifting produced an extractable output");
-            helper.assertTrue(handler.getStackInSlot(0).isEmpty(), "the input was consumed");
-            helper.assertTrue(handler.insertItem(0, input.copyWithCount(1), false).isEmpty(),
-                    "the next input is accepted once the output is drained");
         });
-        helper.runAfterDelay(110, () -> {
-            ItemStack output = ItemStack.EMPTY;
-            for (int slot = 1; slot < handler.getSlots() && output.isEmpty(); slot++) {
-                output = handler.extractItem(slot, 64, false);
+        helper.runAfterDelay(26, () -> {
+            try {
+                ItemStack output = ItemStack.EMPTY;
+                for (int slot = 1; slot < handler.getSlots() && output.isEmpty(); slot++) {
+                    output = handler.extractItem(slot, 64, false);
+                }
+                helper.assertFalse(output.isEmpty(), "the standing player resumed sifting for the next input");
+                finish(helper);
+            } finally {
+                helper.getLevel().getServer().getPlayerList().remove(player);
             }
-            helper.assertFalse(output.isEmpty(), "the standing player resumed sifting for the next input");
-            helper.getLevel().getServer().getPlayerList().remove(player);
-            finish(helper);
         });
     }
 

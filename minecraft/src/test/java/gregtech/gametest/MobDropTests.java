@@ -30,7 +30,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class MobDropTests {
     private MobDropTests() {}
 
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 20)
+    @GameTest(template = "test_empty", batch = "block_loot", timeoutTicks = 20)
     public static void ironToLeadKeepsDropDataAndSkipsStoredContents(GameTestHelper helper) {
         var level = helper.getLevel();
         var plain = new ItemStack(Items.IRON_INGOT, 2);

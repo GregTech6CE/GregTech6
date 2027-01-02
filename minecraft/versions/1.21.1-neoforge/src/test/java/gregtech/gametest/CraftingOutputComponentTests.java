@@ -52,7 +52,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class CraftingOutputComponentTests {
-    @GameTest(template = "test_empty", timeoutTicks = 200)
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void shapedAndShapelessPreserveComponents(GameTestHelper helper) {
         var output = new ItemStack(Items.COPPER_INGOT, 3);
         var data = new CompoundTag();
@@ -100,7 +100,7 @@ public final class CraftingOutputComponentTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 600)
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void manualPackRegeneratesAfterDataReload(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
         var first = new ArrayList<RecipeHolder<?>>();

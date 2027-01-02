@@ -53,34 +53,53 @@ public final class FluidToolAccessTests {
 
     private FluidToolAccessTests() {}
 
-    @GameTest(template = "test_empty", timeoutTicks = 160)
+    @GameTest(template = "test_empty", timeoutTicks = 40)
     public static void drainCannotHarvestReplenishedOil(GameTestHelper helper) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
-        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("drum_steel")).defaultBlockState());
-        var drum = (TankBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(drum.attachCover(Direction.UP, new ItemStack(Mc.item(Mc.gregtechId("drain")))),
-                "drain installed on top of steel drum");
+        var fallingPos = helper.absolutePos(new BlockPos(1, 1, 2));
+        var directPos = helper.absolutePos(new BlockPos(4, 1, 2));
+        var fallingDrum = placeDrainedSteelDrum(helper, fallingPos);
+        var directDrum = placeDrainedSteelDrum(helper, directPos);
         for (int y = 1; y <= 2; y++) {
             for (var side : Direction.Plane.HORIZONTAL)
-                level.setBlockAndUpdate(pos.above(y).relative(side), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(fallingPos.above(y).relative(side), Blocks.STONE.defaultBlockState());
         }
-        level.setBlockAndUpdate(pos.above(3), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(fallingPos.above(3), Blocks.STONE.defaultBlockState());
+        for (var side : Direction.Plane.HORIZONTAL)
+            level.setBlockAndUpdate(directPos.above().relative(side), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(directPos.above(2), Blocks.STONE.defaultBlockState());
         var oil = Mc.block(Mc.gregtechId("liquid_medium_oil")).defaultBlockState();
-        level.setBlockAndUpdate(pos.above(2), oil);
-        helper.runAtTickTime(124, () -> {
-            var column = level.getFluidState(pos.above());
-            helper.assertTrue(!column.isEmpty() && !column.isSource() && level.getFluidState(pos.above(2)).isSource(),
+        level.setBlockAndUpdate(fallingPos.above(2), oil);
+        level.setBlockAndUpdate(directPos.above(), oil);
+
+        long start = level.getGameTime();
+        int flowDelay = Math.max(1, oil.getFluidState().getType().getTickDelay(level));
+        int minDrainTick = flowDelay + 3;
+        int drainTick = minDrainTick
+                + Math.floorMod(
+                        CoverAttachmentBehaviors.DRAIN_PHASE - (start + minDrainTick),
+                        CoverAttachmentBehaviors.DRAIN_PERIOD);
+        helper.runAtTickTime(drainTick + 2, () -> {
+            var column = level.getFluidState(fallingPos.above());
+            helper.assertTrue(
+                    !column.isEmpty() && !column.isSource() && level.getFluidState(fallingPos.above(2)).isSource(),
                     "a source feeds the falling column");
-            helper.assertTrue(drum.getFluidInTank(0).isEmpty(), "falling oil must not fill a drum");
-            level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.above(), oil);
-        });
-        helper.runAtTickTime(148, () -> {
-            helper.assertTrue(drum.getFluidInTank(0).amount() == 1000 && level.isEmptyBlock(pos.above()),
+            helper.assertTrue(fallingDrum.getFluidInTank(0).isEmpty(), "falling oil must not fill a drum");
+            helper.assertTrue(
+                    directDrum.getFluidInTank(0).amount() == 1000 && level.isEmptyBlock(directPos.above()),
                     "direct oil source is collected exactly once");
             helper.succeed();
         });
+    }
+
+    private static TankBlockEntity placeDrainedSteelDrum(GameTestHelper helper, BlockPos pos) {
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("drum_steel")).defaultBlockState());
+        var drum = (TankBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(
+                drum != null && drum.attachCover(Direction.UP, new ItemStack(Mc.item(Mc.gregtechId("drain")))),
+                "drain installed on top of steel drum");
+        return drum;
     }
 
     @GameTest(template = "test_empty")

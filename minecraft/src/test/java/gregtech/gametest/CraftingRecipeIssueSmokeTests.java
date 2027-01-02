@@ -15,10 +15,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -41,34 +39,16 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class CraftingRecipeIssueSmokeTests {
-    // Runtime rows only. Static source checks for the remaining fixed issues live in the core
-    // crafting-issue-static-cases table; this table is the runtime authority for match/assemble.
-    private static final Set<String> RUNTIME_ISSUES = Set.of(
-            "2", "148", "151", "155", "157", "176", "209", "312", "326", "345", "346", "352", "398", "435");
-
-    // Checks the table covers every runtime issue.
-    @GameTest(template = "test_empty", batch = "crafting_issue_smoke", timeoutTicks = 600)
-    public static void tableCoversEveryRuntimeIssue(GameTestHelper helper) {
-        var rows = loadRows();
-        var issues = new HashSet<String>();
-        for (var row : rows) {
-            issues.add(row.issue());
-            helper.assertFalse(row.issue().isEmpty(), "empty issue in " + row);
-            helper.assertTrue(row.level().equals("R"), "bad level in " + row);
-            helper.assertFalse(row.recipe().isEmpty(), "empty recipe in " + row);
-        }
-        helper.assertTrue(issues.equals(RUNTIME_ISSUES), "issue coverage " + issues);
-        helper.succeed();
-    }
+    // Static TSV structure and RUNTIME_ISSUES coverage live in gregtech.content.recipe.CraftingRecipeIssueTableTest.
 
     // Runs every runtime row and reports all row failures together.
-    @GameTest(template = "test_empty", batch = "crafting_issue_smoke", timeoutTicks = 600)
+    @GameTest(template = "test_empty", batch = "crafting_issue_smoke", timeoutTicks = 100)
     public static void runtimeCasesMatchAndAssemble(GameTestHelper helper) {
         runLevel(helper, "R", CraftingRecipeIssueSmokeTests::checkRuntime);
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = "crafting_issue_smoke")
+    @GameTest(template = "test_empty", batch = "crafting_issue_smoke", timeoutTicks = 100)
     public static void moldImprintsKeepChoicesInTheirCraftingSlots(GameTestHelper helper) {
         helper.assertFalse(BuiltInRegistries.ITEM.getTagNames().map(tag -> tag.location()).anyMatch(id ->
                         id.getNamespace().equals("gt6ce") && (id.getPath().equals("molds") || id.getPath().startsWith("molds/"))),

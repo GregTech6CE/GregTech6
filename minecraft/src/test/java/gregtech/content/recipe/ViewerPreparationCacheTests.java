@@ -1,9 +1,11 @@
 package gregtech.content.recipe;
 
 import gregtech.bridge.stack.StackCompat;
+import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.content.material.Materials;
 import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.engine.material.MaterialGeneration;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -132,15 +134,12 @@ public final class ViewerPreparationCacheTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void toolAssemblyCatalogSharesReadOnlyHandleAndToolTemplates(GameTestHelper helper) {
-        var rows = ToolAssemblyCatalog.build(m -> m == Materials.Steel
-                || m == Materials.Iron
-                || m == Materials.Bronze
-                || m == Materials.Copper);
+        var rows = MaterialAtlasTestFixtures.sharedCatalog();
         helper.assertTrue(!rows.isEmpty(), "ToolAssemblyCatalog must produce rows");
 
         // Head-assembly rows for the same body material (Steel across distinct tool types) share handle lists.
-        var steelHeadRows = ToolAssemblyCatalog.build(material -> material == Materials.Steel).stream()
-                .filter(ToolAssemblyCatalog.ToolAssemblyInfo::headAssembly)
+        var steelHeadRows = rows.stream()
+                .filter(row -> row.headAssembly() && GTToolHelper.getHead(row.output()) == Materials.Steel)
                 .toList();
         helper.assertTrue(steelHeadRows.size() >= 2, "Expected at least 2 Steel head-assembly rows");
         helper.assertTrue(

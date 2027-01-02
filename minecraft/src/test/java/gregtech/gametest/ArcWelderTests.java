@@ -90,7 +90,7 @@ public final class ArcWelderTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 120)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void arcWelderRequiresShieldingGasAndEnforcesDualGasTiers(GameTestHelper helper) {
         var level = helper.getLevel();
         var steel = GTMaterialRegistry.get("Steel");
@@ -372,7 +372,7 @@ public final class ArcWelderTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 120)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void ivArcWelderRunsSixteenParallelOnDynamicRecipe(GameTestHelper helper) {
         var level = helper.getLevel();
         var steel = GTMaterialRegistry.get("Steel");
@@ -401,7 +401,7 @@ public final class ArcWelderTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 320)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void arcWelderHandlesMultiSlotCrossStackAndSixteenParallelCasings(GameTestHelper helper) {
         var level = helper.getLevel();
         var steel = GTMaterialRegistry.get("Steel");

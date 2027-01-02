@@ -9,7 +9,6 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.GTToolRecipes;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.SharpeningRecipes;
-import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
@@ -355,7 +354,13 @@ public final class ToolAssemblyCatalogTests {
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void atlasKeepsDirectHeadCraftingAcrossMachineRefresh(GameTestHelper helper) {
         var bronze = GTMaterialRegistry.get("Bronze");
-        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(m -> m == bronze), Map.of(), helper.getLevel());
+        var bronzeRows = MaterialAtlasTestFixtures.sharedCatalog().stream()
+                .filter(row -> (row.producesHead()
+                                ? MaterialItem.getMaterial(row.output())
+                                : GTToolHelper.getHead(row.output()))
+                        == bronze)
+                .toList();
+        var atlas = new MaterialAtlas(bronzeRows, Map.of(), helper.getLevel());
         var head = GTItems.getStack(MaterialPrefix.toolHeadChisel, bronze);
         var page = atlas.pages(MaterialAtlas.Kind.MATERIAL).stream()
                 .filter(p -> p.entry().material == bronze).findFirst().orElseThrow();

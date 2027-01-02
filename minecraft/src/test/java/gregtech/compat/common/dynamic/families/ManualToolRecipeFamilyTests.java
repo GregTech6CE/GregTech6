@@ -2,6 +2,7 @@ package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.FocusQuery;
@@ -11,7 +12,6 @@ import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
-import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.ToolCraftingRecipeInjector;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
@@ -157,8 +157,9 @@ public final class ManualToolRecipeFamilyTests {
                 "the one-piece wrench row binds the real recipe remainder");
 
         var iron = GTMaterialRegistry.get("Iron");
-        var flint = ToolAssemblyCatalog.build(m -> m == iron).stream()
-                .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER)
+        var flint = MaterialAtlasTestFixtures.sharedCatalog().stream()
+                .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER
+                        && GTToolHelper.getHead(row.output()) == iron)
                 .findFirst()
                 .orElse(null);
         helper.assertTrue(flint != null, "flint and tinder rows must exist");

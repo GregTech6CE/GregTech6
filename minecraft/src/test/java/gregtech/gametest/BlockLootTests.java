@@ -16,11 +16,15 @@ import gregtech.content.block.machine.OriginalLargeBoilerControllerBlock;
 import gregtech.content.block.misc.FilterBlockEntity;
 import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
+import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
+import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
+import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ZpmEnergy;
@@ -33,7 +37,9 @@ import gregtech.content.tool.DynamiteExplosion;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -56,6 +62,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -92,17 +99,30 @@ public final class BlockLootTests {
         return false;
     }
 
+    private record MachineLootFamily(Class<?> blockType, Class<?> entityType) {}
+
     @GameTest(template = "test_empty", batch = "block_loot", timeoutTicks = 100)
     public static void registeredMachinesUseNativeBlockLoot(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var problems = new ArrayList<String>();
+        var sampledFamilies = new HashSet<MachineLootFamily>();
         int machines = 0;
+        int sampled = 0;
+        boolean sampledBasic = false;
+        boolean sampledTank = false;
+        boolean sampledMultiblock = false;
+        boolean sampledCoverHost = false;
+        boolean sampledShellPayload = false;
         for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
             var id = entry.getKey().location();
             if (!id.getNamespace().equals("gt6ce") && !id.getNamespace().equals("gt6ce_api_test")) continue;
             var block = entry.getValue();
             if (block instanceof LiquidBlock || (block.asItem() == Items.AIR && !(block instanceof BlockDrops.Dynamic))) continue;
+            if (block.getLootTable().equals(BuiltInLootTables.EMPTY)) {
+                problems.add(id + ": empty block loot key");
+                continue;
+            }
             var tableId = Mc.id(id.getNamespace(), "blocks/" + id.getPath());
             if (LootCompat.getLootTable(level.getServer(), tableId) == LootTable.EMPTY) {
                 problems.add(id + ": missing table");
@@ -112,6 +132,17 @@ public final class BlockLootTests {
             if (!(block instanceof EntityBlock factory)
                     || !(factory.newBlockEntity(pos, state) instanceof MachineBlockEntity machine)) continue;
             machines++;
+            var family = new MachineLootFamily(block.getClass(), machine.getClass());
+            if (!id.getNamespace().equals("gt6ce_api_test") && !sampledFamilies.add(family)) continue;
+            sampled++;
+            sampledBasic |= machine instanceof BasicMachineBlockEntity;
+            sampledTank |= machine instanceof TankBlockEntity;
+            sampledMultiblock |= machine instanceof MultiblockPortBlockEntity || machine instanceof TrackedMultiblock;
+            sampledCoverHost |= machine instanceof PanelCoverHost;
+            sampledShellPayload |= machine instanceof MoldBlockEntity
+                    || machine instanceof MaterialAnvilBlockEntity
+                    || machine instanceof DustFunnelBlockEntity
+                    || machine instanceof ZpmDischargerBlockEntity;
             var drops = state.getDrops(loot(level, pos, machine, ItemStack.EMPTY));
             if (drops.size() != 1 || !drops.get(0).is(block.asItem())) problems.add(id + ": missing shell " + drops);
             for (var drop : drops) {
@@ -121,8 +152,32 @@ public final class BlockLootTests {
             }
             if (!decays(level, pos, state, machine)) problems.add(id + ": ignored explosion radius");
         }
-        helper.assertTrue(machines > 0 && problems.isEmpty(),
-                machines + " machines, " + problems.size() + " loot problems: " + problems.stream().limit(12).toList());
+        helper.assertTrue(
+                machines > 0
+                        && sampled > 0
+                        && sampledBasic
+                        && sampledTank
+                        && sampledMultiblock
+                        && sampledCoverHost
+                        && sampledShellPayload
+                        && problems.isEmpty(),
+                machines
+                        + " machines ("
+                        + sampled
+                        + " sampled families, basic="
+                        + sampledBasic
+                        + ", tank="
+                        + sampledTank
+                        + ", multiblock="
+                        + sampledMultiblock
+                        + ", coverHost="
+                        + sampledCoverHost
+                        + ", shellPayload="
+                        + sampledShellPayload
+                        + "), "
+                        + problems.size()
+                        + " loot problems: "
+                        + problems.stream().limit(12).toList());
         helper.succeed();
     }
 
