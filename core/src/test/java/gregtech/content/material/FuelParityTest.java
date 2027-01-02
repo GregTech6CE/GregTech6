@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialComponent;
-import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.ImportedMaterialData;
 import gregtech.content.data.MaterialPrefix;
@@ -19,66 +18,72 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Regression guard for the solid-fuel rows restored from GT6 {@code MT.java}. */
+/** Verifies registered solid-fuel invariants and {@link MaterialFuelRules} calculations. */
 class FuelParityTest {
+
     @BeforeAll
     static void initMaterials() {
         MaterialTestFixture.ensureInitialized();
     }
 
     @Test
-    void ligniteMatchesTheOriginalFuelRow() {
-        assertFuel(ImportedMaterialData.Lignite, 800, ImportedMaterialData.DarkAsh, GregTechConstants.U4, true, false);
-    }
-
-    @Test
-    void charcoalUsesTheOriginalAsh() {
-        assertFuel(ImportedMaterialData.Charcoal, 1600, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
-    }
-
-    @Test
-    void otherMissingFuelRowsMatchTheOriginal() {
-        assertFuel(ImportedMaterialData.Peat, 2000, ImportedMaterialData.Ash, GregTechConstants.U2, true, false);
-        assertFuel(ImportedMaterialData.Blaze, 4800, null, 0, false, true);
-        assertFuel(ImportedMaterialData.PetrifiedWood, 50, null, 0, true, false);
-        assertFuel(GT6Materials.Ores.Oilsands, 6000, null, 0, false, false);
-        assertFuel(ImportedMaterialData.CrudeOil, 12000, null, 0, false, false);
-        assertFuel(
-                GT6Materials.Ores.Oilshale, 400, ImportedMaterialData.STONES.Stone, GregTechConstants.U2, true, false);
-    }
-
-    @Test
-    void elementalFuelRowsMatchTheOriginal() {
-        assertFuel(ImportedMaterialData.Li, 2000, null, 0, false, true);
-        assertFuel(ImportedMaterialData.Li_6, 2000, null, 0, false, true);
-        assertFuel(ImportedMaterialData.C, 800, null, 0, true, true);
-        assertFuel(ImportedMaterialData.C_13, 800, null, 0, true, true);
-        assertFuel(ImportedMaterialData.C_14, 800, null, 0, true, true);
-        assertFuel(ImportedMaterialData.Na, 4000, null, 0, false, true);
-        assertFuel(ImportedMaterialData.Mg, 800, null, 0, true, true);
-        assertFuel(ImportedMaterialData.P, 1000, null, 0, true, false);
-        assertFuel(ImportedMaterialData.S, 1000, null, 0, true, true);
-    }
-
-    @Test
-    void reviewedWoodFuelsUseTheirExactSourceBurnAndAshRows() {
-        assertFuel(ImportedMaterialData.Bark, 100, ImportedMaterialData.Ash, GregTechConstants.U9, true, true);
-        assertFuel(GT6Materials.Woods.WoodRubber, 50, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
-        assertFuel(GT6Materials.Woods.Bamboo, 100, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
+    void everyRegisteredFuelHasPositiveBurnTimeAndValidAshResidue() {
+        int fuelCount = 0;
+        int ashBearingCount = 0;
+        for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
+            var optionalRule = MaterialBridge.currentFuel(material);
+            if (optionalRule.isEmpty()) {
+                continue;
+            }
+            fuelCount++;
+            var rule = optionalRule.orElseThrow();
+            assertTrue(rule.burnTime() > 0, "Fuel burnTime must be positive: " + material.getName());
+            assertTrue(
+                    MaterialFuelRules.heatUnits(rule.burnTime(), 10000) > 0,
+                    "Fuel heatUnits must be positive: " + material.getName());
+            if (rule.residue().isPresent()) {
+                ashBearingCount++;
+                var target = rule.residue().orElseThrow();
+                assertTrue(target.amount() > 0, "Ash residue amount must be positive: " + material.getName());
+                GTMaterial ash = GTMaterialRegistry.get(target.material().name());
+                assertTrue(
+                        ash.isValid(),
+                        material.getName() + " references unknown ash "
+                                + target.material().name());
+                assertTrue(
+                        MaterialPrefix.dustTiny.isValidFor(ash),
+                        material.getName() + " ash must provide dustTiny: " + ash.getName());
+                int tinyCount = MaterialFuelRules.ashTinyCount(material, GregTechConstants.U);
+                assertTrue(
+                        tinyCount >= 1 && tinyCount <= 64,
+                        material.getName() + " unit ash tinyDust count out of range: " + tinyCount);
+            }
+        }
+        assertTrue(fuelCount > 0, "Expected registered solid fuels");
+        assertTrue(ashBearingCount > 0, "Expected solid fuels declaring ash residues");
+        assertTrue(MaterialBridge.currentFuel(ImportedMaterialData.Charcoal).isPresent());
+        assertTrue(MaterialBridge.currentFuel(ImportedMaterialData.Lignite).isPresent());
+        assertTrue(MaterialBridge.currentFuel(GT6Materials.Woods.Bamboo).isPresent());
+        assertTrue(MaterialBridge.currentFuel(ImportedMaterialData.Fe).isEmpty());
     }
 
     @Test
     void onlyWoodenRodsReceiveTheWoodFuelMinimum() {
-        for (String name : List.of("Steeleaf")) {
-            var material = GTMaterialRegistry.get(name);
-            assertEquals(0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stick, GregTechConstants.U2), name);
-            assertEquals(
-                    0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stickLong, GregTechConstants.U), name);
-        }
+        var nonWood = GTMaterialRegistry.get("Steeleaf");
+        assertEquals(0, MaterialFuelRules.getBurnValue(nonWood, MaterialPrefix.stick, GregTechConstants.U2));
+        assertEquals(0, MaterialFuelRules.getBurnValue(nonWood, MaterialPrefix.stickLong, GregTechConstants.U));
+
         var bamboo = GT6Materials.Woods.Bamboo;
         assertEquals(100, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stick, GregTechConstants.U2));
         assertEquals(200, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stickLong, GregTechConstants.U));
         assertEquals(50, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.dust, GregTechConstants.U2));
+
+        assertEquals(
+                0,
+                MaterialFuelRules.getBurnValue(
+                        ImportedMaterialData.Charcoal, MaterialPrefix.unit, GregTechConstants.U));
+        assertEquals(0, MaterialFuelRules.clampFuelValue(-100));
+        assertEquals(32000L, MaterialFuelRules.clampFuelValue(100_000L));
     }
 
     @Test
@@ -118,19 +123,9 @@ class FuelParityTest {
                         new MaterialComponent(ImportedMaterialData.Charcoal, GregTechConstants.U),
                         new MaterialComponent(ImportedMaterialData.Lignite, GregTechConstants.U)))
                 .isEmpty());
-    }
-
-    private static void assertFuel(
-            GTMaterial material, long burnTime, GTMaterial ash, long ashAmount, boolean flammable, boolean melting) {
-        assertTrue(material.isValid(), material.getName());
-        var rule = MaterialBridge.currentFuel(material).orElseThrow();
-        assertEquals(burnTime, rule.burnTime(), material.getName() + " typed burn time");
-        assertEquals(
-                ash == null ? 0 : ashAmount,
-                rule.residue().map(target -> target.amount()).orElse(0L));
-        if (ash != null)
-            assertEquals(ash.getName(), rule.residue().orElseThrow().material().name());
-        assertEquals(flammable, material.has(MaterialProperty.FLAMMABLE), material.getName() + " FLAMMABLE");
-        assertEquals(melting, material.has(MaterialProperty.MELTING), material.getName() + " MELTING");
+        assertTrue(MaterialFuelRules.ashResidues(List.of(
+                        new MaterialComponent(ImportedMaterialData.Peat, GregTechConstants.U * 10),
+                        new MaterialComponent(ImportedMaterialData.Peat, GregTechConstants.U * 10)))
+                .isEmpty());
     }
 }

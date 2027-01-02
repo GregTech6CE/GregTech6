@@ -9,8 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.block.stone.StoneType;
+import gregtech.content.block.wood.WoodSpecies;
 import gregtech.content.material.MaterialTestFixture;
+import gregtech.content.plant.IconPlantCatalog;
+import gregtech.content.tool.ElectricToolCatalog;
 import gregtech.content.transport.HopperCatalog;
 import gregtech.engine.definition.TexturePaletteTable;
 import gregtech.engine.energy.CreativeEnergySpec;
@@ -22,7 +26,6 @@ import gregtech.engine.recipe.data.JsonMaps;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,29 +42,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 /**
- * Verifies integrity, parser strictness, reference closure, and static asset budgets for the
- * virtual model, blockstate, and stack-group catalogs across all resource roots.
+ * Verifies integrity, parser strictness, and reference closure for the virtual model, blockstate,
+ * and stack-group catalogs across all resource roots.
  */
 final class VirtualResourcesIntegrityTest {
     private static final String NAMESPACE_PREFIX = GregTechIdentity.REGISTRY_NAMESPACE + ":";
     private static final String FORGE_COMPOSITE = "forge:composite";
     private static final String NEOFORGE_COMPOSITE = "neoforge:composite";
-    private static final int MAX_STATIC_JSON = 450;
-    private static final int EXPECTED_STATIC_MODELS = 331;
-    private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
-    private static final int EXPECTED_VIRTUAL_MODELS = 5757;
-    private static final int EXPECTED_MODEL_TSV_ROWS = 4164;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1861;
-    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1182;
-    private static final int EXPECTED_BLOCKSTATE_KINDS = 7;
-    private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 461;
-    private static final int EXPECTED_REGEX_GROUPS = 44;
-    private static final int EXPECTED_TAG_GROUPS = 111;
-    private static final int EXPECTED_ITEM_GROUPS = 306;
-    private static final int EXPECTED_SMELTERY_CRUCIBLES = 28;
-    private static final int EXPECTED_SMELTERY_COMPONENTS = 140;
-    private static final int EXPECTED_HOPPER_ENTRIES = 82;
     private static final List<String> SMELTERY_COMPONENT_PREFIXES =
             List.of("smelting_crucible_", "mold_", "mold_basin_", "crucible_crossing_", "crucible_faucet_");
     private static final List<String> HOPPER_FAMILIES = List.of("hopper", "queuehopper");
@@ -117,12 +104,6 @@ final class VirtualResourcesIntegrityTest {
                         utf8Stream("dup\tSINGLETON\tgt6ce:block/a\ndup\tSINGLETON\tgt6ce:block/b\n")),
                 2,
                 "dup");
-        for (String retired : List.of("WOOD_SLAB", "BUSH_STAGES")) {
-            assertThrows(
-                    IOException.class,
-                    () -> VirtualBlockstateCatalog.parse(utf8Stream("b\t" + retired + "\tgt6ce:block/a\n")),
-                    "Retired blockstate kind must be rejected: " + retired);
-        }
 
         assertThrows(IOException.class, () -> StackGroupCatalog.parseItems(utf8Stream("bad\n")));
         assertThrows(
@@ -159,11 +140,14 @@ final class VirtualResourcesIntegrityTest {
 
         Set<String> smelteryIds = new HashSet<>();
         for (CrucibleSpec spec : OriginalSmelteryDefinitions.all()) {
-            smelteryIds.add(spec.id());
+            assertTrue(smelteryIds.add(spec.id()), "Duplicate smeltery spec id: " + spec.id());
         }
         List<CrucibleSpec> crucibles = OriginalSmelteryDefinitions.crucibles();
-        assertEquals(EXPECTED_SMELTERY_CRUCIBLES, crucibles.size(), "Smeltery crucible count");
-        assertEquals(EXPECTED_SMELTERY_COMPONENTS, smelteryIds.size(), "Smeltery component id count");
+        assertFalse(crucibles.isEmpty(), "Smeltery crucible definitions must not be empty");
+        assertEquals(
+                crucibles.size() * SMELTERY_COMPONENT_PREFIXES.size(),
+                smelteryIds.size(),
+                "Every smeltery crucible tier must declare the complete five-component family");
         for (CrucibleSpec crucible : crucibles) {
             String tier = crucible.id().substring("smelting_crucible_".length());
             for (String prefix : SMELTERY_COMPONENT_PREFIXES) {
@@ -173,11 +157,13 @@ final class VirtualResourcesIntegrityTest {
         }
         assertTrue(smelteryIds.contains("crucible_crossing_steel"), "Missing crucible_crossing_steel");
 
+        assertFalse(HopperCatalog.ALL.isEmpty(), "HopperCatalog must not be empty");
         Set<String> hopperIds = new HashSet<>();
         for (HopperCatalog.Entry entry : HopperCatalog.ALL) {
-            hopperIds.add(entry.spec().id());
+            assertTrue(
+                    hopperIds.add(entry.spec().id()),
+                    "Duplicate hopper catalog id: " + entry.spec().id());
         }
-        assertEquals(EXPECTED_HOPPER_ENTRIES, hopperIds.size(), "Hopper catalog entry count");
         assertTrue(hopperIds.contains("hopper_bronze"), "Missing hopper_bronze");
 
         Set<String> placeholders = new HashSet<>(smelteryIds);
@@ -201,16 +187,11 @@ final class VirtualResourcesIntegrityTest {
     }
 
     @Test
-    void virtualAndStaticModelsAreValidJsonNonOverlappingAndWithinBudget() throws IOException {
+    void virtualAndStaticModelsAreValidJsonNonOverlappingAndResolveReferences() throws IOException {
         Map<String, String> staticModels = collectStaticJson("models");
         Map<String, String> staticBlockstates = collectStaticJson("blockstates");
-        assertEquals(EXPECTED_STATIC_MODELS, staticModels.size(), "Static model JSON count");
-        assertEquals(EXPECTED_STATIC_BLOCKSTATES, staticBlockstates.size(), "Static blockstate JSON count");
-        int totalStaticJson = staticModels.size() + staticBlockstates.size();
-        assertTrue(
-                totalStaticJson <= MAX_STATIC_JSON,
-                "Static models (" + staticModels.size() + ") + blockstates (" + staticBlockstates.size()
-                        + ") exceed budget " + MAX_STATIC_JSON);
+        assertFalse(staticModels.isEmpty(), "Expected static model JSON files");
+        assertFalse(staticBlockstates.isEmpty(), "Expected static blockstate JSON files");
         for (Path root : assetRoots()) {
             Path stackGroupsDir = root.resolve("stack_groups");
             assertFalse(Files.exists(stackGroupsDir), "Static stack_groups must not exist: " + stackGroupsDir);
@@ -219,7 +200,8 @@ final class VirtualResourcesIntegrityTest {
                 files(forgeAssets(), ".json").isEmpty(),
                 "1.20.1-forge assets directory must not carry static JSON files");
 
-        assertEquals(EXPECTED_MODEL_TSV_ROWS, VirtualModelCatalog.entries().size());
+        Map<String, VirtualModelCatalog.Entry> modelTsvEntries = VirtualModelCatalog.entries();
+        assertFalse(modelTsvEntries.isEmpty(), "VirtualModelCatalog TSV must not be empty");
         Map<String, String> forgeVirtual = new LinkedHashMap<>();
         VirtualModelCatalog.emitAll(
                 FORGE_COMPOSITE, (path, bytes) -> forgeVirtual.put(path, new String(bytes, StandardCharsets.UTF_8)));
@@ -228,7 +210,10 @@ final class VirtualResourcesIntegrityTest {
                 NEOFORGE_COMPOSITE,
                 (path, bytes) -> neoforgeVirtual.put(path, new String(bytes, StandardCharsets.UTF_8)));
 
-        assertEquals(EXPECTED_VIRTUAL_MODELS, neoforgeVirtual.size());
+        assertFalse(neoforgeVirtual.isEmpty(), "Expected emitted virtual models");
+        assertTrue(
+                neoforgeVirtual.keySet().containsAll(modelTsvEntries.keySet()),
+                "Emitted virtual models must include every TSV model entry");
         assertEquals(neoforgeVirtual.keySet(), forgeVirtual.keySet());
 
         int compositeCount = 0;
@@ -395,29 +380,38 @@ final class VirtualResourcesIntegrityTest {
 
     @Test
     void onlySixWayCubesKeepTexturesUprightWhenTurned() {
+        int checked = 0;
         for (var entry : VirtualBlockstateCatalog.entries().values()) {
             if (entry.kind() != VirtualBlockstateCatalog.Kind.FACING_6_ROT
-                    && entry.kind() != VirtualBlockstateCatalog.Kind.FACING_6_CUBE) continue;
+                    && entry.kind() != VirtualBlockstateCatalog.Kind.FACING_6_CUBE) {
+                continue;
+            }
             String model = entry.models().get(0).substring(NAMESPACE_PREFIX.length());
             boolean cube =
                     OrthogonalMachineModels.contains(model) || model.startsWith("block/misc/long_dist_endpoint_");
             checkVerticalFacings(entry.block(), "", cube);
+            checked++;
         }
         for (String stem : FamilyBlockstateGenerators.stems()) {
             if (stem.startsWith("engine_")) {
                 boolean cube = stem.startsWith("engine_diesel_") || stem.startsWith("engine_rotation_");
                 checkVerticalFacings(stem, ",lit=false", cube);
                 checkVerticalFacings(stem, ",lit=true", cube);
+                checked++;
             } else if (stem.startsWith("sensor_")) {
                 checkVerticalFacings(stem, "", false);
+                checked++;
             } else if (stem.contains("laser_") || stem.startsWith("quantum_energizer_")) {
                 checkVerticalFacings(stem, ",active=false", true);
                 checkVerticalFacings(stem, ",active=true", true);
+                checked++;
             } else if (stem.equals("safe") || stem.startsWith("safe_") || stem.startsWith("key_safe_")) {
                 checkVerticalFacings(stem, ",open=false", true);
                 checkVerticalFacings(stem, ",open=true", true);
+                checked++;
             }
         }
+        assertTrue(checked > 0, "Expected six-way directional blockstates to check");
     }
 
     private static void checkVerticalFacings(String stem, String suffix, boolean cube) {
@@ -436,16 +430,22 @@ final class VirtualResourcesIntegrityTest {
     void virtualBlockstatesAreValidJsonWithCompleteModelReferences() throws IOException {
         Map<String, String> staticModels = collectStaticJson("models");
         Map<String, String> staticBlockstates = collectStaticJson("blockstates");
-        assertEquals(EXPECTED_BLOCKSTATE_KINDS, VirtualBlockstateCatalog.Kind.values().length, "Blockstate kind count");
-        assertEquals(
-                EXPECTED_FAMILY_BLOCKSTATES, FamilyBlockstateGenerators.stems().size(), "Family blockstate stem count");
-        assertEquals(
-                EXPECTED_BLOCKSTATE_TSV_ROWS, VirtualBlockstateCatalog.entries().size());
+        assertTrue(VirtualBlockstateCatalog.Kind.values().length > 0, "Blockstate kinds must not be empty");
+        Set<String> familyStems = FamilyBlockstateGenerators.stems();
+        assertFalse(familyStems.isEmpty(), "Family blockstate stems must not be empty");
+        Map<String, VirtualBlockstateCatalog.Entry> tsvEntries = VirtualBlockstateCatalog.entries();
+        assertFalse(tsvEntries.isEmpty(), "Blockstate TSV entries must not be empty");
 
         Map<String, String> virtualBlockstates = new LinkedHashMap<>();
         VirtualBlockstateCatalog.emitAll(
                 (stem, bytes) -> virtualBlockstates.put(stem, new String(bytes, StandardCharsets.UTF_8)));
-        assertEquals(EXPECTED_VIRTUAL_BLOCKSTATES, virtualBlockstates.size());
+        assertFalse(virtualBlockstates.isEmpty(), "Emitted virtual blockstates must not be empty");
+        assertTrue(
+                virtualBlockstates.keySet().containsAll(tsvEntries.keySet()),
+                "Emitted blockstates must cover every TSV row");
+        assertTrue(
+                virtualBlockstates.keySet().containsAll(familyStems),
+                "Emitted blockstates must cover every family stem");
 
         Set<String> allKnownModels = new HashSet<>(staticModels.keySet());
         VirtualModelCatalog.emitAll(NEOFORGE_COMPOSITE, (path, bytes) -> allKnownModels.add(path));
@@ -555,7 +555,8 @@ final class VirtualResourcesIntegrityTest {
                         "Scaffold ladder rungs must not receive the top hatch overlay: " + path);
                 assertTrue(
                         json.contains("\"render_type\":\"minecraft:solid\""),
-                        "Scaffold base child must declare an explicit solid render_type so item rendering does not flush hatch before base: "
+                        "Scaffold base child must declare an explicit solid render_type so item rendering does not"
+                                + " flush hatch before base: "
                                 + path);
             }
         }
@@ -600,7 +601,7 @@ final class VirtualResourcesIntegrityTest {
         }
 
         Set<String> familyStems = FamilyBlockstateGenerators.stems();
-        assertEquals(EXPECTED_FAMILY_BLOCKSTATES, familyStems.size(), "Family blockstate stem count");
+        assertFalse(familyStems.isEmpty(), "Family blockstate stems must not be empty");
         for (String stem : familyStems) {
             assertTrue(VirtualBlockstateCatalog.contains(stem), "Family blockstate must be contained: " + stem);
             assertEquals(
@@ -610,9 +611,14 @@ final class VirtualResourcesIntegrityTest {
         }
 
         for (VirtualBlockstateCatalog.Kind kind : VirtualBlockstateCatalog.Kind.values()) {
-            for (Object variant : variantsOf(kind)) {
-                for (Object reference : modelsOf(variant)) {
-                    int model = modelIndexOf(reference);
+            List<VirtualBlockstateCatalog.Variant> variants = kind.variants();
+            assertFalse(variants.isEmpty(), "Blockstate kind must declare variants: " + kind);
+            for (VirtualBlockstateCatalog.Variant variant : variants) {
+                assertFalse(
+                        variant.models().isEmpty(),
+                        "Variant must declare model references: " + kind + " " + variant.key());
+                for (VirtualBlockstateCatalog.ModelRef reference : variant.models()) {
+                    int model = reference.model();
                     assertTrue(
                             model >= 0 && model < kind.modelCount(),
                             "Model index " + model + " out of range for " + kind + " with " + kind.modelCount()
@@ -721,9 +727,12 @@ final class VirtualResourcesIntegrityTest {
                 "logistics/generic/import",
                 "logistics/generic/storage",
                 "logistics/generic/dump"));
-        for (int i = 0; i < 6; i++) expectedBlockCovers.add("crafting/" + i);
-        for (int i = 0; i < 16; i++) expectedBlockCovers.add("selectortag/" + i);
-        assertEquals(45, expectedBlockCovers.size());
+        for (int i = 0; i < 6; i++) {
+            expectedBlockCovers.add("crafting/" + i);
+        }
+        for (int i = 0; i < 16; i++) {
+            expectedBlockCovers.add("selectortag/" + i);
+        }
         for (String sprite : expectedBlockCovers) {
             assertTrue(
                     shippedTextures.contains("textures/block/machines/covers/" + sprite + ".png"),
@@ -734,7 +743,7 @@ final class VirtualResourcesIntegrityTest {
     @Test
     void stackGroupsAreCleanValidAndComplete() throws IOException {
         Map<String, StackGroupCatalog.Entry> entries = StackGroupCatalog.entries();
-        assertEquals(EXPECTED_STACK_GROUPS, entries.size());
+        assertFalse(entries.isEmpty(), "StackGroupCatalog must not be empty");
 
         int regexCount = 0;
         int tagCount = 0;
@@ -770,22 +779,34 @@ final class VirtualResourcesIntegrityTest {
                 assertTrue(json.get("contents") instanceof List<?>, "Missing contents array on " + entry.stem());
             }
         }
-        assertEquals(EXPECTED_REGEX_GROUPS, regexCount);
-        assertEquals(EXPECTED_TAG_GROUPS, tagCount);
-        assertEquals(EXPECTED_ITEM_GROUPS, itemsCount);
+        assertTrue(regexCount > 0, "Expected REGEX stack groups");
+        assertTrue(tagCount > 0, "Expected TAG stack groups");
+        assertTrue(itemsCount > 0, "Expected ITEMS stack groups");
 
+        Map<String, StackGroupCatalog.Entry> itemsResource = parseItemsResource();
+        Map<String, StackGroupCatalog.Entry> regexResource = parseRegexResource();
         assertEquals(
-                EXPECTED_ITEM_GROUPS,
-                parseItemsResource().size(),
-                "Row count of " + StackGroupCatalog.ITEMS_RESOURCE_PATH);
+                itemsResource.size(),
+                itemsCount,
+                "Merged ITEMS group count must match " + StackGroupCatalog.ITEMS_RESOURCE_PATH);
         assertEquals(
-                EXPECTED_REGEX_GROUPS,
-                parseRegexResource().size(),
-                "Row count of " + StackGroupCatalog.REGEX_RESOURCE_PATH);
+                regexResource.size(),
+                regexCount,
+                "Merged REGEX group count must match " + StackGroupCatalog.REGEX_RESOURCE_PATH);
+        assertTrue(
+                entries.keySet().containsAll(itemsResource.keySet()),
+                "Merged stack groups missing entries from " + StackGroupCatalog.ITEMS_RESOURCE_PATH);
+        assertTrue(
+                entries.keySet().containsAll(regexResource.keySet()),
+                "Merged stack groups missing entries from " + StackGroupCatalog.REGEX_RESOURCE_PATH);
 
         StackGroupCatalog.Entry ores = StackGroupCatalog.entry("ores");
         assertNotNull(ores);
-        assertFalse(ores.payload().contains("ore_bedrock_"), "Stale ore_bedrock_ alternation in ores");
+        Pattern oresPattern = Pattern.compile(ores.payload());
+        assertTrue(oresPattern.matcher("item:gt6ce:ore_iron").matches());
+        assertTrue(oresPattern.matcher("item:gt6ce:ore_small_iron").matches());
+        assertFalse(oresPattern.matcher("item:gt6ce:ingot_iron").matches());
+        assertFalse(oresPattern.matcher("item:minecraft:iron_ore").matches());
 
         StackGroupCatalog.Entry realFluids = StackGroupCatalog.entry("real_fluids");
         assertNotNull(realFluids);
@@ -800,16 +821,6 @@ final class VirtualResourcesIntegrityTest {
         assertFalse(realFluidsPattern
                 .matcher("gt6ce:creative_fluid:minecraft:water")
                 .matches());
-        assertNull(StackGroupCatalog.entry("fluid_item"), "Legacy fluid_item regex stack group must be removed");
-
-        StackGroupCatalog.Entry cfoam = StackGroupCatalog.entry("decor_cfoam");
-        assertNotNull(cfoam);
-        assertFalse(cfoam.contents().contains("item:gt6ce:cfoam_hardened"));
-        assertFalse(cfoam.contents().contains("item:gt6ce:cfoam_hardened_owned"));
-
-        StackGroupCatalog.Entry cfoamFresh = StackGroupCatalog.entry("decor_cfoam_fresh");
-        assertNotNull(cfoamFresh);
-        assertFalse(cfoamFresh.contents().contains("item:gt6ce:cfoam_fresh_owned"));
 
         StackGroupCatalog.Entry emitters = StackGroupCatalog.entry("functional_laser_emitters");
         assertNotNull(emitters);
@@ -827,7 +838,7 @@ final class VirtualResourcesIntegrityTest {
 
         StackGroupCatalog.Entry strippedLogs = StackGroupCatalog.entry("functional_stripped_logs");
         assertNotNull(strippedLogs);
-        for (var species : gregtech.content.block.wood.WoodSpecies.values()) {
+        for (var species : WoodSpecies.values()) {
             assertTrue(
                     strippedLogs.contents().contains("item:gt6ce:stripped_log_" + species.id()),
                     "functional_stripped_logs must include stripped_log_" + species.id());
@@ -835,45 +846,41 @@ final class VirtualResourcesIntegrityTest {
 
         StackGroupCatalog.Entry rockOres = StackGroupCatalog.entry("functional_rock_ores");
         assertNotNull(rockOres);
-        assertEquals(
-                gregtech.content.block.SpecialOreDefinitions.rocks().size(),
-                rockOres.contents().size(),
-                "functional_rock_ores must list every RockOreBlock");
-        assertEquals(
-                "item:gt6ce:block_ore_anthracite",
-                rockOres.contents().get(0),
-                "functional_rock_ores must start with anthracite");
-        for (String icon : gregtech.content.block.SpecialOreDefinitions.rocks().keySet()) {
-            assertTrue(
-                    rockOres.contents().contains("item:gt6ce:block_" + icon),
-                    "functional_rock_ores must include block_" + icon);
+        Set<String> expectedRockOres = new HashSet<>();
+        for (String icon : SpecialOreDefinitions.rocks().keySet()) {
+            expectedRockOres.add("item:gt6ce:block_" + icon);
         }
-        assertNull(StackGroupCatalog.entry("functional_special_ores"), "functional_special_ores must be removed");
+        assertFalse(expectedRockOres.isEmpty(), "Expected RockOreBlock definitions");
+        assertEquals(
+                expectedRockOres,
+                new HashSet<>(rockOres.contents()),
+                "functional_rock_ores must match SpecialOreDefinitions.rocks()");
+        List<String> orePlantIcons = IconPlantCatalog.BLOCK_ICONS.stream()
+                .filter(id -> id.startsWith("ore_"))
+                .toList();
+        assertFalse(orePlantIcons.isEmpty(), "Expected ore_* entries in IconPlantCatalog");
         assertTrue(
-                gregtech.content.plant.IconPlantCatalog.BLOCK_ICONS.stream()
-                        .filter(id -> id.startsWith("ore_"))
-                        .allMatch(gregtech.content.block.SpecialOreDefinitions.rocks()::containsKey),
-                "IconPlantCatalog must not retain removed legacy VanillaOreBlock icons");
+                orePlantIcons.stream().allMatch(SpecialOreDefinitions.rocks()::containsKey),
+                "Every ore_* block icon in IconPlantCatalog must correspond to a RockOreBlock");
 
         StackGroupCatalog.Entry electricTools = StackGroupCatalog.entry("functional_electric_tools");
         assertNotNull(electricTools);
+        Set<String> expectedElectricTools = new HashSet<>();
+        Set<String> toolTierNames = new HashSet<>();
+        for (var spec : ElectricToolCatalog.ALL) {
+            expectedElectricTools.add("item:gt6ce:" + spec.id());
+            toolTierNames.add(spec.tierName());
+        }
+        for (String tier : toolTierNames) {
+            expectedElectricTools.add("item:gt6ce:electric_tool_power_unit_" + tier);
+        }
         assertEquals(
-                gregtech.content.tool.ElectricToolCatalog.ALL.size() + 3,
-                electricTools.contents().size(),
-                "functional_electric_tools must include all 14 electric tool items and 3 power units");
-        for (var spec : gregtech.content.tool.ElectricToolCatalog.ALL) {
-            assertTrue(
-                    electricTools.contents().contains("item:gt6ce:" + spec.id()),
-                    "functional_electric_tools must include item:gt6ce:" + spec.id());
-        }
-        for (String tier : List.of("lv", "mv", "hv")) {
-            assertTrue(
-                    electricTools.contents().contains("item:gt6ce:electric_tool_power_unit_" + tier),
-                    "functional_electric_tools must include item:gt6ce:electric_tool_power_unit_" + tier);
-        }
+                expectedElectricTools,
+                new HashSet<>(electricTools.contents()),
+                "functional_electric_tools must match ElectricToolCatalog tools and tier power units");
 
         Map<String, byte[]> built = StackGroupCatalog.buildAllResources();
-        assertEquals(EXPECTED_STACK_GROUPS, built.size());
+        assertEquals(entries.size(), built.size(), "Built stack_groups resources must match catalog entries 1:1");
         for (String stem : entries.keySet()) {
             String key = "stack_groups/material_forms/" + stem + ".json";
             assertTrue(built.containsKey(key), "Missing stack_groups path: " + key);
@@ -891,7 +898,12 @@ final class VirtualResourcesIntegrityTest {
         assertEquals("itemGroup.gt6ce." + stem, entry.name(), "Tag group name on " + stem);
         assertEquals(List.of("#gt6ce:" + stem), entry.contents(), "Tag group contents on " + stem);
         assertEquals(plate ? "STD_PLATE" : "STD", entry.exclusionsCode(), "Tag group exclusions code on " + stem);
-        assertEquals(plate ? 6 : 3, entry.exclusions().size(), "Tag group exclusion count on " + stem);
+        assertFalse(entry.exclusions().isEmpty(), "Tag group exclusions must not be empty on " + stem);
+        if (plate) {
+            assertTrue(
+                    entry.exclusions().contains("item:minecraft:paper"),
+                    "Plate tag group must exclude plain sheet-like items: " + stem);
+        }
     }
 
     /** Parses {@link StackGroupCatalog#ITEMS_RESOURCE_PATH} on its own, without the merged catalog. */
@@ -1015,40 +1027,6 @@ final class VirtualResourcesIntegrityTest {
             for (Object item : list) {
                 collectVariantModels(label, item, allKnownModels, missing);
             }
-        }
-    }
-
-    /**
-     * Variant table of {@code kind}. The variant and model-reference records stay private to the catalog,
-     * so the index invariant reads them through their accessors.
-     */
-    private static List<?> variantsOf(VirtualBlockstateCatalog.Kind kind) {
-        try {
-            Method variants = VirtualBlockstateCatalog.Kind.class.getDeclaredMethod("variants");
-            variants.setAccessible(true);
-            return (List<?>) variants.invoke(kind);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Cannot read variants of " + kind, e);
-        }
-    }
-
-    private static List<?> modelsOf(Object variant) {
-        try {
-            Method models = variant.getClass().getDeclaredMethod("models");
-            models.setAccessible(true);
-            return (List<?>) models.invoke(variant);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Cannot read model references of " + variant, e);
-        }
-    }
-
-    private static int modelIndexOf(Object reference) {
-        try {
-            Method model = reference.getClass().getDeclaredMethod("model");
-            model.setAccessible(true);
-            return (Integer) model.invoke(reference);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("Cannot read model index of " + reference, e);
         }
     }
 

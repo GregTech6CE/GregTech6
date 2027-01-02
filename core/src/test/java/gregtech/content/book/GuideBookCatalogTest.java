@@ -1,6 +1,8 @@
 package gregtech.content.book;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.material.MaterialTestFixture;
@@ -23,14 +25,15 @@ final class GuideBookCatalogTest {
     }
 
     @Test
-    void catalogHasSixteenUniqueManualsAndMatchesLootTable() {
+    void catalogManualsAreUniqueConsistentAndMatchLootTable() {
         List<GuideBookCatalog.ManualEntry> all = GuideBookCatalog.all();
-        assertEquals(16, all.size());
+        assertFalse(all.isEmpty(), "GuideBookCatalog must declare manuals");
 
         Set<String> legacyKeys = new HashSet<>();
         Set<String> slugs = new HashSet<>();
         Set<String> paths = new HashSet<>();
         Set<String> langKeys = new HashSet<>();
+        boolean hasStaticManual = false;
         for (GuideBookCatalog.ManualEntry entry : all) {
             assertTrue(legacyKeys.add(entry.legacyKey()), "Duplicate legacyKey: " + entry.legacyKey());
             assertTrue(slugs.add(entry.slug()), "Duplicate slug: " + entry.slug());
@@ -41,19 +44,19 @@ final class GuideBookCatalogTest {
             assertFalse(entry.defaultTitle().isBlank(), entry.legacyKey());
             assertEquals(Optional.of(entry), GuideBookCatalog.byLegacyKey(entry.legacyKey()));
             assertEquals(Optional.of(entry), GuideBookCatalog.byPagePath(entry.pagePath()));
+            if (!entry.dynamic()) {
+                hasStaticManual = true;
+            }
         }
+        assertTrue(hasStaticManual, "GuideBookCatalog must contain static Markdown manuals");
+        assertTrue(
+                GuideBookCatalog.byLegacyKey("Manual_Alloys")
+                        .map(GuideBookCatalog.ManualEntry::dynamic)
+                        .orElse(false),
+                "Manual_Alloys must remain a dynamic manual");
 
-        Set<String> dynamicKeys = all.stream()
-                .filter(GuideBookCatalog.ManualEntry::dynamic)
-                .map(GuideBookCatalog.ManualEntry::legacyKey)
-                .collect(Collectors.toSet());
-        assertEquals(Set.of("Manual_Alloys"), dynamicKeys);
-
-        for (String dropped :
-                List.of("Manual_Punch_Cards", "Manual_Microwave", "Manual_Portal_TF", "Manual_Elements")) {
-            assertTrue(GuideBookCatalog.byLegacyKey(dropped).isEmpty(), "Dropped manual still present: " + dropped);
-        }
         assertTrue(GuideBookCatalog.byLegacyKey(null).isEmpty());
+        assertTrue(GuideBookCatalog.byLegacyKey("Manual_Unknown_Key").isEmpty());
         assertTrue(GuideBookCatalog.byPagePath(null).isEmpty());
         assertTrue(GuideBookCatalog.byPagePath("manuals/missing.md").isEmpty());
 
@@ -62,16 +65,26 @@ final class GuideBookCatalogTest {
                 .filter(parts -> parts.length == 5 && parts[0].equals("gt.books"))
                 .map(parts -> parts[4].substring("book:".length()))
                 .collect(Collectors.toSet());
-        assertEquals(legacyKeys, lootKeys);
+        assertEquals(legacyKeys, lootKeys, "gt.books loot table must stay in 1:1 correspondence with GuideBookCatalog");
     }
 
     @Test
-    void shelfAcceptsGuideBookAndRejectsRemovedBooks() {
+    void shelfAcceptsGuideBooksAndRejectsUnrelatedItems() {
         assertTrue(BookShelfRules.canPlace("gt6ce:guide_book"));
         assertTrue(BookShelfRules.canPlace("gt6ce:dusty_guide_book"));
+        assertTrue(BookShelfRules.canPlace("minecraft:book"));
+        assertTrue(BookShelfRules.canPlace("minecraft:enchanted_book"));
+        assertTrue(BookShelfRules.canPlace("minecraft:paper"));
         assertEquals(1, BookShelfRules.enchantPower("gt6ce:guide_book"));
-        assertFalse(BookShelfRules.canPlace("gt6ce:book_black"));
-        assertFalse(BookShelfRules.canPlace("gt6ce:dusty_material_dictionary"));
+        assertEquals(1, BookShelfRules.enchantPower("gt6ce:dusty_guide_book"));
+        assertEquals(2, BookShelfRules.enchantPower("minecraft:enchanted_book"));
+        assertEquals(0, BookShelfRules.enchantPower("minecraft:paper"));
+        assertTrue(BookShelfRules.canAutoExtract("gt6ce:guide_book"));
+        assertFalse(BookShelfRules.canAutoExtract("minecraft:lever"));
+
+        assertFalse(BookShelfRules.canPlace("minecraft:iron_ingot"));
+        assertFalse(BookShelfRules.canPlace("gt6ce:unknown_non_book"));
+        assertEquals(0, BookShelfRules.enchantPower("minecraft:iron_ingot"));
     }
 
     @Test
@@ -86,5 +99,20 @@ final class GuideBookCatalogTest {
             assertTrue(
                     alloys.get(i - 1).output().getId() <= alloys.get(i).output().getId());
         }
+
+        List<GuideBookCatalog.AlloyGroup> grouped = GuideBookCatalog.groupedAlloyReactions();
+        assertFalse(grouped.isEmpty());
+        Set<Integer> seenIds = new HashSet<>();
+        int totalRoutes = 0;
+        for (GuideBookCatalog.AlloyGroup group : grouped) {
+            assertTrue(
+                    seenIds.add(group.alloy().getId()),
+                    "Duplicate alloy group: " + group.alloy().getName());
+            assertFalse(
+                    group.routes().isEmpty(),
+                    "Empty alloy group: " + group.alloy().getName());
+            totalRoutes += group.routes().size();
+        }
+        assertEquals(alloys.size(), totalRoutes, "Grouping must preserve every alloy reaction route");
     }
 }

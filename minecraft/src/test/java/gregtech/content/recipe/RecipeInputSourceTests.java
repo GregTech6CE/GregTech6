@@ -1,14 +1,17 @@
 package gregtech.content.recipe;
 
+import com.google.gson.JsonElement;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.bridge.platform.Mc;
-import gregtech.bridge.recipe.RecipeLookupCompat;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -36,26 +39,75 @@ public final class RecipeInputSourceTests {
         return row.getIngredients().get(slot);
     }
 
+    private static boolean isLocalItemChoice(Ingredient ingredient) {
+        return isItemOnlyJson(CraftingRecipeCompat.ingredientToJson(ingredient));
+    }
+
+    private static boolean isItemOnlyJson(JsonElement element) {
+        if (element.isJsonObject()) {
+            var obj = element.getAsJsonObject();
+            return obj.has("item") && !obj.has("tag");
+        }
+        if (element.isJsonArray()) {
+            var array = element.getAsJsonArray();
+            if (array.isEmpty()) return false;
+            for (var child : array) {
+                if (!child.isJsonObject()) return false;
+                var obj = child.getAsJsonObject();
+                if (!obj.has("item") || obj.has("tag")) return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean sameStacks(List<ItemStack> left, List<ItemStack> right) {
+        if (left.size() != right.size()) return false;
+        for (int i = 0; i < left.size(); i++) {
+            if (!ItemStack.matches(left.get(i), right.get(i))) return false;
+        }
+        return true;
+    }
+
     @GameTest(template = "test_empty", batch = "material_tag_convergence")
     public static void craftingChoicesStayLocalAndKeepExistingRecipeIds(GameTestHelper helper) {
-        var unwanted = BuiltInRegistries.ITEM.getTagNames().map(key -> key.location().toString())
-                .filter(id -> id.startsWith("gt6ce:engines/") || id.startsWith("gt6ce:long_distance/")
-                        || id.startsWith("gt6ce:extrudable/") || id.startsWith("gt6ce:smeltable/")
-                        || id.equals("gt6ce:technology/piston_ingots"))
-                .toList();
-        helper.assertTrue(unwanted.isEmpty(), "unexpected global inputs " + unwanted);
         var piston = slot(helper, "minecraft:piston", 4);
-        helper.assertTrue(piston.test(new ItemStack(Items.IRON_INGOT)) && piston.test(gt("ingot_bronze"))
-                        && !piston.test(gt("dust_iron")) && piston.getItems().length == 9,
-                "piston accepts the nine registered, unified metals");
+        helper.assertTrue(isLocalItemChoice(piston), "piston ingot slot uses a local item choice list");
+        var pistonSeen = new HashSet<Item>();
+        for (var candidate : piston.getItems()) {
+            helper.assertTrue(
+                    !candidate.isEmpty() && !candidate.is(Items.BARRIER),
+                    "piston ingot candidate must be a valid registered item: " + candidate);
+            helper.assertTrue(
+                    pistonSeen.add(candidate.getItem()),
+                    "piston ingot slot must not contain duplicate items: " + candidate);
+        }
+        helper.assertTrue(
+                pistonSeen.size() >= 2
+                        && piston.test(new ItemStack(Items.IRON_INGOT))
+                        && piston.test(gt("ingot_bronze"))
+                        && piston.test(gt("ingot_invar"))
+                        && !piston.test(gt("dust_iron"))
+                        && !piston.test(gt("plate_iron"))
+                        && !piston.test(new ItemStack(Items.COPPER_INGOT)),
+                "piston accepts registered unified piston metals and rejects non-ingot or excluded ingots");
+
         var gear = slot(helper, "gt6ce:engines/engine_diesel_steel", 6);
-        helper.assertTrue(gear.test(gt("gear_gt_steel")) && gear.test(gt("gear_gt_knightmetal"))
+        helper.assertTrue(
+                CraftingRecipeCompat.ingredientToJson(gear).isJsonArray()
+                        && gear.test(gt("gear_gt_steel"))
+                        && gear.test(gt("gear_gt_knightmetal"))
                         && !gear.test(gt("gear_gt_bronze")),
-                "diesel engine preserves both gear tags");
+                "diesel engine preserves both gear tags as a local union");
+
         var wire = slot(helper, "gt6ce:long_distance/long_dist_wire_zpm", 4);
-        helper.assertTrue(wire.test(gt("wire_16_steel")) && !wire.test(gt("wire_16_copper"))
+        helper.assertTrue(
+                isLocalItemChoice(wire)
+                        && wire.test(gt("wire_16_steel"))
+                        && !wire.test(gt("wire_16_copper"))
+                        && wire.getItems().length > 0
                         && Arrays.stream(wire.getItems()).noneMatch(item -> item.is(Items.BARRIER) || item.isEmpty()),
-                "an absent optional wire cannot invalidate the existing wire");
+                "an absent optional wire cannot invalidate the existing local wire choice");
         helper.succeed();
     }
 
@@ -86,8 +138,10 @@ public final class RecipeInputSourceTests {
                 .filter(recipe -> recipe.enabled && !recipe.hidden && recipe.materialInputDisplay(0) != null
                         && recipe.itemInputs[0].is(signalum) && recipe.itemInputs[1].is(mold.getItem()))
                 .findFirst().orElseThrow();
-        helper.assertTrue(page.members() == row.materialInputDisplay(0).alternatives(),
-                "navigation reuses the published source set");
+        var publishedSources = MachineRecipeMaps.Extruder.viewerMaterialInputs(row, row.materialInputDisplay(0));
+        helper.assertTrue(
+                !page.members().isEmpty() && sameStacks(page.members(), publishedSources),
+                "navigation exposes the published extruder source set");
         for (String form : List.of("ingot", "bolt", "screw", "nugget", "dust_tiny")) {
             var input = gt(form + "_signalum");
             var match = MachineRecipeMaps.Extruder.findRecipe(

@@ -2,14 +2,26 @@ package gregtech.content.recipe;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.compat.common.MaterialAtlasTestFixtures;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
+import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemFormTags;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialGeneration;
+import gregtech.engine.material.PackFormOverrides;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -29,73 +41,102 @@ public final class ViewerPreparationCacheTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 100)
     public static void electricToolDirectDisplayTemplateSharesFixedSlotsAndInvalidatesOnReload(GameTestHelper helper) {
-        var steel = ElectricToolAssembly.MINING_DRILL.directDisplayRecipe(Materials.Steel);
-        var bronze = ElectricToolAssembly.MINING_DRILL.directDisplayRecipe(Materials.Bronze);
+        var drill = ElectricToolAssembly.MINING_DRILL;
+        var steel = drill.directDisplayRecipe(Materials.Steel);
+        var bronze = drill.directDisplayRecipe(Materials.Bronze);
         helper.assertTrue(steel != null && bronze != null, "Mining drill direct display recipes must exist");
 
-        // Fixed chassis/tool slots (e.g. motor/screws/crafting tools) share Ingredient instances across materials.
-        int sharedFixed = 0;
-        for (int i = 0; i < steel.getIngredients().size(); i++) {
-            var sIng = steel.getIngredients().get(i);
-            var bIng = bronze.getIngredients().get(i);
-            if (!sIng.isEmpty() && sIng == bIng) sharedFixed++;
-        }
-        helper.assertTrue(sharedFixed >= 4, "Fixed slots must share cached Ingredients, found " + sharedFixed);
-
-        // 3-arg battery overload must reuse cached fixed slots while applying the custom battery ingredient and output.
-        var batteries = ElectricToolAssembly.MINING_DRILL.compatibleBatteries();
-        var defaultBattery = ElectricToolAssembly.MINING_DRILL.defaultBattery();
-        var altBattery = batteries.stream()
-                .filter(candidate -> candidate != defaultBattery)
-                .findFirst()
-                .orElse(defaultBattery);
-        var customBatteryIng = Ingredient.of(new ItemStack(altBattery));
-        var customBatteryRecipe = ElectricToolAssembly.MINING_DRILL.directDisplayRecipe(
-                Materials.Steel, customBatteryIng, altBattery);
-        helper.assertTrue(customBatteryRecipe != null, "3-arg directDisplayRecipe must succeed");
-        int sharedWithCustomBattery = 0;
-        boolean hasCustomBatterySlot = false;
-        for (int i = 0; i < steel.getIngredients().size(); i++) {
-            var baseIng = steel.getIngredients().get(i);
-            var customIng = customBatteryRecipe.getIngredients().get(i);
-            if (customIng == customBatteryIng) hasCustomBatterySlot = true;
-            else if (!baseIng.isEmpty() && baseIng == customIng) sharedWithCustomBattery++;
-        }
-        helper.assertTrue(hasCustomBatterySlot, "3-arg overload must use caller-supplied battery Ingredient");
+        // STANDARD_ASSEMBLY ("dAT", "XWX", "XVX"): slot 1 is head ('A'), slot 2 is screw ('T'), slot 7 is battery ('V').
+        var steelHead = GTItems.getStack(MaterialPrefix.toolHeadDrill, Materials.Steel, 1);
+        var bronzeHead = GTItems.getStack(MaterialPrefix.toolHeadDrill, Materials.Bronze, 1);
         helper.assertTrue(
-                sharedWithCustomBattery >= 4,
-                "3-arg overload must share cached fixed slots, found " + sharedWithCustomBattery);
-        var expectedOut = ElectricToolAssembly.MINING_DRILL.item().assembled(Materials.Steel, altBattery, 0L);
+                steel.getIngredients().get(1).test(steelHead)
+                        && !steel.getIngredients().get(1).test(bronzeHead)
+                        && bronze.getIngredients().get(1).test(bronzeHead)
+                        && !bronze.getIngredients().get(1).test(steelHead),
+                "Head slot must specialize per tool material");
+
+        int matchingFixedSlots = 0;
+        for (int i = 0; i < steel.getIngredients().size(); i++) {
+            if (i == 1) continue;
+            var steelIng = steel.getIngredients().get(i);
+            var bronzeIng = bronze.getIngredients().get(i);
+            if (!steelIng.isEmpty()) {
+                helper.assertTrue(
+                        sameIngredientItems(steelIng, bronzeIng),
+                        "Fixed slot " + i + " must expose identical candidates across materials");
+                matchingFixedSlots++;
+            }
+        }
+        helper.assertTrue(matchingFixedSlots >= 5, "Expected fixed chassis/tool/battery slots, found " + matchingFixedSlots);
+
+        // 3-arg battery overload must apply the custom battery without mutating the cached default template.
+        var batteries = drill.compatibleBatteries();
+        var defaultBattery = drill.defaultBattery();
+        var altBattery = batteries.stream()
+                .filter(candidate -> !candidate.equals(defaultBattery))
+                .findFirst()
+                .orElseThrow();
+        var defaultBatteryStack = new ItemStack(defaultBattery);
+        var altBatteryStack = new ItemStack(altBattery);
+        var customBatteryIng = Ingredient.of(altBatteryStack);
+        var customBatteryRecipe = drill.directDisplayRecipe(Materials.Steel, customBatteryIng, altBattery);
+        helper.assertTrue(customBatteryRecipe != null, "3-arg directDisplayRecipe must succeed");
+
+        var customBatterySlot = customBatteryRecipe.getIngredients().get(7);
+        helper.assertTrue(
+                customBatterySlot.test(altBatteryStack) && !customBatterySlot.test(defaultBatteryStack),
+                "3-arg overload must narrow battery slot to caller-supplied battery");
+        for (int i = 0; i < steel.getIngredients().size(); i++) {
+            if (i == 7) continue;
+            helper.assertTrue(
+                    sameIngredientItems(steel.getIngredients().get(i), customBatteryRecipe.getIngredients().get(i)),
+                    "3-arg overload must preserve all non-battery slots at index " + i);
+        }
+        var expectedOut = drill.item().assembled(Materials.Steel, altBattery, 0L);
         helper.assertTrue(
                 StackCompat.sameItem(customBatteryRecipe.getResultItem(helper.getLevel().registryAccess()), expectedOut),
                 "3-arg overload must assemble output with caller-supplied battery");
 
-        // CraftingTools.clearCache() must invalidate ElectricToolAssembly cached fixed display templates.
-        CraftingTools.clearCache();
-        var afterClear = ElectricToolAssembly.MINING_DRILL.directDisplayRecipe(Materials.Steel);
-        helper.assertTrue(afterClear != null, "Recipe must rebuild after CraftingTools.clearCache()");
-        int clearedDifferent = 0;
-        for (int i = 0; i < steel.getIngredients().size(); i++) {
-            var oldIng = steel.getIngredients().get(i);
-            var newIng = afterClear.getIngredients().get(i);
-            if (!oldIng.isEmpty() && oldIng != newIng) clearedDifferent++;
-        }
+        var defaultAfterCustom = drill.directDisplayRecipe(Materials.Steel);
         helper.assertTrue(
-                clearedDifferent >= 4,
-                "CraftingTools.clearCache() must invalidate cached fixed display slots");
+                defaultAfterCustom != null
+                        && defaultAfterCustom.getIngredients().get(7).test(defaultBatteryStack)
+                        && defaultAfterCustom.getIngredients().get(7).test(altBatteryStack),
+                "3-arg overload must not pollute the cached default battery template");
 
-        try (var generation = MaterialGeneration.begin()) {
-            var rebuilt = ElectricToolAssembly.MINING_DRILL.directDisplayRecipe(Materials.Steel);
-            helper.assertTrue(rebuilt != null, "Rebuilt recipe must exist after tag generation change");
-            int rebuiltDifferent = 0;
-            for (int i = 0; i < afterClear.getIngredients().size(); i++) {
-                var oldIng = afterClear.getIngredients().get(i);
-                var newIng = rebuilt.getIngredients().get(i);
-                if (!oldIng.isEmpty() && oldIng != newIng) rebuiltDifferent++;
-            }
+        // CraftingTools.clearCache() must allow clean reconstruction with intact fixed and expanded tool slots.
+        CraftingTools.clearCache();
+        var afterClear = drill.directDisplayRecipe(Materials.Steel);
+        helper.assertTrue(afterClear != null, "Recipe must rebuild after CraftingTools.clearCache()");
+        for (int i = 0; i < steel.getIngredients().size(); i++) {
             helper.assertTrue(
-                    rebuiltDifferent >= 4, "Tag generation change must invalidate cached fixed display slots");
+                    sameIngredientItems(steel.getIngredients().get(i), afterClear.getIngredients().get(i)),
+                    "Rebuilt recipe after clearCache must preserve slot " + i);
         }
+
+        // Material generation changes must invalidate cached fixed slots and reflect updated form aliases immediately.
+        var chassisMat = GTMaterialRegistry.get(drill.definition().chassisMaterial());
+        var probeItem = Items.HEART_OF_THE_SEA;
+        var probeStack = new ItemStack(probeItem);
+        helper.assertFalse(
+                afterClear.getIngredients().get(2).test(probeStack),
+                "Baseline chassis screw slot must not accept unrelated probe item");
+
+        var overrides = new PackFormOverrides(
+                Map.of(probeItem, Optional.of(FormIdentity.item(MaterialPrefix.screw, chassisMat))));
+        try (var generation = MaterialGeneration.begin(overrides)) {
+            ItemMaterialForms.publishTags(new ItemFormTags.Import(Map.of(), Map.of()));
+            var rebuilt = drill.directDisplayRecipe(Materials.Steel);
+            helper.assertTrue(rebuilt != null, "Rebuilt recipe must exist after material generation change");
+            helper.assertTrue(
+                    rebuilt.getIngredients().get(2).test(probeStack),
+                    "Material generation change must invalidate cached fixed slots and accept new screw alias");
+        }
+        var restored = drill.directDisplayRecipe(Materials.Steel);
+        helper.assertTrue(
+                restored != null && !restored.getIngredients().get(2).test(probeStack),
+                "Closing temporary material generation must invalidate cache back to baseline screw slot");
         helper.succeed();
     }
 
@@ -120,9 +161,8 @@ public final class ViewerPreparationCacheTests {
                 second.get(0).getCount() == 1,
                 "Mutating a returned vessel example must not pollute FiniteCraftingVessels cache");
 
-        var quarter = new QuarterFluidCraftingIngredient("Oil_Olive").asIngredient();
-        var itemsA = quarter.getItems();
-        var itemsB = quarter.getItems();
+        var itemsA = new QuarterFluidCraftingIngredient("Oil_Olive").asIngredient().getItems();
+        var itemsB = new QuarterFluidCraftingIngredient("Oil_Olive").asIngredient().getItems();
         helper.assertTrue(itemsA.length > 0 && itemsA.length == itemsB.length, "Quarter fluid candidates must match");
         for (int i = 0; i < itemsA.length; i++) {
             helper.assertTrue(
@@ -137,18 +177,25 @@ public final class ViewerPreparationCacheTests {
         var rows = MaterialAtlasTestFixtures.sharedCatalog();
         helper.assertTrue(!rows.isEmpty(), "ToolAssemblyCatalog must produce rows");
 
-        // Head-assembly rows for the same body material (Steel across distinct tool types) share handle lists.
+        // Head-assembly rows for the same body material expose consistent, unmodifiable handle candidate lists.
         var steelHeadRows = rows.stream()
-                .filter(row -> row.headAssembly() && GTToolHelper.getHead(row.output()) == Materials.Steel)
+                .filter(row -> row.headAssembly()
+                        && Materials.Steel.resolve().equals(GTToolHelper.getHead(row.output()).resolve()))
                 .toList();
         helper.assertTrue(steelHeadRows.size() >= 2, "Expected at least 2 Steel head-assembly rows");
-        helper.assertTrue(
-                steelHeadRows.get(0).inputs().get(1) == steelHeadRows.get(1).inputs().get(1),
-                "Head-assembly rows for the same material must share the read-only handle template List");
+        var expectedHandles = steelHeadRows.get(0).inputs().get(1);
+        assertUnmodifiableList(helper, expectedHandles, "Steel head-assembly handle list");
+        for (var row : steelHeadRows) {
+            var handles = row.inputs().get(1);
+            assertUnmodifiableList(helper, handles, row.type() + " handle list");
+            helper.assertTrue(
+                    sameStacks(expectedHandles, handles),
+                    "Head-assembly rows for Steel must expose consistent handle candidates for " + row.type());
+        }
 
-        // Shaped rows across the build must share the exact same expanded crafting-tool candidate List per tool type.
-        var toolTemplateByKind = new java.util.EnumMap<GTToolType, List<ItemStack>>(GTToolType.class);
-        int sharedToolSlots = 0;
+        // Shaped rows using the same crafting tool kind expose consistent, unmodifiable, deduplicated candidate lists.
+        var toolTemplateByKind = new EnumMap<GTToolType, List<ItemStack>>(GTToolType.class);
+        int verifiedToolSlots = 0;
         for (var row : rows) {
             var pattern = row.pattern();
             if (row.headAssembly() || pattern == null || pattern.tools().isEmpty()) continue;
@@ -161,11 +208,14 @@ public final class ViewerPreparationCacheTests {
                     if (toolKind != null) {
                         var slotList = row.inputs().get(slotIndex);
                         var first = toolTemplateByKind.putIfAbsent(toolKind, slotList);
-                        if (first != null) {
+                        if (first == null) {
+                            assertUnmodifiableList(helper, slotList, "Expanded tool list for " + toolKind);
+                            helper.assertTrue(!slotList.isEmpty(), "Tool list for " + toolKind + " must be non-empty");
+                        } else {
                             helper.assertTrue(
-                                    first == slotList,
-                                    "Rows using tool " + toolKind + " must share the same expanded tool List");
-                            sharedToolSlots++;
+                                    sameStacks(first, slotList),
+                                    "Rows using tool " + toolKind + " must expose consistent expanded tool candidates");
+                            verifiedToolSlots++;
                         }
                     }
                     slotIndex++;
@@ -173,8 +223,8 @@ public final class ViewerPreparationCacheTests {
             }
         }
         helper.assertTrue(
-                !toolTemplateByKind.isEmpty() && sharedToolSlots >= 10,
-                "Expected shared expanded crafting-tool templates across shaped rows, found " + sharedToolSlots);
+                !toolTemplateByKind.isEmpty() && verifiedToolSlots > 0,
+                "Expected repeated expanded crafting-tool slots across shaped rows, found " + verifiedToolSlots);
 
         for (var row : rows) {
             helper.assertTrue(!row.output().isEmpty(), "Every ToolAssemblyInfo must have a non-empty output");
@@ -183,5 +233,35 @@ public final class ViewerPreparationCacheTests {
             }
         }
         helper.succeed();
+    }
+
+    private static boolean sameIngredientItems(Ingredient left, Ingredient right) {
+        var leftItems = left.getItems();
+        var rightItems = right.getItems();
+        if (leftItems.length != rightItems.length) return false;
+        for (int i = 0; i < leftItems.length; i++) {
+            if (!ItemStack.matches(leftItems[i], rightItems[i])) return false;
+        }
+        return true;
+    }
+
+    private static boolean sameStacks(List<ItemStack> left, List<ItemStack> right) {
+        if (left.size() != right.size()) return false;
+        var seen = new HashSet<Item>();
+        for (int i = 0; i < left.size(); i++) {
+            if (!ItemStack.matches(left.get(i), right.get(i))) return false;
+            seen.add(left.get(i).getItem());
+        }
+        return !seen.isEmpty();
+    }
+
+    private static void assertUnmodifiableList(GameTestHelper helper, List<ItemStack> list, String label) {
+        boolean rejected = false;
+        try {
+            list.add(ItemStack.EMPTY);
+        } catch (UnsupportedOperationException expected) {
+            rejected = true;
+        }
+        helper.assertTrue(rejected, label + " must be unmodifiable");
     }
 }

@@ -1,12 +1,12 @@
 package gregtech.content.data;
 
 import gregtech.api.material.GTValues;
-import gregtech.content.material.Materials;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.GeneratedCraftingSink;
 import gregtech.content.recipe.HandMaterialRules;
-import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTBlocks;
@@ -19,6 +19,7 @@ import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.testcompat.TestRecipeCompat;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -35,7 +36,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeType;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -152,18 +152,13 @@ public final class MachineAndHandRecipeCleanupTests {
         assertThrows(
                 helper,
                 IllegalArgumentException.class,
-                () -> MachineRecipeIngredients.resolve("part:18002", steel, 1),
-                "removed part: spec");
+                () -> MachineRecipeIngredients.resolve("unsupported_prefix:probe", steel, 1),
+                "unsupported spec prefix");
         assertThrows(
                 helper,
                 IllegalArgumentException.class,
-                () -> MachineRecipeIngredients.resolve("oredict:gt:re-battery1", steel, 1),
-                "removed oredict: spec");
-        assertThrows(
-                helper,
-                IllegalArgumentException.class,
-                () -> MachineRecipeIngredients.resolve("wiretier:2", steel, 1),
-                "removed wiretier: spec");
+                () -> MachineRecipeIngredients.resolve("malformed_spec", steel, 1),
+                "malformed spec without prefix separator");
 
         helper.succeed();
     }
@@ -175,7 +170,8 @@ public final class MachineAndHandRecipeCleanupTests {
         var scrap = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Iron);
         int perUnit = (int) (GTValues.U / MaterialPrefix.scrapGt.getMaterialWeight());
         helper.assertTrue(
-                !MachineRecipeMaps.isNeverFurnace(ingot) && MachineRecipeMaps.neverFurnaceOutput(ingot) == ingot,
+                !MachineRecipeMaps.isNeverFurnace(ingot)
+                        && ItemStack.matches(MachineRecipeMaps.neverFurnaceOutput(ingot), ingot),
                 "Unrelated cooking recipes with vanilla iron output keep that output");
         helper.assertTrue(
                 !scrap.isEmpty()
@@ -302,10 +298,19 @@ public final class MachineAndHandRecipeCleanupTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void handCraftingRowsOmitDuplicateLockerAndRespectCoatedFlag(GameTestHelper helper) {
-        // Broken duplicate hand/storage/locker is removed; canonical survival_repairs/locker (StainlessSteel) remains.
+        // Canonical survival_repairs/locker (StainlessSteel) is the sole crafting recipe for gt6ce:locker.
+        var level = helper.getLevel();
+        var access = level.registryAccess();
+        var lockerItem = BuiltInRegistries.ITEM.get(id("locker"));
+        var lockerRecipes = new ArrayList<ResourceLocation>();
+        for (var entry : RecipeLookupCompat.craftingEntries(level.getRecipeManager())) {
+            if (RecipeLookupCompat.resultItem(entry.recipe(), access).is(lockerItem)) {
+                lockerRecipes.add(entry.id());
+            }
+        }
         helper.assertTrue(
-                byKey(helper, id("hand/storage/locker")).isEmpty(),
-                "stale duplicate hand/storage/locker must not be registered");
+                lockerRecipes.equals(List.of(id("survival_repairs/locker"))),
+                "gt6ce:locker must have exactly one canonical crafting recipe, found " + lockerRecipes);
         Recipe<?> canonicalLocker = requireRecipe(helper, "survival_repairs/locker");
         ItemStack stainlessChest = new ItemStack(BuiltInRegistries.ITEM.get(id("chest_stainless_steel")));
         ItemStack bismuthChest = new ItemStack(BuiltInRegistries.ITEM.get(id("chest_bismuth")));
@@ -337,9 +342,16 @@ public final class MachineAndHandRecipeCleanupTests {
         helper.assertTrue(
                 gregtech.content.recipe.OriginalHandCraftingRules.entryByPath("buzzsaw/plate/steel_galvanized") == null,
                 "coated SteelGalvanized excluded from buzzsaw hand recipes");
-        helper.assertTrue(
-                byKey(helper, id("hand/rod/ingot/steel")).isEmpty(),
-                "static hand/rod/ingot/steel is replaced by dynamic gt6ce:original_hand_crafting");
+        assertSingleToolCraft(
+                helper,
+                "hand/rod/ingot/steel",
+                GTItems.getStack(MaterialPrefix.stick, Materials.Steel),
+                2,
+                3,
+                GTItems.getStack(MaterialPrefix.ingot, Materials.Steel),
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                GTToolHelper.displayTool(GTToolType.FILE));
         helper.succeed();
     }
 

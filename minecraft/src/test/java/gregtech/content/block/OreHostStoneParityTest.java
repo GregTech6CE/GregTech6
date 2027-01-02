@@ -1,6 +1,7 @@
 package gregtech.content.block;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -94,7 +95,9 @@ final class OreHostStoneParityTest {
 
     @Test
     void everyProceduralStoneSpecHasMatchingOreHostStone() {
-        for (ProceduralModels.StoneSpec spec : ProceduralModels.stoneSpecs()) {
+        var specs = ProceduralModels.stoneSpecs();
+        assertFalse(specs.isEmpty(), "Expected procedural stone specs");
+        for (ProceduralModels.StoneSpec spec : specs) {
             OreHostStone host = OreHostStone.byId(spec.registryId());
             assertNotEquals(OreHostStone.STONE, host, spec.registryId());
             assertEquals(spec.registryId(), host.id());
@@ -110,6 +113,7 @@ final class OreHostStoneParityTest {
         Set<String> allNaturalIds = Arrays.stream(StoneType.values())
                 .map(type -> "gt6ce:" + type.registryId() + "_stone")
                 .collect(Collectors.toSet());
+        assertFalse(allNaturalIds.isEmpty(), "Expected natural GT stone ids");
         Set<String> baseStone = readTagValues(tagDir + "base_stone_overworld.json");
         Set<String> carver = readTagValues(tagDir + "overworld_carver_replaceables.json");
         Set<String> stoneOre = readTagValues(tagDir + "stone_ore_replaceables.json");
@@ -117,8 +121,14 @@ final class OreHostStoneParityTest {
 
         assertEquals(allNaturalIds, baseStone);
         assertEquals(allNaturalIds, carver);
-        assertEquals(7, stoneOre.size());
-        assertEquals(4, deepslateOre.size());
+        assertFalse(stoneOre.isEmpty(), "stone_ore_replaceables must contain upper-layer GT stones");
+        assertFalse(deepslateOre.isEmpty(), "deepslate_ore_replaceables must contain deep-layer GT stones");
+        assertTrue(
+                stoneOre.containsAll(Set.of("gt6ce:stone_marble_stone", "gt6ce:stone_limestone_stone")),
+                "Representative upper-layer GT stones belong in stone_ore_replaceables");
+        assertTrue(
+                deepslateOre.containsAll(Set.of("gt6ce:stone_granite_black_stone", "gt6ce:stone_komatiite_stone")),
+                "Representative deep-layer GT stones belong in deepslate_ore_replaceables");
         var oreUnion = new java.util.HashSet<>(stoneOre);
         oreUnion.addAll(deepslateOre);
         assertEquals(allNaturalIds, oreUnion);

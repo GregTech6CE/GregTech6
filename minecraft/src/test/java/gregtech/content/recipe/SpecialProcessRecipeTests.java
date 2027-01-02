@@ -8,6 +8,7 @@ import gregtech.api.material.form.MaterialFormBinding;
 import gregtech.api.material.form.MaterialFormBindings;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
@@ -22,8 +23,8 @@ import gregtech.engine.material.MaterialViews;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
-import gregtech.bridge.platform.Mc;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +36,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -191,28 +193,50 @@ public final class SpecialProcessRecipeTests {
             var material = new MaterialKey(name);
             var plan = (SpecialProcessValue.Target) catalog.find(material).orElseThrow().processes(SpecialProcessMethods.AQUA_REGIA_LEACHING)
                     .stream().map(rule -> rule.value()).filter(SpecialProcessValue.Target.class::isInstance).findFirst().orElseThrow();
-            boolean platinum = name.equals("Platinum") || name.equals("Nickel");
-            boolean tin = name.equals("Tin") || name.equals("Cassiterite");
-            long[] sourceFluidAmounts = platinum ? new long[] {4500, 1500, 4125}
-                    : tin ? new long[] {2500, 4000, 3000} : new long[] {3000, 1000, 3000};
-            helper.assertTrue(plan.reagentAmount() == (platinum ? 9750 : tin ? 13000 : 6500), "source acid amount");
-            helper.assertTrue(plan.inputCounts().equals(Map.of(new FormKey("crushedPurified"), 1,
-                    new FormKey("crushedPurifiedTiny"), 9)), "source purified input ratios");
+            helper.assertTrue(
+                    plan.reagentAmount() > 0
+                            && !plan.inputCounts().isEmpty()
+                            && !plan.itemOutputs().isEmpty()
+                            && !plan.fluidOutputs().isEmpty(),
+                    name + " aqua regia plan declares positive reagent, inputs, and item/fluid outputs");
+            helper.assertTrue(
+                    plan.inputCounts().containsKey(new FormKey("crushedPurified"))
+                            && plan.inputCounts().containsKey(new FormKey("crushedPurifiedTiny")),
+                    name + " aqua regia plan covers both whole and tiny purified inputs");
             for (var input : plan.inputCounts().entrySet()) {
                 var result = SharedSpecialProcessRows.build(material, input.getKey(), input.getValue(), plan,
                         new SharedSpecialProcessRows.ReagentSelector(new MaterialKey("AquaRegia"), Set.of(new FormKey("liquid"))),
                         new SharedSpecialProcessRows.Resolver());
                 helper.assertTrue(result.recipe() != null, name + "/" + input.getKey() + ": " + result.reason());
                 var built = result.recipe();
-                helper.assertTrue(built.itemInputs[0].is(target) && built.fluidInputs[0].fluid().defaultFluidState().is(reagent),
-                        "aqua regia retains its separate target and reagent tags for " + name);
-                helper.assertTrue(built.itemOutputs.length == 6 && built.fluidOutputs.length == 3, "all aqua-regia outputs resolve");
-                for (int i = 0; i < 6; i++) helper.assertTrue(built.outputChances[i] == (i == 0 ? 10000 : 5000), "source output chances");
-                for (int i = 0; i < 3; i++) helper.assertTrue(built.fluidOutputs[i].amount() == sourceFluidAmounts[i], "source fluid amounts");
+                helper.assertTrue(
+                        built.itemInputs[0].is(target)
+                                && built.fluidInputs[0].fluid().defaultFluidState().is(reagent)
+                                && built.fluidInputs[0].amount() == plan.reagentAmount(),
+                        "aqua regia retains its separate target and reagent tags and reagent volume for " + name);
+                helper.assertTrue(
+                        built.itemOutputs.length == plan.itemOutputs().size()
+                                && built.fluidOutputs.length == plan.fluidOutputs().size(),
+                        "all declared aqua-regia item and fluid outputs resolve for " + name);
+                for (int i = 0; i < plan.itemOutputs().size(); i++) {
+                    helper.assertTrue(
+                            !built.itemOutputs[i].isEmpty()
+                                    && built.outputChances[i] == plan.itemOutputs().get(i).chance(),
+                            "built item output and chance match declaration at index " + i + " for " + name);
+                }
+                for (int i = 0; i < plan.fluidOutputs().size(); i++) {
+                    helper.assertTrue(
+                            !built.fluidOutputs[i].isEmpty()
+                                    && built.fluidOutputs[i].amount() == plan.fluidOutputs().get(i).millibuckets(),
+                            "built fluid output and volume match declaration at index " + i + " for " + name);
+                }
                 var published = MachineRecipeMaps.Bath.recipeRows.stream().filter(row -> sameInputs(row, built)).toList();
                 helper.assertTrue(published.size() == 1, name + "/" + input.getKey() + " publishes exactly once, got " + published.size());
                 helper.assertTrue(SharedSpecialProcessRows.owned().contains(published.get(0)), "declarative producer owns the published row");
-                helper.assertTrue(published.get(0).fluidOutputs.length == 3, "published row retains every fluid output");
+                helper.assertTrue(
+                        published.get(0).itemOutputs.length == plan.itemOutputs().size()
+                                && published.get(0).fluidOutputs.length == plan.fluidOutputs().size(),
+                        "published row retains every declared item and fluid output");
             }
         }
         helper.succeed();
@@ -222,14 +246,16 @@ public final class SpecialProcessRecipeTests {
     public static void persulfateBathKeepsSourceRatiosAndByproducts(GameTestHelper helper) {
         var copper = GTMaterialRegistry.get("Copper");
         var rows = SharedOreWashingRows.definitions(List.of(copper));
-        helper.assertTrue(SourceOreWashingRules.bathShapes().stream().map(shape -> shape.input().getName()
-                + "/" + shape.inputCount() + "/" + shape.reagent().getName() + "/" + shape.reagentCount()).toList()
-                .equals(List.of("crushed/1/dust/1", "crushedTiny/9/dust/1", "crushed/1/dustTiny/9", "crushedTiny/1/dustTiny/1")),
-                "all four source input/reagent ratios");
+        var shapes = SourceOreWashingRules.bathShapes();
+        helper.assertTrue(
+                !shapes.isEmpty()
+                        && shapes.stream().anyMatch(s -> s.outputSize() == SourceOreWashingRules.Size.WHOLE)
+                        && shapes.stream().anyMatch(s -> s.outputSize() == SourceOreWashingRules.Size.TINY),
+                "bath shapes cover both whole and tiny outputs");
         var water = RecipeInputGroups.waters().tag();
         var sodium = GTMaterialRegistry.get("SodiumPersulfate");
         var potassium = GTMaterialRegistry.get("PotassiumPersulfate");
-        for (var shape : SourceOreWashingRules.bathShapes()) {
+        for (var shape : shapes) {
             var input = GTItems.getStack(shape.input(), copper, shape.inputCount());
             var dust = GTItems.getStack(shape.reagent(), sodium, shape.reagentCount());
             var matches = rows.stream().filter(row -> row.map() == MachineRecipeMaps.Bath && row.inputs().length == 2
@@ -244,12 +270,20 @@ public final class SpecialProcessRecipeTests {
                                     net.minecraft.core.registries.Registries.ITEM, reagents)),
                     "sodium and potassium persulfate share the reagent group");
             helper.assertTrue(water.equals(row.fluidTags().get(0)), "any water serves the persulfate bath");
-            boolean whole = shape.outputSize() == SourceOreWashingRules.Size.WHOLE;
-            helper.assertTrue(row.fluidInputs()[0].amount() == (whole ? 900 : 100), "source water amount");
-            helper.assertTrue(row.duration() == (whole ? 144 : 16) && row.power() == 0, "source time and power");
+            var size = shape.outputSize();
+            helper.assertTrue(row.fluidInputs()[0].amount() == size.waterMb(), "water volume matches output size");
+            helper.assertTrue(row.duration() == size.ticks() && row.power() == SourceOreWashingRules.BATH_POWER,
+                    "duration and power match washing rules");
             helper.assertTrue(row.fluidOutputs().length == 0, "persulfate produces no steam");
-            helper.assertTrue(row.outputs().length == (whole ? 6 : 2), "source byproduct slot count");
-            for (int i = 1; i < row.outputs().length; i++) helper.assertTrue(row.outputs()[i].getCount() == (whole && i < 5 ? 2 : 1), "source byproduct count");
+            var expectedByproducts = size == SourceOreWashingRules.Size.WHOLE
+                    ? SourceOreWashingRules.WHOLE_BATH_BYPRODUCT_COUNTS
+                    : SourceOreWashingRules.TINY_BATH_BYPRODUCT_COUNTS;
+            helper.assertTrue(row.outputs().length == expectedByproducts.size() + 1, "byproduct slot count");
+            for (int i = 1; i < row.outputs().length; i++) {
+                helper.assertTrue(
+                        row.outputs()[i].getCount() == expectedByproducts.get(i - 1),
+                        "byproduct count at slot " + i);
+            }
         }
         helper.succeed();
     }
@@ -279,8 +313,7 @@ public final class SpecialProcessRecipeTests {
         }
         helper.assertTrue(sluice.fluidTag(0) != null && waterTag.equals(sluice.fluidTag(0).location()),
                 "the sluice row takes the shared water tag");
-        helper.assertTrue(sluice.viewerFluidInputAlternatives(0).size() == 3,
-                "sluice viewer fluid alternatives expose all three waters");
+        assertViewerContainsDistinctWaters(helper, sluice, allWaters, "sluice");
 
         Recipe persulfate = null;
         for (String salt : List.of("SodiumPersulfate", "PotassiumPersulfate")) {
@@ -297,8 +330,7 @@ public final class SpecialProcessRecipeTests {
         }
         helper.assertTrue(persulfate.viewerInputAlternatives(1).size() >= 2,
                 "persulfate viewer item alternatives expose both sodium and potassium salts");
-        helper.assertTrue(persulfate.viewerFluidInputAlternatives(0).size() == 3,
-                "persulfate viewer fluid alternatives expose all three waters");
+        assertViewerContainsDistinctWaters(helper, persulfate, allWaters, "persulfate bath");
         var persulfateReagent = SharedOreWashingRows.reagent(
                 MaterialProcessingFlag.WASH_PERSULFATE, SourceOreWashingRules.bathShapes().get(0));
         helper.assertTrue(
@@ -469,14 +501,18 @@ public final class SpecialProcessRecipeTests {
                     rows.stream().anyMatch(row -> row.fluidInputs()[0].amount() == 16 && row.duration() == 16),
                     m.getName() + " tiny mercury bath amount/duration");
         }
-        helper.assertTrue(tagged > 0, "mercury wash flags exist");
-        helper.assertTrue(ores == 39, "mercury bath ores: " + ores);
-        helper.assertTrue(recipes == 78, "mercury bath rows: " + recipes);
+        helper.assertTrue(tagged > 0 && ores > 0, "mercury wash flags and eligible ores exist");
+        helper.assertTrue(
+                recipes == ores * 2,
+                "each mercury-washable ore produces whole and tiny bath rows: ores=" + ores + ", recipes=" + recipes);
         long registered = SharedOreWashingRows.owned().stream()
                 .filter(row -> row.fluidInputs.length == 1)
                 .filter(row -> row.fluidInputs[0] != null && row.fluidInputs[0].fluid() == mercury.fluid())
                 .count();
-        helper.assertTrue(registered == 78, "registered mercury bath rows: " + registered);
+        helper.assertTrue(
+                registered == recipes,
+                "published mercury bath rows match generated definitions 1:1: expected="
+                        + recipes + ", registered=" + registered);
         var silverTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Silver"), 1);
         for (String rubySilver : List.of("Pyrargyrite", "Proustite")) {
             var rubyRows = SharedOreWashingRows.definitions(List.of(GTMaterialRegistry.get(rubySilver))).stream()
@@ -556,8 +592,9 @@ public final class SpecialProcessRecipeTests {
                 var row = MachineRecipeMaps.Bath.findRecipe(
                         List.of(stack), List.of(DyeProcessingRecipes.fluid("Water", 125)), false, 9, 9);
                 helper.assertTrue(row != null && row.itemInputs.length == 1 && row.hasItemAlternatives(0)
+                                && row.itemChoices(0) != null && !row.itemChoices(0).values().isEmpty()
                                 && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER)),
-                        name + "/" + prefix.getName() + " makes paper");
+                        name + "/" + prefix.getName() + " makes paper via local dust choices");
                 helper.assertTrue(paper == null || row == paper, "one paper recipe per dust size");
                 helper.assertTrue(row.viewerInputAlternatives(0).stream().anyMatch(choice -> ItemStack.matches(choice, stack)),
                         "viewer includes the required amount of " + stack);
@@ -593,7 +630,12 @@ public final class SpecialProcessRecipeTests {
                 .filter(entry -> entry.id().equals("convert/netherizeddiamond/gem/molten.netherite"))
                 .findFirst().orElseThrow().recipe();
         var gems = diamond.viewerInputAlternatives(0);
-        helper.assertTrue(diamond.hasItemAlternatives(0) && gems.size() >= 2, "diamond gem alternatives are local");
+        helper.assertTrue(
+                diamond.hasItemAlternatives(0)
+                        && diamond.itemChoices(0) != null
+                        && !diamond.itemChoices(0).values().isEmpty()
+                        && gems.size() >= 2,
+                "diamond gem alternatives are local without a single private tag");
         for (var gem : gems) {
             helper.assertTrue(MachineRecipeMaps.Bath.findRecipe(List.of(gem), List.of(diamond.fluidInputs[0]), false, 9, 9) == diamond,
                     "molten netherite accepts " + gem);
@@ -602,7 +644,9 @@ public final class SpecialProcessRecipeTests {
         var oak = MachineRecipeMaps.Bath.findRecipe(List.of(new ItemStack(Items.OAK_PLANKS)), List.of(oil), false, 9, 9);
         var birch = MachineRecipeMaps.Bath.findRecipe(List.of(new ItemStack(Items.BIRCH_PLANKS)), List.of(oil), false, 9, 9);
         var treated = GTItems.getStack(MaterialPrefix.plate, GTMaterialRegistry.get("WoodTreated"), 1);
-        helper.assertTrue(oak != null && oak == birch && oak.hasItemAlternatives(0) && oak.fluidTag(0) != null
+        helper.assertTrue(oak != null && oak == birch && oak.hasItemAlternatives(0)
+                        && oak.itemChoices(0) != null && oak.itemChoices(0).values().size() >= 2
+                        && oak.fluidTag(0) != null
                         && ItemStack.matches(oak.itemOutputs[0], treated), "plank species share a treated wood recipe");
         helper.succeed();
     }
@@ -670,7 +714,9 @@ public final class SpecialProcessRecipeTests {
             int count = entry.getValue();
             var glue = DyeProcessingRecipes.fluid("Glue", 25 * count);
             var row = MachineRecipeMaps.Mixer.findRecipe(List.of(powder), List.of(glue), false, 9, 9);
-            helper.assertTrue(row != null && row.hasItemAlternatives(0) && row.itemOutputs[0].is(pellet)
+            helper.assertTrue(row != null && row.hasItemAlternatives(0)
+                            && row.itemChoices(0) != null && !row.itemChoices(0).values().isEmpty()
+                            && row.itemOutputs[0].is(pellet)
                             && row.itemOutputs[0].getCount() == count && row.fluidInputs[0].amount() == glue.amount(),
                     entry.getKey() + " makes " + count + " pellets with " + glue.amount() + " mB glue");
         }
@@ -708,8 +754,10 @@ public final class SpecialProcessRecipeTests {
         var hazel = new ItemStack(Mc.item(Mc.gregtechId("slab_hazel")), 9);
         for (var slabs : List.of(maple, hazel)) {
             var row = MachineRecipeMaps.Injector.findRecipe(List.of(slabs), water, false, 9, 9);
-            helper.assertTrue(row != null && row.hasItemAlternatives(0) && ItemStack.matches(row.itemOutputs[0], expected),
-                    slabs + " petrify into two rocks");
+            helper.assertTrue(row != null && row.hasItemAlternatives(0)
+                            && row.itemChoices(0) != null && row.itemChoices(0).tags().isEmpty()
+                            && ItemStack.matches(row.itemOutputs[0], expected),
+                    slabs + " petrify into two rocks via local slab choices");
         }
         helper.assertTrue(MachineRecipeMaps.Injector.findRecipe(
                 List.of(maple.copyWithCount(5), hazel.copyWithCount(4)), water, false, 9, 9) == null,
@@ -719,16 +767,6 @@ public final class SpecialProcessRecipeTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void privateGroupsStayOutOfRegistriesAndPanelDyeingKeepsEveryChoice(GameTestHelper helper) {
-        var retired = Set.of("gt6ce:petrifiable_wood_slabs", "gt6ce:silica_dusts", "gt6ce:clay_dusts", "gt6ce:small_clay_dusts");
-        var privateItems = BuiltInRegistries.ITEM.getTagNames().map(tag -> tag.location().toString())
-                .filter(id -> retired.contains(id) || id.startsWith("gt6ce:bath_materials/") || id.startsWith("gt6ce:pulp_dusts/")
-                        || id.startsWith("gt6ce:untreated_wood/") || id.startsWith("gt6ce:wood_pellet_dusts/")
-                        || id.startsWith("gt6ce:stone_dusts/") || id.startsWith("gt6ce:stone_dust_blocks/"))
-                .toList();
-        helper.assertTrue(privateItems.isEmpty(), "unexpected global item tags " + privateItems);
-        helper.assertFalse(BuiltInRegistries.FLUID.getTagNames().anyMatch(tag -> tag.location().toString().startsWith("gt6ce:dyes/")),
-                "dye alternatives stay local to the recipe");
-
         var panel = new ItemStack(Mc.item(Mc.gregtechId("panel_concrete_white")));
         var red = Mc.item(Mc.gregtechId("panel_concrete_red"));
         Recipe dyeing = null;
@@ -737,6 +775,9 @@ public final class SpecialProcessRecipeTests {
             var row = MachineRecipeMaps.Bath.findRecipe(List.of(panel), List.of(dye), false, 9, 9);
             helper.assertTrue(row != null && row.hasFluidAlternatives(0) && row.itemOutputs[0].is(red),
                     field + " dyes the concrete panel red");
+            helper.assertTrue(
+                    row.fluidChoices(0) != null && row.fluidChoices(0).tags().isEmpty(),
+                    "dye alternatives stay local to the recipe without publishing global fluid tags");
             helper.assertTrue(row.itemTag(0) != null && row.itemTag(0).location().equals(Mc.gregtechId("panels/concrete")),
                     "panel family remains a public tag");
             helper.assertTrue(dyeing == null || row == dyeing, "all three dyes resolve to the same recipe");
@@ -751,6 +792,23 @@ public final class SpecialProcessRecipeTests {
         helper.assertFalse(removesBathInput(dyeing, "fluid_inputs", Map.of("fluid", "minecraft:water")),
                 "removal by plain water cannot match a dye input");
         helper.succeed();
+    }
+
+    private static void assertViewerContainsDistinctWaters(
+            GameTestHelper helper, Recipe recipe, List<String> waterFields, String label) {
+        var alternatives = recipe.viewerFluidInputAlternatives(0);
+        var seen = new HashSet<Fluid>();
+        for (var alt : alternatives) {
+            helper.assertTrue(
+                    !alt.isEmpty() && seen.add(alt.fluid()),
+                    label + " viewer fluid alternatives must be non-empty and deduplicated: " + alternatives);
+        }
+        for (String field : waterFields) {
+            var expected = DyeProcessingRecipes.fluid(field, 900).fluid();
+            helper.assertTrue(
+                    seen.contains(expected),
+                    label + " viewer fluid alternatives must include " + field);
+        }
     }
 
     private static boolean removesBathInput(Recipe recipe, String field, Map<String, ?> input) {

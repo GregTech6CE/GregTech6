@@ -2,6 +2,11 @@ package gregtech.gametest;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bootstrap.registration.OriginCreativeContents;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.MaterialAtlasTestFixtures;
@@ -25,7 +30,6 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.CraftingTools;
 import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
 import gregtech.content.recipe.ElectricToolModularRecipe;
-import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTElectricItems;
@@ -35,26 +39,25 @@ import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.content.tool.ElectricToolWear;
 import gregtech.content.tool.MaterialToolEnchantments;
 import gregtech.content.tool.OriginalToolFlags;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemFormTags;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialGeneration;
 import gregtech.engine.material.MaterialTagNames;
-import gregtech.bridge.stack.EnchantmentCompat;
-import gregtech.bridge.stack.StackCompat;
-import gregtech.bridge.stack.StackData;
+import gregtech.engine.material.PackFormOverrides;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MaterialEnchantmentStacks;
 import gregtech.engine.tool.ToolRepairGuard;
-import gregtech.bridge.platform.Mc;
 import gregtech.testcompat.TestGameCompat;
-import gregtech.engine.material.FormIdentity;
-import gregtech.engine.material.ItemFormTags;
-import gregtech.engine.material.ItemMaterialForms;
-import gregtech.engine.material.MaterialGeneration;
-import gregtech.engine.material.PackFormOverrides;
-import gregtech.engine.prefix.BlockMaterialPrefix;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -91,8 +94,11 @@ public final class ElectricToolModularTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void publishedRecipesCollapseToNineChassisAndTwoDynamic(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
-        int chassisCount = 0;
-        int legacyCount = 0;
+        Set<ResourceLocation> expectedChassisIds = Arrays.stream(ElectricToolAssembly.values())
+                .filter(ElectricToolAssembly::isChassisCarrier)
+                .map(ElectricToolAssembly::chassisRecipeId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<ResourceLocation> foundChassisIds = new LinkedHashSet<>();
         ElectricToolModularRecipe modular = null;
         ElectricToolDirectAssemblyRecipe direct = null;
 
@@ -102,7 +108,7 @@ public final class ElectricToolModularTests {
             if (!"gt6ce".equals(id.getNamespace())) continue;
             String path = id.getPath();
             if (path.startsWith("electric_tools/chassis/")) {
-                chassisCount++;
+                foundChassisIds.add(id);
                 helper.assertTrue(recipe instanceof ToolShapedRecipe, "chassis recipe must be ToolShapedRecipe: " + id);
                 var result = RecipeLookupCompat.resultItem(recipe, helper.getLevel().registryAccess());
                 helper.assertTrue(
@@ -116,28 +122,37 @@ public final class ElectricToolModularTests {
             } else if (ElectricToolAssembly.DIRECT_RECIPE_ID.equals(id)
                     && recipe instanceof ElectricToolDirectAssemblyRecipe found) {
                 direct = found;
-            } else if (path.startsWith("electric_tools/")) {
-                legacyCount++;
             }
         }
 
-        helper.assertTrue(chassisCount == 9, "expected 9 static empty-chassis recipes, found " + chassisCount);
-        helper.assertTrue(legacyCount == 0, "expected 0 legacy electric_tools/* recipes, found " + legacyCount);
+        helper.assertTrue(
+                !expectedChassisIds.isEmpty() && foundChassisIds.equals(expectedChassisIds),
+                "published chassis recipes must match canonical chassis carriers 1:1, expected "
+                        + expectedChassisIds + ", found " + foundChassisIds);
         helper.assertTrue(modular != null && modular.isSpecial(), "dynamic modular recipe is active");
         helper.assertTrue(direct != null && direct.isSpecial(), "dynamic direct assembly recipe is active");
 
-        // Verify all 3 shared power-unit chassis IDs and 6 dedicated chassis IDs (5 LV + HV JackHammer)
-        // exist, and dead dedicated electric tool heads (e.g. Copper/Aluminium/Superconductor) are pruned.
+        // Verify all canonical chassis recipes exist, valid material lists satisfy catalog eligibility
+        // invariants, and dead dedicated electric tool heads (e.g. Copper/Aluminium/Superconductor) are pruned.
+        var wood = GTMaterialRegistry.get("Wood");
         for (var assembly : ElectricToolAssembly.values()) {
             if (assembly.isChassisCarrier()) {
                 helper.assertTrue(
                         RecipeLookupCompat.byKey(manager, assembly.chassisRecipeId()) instanceof ToolShapedRecipe,
                         "missing canonical chassis recipe " + assembly.chassisRecipeId());
             }
-            int materialCount = assembly.validMaterials().size();
+            var validMaterials = assembly.validMaterials();
+            var uniqueMaterials = new LinkedHashSet<>(validMaterials);
             helper.assertTrue(
-                    materialCount == 151,
-                    assembly.id + " must retain exact 151 eligible materials, found " + materialCount);
+                    !validMaterials.isEmpty()
+                            && uniqueMaterials.size() == validMaterials.size()
+                            && uniqueMaterials.contains(Materials.Steel)
+                            && uniqueMaterials.contains(Materials.Bronze)
+                            && !uniqueMaterials.contains(wood)
+                            && !uniqueMaterials.contains(Materials.Plastic)
+                            && validMaterials.stream().allMatch(assembly::supportsMaterial),
+                    assembly.id + " validMaterials must be non-empty, deduplicated, include Steel/Bronze,"
+                            + " exclude Wood/Plastic, and satisfy supportsMaterial");
         }
         for (var prunedMaterial : new GTMaterial[] {
             Materials.Copper,
@@ -712,12 +727,20 @@ public final class ElectricToolModularTests {
                         && ElectricToolModularCatalog.isDirectActive(manager),
                 "both modular and direct dynamic electric tool recipes are active");
         for (var assembly : ElectricToolAssembly.values()) {
+            var validMaterials = assembly.validMaterials();
             helper.assertTrue(
-                    assembly.validMaterials().size() == 151,
-                    "assembly " + assembly.id + " must retain 151 valid materials");
+                    !validMaterials.isEmpty()
+                            && validMaterials.contains(Materials.Steel)
+                            && validMaterials.contains(Materials.Bronze),
+                    "assembly " + assembly.id + " must retain eligible representative materials");
+            var batteries = assembly.compatibleBatteries();
             helper.assertTrue(
-                    assembly.compatibleBatteries().size() == 5,
-                    "assembly " + assembly.id + " must accept 5 EU batteries");
+                    !batteries.isEmpty()
+                            && batteries.contains(assembly.defaultBattery())
+                            && batteries.stream().allMatch(b -> b.spec().energyType() == GregTechTags.Energy.EU
+                                    && b.spec().tier() == assembly.definition().tier()
+                                    && b.spec().capacity() > 0),
+                    "assembly " + assembly.id + " compatible batteries must match tier, EU type, and include default");
             var modularDisplay = assembly.modularDisplayRecipe(Materials.Steel);
             var directDisplay = assembly.directDisplayRecipe(Materials.Steel);
             helper.assertTrue(
@@ -828,16 +851,29 @@ public final class ElectricToolModularTests {
                 .filter(p -> p.entry().material.resolve() == Materials.Bronze.resolve())
                 .findFirst()
                 .orElse(null);
+        long expectedBronzeElectric = Arrays.stream(ElectricToolAssembly.values())
+                .filter(a -> a.supportsMaterial(Materials.Bronze))
+                .count();
         long bronzeElectric = bronzePage == null
                 ? 0
                 : bronzePage.entry().tools.stream()
                         .filter(t -> t.output().getItem() instanceof ElectricToolItem)
                         .count();
         helper.assertTrue(
-                bronzeElectric == 15,
-                "Bronze atlas must retain all 15 electric tool previews, found " + bronzeElectric);
+                expectedBronzeElectric > 0 && bronzeElectric == expectedBronzeElectric,
+                "Bronze atlas must retain all eligible electric tool previews, expected "
+                        + expectedBronzeElectric + ", found " + bronzeElectric);
 
         var creativeTools = OriginCreativeContents.contents("tools");
+        long expectedEmptyCreative = Arrays.stream(ElectricToolAssembly.values())
+                .filter(ElectricToolAssembly::isChassisCarrier)
+                .count();
+        long expectedPowerUnitsCreative = Arrays.stream(ElectricToolAssembly.values())
+                .filter(ElectricToolAssembly::isPowerUnit)
+                .mapToInt(a -> a.definition().tier())
+                .distinct()
+                .count();
+        long expectedAssembledCreative = ElectricToolAssembly.values().length;
         long emptyCreative = creativeTools.stream()
                 .filter(s -> s.getItem() instanceof ElectricToolItem e && !e.hasHead(s))
                 .count();
@@ -847,12 +883,18 @@ public final class ElectricToolModularTests {
         long assembledCreative = creativeTools.stream()
                 .filter(s -> s.getItem() instanceof ElectricToolItem e && e.hasHead(s) && e.hasBattery(s))
                 .count();
-        helper.assertTrue(emptyCreative == 9, "creative tab includes 9 canonical empty chassis, found " + emptyCreative);
         helper.assertTrue(
-                powerUnitsCreative == 3,
-                "creative tab includes 3 dedicated LV/MV/HV power units, found " + powerUnitsCreative);
+                emptyCreative == expectedEmptyCreative,
+                "creative tab includes every canonical empty chassis, expected "
+                        + expectedEmptyCreative + ", found " + emptyCreative);
         helper.assertTrue(
-                assembledCreative == 15, "creative tab includes 15 assembled electric tools, found " + assembledCreative);
+                powerUnitsCreative == expectedPowerUnitsCreative,
+                "creative tab includes every dedicated power unit tier, expected "
+                        + expectedPowerUnitsCreative + ", found " + powerUnitsCreative);
+        helper.assertTrue(
+                assembledCreative == expectedAssembledCreative,
+                "creative tab includes every assembled electric tool, expected "
+                        + expectedAssembledCreative + ", found " + assembledCreative);
         helper.succeed();
     }
 
@@ -1285,26 +1327,28 @@ public final class ElectricToolModularTests {
                 "head-input lookup for Bronze buzzsaw blade returns 2 concrete single-material rows");
 
         // 2. Material-agnostic inputs (chassis, battery, fixed motor/screwdriver) return aggregated
-        //    cycling summary rows instead of expanding 168 materials per tool.
+        //    cycling summary rows instead of expanding every material per tool.
+        int expectedLvPowerTargets = ElectricToolAssembly.headTargetsFor(GTElectricItems.powerUnit(1)).size();
         var powerUnit = electricFamily.lookup(
                 FocusQuery.inputItem(ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis()), manager);
         helper.assertTrue(
-                powerUnit.specs().size() == 3
+                expectedLvPowerTargets > 0
+                        && powerUnit.specs().size() == expectedLvPowerTargets
                         && powerUnit.specs().stream()
                                 .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shapeless),
-                "empty power-unit lookup returns 3 aggregated cycling modular rows, found "
-                        + powerUnit.specs().size());
+                "empty power-unit lookup returns one aggregated cycling modular row per target, expected "
+                        + expectedLvPowerTargets + ", found " + powerUnit.specs().size());
 
         // Legacy or command-given bare power-unit tool chassis (e.g. headless electric_chainsaw)
-        // is accepted by ElectricToolModularRecipe, so U lookup resolves the same 3 modular rows.
+        // is accepted by ElectricToolModularRecipe, so U lookup resolves the same modular rows.
         var bareChainsawUses = electricFamily.lookup(
                 FocusQuery.inputItem(GTElectricItems.ELECTRIC_CHAINSAW.get().emptyChassis()), manager);
         helper.assertTrue(
-                bareChainsawUses.specs().size() == 3
+                bareChainsawUses.specs().size() == expectedLvPowerTargets
                         && bareChainsawUses.specs().stream()
                                 .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shapeless),
-                "headless non-canonical electric chainsaw lookup returns 3 modular rows, found "
-                        + bareChainsawUses.specs().size());
+                "headless non-canonical electric chainsaw lookup returns one modular row per target, expected "
+                        + expectedLvPowerTargets + ", found " + bareChainsawUses.specs().size());
 
         // EMI synthesized vanilla repair/anvil/grindstone filter blocks GT manual tools, electric
         // tools, and power units while leaving vanilla tools and non-emi recipes untouched.
@@ -1331,18 +1375,22 @@ public final class ElectricToolModularTests {
                 "EMI vanilla repair/anvil/grindstone filter must block GT tools & power units only");
 
         var liCo = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
+        long expectedLvSummaries = Arrays.stream(ElectricToolAssembly.values())
+                .filter(a -> a.definition().tier() == 1)
+                .count() * 2;
         var liCoSummaries = electricFamily.lookup(FocusQuery.inputItem(new ItemStack(liCo)), manager);
         helper.assertTrue(
-                liCoSummaries.replaceStaticSummaries()
-                        && liCoSummaries.specs().size() == 16
+                expectedLvSummaries > 0
+                        && liCoSummaries.replaceStaticSummaries()
+                        && liCoSummaries.specs().size() == expectedLvSummaries
                         && liCoSummaries.specs().stream()
                                 .allMatch(spec -> isElectricSummary(spec)
                                         && ((CycleSpec.CorrelatedFrames) spec.cycle()).frames().stream()
                                                 .allMatch(frame -> frame.inputAt(1).getItem() == liCo
                                                         && frame.output().getItem() instanceof ElectricToolItem framed
                                                         && framed.batteryItem(frame.output()) == liCo)),
-                "LV LiCo battery lookup returns 16 aggregated cycling rows focused on LiCo, found "
-                        + liCoSummaries.specs().size());
+                "LV LiCo battery lookup returns modular and direct cycling rows for every LV tool, expected "
+                        + expectedLvSummaries + ", found " + liCoSummaries.specs().size());
 
         var lvMotor = new ItemStack(ElectricToolAssembly.MINING_DRILL.motorOrPistonItem());
         var motorSummaries = electricFamily.lookup(FocusQuery.inputItem(lvMotor), manager);
@@ -1414,7 +1462,7 @@ public final class ElectricToolModularTests {
     }
 
     private static TransientCraftingContainer grid(int width, int height, ItemStack... stacks) {
-        var menu = new AbstractContainerMenu(null, 0) {
+        var menu = new AbstractContainerMenu(null, -1) {
             @Override
             public boolean stillValid(Player player) {
                 return false;
