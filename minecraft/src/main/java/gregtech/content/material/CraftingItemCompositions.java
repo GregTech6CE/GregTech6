@@ -36,7 +36,9 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
@@ -66,6 +68,7 @@ public final class CraftingItemCompositions {
 
     private final Map<GTMaterial, GTMaterial> specificCommonMaterials = specificCommonMaterials();
     private final Map<GTMaterial, GTMaterial> broadCommonMaterials = broadCommonMaterials();
+    private final Function<Item, Optional<ItemComposition>> baseCompositions;
     private final Map<Item, Item> aliases = new HashMap<>();
     private final Set<Item> tracked = new LinkedHashSet<>();
     private final Set<Item> hasProduction = new LinkedHashSet<>();
@@ -74,32 +77,52 @@ public final class CraftingItemCompositions {
     private final Map<Item, ItemComposition> resolved = new HashMap<>();
     private final Map<Item, Map<GTMaterial, Long>> resolvedAmounts = new HashMap<>();
 
-    private CraftingItemCompositions() {}
+    private CraftingItemCompositions(Function<Item, Optional<ItemComposition>> baseCompositions) {
+        this.baseCompositions = baseCompositions;
+    }
 
     public static boolean tracks(Item item) {
         return RecipeCompositionItems.tracks(item);
     }
 
     public static void rebuild(RecipeManager manager, RegistryAccess access) {
-        var calculation = new CraftingItemCompositions();
+        var tracked = new LinkedHashSet<Item>();
+        var aliases = new HashMap<Item, Item>();
         for (var item : BuiltInRegistries.ITEM) {
             if (!tracks(item)) continue;
-            calculation.tracked.add(item);
+            tracked.add(item);
             var source = RecipeCompositionItems.compositionSource(item);
-            if (source != item) calculation.aliases.put(item, source);
+            if (source != item) aliases.put(item, source);
         }
+        ItemMaterialRegistry.publishRecipeCandidates(
+                derive(manager, access, tracked, aliases, ItemMaterialRegistry::baseBeforeRecipeGeneration));
+    }
+
+    static Map<Item, ItemComposition> derive(
+            RecipeManager manager,
+            RegistryAccess access,
+            Set<Item> trackedItems,
+            Map<Item, Item> aliases,
+            Function<Item, Optional<ItemComposition>> baseCompositions) {
+        var calculation = new CraftingItemCompositions(baseCompositions);
+        calculation.tracked.addAll(trackedItems);
+        calculation.aliases.putAll(aliases);
+        return calculation.compute(manager, access);
+    }
+
+    private Map<Item, ItemComposition> compute(RecipeManager manager, RegistryAccess access) {
         for (var entry : RecipeLookupCompat.entries(manager)) {
             var recipe = entry.recipe();
             var id = entry.id();
             if (recipe instanceof OriginalHandCraftingRecipe original) {
-                calculation.addOriginalHandCraftingTemplateRows(original);
+                addOriginalHandCraftingTemplateRows(original);
                 continue;
             }
             if (!(recipe instanceof CraftingRecipe
                     || recipe instanceof SmeltingRecipe
                     || recipe instanceof BlastingRecipe)) continue;
             var output = recipe.getResultItem(access);
-            if (!calculation.accepts(output)) continue;
+            if (!accepts(output)) continue;
             var path = id.getPath();
             // Spike conversions only change placement mode. Tape repacking supplies its own remaining-use calculation.
             if (recipe instanceof SpikeConversionRecipe
@@ -117,7 +140,7 @@ public final class CraftingItemCompositions {
                         || crafting.getClass() == ShapelessRecipe.class
                         || fixedKubeRecipe(crafting);
                 if (!fixed) {
-                    calculation.add(new Row(id.toString(), output, null, List.of(), false, false));
+                    add(new Row(id.toString(), output, null, List.of(), false, false));
                     continue;
                 }
                 var inputs = new ArrayList<List<ItemStack>>();
@@ -136,12 +159,12 @@ public final class CraftingItemCompositions {
                     inputs.add(choices);
                 }
                 if (inputs.stream().noneMatch(List::isEmpty))
-                    calculation.add(new Row(id.toString(), output, inputs, List.of(), tools, false));
+                    add(new Row(id.toString(), output, inputs, List.of(), tools, false));
             } else if (recipe instanceof SmeltingRecipe || recipe instanceof BlastingRecipe) {
                 var input = choices(
                         ((AbstractCookingRecipe) recipe).getIngredients().get(0));
                 if (!input.isEmpty())
-                    calculation.add(new Row(
+                    add(new Row(
                             id.toString(),
                             output,
                             List.of(input),
@@ -152,20 +175,20 @@ public final class CraftingItemCompositions {
         }
 
         for (var map : machineMaps()) {
-            for (var recipe : map.recipeRows) calculation.addMachineRow(map, recipe, false);
+            for (var recipe : map.recipeRows) addMachineRow(map, recipe, false);
         }
         // These firing rows are mirrored to the vanilla manager after the overlay.
         for (var recipe : MachineRecipeMaps.Furnace.recipeRows) {
             if (recipe.itemInputs.length == 1 && RecipeCompositionItems.isRawClay(recipe.itemInputs[0].getItem()))
-                calculation.addMachineRow(MachineRecipeMaps.Furnace, recipe, true);
+                addMachineRow(MachineRecipeMaps.Furnace, recipe, true);
         }
-        for (var routes : calculation.rows.values()) routes.sort(Comparator.comparing(Row::id));
-        for (var item : calculation.tracked) {
-            if (ItemMaterialRegistry.baseBeforeRecipeGeneration(item).isPresent()) continue;
-            if (calculation.rows.containsKey(item)
-                    || calculation.aliases.containsKey(item)
+        for (var routes : rows.values()) routes.sort(Comparator.comparing(Row::id));
+        for (var item : tracked) {
+            if (baseCompositions.apply(item).isPresent()) continue;
+            if (rows.containsKey(item)
+                    || aliases.containsKey(item)
                     || !RecipeCompositionItems.originalInputs(item).isEmpty()) {
-                calculation.hasProduction.add(item);
+                hasProduction.add(item);
             }
         }
         // Greatest fixed point over cyclic tags (e.g. reinforced chests in #forge:chests/wooden,
@@ -174,35 +197,35 @@ public final class CraftingItemCompositions {
         boolean changed = true;
         for (int round = 0; round < MAX_FIXED_POINT_ROUNDS && changed; round++) {
             changed = false;
-            for (var item : calculation.hasProduction) {
-                var next = calculation.evaluate(item);
+            for (var item : hasProduction) {
+                var next = evaluate(item);
                 if (next == null) continue;
                 var nextAmounts = amounts(next);
-                var prevAmounts = calculation.resolvedAmounts.get(item);
+                var prevAmounts = resolvedAmounts.get(item);
                 if (prevAmounts == null || !nextAmounts.equals(prevAmounts)) {
-                    calculation.resolved.put(item, next);
-                    calculation.resolvedAmounts.put(item, nextAmounts);
+                    resolved.put(item, next);
+                    resolvedAmounts.put(item, nextAmounts);
                     changed = true;
                 }
             }
         }
         if (changed) {
-            for (var item : calculation.hasProduction) {
-                var next = calculation.evaluate(item);
+            for (var item : hasProduction) {
+                var next = evaluate(item);
                 if (next == null) continue;
-                var prevAmounts = calculation.resolvedAmounts.get(item);
+                var prevAmounts = resolvedAmounts.get(item);
                 if (prevAmounts != null && !amounts(next).equals(prevAmounts)) {
-                    calculation.resolved.remove(item);
-                    calculation.resolvedAmounts.remove(item);
+                    resolved.remove(item);
+                    resolvedAmounts.remove(item);
                 }
             }
         }
         var candidates = new HashMap<Item, ItemComposition>();
-        for (var item : calculation.hasProduction) {
-            var data = calculation.resolved.get(item);
+        for (var item : hasProduction) {
+            var data = resolved.get(item);
             if (data != null && !data.components().isEmpty()) candidates.put(item, data);
         }
-        ItemMaterialRegistry.publishRecipeCandidates(candidates);
+        return candidates;
     }
 
     private static List<ItemStack> choices(Ingredient ingredient) {
@@ -420,7 +443,7 @@ public final class CraftingItemCompositions {
     }
 
     private ItemComposition baseOrResolved(Item item) {
-        var base = ItemMaterialRegistry.baseBeforeRecipeGeneration(item);
+        var base = baseCompositions.apply(item);
         if (base.isPresent()) return base.get();
         if (!hasProduction.contains(item)) return EMPTY_COMPOSITION;
         return resolved.get(item);
@@ -444,12 +467,11 @@ public final class CraftingItemCompositions {
         return false;
     }
 
-    private static GTMaterial materialDisplayTarget(Recipe.MaterialInputDisplay unit) {
+    private GTMaterial materialDisplayTarget(Recipe.MaterialInputDisplay unit) {
         if (unit.alternatives().isEmpty()) return null;
         GTMaterial target = null;
         for (var stack : unit.alternatives()) {
-            var data = ItemMaterialRegistry.baseBeforeRecipeGeneration(stack.getItem())
-                    .orElse(null);
+            var data = baseCompositions.apply(stack.getItem()).orElse(null);
             if (data == null || data.components().size() != 1) return null;
             var material = data.components().get(0).material().resolve();
             if (target == null) target = material;

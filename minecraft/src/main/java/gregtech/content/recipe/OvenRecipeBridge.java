@@ -7,6 +7,8 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.OreBlock;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.recipe.RecipeBuilder;
+import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -54,8 +56,12 @@ public final class OvenRecipeBridge {
     }
 
     static void mirror(RecipeManager manager, RegistryAccess access) {
+        mirror(manager, access, MachineRecipeMaps.Furnace, true);
+    }
+
+    static void mirror(RecipeManager manager, RegistryAccess access, RecipeMap furnace, boolean includeClayMolds) {
         List<RecipeLookupCompat.RecipeEntry> rewritten = new ArrayList<>();
-        var replacements = cookingReplacementInputs();
+        var replacements = cookingReplacementInputs(furnace);
         int mirrored = 0;
         int unsmelted = 0;
         int dropped = 0;
@@ -111,7 +117,7 @@ public final class OvenRecipeBridge {
                                 && seen.add(input.getItem())
                                 && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem())
                                         .isEmpty()
-                                && MachineRecipeMaps.replaceSmelting(input, scrap)) mirrored++;
+                                && replaceSmelting(furnace, input, scrap)) mirrored++;
                     }
                 }
                 continue;
@@ -130,12 +136,12 @@ public final class OvenRecipeBridge {
                             && !result.isEmpty()
                             && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem())
                                     .isEmpty()
-                            && MachineRecipeMaps.replaceSmelting(input, result)) mirrored++;
+                            && replaceSmelting(furnace, input, result)) mirrored++;
                 }
             }
         }
 
-        int fuelled = mirrorIntoFurnace(rewritten, access);
+        int fuelled = mirrorIntoFurnace(rewritten, access, furnace, includeClayMolds);
         RecipeLookupCompat.replaceUnique(manager, rewritten);
         LogUtils.getLogger()
                 .info(
@@ -156,8 +162,12 @@ public final class OvenRecipeBridge {
      *
      * @return how many recipes were added
      */
-    private static int mirrorIntoFurnace(List<RecipeLookupCompat.RecipeEntry> recipes, RegistryAccess access) {
-        preferMaterialRows(recipes);
+    private static int mirrorIntoFurnace(
+            List<RecipeLookupCompat.RecipeEntry> recipes,
+            RegistryAccess access,
+            RecipeMap furnace,
+            boolean includeClayMolds) {
+        preferMaterialRows(recipes, furnace);
         java.util.Set<Item> covered = new java.util.HashSet<>();
         for (var entry : recipes) {
             Recipe<?> recipe = entry.recipe();
@@ -167,7 +177,7 @@ public final class OvenRecipeBridge {
             }
         }
         int added = 0;
-        var ordered = new ArrayList<>(MachineRecipeMaps.Furnace.recipeRows);
+        var ordered = new ArrayList<>(furnace.recipeRows);
         ordered.sort(java.util.Comparator.comparing(
                         (gregtech.engine.recipe.Recipe row) -> sortKey(firstStack(row.itemInputs), access))
                 .thenComparing(row -> sortKey(firstStack(row.itemOutputs), access)));
@@ -194,8 +204,8 @@ public final class OvenRecipeBridge {
             ADDED_TO_VANILLA.add(input);
             added++;
         }
-        mirrorClayMoldBlasting(recipes);
-        mirrorMaterialCooking(recipes);
+        if (includeClayMolds) mirrorClayMoldBlasting(recipes);
+        mirrorMaterialCooking(recipes, furnace);
         return added;
     }
 
@@ -234,9 +244,9 @@ public final class OvenRecipeBridge {
     }
 
     /** RM.add_smelting overwrites the same source input; split mixed ingredients so unrelated choices survive. */
-    private static void preferMaterialRows(List<RecipeLookupCompat.RecipeEntry> recipes) {
+    private static void preferMaterialRows(List<RecipeLookupCompat.RecipeEntry> recipes, RecipeMap furnace) {
         var source = new java.util.HashSet<Item>();
-        for (var row : MachineRecipeMaps.Furnace.recipeRows) {
+        for (var row : furnace.recipeRows) {
             if (!row.enabled || row.hidden) continue;
             var input = firstStack(row.itemInputs);
             if (input.is(net.minecraft.world.item.Items.COBBLESTONE) || input.is(net.minecraft.world.item.Items.STONE))
@@ -307,7 +317,7 @@ public final class OvenRecipeBridge {
     }
 
     /** Source Listener_Furnace_Smelting sends food to smokers and other source materials to blast furnaces. */
-    private static void mirrorMaterialCooking(List<RecipeLookupCompat.RecipeEntry> recipes) {
+    private static void mirrorMaterialCooking(List<RecipeLookupCompat.RecipeEntry> recipes, RecipeMap furnace) {
         var smoked = new java.util.HashSet<Item>();
         var blasted = new java.util.HashSet<Item>();
         for (var entry : recipes) {
@@ -318,7 +328,7 @@ public final class OvenRecipeBridge {
                 for (var stack : ingredient.getItems()) covered.add(stack.getItem());
         }
         int added = 0;
-        for (var row : MachineRecipeMaps.Furnace.recipeRows) {
+        for (var row : furnace.recipeRows) {
             if (!row.enabled || row.hidden) continue;
             if (hasFluidInput(row)) continue; // the vanilla smoker/blast furnace has no fluid tank
             var input = firstStack(row.itemInputs);
@@ -466,15 +476,33 @@ public final class OvenRecipeBridge {
     }
 
     /** Rows imported during this pass must not displace later smelting or blasting recipes. */
-    private static Set<Item> cookingReplacementInputs() {
+    private static Set<Item> cookingReplacementInputs(RecipeMap furnace) {
         var inputs = new HashSet<Item>();
-        for (var row : MachineRecipeMaps.Furnace.recipeRows) {
+        for (var row : furnace.recipeRows) {
             if (!row.enabled || row.hidden || hasFluidInput(row)) continue;
             ItemStack candidate = firstStack(row.itemInputs);
             ItemStack output = firstStack(row.itemOutputs);
             if (!candidate.isEmpty() && candidate.getCount() == 1 && !output.isEmpty()) inputs.add(candidate.getItem());
         }
         return inputs;
+    }
+
+    private static boolean replaceSmelting(RecipeMap furnace, ItemStack input, ItemStack output) {
+        if (furnace == MachineRecipeMaps.Furnace) return MachineRecipeMaps.replaceSmelting(input, output);
+        if (input == null || input.isEmpty() || output == null || output.isEmpty()) return false;
+        var pool = furnace.recipesByInputItem.get(input.getItem());
+        if (pool != null) {
+            var plain = new ArrayList<gregtech.engine.recipe.Recipe>();
+            for (var row : pool) {
+                if (!hasFluidInput(row)) plain.add(row);
+            }
+            if (!plain.isEmpty()) furnace.removeAll(plain);
+        }
+        return furnace.register(RecipeBuilder.of(16, 16)
+                        .itemInputs(input)
+                        .itemOutputs(MachineRecipeMaps.neverFurnaceOutput(output))
+                        .optimize(true))
+                != null;
     }
 
     /**

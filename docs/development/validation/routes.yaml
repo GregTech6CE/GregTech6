@@ -113,6 +113,7 @@ routes:
       - "minecraft/src/test/java/**/*Test.java"
       - "minecraft/src/test/java/gregtech/testjunit/**"
       - "minecraft/src/test/java/gregtech/engine/machine/runtime/RecordingRuntime.java"
+      - "minecraft/src/test/java/gregtech/content/material/CraftingItemCompositionsTestAccess.java"
     packages: [content, engine]
     checks: [junit, format]
 

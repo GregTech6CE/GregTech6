@@ -1,6 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemMaterialForms;
@@ -10,6 +12,7 @@ import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import net.minecraft.world.item.ItemStack;
 
 /** Bind a single item's complete dust plan; only durability can require a new plan at lookup. */
@@ -17,7 +20,15 @@ final class ShredderRecovery {
     private ShredderRecovery() {}
 
     static Recipe bind(ItemStack input, MaterialRecoveryRules.ShredderPlan plan, RecoveryInputProof proof) {
-        var row = bindOutputs(input, plan);
+        return bind(input, plan, proof, GTItems::getStack);
+    }
+
+    static Recipe bind(
+            ItemStack input,
+            MaterialRecoveryRules.ShredderPlan plan,
+            RecoveryInputProof proof,
+            BiFunction<MaterialPrefix, GTMaterial, ItemStack> dustStacks) {
+        var row = bindOutputs(input, plan, dustStacks);
         return row == null ? null : row.withSameItemInputPredicate(0, proof);
     }
 
@@ -48,11 +59,19 @@ final class ShredderRecovery {
     }
 
     private static Recipe bindOutputs(ItemStack input, MaterialRecoveryRules.ShredderPlan plan) {
+        return bindOutputs(input, plan, GTItems::getStack);
+    }
+
+    private static Recipe bindOutputs(
+            ItemStack input,
+            MaterialRecoveryRules.ShredderPlan plan,
+            BiFunction<MaterialPrefix, GTMaterial, ItemStack> dustStacks) {
         if (!plan.accepted()) return null;
         var outputs = new ArrayList<ItemStack>();
         for (var output : plan.outputs()) {
             for (var pile : output.dust().piles()) {
-                var dust = GTItems.getStack(pile.prefix(), output.material(), pile.count());
+                var base = dustStacks.apply(pile.prefix(), output.material());
+                var dust = base == null || base.isEmpty() ? ItemStack.EMPTY : base.copyWithCount(pile.count());
                 if (dust.isEmpty() || dust.is(input.getItem())) return null;
                 outputs.add(dust);
             }

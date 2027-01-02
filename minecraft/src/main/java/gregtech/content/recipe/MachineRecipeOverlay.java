@@ -32,7 +32,13 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.LongFunction;
+import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -53,17 +59,100 @@ import org.slf4j.Logger;
  */
 public final class MachineRecipeOverlay {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static int logged;
-    private static int applications;
-    private static boolean overlayDumped;
-    private static volatile Result lastResult = Result.unchanged();
-    private static volatile MaterialPublication.Stamp lastPublication = MaterialPublication.current();
-    private static FurnaceChanges furnaceOverlay = FurnaceChanges.EMPTY;
-    private static FurnaceChanges furnaceMirror = FurnaceChanges.EMPTY;
-    /** Bumped for every applied overlay; queued index builds compare it so an old pass cannot publish. */
-    private static volatile long generation;
+    private static final MachineRecipeOverlay PRODUCTION = new MachineRecipeOverlay(Hooks.PRODUCTION);
 
-    private MachineRecipeOverlay() {}
+    interface MaterialScope extends AutoCloseable {
+        void degrade();
+
+        void publish();
+
+        @Override
+        void close();
+    }
+
+    record Hooks(
+            Supplier<List<RecipeMap>> maps,
+            Supplier<RecipeMap> furnaceMap,
+            Supplier<List<RecipeMap>> productionMaps,
+            Function<PackFormOverrides, MaterialScope> beginMaterials,
+            Supplier<PackFormOverrides> publishedOverrides,
+            Runnable clearMaterials,
+            BiConsumer<RecipeManager, RegistryAccess> bindTagForms,
+            Supplier<Set<Recipe>> baselineExclusions,
+            Runnable rebuildProducers,
+            BiConsumer<RecipeManager, RegistryAccess> rebuildCompositions,
+            Runnable rebuildRecovery,
+            Runnable recoverProducers,
+            Runnable clearProducers,
+            Supplier<MaterialPublication.Stamp> currentPublication,
+            LongFunction<MaterialPublication.Stamp> candidatePublication,
+            Consumer<MaterialPublication.Stamp> commitPublication,
+            BiConsumer<RecipeManager, RegistryAccess> mirrorFurnace,
+            Runnable afterOverlay) {
+        static final Hooks PRODUCTION = new Hooks(
+                () -> RecipeMap.RECIPE_MAP_LIST,
+                () -> MachineRecipeMaps.Furnace,
+                CraftingItemCompositions::machineMaps,
+                overrides -> wrap(MaterialGeneration.begin(overrides)),
+                MaterialGeneration::publishedOverrides,
+                MaterialGeneration::clear,
+                ExternalOreProcessing::bindTagForms,
+                DynamicMachineRecipeProducers::baselineExclusions,
+                DynamicMachineRecipeProducers::rebuild,
+                CraftingItemCompositions::rebuild,
+                DynamicMachineRecipeProducers::rebuildRecovery,
+                DynamicMachineRecipeProducers::recover,
+                DynamicMachineRecipeProducers::clear,
+                MaterialPublication::current,
+                current -> MaterialPublication.candidatePlatformGeneration(
+                        ItemMaterialRegistry.compositionRevision(), current),
+                MaterialPublication::commit,
+                OvenRecipeBridge::mirror,
+                RecipeDump::afterOverlay);
+
+        private static MaterialScope wrap(MaterialGeneration materials) {
+            return new MaterialScope() {
+                @Override
+                public void degrade() {
+                    materials.degrade();
+                }
+
+                @Override
+                public void publish() {
+                    materials.publish();
+                }
+
+                @Override
+                public void close() {
+                    materials.close();
+                }
+            };
+        }
+    }
+
+    private final Hooks hooks;
+    private int logged;
+    private int applications;
+    private boolean overlayDumped;
+    private volatile Result lastResult = Result.unchanged();
+    private volatile MaterialPublication.Stamp lastPublication;
+    private FurnaceChanges furnaceOverlay = FurnaceChanges.EMPTY;
+    private FurnaceChanges furnaceMirror = FurnaceChanges.EMPTY;
+    /** Bumped for every applied overlay; queued index builds compare it so an old pass cannot publish. */
+    private volatile long generation;
+
+    private MachineRecipeOverlay(Hooks hooks) {
+        this.hooks = Objects.requireNonNull(hooks, "hooks");
+        this.lastPublication = hooks.currentPublication().get();
+    }
+
+    static MachineRecipeOverlay production() {
+        return PRODUCTION;
+    }
+
+    static MachineRecipeOverlay isolated(Hooks hooks) {
+        return new MachineRecipeOverlay(hooks);
+    }
 
     public record Result(
             int removed,
@@ -80,46 +169,81 @@ public final class MachineRecipeOverlay {
 
     /** The generation of the last completed or failed overlay application. */
     public static long generation() {
+        return PRODUCTION.currentGeneration();
+    }
+
+    long currentGeneration() {
         return generation;
     }
 
     public static int staticRows() {
+        return PRODUCTION.currentStaticRows();
+    }
+
+    int currentStaticRows() {
         int rows = 0;
-        for (var map : RecipeMap.RECIPE_MAP_LIST) rows += map.recipeRows.size();
+        for (var map : hooks.maps().get()) rows += map.recipeRows.size();
         return rows;
     }
 
     public static int baselineRows() {
+        return PRODUCTION.currentBaselineRows();
+    }
+
+    int currentBaselineRows() {
         int rows = 0;
-        for (var map : RecipeMap.RECIPE_MAP_LIST) rows += map.baselineSize();
+        for (var map : hooks.maps().get()) rows += map.baselineSize();
         return rows;
     }
 
     /** Times one full index rebuild of the captured baseline. The caller applies the overlay again afterwards. */
     public static long reindexMillis() {
+        return PRODUCTION.reindexBaselines();
+    }
+
+    private long reindexBaselines() {
         ensureBaseline();
         long started = System.nanoTime();
         int rows = 0;
-        for (var map : RecipeMap.RECIPE_MAP_LIST) rows += map.reindexBaseline();
+        for (var map : hooks.maps().get()) rows += map.reindexBaseline();
         long millis = (System.nanoTime() - started) / 1_000_000L;
         LOGGER.info("[gregtech] Machine recipe baseline reindexed {} rows in {} ms", rows, millis);
         return millis;
     }
 
     public static Result apply(RecipeManager manager, RegistryAccess access) {
-        return build(manager, access, MaterialGeneration.publishedOverrides(), () -> {}, () -> {}, false, false);
+        return PRODUCTION.applyOverlay(manager, access);
+    }
+
+    Result applyOverlay(RecipeManager manager, RegistryAccess access) {
+        return build(manager, access, hooks.publishedOverrides().get(), () -> {}, () -> {}, false, false);
     }
 
     public static Result publishClient(RecipeManager manager, RegistryAccess access) {
-        return publishClient(manager, access, MaterialGeneration.publishedOverrides(), false);
+        return PRODUCTION.publishClientOverlay(
+                manager, access, PRODUCTION.hooks.publishedOverrides().get(), false);
     }
 
     public static Result publishClient(
+            RecipeManager manager, RegistryAccess access, PackFormOverrides overrides, boolean degraded) {
+        return PRODUCTION.publishClientOverlay(manager, access, overrides, degraded);
+    }
+
+    Result publishClientOverlay(
             RecipeManager manager, RegistryAccess access, PackFormOverrides overrides, boolean degraded) {
         return build(manager, access, overrides, () -> {}, () -> {}, true, degraded);
     }
 
     static Result publishPrepared(
+            RecipeManager manager,
+            RegistryAccess access,
+            PackFormOverrides overrides,
+            Runnable prepareRecipes,
+            Runnable publishRecipes) {
+        return PRODUCTION.publishPreparedOverlay(manager, access, overrides, prepareRecipes, publishRecipes);
+    }
+
+    Result publishPreparedOverlay(
             RecipeManager manager,
             RegistryAccess access,
             PackFormOverrides overrides,
@@ -132,7 +256,7 @@ public final class MachineRecipeOverlay {
      * The loader has already bound the incoming tags. Never recover a previous world's bindings.
      * Only a full publication includes the furnace bridge and commits a successful material stamp.
      */
-    private static synchronized Result build(
+    private synchronized Result build(
             RecipeManager manager,
             RegistryAccess access,
             PackFormOverrides overrides,
@@ -140,12 +264,12 @@ public final class MachineRecipeOverlay {
             Runnable publishRecipes,
             boolean fullPublication,
             boolean degraded) {
-        try (var materials = MaterialGeneration.begin(overrides)) {
+        try (var materials = hooks.beginMaterials().apply(overrides)) {
             long current = ++generation;
             ArcWelderRecipes.invalidateMaterials();
             try {
                 ensureBaseline();
-                ExternalOreProcessing.bindTagForms(manager, access);
+                hooks.bindTagForms().accept(manager, access);
                 prepareRecipes.run();
             } catch (RuntimeException failure) {
                 recover(materials, failure);
@@ -169,7 +293,7 @@ public final class MachineRecipeOverlay {
             if (degraded) recover(materials, overlayFailure);
 
             try {
-                if (fullPublication && !degraded) publishFurnace(manager, access);
+                if (fullPublication && !degraded) publishFurnaceOverlay(manager, access);
                 publishRecipes.run();
             } catch (RuntimeException failure) {
                 // Even a failed final manager swap must invalidate the old tag-derived caches.
@@ -179,22 +303,22 @@ public final class MachineRecipeOverlay {
                 throw failure;
             }
             materials.publish();
-            if (fullPublication && !degraded) MaterialPublication.commit(lastPublication);
+            if (fullPublication && !degraded) hooks.commitPublication().accept(lastPublication);
             return lastResult;
         }
     }
 
-    private static Result applyGeneration(RecipeManager manager, RegistryAccess access, long current) {
+    private Result applyGeneration(RecipeManager manager, RegistryAccess access, long current) {
         clearFurnace();
         long started = System.nanoTime();
         int moved = restoreBaselines();
         long restoreMillis = (System.nanoTime() - started) / 1_000_000L;
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         long producersStarted = System.nanoTime();
-        DynamicMachineRecipeProducers.rebuild();
+        hooks.rebuildProducers().run();
         logged = 0;
         var markers = markers(manager);
-        var productionMaps = CraftingItemCompositions.machineMaps();
+        var productionMaps = hooks.productionMaps().get();
         var production = new ArrayList<Marker>();
         var remaining = new ArrayList<Marker>();
         for (var marker : markers) {
@@ -204,17 +328,18 @@ public final class MachineRecipeOverlay {
         }
         // Derive from the final manufacturing rows, then let recovery markers target the derived rows.
         var tally = applyMarkers(production);
-        CraftingItemCompositions.rebuild(manager, access);
-        DynamicMachineRecipeProducers.rebuildRecovery();
+        hooks.rebuildCompositions().accept(manager, access);
+        hooks.rebuildRecovery().run();
         long producersMillis =
                 (System.nanoTime() - producersStarted) / 1_000_000L - tally.removeMillis - tally.installMillis;
-        var furnaceBefore = furnaceRows();
+        var furnace = hooks.furnaceMap().get();
+        var furnaceBefore = furnaceRows(furnace);
         tally.merge(applyMarkers(remaining));
-        furnaceOverlay = FurnaceChanges.since(furnaceBefore);
+        furnaceOverlay = FurnaceChanges.since(furnace, furnaceBefore);
         LOGGER.info(
                 "[gregtech] Machine recipe overlay baseline {} rows, restore {} ms, producers {} ms, moved {}, "
                         + "removed {} ({} ms), added {} ({} ms), prioritized {}, rejected {}",
-                baselineRows(),
+                currentBaselineRows(),
                 restoreMillis,
                 producersMillis,
                 moved,
@@ -225,19 +350,18 @@ public final class MachineRecipeOverlay {
                 tally.priority,
                 tally.rejected);
         if (generation != current) return lastResult;
-        lastPublication =
-                MaterialPublication.candidatePlatformGeneration(ItemMaterialRegistry.compositionRevision(), current);
-        lastResult =
-                new Result(tally.removed, tally.added, tally.rejected, restoreMillis, baselineRows(), false, false);
+        lastPublication = hooks.candidatePublication().apply(current);
+        lastResult = new Result(
+                tally.removed, tally.added, tally.rejected, restoreMillis, currentBaselineRows(), false, false);
         applications++;
         if (!overlayDumped) {
             overlayDumped = true;
-            RecipeDump.afterOverlay();
+            hooks.afterOverlay().run();
         }
         return lastResult;
     }
 
-    private static void recover(MaterialGeneration materials, RuntimeException cause) {
+    private void recover(MaterialScope materials, RuntimeException cause) {
         try {
             restoreBaselineOnly(materials);
         } catch (RuntimeException recoveryFailure) {
@@ -248,27 +372,39 @@ public final class MachineRecipeOverlay {
     }
 
     /** Drops every overlay-owned row and returns the maps to their captured baseline. */
-    private static void restoreBaselineOnly(MaterialGeneration materials) {
+    private void restoreBaselineOnly(MaterialScope materials) {
         materials.degrade();
         ArcWelderRecipes.invalidateMaterials();
-        lastPublication = MaterialPublication.current();
-        lastResult = new Result(0, 0, 0, 0, baselineRows(), false, true);
+        lastPublication = hooks.currentPublication().get();
+        lastResult = new Result(0, 0, 0, 0, currentBaselineRows(), false, true);
         clearFurnace();
         restoreBaselines();
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
-        DynamicMachineRecipeProducers.recover();
+        hooks.recoverProducers().run();
         invalidateLookups();
     }
 
     public static int applications() {
+        return PRODUCTION.applicationCount();
+    }
+
+    int applicationCount() {
         return applications;
     }
 
     public static Result lastResult() {
+        return PRODUCTION.latestResult();
+    }
+
+    Result latestResult() {
         return lastResult;
     }
 
     public static MaterialPublication.Stamp lastPublication() {
+        return PRODUCTION.latestPublication();
+    }
+
+    MaterialPublication.Stamp latestPublication() {
         return lastPublication;
     }
 
@@ -276,13 +412,17 @@ public final class MachineRecipeOverlay {
         clear();
     }
 
-    static synchronized void clear() {
+    static void clear() {
+        PRODUCTION.clearOverlay();
+    }
+
+    synchronized void clearOverlay() {
         ++generation;
         clearFurnace();
         restoreBaselines();
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
-        DynamicMachineRecipeProducers.clear();
-        MaterialGeneration.clear();
+        hooks.clearProducers().run();
+        hooks.clearMaterials().run();
         ArcWelderRecipes.invalidateMaterials();
         lastResult = Result.unchanged();
         invalidateLookups();
@@ -290,46 +430,52 @@ public final class MachineRecipeOverlay {
 
     /** Imports and exports smelting before applying machine-only Furnace markers to the imported rows. */
     public static void publishFurnace(RecipeManager manager, RegistryAccess access) {
+        PRODUCTION.publishFurnaceOverlay(manager, access);
+    }
+
+    void publishFurnaceOverlay(RecipeManager manager, RegistryAccess access) {
         clearFurnace();
-        var beforeMirror = furnaceRows();
+        var furnace = hooks.furnaceMap().get();
+        var beforeMirror = furnaceRows(furnace);
         try {
-            OvenRecipeBridge.mirror(manager, access);
-            furnaceMirror = FurnaceChanges.since(beforeMirror);
+            hooks.mirrorFurnace().accept(manager, access);
+            furnaceMirror = FurnaceChanges.since(furnace, beforeMirror);
             if (lastResult.failed()) return;
-            var beforeMarkers = furnaceRows();
-            String furnace = MachineRecipeMaps.Furnace.internalName;
+            var beforeMarkers = furnaceRows(furnace);
+            String furnaceName = furnace.internalName;
             applyMarkers(markers(manager).stream()
-                    .filter(marker -> furnace.equals(marker.mapName()))
+                    .filter(marker -> furnaceName.equals(marker.mapName()))
                     .toList());
-            furnaceOverlay = FurnaceChanges.since(beforeMarkers);
+            furnaceOverlay = FurnaceChanges.since(furnace, beforeMarkers);
         } catch (RuntimeException failure) {
-            FurnaceChanges.since(beforeMirror).restore();
+            FurnaceChanges.since(furnace, beforeMirror).restore(furnace);
             furnaceMirror = FurnaceChanges.EMPTY;
             OvenRecipeBridge.clearReport();
             throw failure;
         }
     }
 
-    private static void clearFurnace() {
+    private void clearFurnace() {
+        var furnace = hooks.furnaceMap().get();
         // Undo in reverse order so mirror recovery cannot resurrect an old datapack row.
-        furnaceOverlay.restore();
+        furnaceOverlay.restore(furnace);
         furnaceOverlay = FurnaceChanges.EMPTY;
-        furnaceMirror.restore();
+        furnaceMirror.restore(furnace);
         furnaceMirror = FurnaceChanges.EMPTY;
         OvenRecipeBridge.clearReport();
     }
 
-    private static Set<Recipe> furnaceRows() {
+    private static Set<Recipe> furnaceRows(RecipeMap furnace) {
         var rows = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
-        rows.addAll(MachineRecipeMaps.Furnace.recipeRows);
+        rows.addAll(furnace.recipeRows);
         return rows;
     }
 
     private record FurnaceChanges(List<Recipe> added, List<Recipe> removed) {
         private static final FurnaceChanges EMPTY = new FurnaceChanges(List.of(), List.of());
 
-        static FurnaceChanges since(Set<Recipe> before) {
-            var after = furnaceRows();
+        static FurnaceChanges since(RecipeMap furnace, Set<Recipe> before) {
+            var after = furnaceRows(furnace);
             var added = new ArrayList<Recipe>();
             for (var recipe : after) if (!before.contains(recipe)) added.add(recipe);
             var removed = new ArrayList<Recipe>();
@@ -337,28 +483,28 @@ public final class MachineRecipeOverlay {
             return new FurnaceChanges(added, removed);
         }
 
-        void restore() {
-            var furnace = MachineRecipeMaps.Furnace;
+        void restore(RecipeMap furnace) {
             furnace.removeAll(added);
             for (var recipe : removed) if (!furnace.recipeRows.contains(recipe)) furnace.add(recipe);
         }
     }
 
-    private static void ensureBaseline() {
-        if (RecipeMap.RECIPE_MAP_LIST.stream().allMatch(RecipeMap::hasBaseline)) return;
-        var exclude = DynamicMachineRecipeProducers.baselineExclusions();
+    private void ensureBaseline() {
+        var maps = hooks.maps().get();
+        if (maps.stream().allMatch(RecipeMap::hasBaseline)) return;
+        var exclude = hooks.baselineExclusions().get();
         // Maps created after the first reload still get one baseline. A captured map keeps its first snapshot.
-        for (var map : RecipeMap.RECIPE_MAP_LIST) map.captureBaseline(exclude);
+        for (var map : maps) map.captureBaseline(exclude);
     }
 
-    private static int restoreBaselines() {
+    private int restoreBaselines() {
         int moved = 0;
-        for (var map : RecipeMap.RECIPE_MAP_LIST) if (map.hasBaseline()) moved += map.restoreBaseline();
+        for (var map : hooks.maps().get()) if (map.hasBaseline()) moved += map.restoreBaseline();
         return moved;
     }
 
-    private static void invalidateLookups() {
-        for (var map : RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
+    private void invalidateLookups() {
+        for (var map : hooks.maps().get()) map.invalidateLookup();
     }
 
     private record Marker(String id, MachineRecipeDocument addition, MachineRecipeRemovalDocument removal) {
@@ -367,7 +513,7 @@ public final class MachineRecipeOverlay {
         }
     }
 
-    private static List<Marker> markers(RecipeManager manager) {
+    private List<Marker> markers(RecipeManager manager) {
         var markers = new ArrayList<Marker>();
         for (var entry : RecipeLookupCompat.entries(manager)) {
             var recipe = entry.recipe();
@@ -380,7 +526,7 @@ public final class MachineRecipeOverlay {
     }
 
     /** Addon recipe objects carry their own document; the registered type validates it. */
-    private static void addProviderMarker(List<Marker> markers, Object recipe) {
+    private void addProviderMarker(List<Marker> markers, Object recipe) {
         if (!(recipe instanceof MachineRecipeDocumentProvider provider)) return;
         var type = MachineRecipeDocumentTypes.find(provider.documentType());
         if (type == null) {
@@ -399,7 +545,7 @@ public final class MachineRecipeOverlay {
         }
     }
 
-    private static Tally applyMarkers(List<Marker> markers) {
+    private Tally applyMarkers(List<Marker> markers) {
         var tally = new Tally();
         long start = System.nanoTime();
         removeMarkers(markers, tally);
@@ -410,7 +556,7 @@ public final class MachineRecipeOverlay {
         return tally;
     }
 
-    private static void install(String id, MachineRecipeDocument spec, Tally tally) {
+    private void install(String id, MachineRecipeDocument spec, Tally tally) {
         var map = RecipeMap.RECIPE_MAPS.get(spec.map());
         if (map == null) {
             tally.rejected++;
@@ -449,7 +595,7 @@ public final class MachineRecipeOverlay {
         add(map, items, outputs, chances, fluidInputs, fluidOutputs, spec, tally, "datapack:" + id);
     }
 
-    private static void add(
+    private void add(
             RecipeMap map,
             ItemStack[] items,
             ItemStack[] outputs,
@@ -523,7 +669,7 @@ public final class MachineRecipeOverlay {
      * map's markers, in the markers' original order, so each row builds one comparison view and the
      * first matching marker keeps the attribution.
      */
-    private static void removeMarkers(List<Marker> markers, Tally tally) {
+    private void removeMarkers(List<Marker> markers, Tally tally) {
         var perMap = new java.util.LinkedHashMap<RecipeMap, List<MachineRecipeRemovalDocument>>();
         for (var marker : markers) {
             if (marker.removal() == null) continue;
@@ -595,7 +741,7 @@ public final class MachineRecipeOverlay {
             try {
                 return materialItemId(material, form);
             } catch (IllegalArgumentException unknown) {
-                problem("removal material " + material + "/" + form + " " + unknown.getMessage());
+                PRODUCTION.problem("removal material " + material + "/" + form + " " + unknown.getMessage());
                 return null;
             }
         }
@@ -827,7 +973,7 @@ public final class MachineRecipeOverlay {
         return Mc.fluidId(fluid.fluid()).toString();
     }
 
-    private static void problem(String message) {
+    private void problem(String message) {
         if (logged++ < 20) LOGGER.warn("[gregtech] Machine recipe overlay {}", message);
     }
 

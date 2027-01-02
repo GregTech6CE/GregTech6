@@ -24,6 +24,7 @@ import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.data.MaterialPrefixes;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
 import gregtech.testjunit.VanillaTestBootstrap;
@@ -71,6 +72,7 @@ final class UnifiedDynamicJeiAdapterTest {
     @BeforeAll
     static void initBootstrap() {
         VanillaTestBootstrap.ensureBootstrapped();
+        MaterialPrefixes.bootstrap();
     }
 
     @Test

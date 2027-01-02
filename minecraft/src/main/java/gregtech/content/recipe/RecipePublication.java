@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -22,7 +23,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 public final class RecipePublication {
     // A processed crafting table can coexist with a failed overlay. Only MaterialPublication
     // records a successful overlay. Logins reuse the table. The next tag generation retries the overlay.
-    private static final Map<MinecraftServer, ProcessedTable> PROCESSED = new WeakHashMap<>();
+    private static final Map<Object, ProcessedTable> PROCESSED = new WeakHashMap<>();
 
     private record ProcessedTable(RecipeManager manager, Set<Object> rows, Consumer<RecipeManager> seed) {}
 
@@ -41,37 +42,68 @@ public final class RecipePublication {
 
     static void publish(MinecraftServer server, boolean tagsUpdated) {
         RecipeManager manager = server.getRecipeManager();
-        var current = manager.getRecipes();
-        var table = PROCESSED.get(server);
-        boolean sameTable = table != null
-                && table.manager() == manager
-                && table.rows().size() == current.size()
-                && table.rows().containsAll(current);
-        if (sameTable && !tagsUpdated) return;
         RegistryAccess access = server.registryAccess();
-        var working = CraftingRecipeCompat.newScratchRecipeManager(access);
-        var seed = sameTable ? table.seed() : originalRows(manager);
-        seed.accept(working);
-        Runnable prepare = () -> RuntimeRecipeLifecycle.contribute(working, access);
-        var overlay = MachineRecipeOverlay.publishPrepared(
-                working,
+        if (!publishTable(
+                server,
+                manager,
                 access,
-                PackFormOverrides.load(server.getResourceManager()),
-                prepare,
-                () -> manager.replaceRecipes(working.getRecipes()));
-        ShapelessRecipeTooltipIndex.rebuild(manager, access);
-        var snapshot = Collections.newSetFromMap(new IdentityHashMap<>());
-        snapshot.addAll(manager.getRecipes());
-        PROCESSED.put(server, new ProcessedTable(manager, snapshot, seed));
+                tagsUpdated,
+                () -> PackFormOverrides.load(server.getResourceManager()),
+                working -> RuntimeRecipeLifecycle.contribute(working, access),
+                MachineRecipeOverlay.production(),
+                () -> ShapelessRecipeTooltipIndex.rebuild(manager, access))) return;
         // Indexes, previews and viewers read the committed generation, never a half-applied table.
         for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
         MachineRecipeLifecycle.prebuild(server);
         com.mojang.logging.LogUtils.getLogger()
                 .info(
                         "[gregtech] Processed {} runtime recipes for generation {} with {}",
-                        snapshot.size(),
+                        manager.getRecipes().size(),
                         MachineRecipeOverlay.generation(),
-                        overlay.failed() ? "machine baseline" : "machine overlay");
+                        MachineRecipeOverlay.lastResult().failed() ? "machine baseline" : "machine overlay");
+    }
+
+    static boolean publishTable(
+            Object key,
+            RecipeManager manager,
+            RegistryAccess access,
+            boolean tagsUpdated,
+            Supplier<PackFormOverrides> overrides,
+            Consumer<RecipeManager> contribute,
+            MachineRecipeOverlay overlay) {
+        return publishTable(key, manager, access, tagsUpdated, overrides, contribute, overlay, () -> {});
+    }
+
+    private static boolean publishTable(
+            Object key,
+            RecipeManager manager,
+            RegistryAccess access,
+            boolean tagsUpdated,
+            Supplier<PackFormOverrides> overrides,
+            Consumer<RecipeManager> contribute,
+            MachineRecipeOverlay overlay,
+            Runnable afterCommit) {
+        var current = manager.getRecipes();
+        var table = PROCESSED.get(key);
+        boolean sameTable = table != null
+                && table.manager() == manager
+                && table.rows().size() == current.size()
+                && table.rows().containsAll(current);
+        if (sameTable && !tagsUpdated) return false;
+        var working = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var seed = sameTable ? table.seed() : originalRows(manager);
+        seed.accept(working);
+        overlay.publishPreparedOverlay(
+                working,
+                access,
+                overrides.get(),
+                () -> contribute.accept(working),
+                () -> manager.replaceRecipes(working.getRecipes()));
+        afterCommit.run();
+        var snapshot = Collections.newSetFromMap(new IdentityHashMap<>());
+        snapshot.addAll(manager.getRecipes());
+        PROCESSED.put(key, new ProcessedTable(manager, snapshot, seed));
+        return true;
     }
 
     /** Logs source rows removed during pre-commit generated-recipe deduplication. */
@@ -84,6 +116,10 @@ public final class RecipePublication {
 
     /** Drops the generation snapshot after the server stops; the next world starts fresh. */
     static void clear(MinecraftServer server) {
-        PROCESSED.remove(server);
+        clearKey(server);
+    }
+
+    static void clearKey(Object key) {
+        PROCESSED.remove(key);
     }
 }
