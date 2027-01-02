@@ -128,11 +128,21 @@ public final class CraftingRecipeIssueSmokeTests {
             items = emptyGrid(width, height);
             // An optional item id pins the slot to the vanilla stack a row is about.
             items.set(slot, spec.length > 2 ? new ItemStack(item(spec[2])) : firstIngredient(found.recipe()));
-        } else if (row.setup().equals("fill")) {
+        } else if (row.setup().equals("fill") || row.setup().startsWith("fill@")) {
             var filled = fillFromRecipe(found.recipe());
             width = filled.width();
             height = filled.height();
-            items = filled.items();
+            items = new ArrayList<>(filled.items());
+            if (row.setup().startsWith("fill@")) {
+                for (String override : row.setup().substring("fill@".length()).split(",")) {
+                    int eq = override.indexOf('=');
+                    if (eq <= 0 || eq >= override.length() - 1) {
+                        throw new AssertionError("bad fill override " + override);
+                    }
+                    int slot = Integer.parseInt(override.substring(0, eq));
+                    items.set(slot, craftableTool(new ItemStack(item(override.substring(eq + 1)))));
+                }
+            }
         } else {
             throw new AssertionError("unknown setup " + row.setup());
         }

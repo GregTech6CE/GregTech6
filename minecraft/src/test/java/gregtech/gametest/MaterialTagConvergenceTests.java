@@ -621,7 +621,8 @@ public final class MaterialTagConvergenceTests {
         var level = helper.getLevel();
         var ids = TestRecipeCompat.matchingCraftingIds(level.getRecipeManager(), input, level);
         String context = "marble tag " + order + " with " + first + " and " + second;
-        helper.assertTrue(ids.equals(List.of(Mc.gregtechId("stone/stone_marble/rocks_to_cobble"))),
+        helper.assertTrue(
+                ids.equals(List.of(gregtech.content.recipe.StoneCraftingRules.templateRecipeId("rocks_to_cobble"))),
                 context + " matched " + ids);
         var output = craftViaRecipeManager(helper, input);
         helper.assertTrue(output.is(item("stone_marble_cobble")) && output.getCount() == 1,
