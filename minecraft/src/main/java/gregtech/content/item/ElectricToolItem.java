@@ -805,14 +805,8 @@ public class ElectricToolItem extends GTTieredItem
 
     public static final int ENERGY_BAR_COLOR = 0x00AAFF;
 
-    static boolean showsDualBars(boolean hasHead, long wearDamage, long stored, long capacity) {
-        if (!hasHead) return false;
-        if (wearDamage > 0) return true;
+    static boolean isPartiallyCharged(long stored, long capacity) {
         return stored > 0 && (capacity <= 0 || stored < capacity);
-    }
-
-    static boolean isBarVisible(boolean hasHead, long wearDamage, long stored, long capacity) {
-        return hasHead ? showsDualBars(true, wearDamage, stored, capacity) : stored > 0;
     }
 
     static int barWidth(long remaining, long maximum) {
@@ -826,21 +820,18 @@ public class ElectricToolItem extends GTTieredItem
      */
     public boolean showsDualBars(ItemStack stack) {
         if (!hasHead(stack)) return false;
-        return showsDualBars(
-                true,
-                ElectricToolWear.damage(stack),
-                getEnergyStored(stack, GregTechTags.Energy.EU),
-                getEnergyCapacity(stack, GregTechTags.Energy.EU));
+        if (ElectricToolWear.damage(stack) > 0) return true;
+        long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
+        long capacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
+        return isPartiallyCharged(stored, capacity);
     }
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        boolean headed = hasHead(stack);
-        return isBarVisible(
-                headed,
-                headed ? ElectricToolWear.damage(stack) : 0L,
-                getEnergyStored(stack, GregTechTags.Energy.EU),
-                getEnergyCapacity(stack, GregTechTags.Energy.EU));
+        if (hasHead(stack)) {
+            return showsDualBars(stack);
+        }
+        return getEnergyStored(stack, GregTechTags.Energy.EU) > 0;
     }
 
     @Override

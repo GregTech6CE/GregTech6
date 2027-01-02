@@ -46,6 +46,7 @@ import gregtech.engine.tool.ToolRepairGuard;
 import gregtech.testcompat.TestGameCompat;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -813,9 +814,15 @@ public final class ElectricToolModularTests {
                         && drill.getBarWidth(partialDrill) == 13
                         && drill.getBarColor(partialDrill) != ElectricToolItem.ENERGY_BAR_COLOR,
                 "partially charged electric tool shows full green durability bar plus blue EU bar");
+        for (var worn : List.of(assembledDrill.copy(), fullChargedDrill.copy())) {
+            ElectricToolWear.apply(drill, worn, 1L, bound -> 0);
+            helper.assertTrue(drill.showsDualBars(worn) && drill.isBarVisible(worn),
+                    "a worn head shows both bars even with an empty or full battery");
+        }
         var headlessCharged = drill.stripBrokenHead(fullChargedDrill.copy());
         helper.assertTrue(
-                drill.isBarVisible(headlessCharged)
+                !drill.showsDualBars(headlessCharged)
+                        && drill.isBarVisible(headlessCharged)
                         && drill.getBarWidth(headlessCharged) == 13
                         && drill.getBarColor(headlessCharged) == ElectricToolItem.ENERGY_BAR_COLOR,
                 "headless charged chassis shows blue EU bar");

@@ -19,33 +19,12 @@ final class ElectricToolBarRulesTest {
     }
 
     @Test
-    void headedToolsHideBarsWhenFreshEmptyOrFullAndShowDualBarsWhenWornOrPartiallyCharged() {
-        // Brand-new uncharged or 100% charged stacks hide bars so creative/viewer icons stay clean.
-        assertFalse(ElectricToolItem.showsDualBars(true, 0L, 0L, 32_000L));
-        assertFalse(ElectricToolItem.isBarVisible(true, 0L, 0L, 32_000L));
-        assertFalse(ElectricToolItem.showsDualBars(true, 0L, 32_000L, 32_000L));
-        assertFalse(ElectricToolItem.isBarVisible(true, 0L, 32_000L, 32_000L));
-
-        // Partial charge or any wear reveals dual bars.
-        assertTrue(ElectricToolItem.showsDualBars(true, 0L, 16_000L, 32_000L));
-        assertTrue(ElectricToolItem.isBarVisible(true, 0L, 16_000L, 32_000L));
-        assertTrue(ElectricToolItem.showsDualBars(true, 1L, 32_000L, 32_000L));
-        assertTrue(ElectricToolItem.isBarVisible(true, 1L, 32_000L, 32_000L));
-        assertTrue(ElectricToolItem.showsDualBars(true, 1L, 0L, 32_000L));
-        assertTrue(ElectricToolItem.isBarVisible(true, 1L, 0L, 32_000L));
-    }
-
-    @Test
-    void headlessChassisNeverShowsDualBarsAndShowsEnergyBarOnlyWhenCharged() {
-        assertFalse(ElectricToolItem.showsDualBars(false, 0L, 0L, 32_000L));
-        assertFalse(ElectricToolItem.isBarVisible(false, 0L, 0L, 32_000L));
-        assertFalse(ElectricToolItem.showsDualBars(false, 50L, 0L, 32_000L));
-        assertFalse(ElectricToolItem.isBarVisible(false, 50L, 0L, 32_000L));
-
-        assertFalse(ElectricToolItem.showsDualBars(false, 0L, 1L, 32_000L));
-        assertTrue(ElectricToolItem.isBarVisible(false, 0L, 1L, 32_000L));
-        assertFalse(ElectricToolItem.showsDualBars(false, 0L, 32_000L, 32_000L));
-        assertTrue(ElectricToolItem.isBarVisible(false, 0L, 32_000L, 32_000L));
+    void unwornToolsShowChargeOnlyBetweenEmptyAndFull() {
+        assertFalse(ElectricToolItem.isPartiallyCharged(0L, 32_000L));
+        assertTrue(ElectricToolItem.isPartiallyCharged(16_000L, 32_000L));
+        assertFalse(ElectricToolItem.isPartiallyCharged(32_000L, 32_000L));
+        assertFalse(ElectricToolItem.isPartiallyCharged(32_001L, 32_000L));
+        assertTrue(ElectricToolItem.isPartiallyCharged(1L, 0L));
     }
 
     @Test
