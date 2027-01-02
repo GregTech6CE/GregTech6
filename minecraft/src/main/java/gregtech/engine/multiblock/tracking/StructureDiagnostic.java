@@ -184,66 +184,12 @@ public final class StructureDiagnostic {
             Function<ResourceLocation, Component> blockNames,
             Predicate<ResourceLocation> isRegisteredBlock) {
         if (problems.isEmpty()) return List.of();
-        Component first = describeColored(problems.get(0), blockNames, isRegisteredBlock);
+        Component first = describe(problems.get(0), blockNames, isRegisteredBlock, true);
         if (problems.size() == 1) return List.of(text("summary_one", first));
         return List.of(text(
                 "summary_more",
                 first,
                 Component.literal(Integer.toString(problems.size())).withStyle(ChatFormatting.YELLOW)));
-    }
-
-    private static Component describeColored(
-            StructureProblem problem,
-            Function<ResourceLocation, Component> blockNames,
-            Predicate<ResourceLocation> isRegisteredBlock) {
-        Component at = coloredCoordinates(problem.position());
-        if (problem instanceof StructureProblem.WrongBlock wrong) {
-            var expected = Component.empty();
-            for (String candidate : wrong.expected()) {
-                if (!expected.getSiblings().isEmpty()) {
-                    expected.append(Component.literal(" / ").withStyle(ChatFormatting.GRAY));
-                }
-                expected.append(StructureDisplayNames.formatPlainOrBlock(candidate, blockNames, isRegisteredBlock)
-                        .copy()
-                        .withStyle(ChatFormatting.GOLD));
-            }
-            if (isAirBlock(wrong.found())) {
-                return text("missing", at, expected);
-            }
-            return text(
-                    "summary_block",
-                    at,
-                    expected,
-                    blockNames.apply(wrong.found()).copy().withStyle(ChatFormatting.RED));
-        }
-        if (problem instanceof StructureProblem.Unloaded) return text("unloaded", at);
-        if (problem instanceof StructureProblem.Layers layers)
-            return text(
-                    "layers", layers.group(), layers.actual(), layers.minimum(), layers.minimum() - layers.actual());
-        if (problem instanceof StructureProblem.Count count) {
-            Component selection = StructureDisplayNames.formatSelectionString(count.selection(), blockNames)
-                    .copy()
-                    .withStyle(ChatFormatting.GOLD);
-            return count.actual() < count.minimum()
-                    ? text("count_short", selection, count.actual(), count.minimum(), count.minimum() - count.actual())
-                    : text(
-                            "count_excess",
-                            selection,
-                            count.actual(),
-                            count.maximum(),
-                            count.actual() - count.maximum());
-        }
-        if (problem instanceof StructureProblem.DifferentBlocks different)
-            return text(
-                    "same_block",
-                    at,
-                    blockNames.apply(different.found()).copy().withStyle(ChatFormatting.RED),
-                    coloredCoordinates(different.firstPosition()),
-                    blockNames.apply(different.first()).copy().withStyle(ChatFormatting.GOLD));
-        if (problem instanceof StructureProblem.Occupied occupied)
-            return text("occupied", at, coloredCoordinates(occupied.controller()));
-        if (problem instanceof StructureProblem.Rejected) return text("rejected", at);
-        return text("unavailable", at);
     }
 
     /** Translates the same detached results consumed by addon diagnostic tools. */
@@ -259,21 +205,43 @@ public final class StructureDiagnostic {
             StructureProblem problem,
             Function<ResourceLocation, Component> blockNames,
             Predicate<ResourceLocation> isRegisteredBlock) {
-        String at = coordinates(problem.position());
+        return describe(problem, blockNames, isRegisteredBlock, false);
+    }
+
+    private static Component describe(
+            StructureProblem problem,
+            Function<ResourceLocation, Component> blockNames,
+            Predicate<ResourceLocation> isRegisteredBlock,
+            boolean colored) {
+        Object at = formatPosition(problem.position(), colored);
         if (problem instanceof StructureProblem.WrongBlock wrong) {
             var expected = Component.empty();
             for (String candidate : wrong.expected()) {
-                if (!expected.getSiblings().isEmpty()) expected.append(" / ");
-                expected.append(StructureDisplayNames.formatPlainOrBlock(candidate, blockNames, isRegisteredBlock));
+                if (!expected.getSiblings().isEmpty()) {
+                    expected.append(
+                            colored
+                                    ? Component.literal(" / ").withStyle(ChatFormatting.GRAY)
+                                    : Component.literal(" / "));
+                }
+                Component formatted =
+                        StructureDisplayNames.formatPlainOrBlock(candidate, blockNames, isRegisteredBlock);
+                expected.append(colored ? formatted.copy().withStyle(ChatFormatting.GOLD) : formatted);
             }
-            return text("block", at, expected, blockNames.apply(wrong.found()));
+            if (colored && isAirBlock(wrong.found())) {
+                return text("missing", at, expected);
+            }
+            Component found = styleIfColored(blockNames.apply(wrong.found()), ChatFormatting.RED, colored);
+            return text(colored ? "summary_block" : "block", at, expected, found);
         }
         if (problem instanceof StructureProblem.Unloaded) return text("unloaded", at);
         if (problem instanceof StructureProblem.Layers layers)
             return text(
                     "layers", layers.group(), layers.actual(), layers.minimum(), layers.minimum() - layers.actual());
         if (problem instanceof StructureProblem.Count count) {
-            Component selection = StructureDisplayNames.formatSelectionString(count.selection(), blockNames);
+            Component selection = styleIfColored(
+                    StructureDisplayNames.formatSelectionString(count.selection(), blockNames),
+                    ChatFormatting.GOLD,
+                    colored);
             return count.actual() < count.minimum()
                     ? text("count_short", selection, count.actual(), count.minimum(), count.minimum() - count.actual())
                     : text(
@@ -287,13 +255,21 @@ public final class StructureDiagnostic {
             return text(
                     "same_block",
                     at,
-                    blockNames.apply(different.found()),
-                    coordinates(different.firstPosition()),
-                    blockNames.apply(different.first()));
+                    styleIfColored(blockNames.apply(different.found()), ChatFormatting.RED, colored),
+                    formatPosition(different.firstPosition(), colored),
+                    styleIfColored(blockNames.apply(different.first()), ChatFormatting.GOLD, colored));
         if (problem instanceof StructureProblem.Occupied occupied)
-            return text("occupied", at, coordinates(occupied.controller()));
+            return text("occupied", at, formatPosition(occupied.controller(), colored));
         if (problem instanceof StructureProblem.Rejected) return text("rejected", at);
         return text("unavailable", at);
+    }
+
+    private static Object formatPosition(BlockPos pos, boolean colored) {
+        return colored ? coloredCoordinates(pos) : coordinates(pos);
+    }
+
+    private static Component styleIfColored(Component component, ChatFormatting color, boolean colored) {
+        return colored ? component.copy().withStyle(color) : component;
     }
 
     private static boolean isAirBlock(ResourceLocation id) {

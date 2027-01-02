@@ -51,6 +51,24 @@ public final class MaterialToolEnchantments {
         return result;
     }
 
+    /** Original GT6 caliber looting multiplier: arrows/small bullets = 1, medium = 2, large = 3. */
+    public static int ammoCaliberMultiplier(String prefixName) {
+        if ("bulletGtLarge".equals(prefixName)) return 3;
+        if ("bulletGtMedium".equals(prefixName)) return 2;
+        return 1;
+    }
+
+    /** Effective ammunition enchantments for one form prefix, applying the caliber looting multiplier. */
+    public static Map<String, Integer> ammunition(GTMaterial material, String prefixName) {
+        int multiplier = ammoCaliberMultiplier(prefixName);
+        var result = new LinkedHashMap<String, Integer>();
+        for (var entry : ammunition(material).entrySet()) {
+            int level = entry.getValue() * ("looting".equals(entry.getKey()) ? multiplier : 1);
+            result.merge(entry.getKey(), level, Math::max);
+        }
+        return result;
+    }
+
     public static String id(String name) {
         return switch (name) {
             case "disjunction", "dissolving", "werebane", "radioactivity" -> "gt6ce:" + name;

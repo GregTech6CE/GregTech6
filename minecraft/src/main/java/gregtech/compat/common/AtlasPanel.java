@@ -32,13 +32,17 @@ public final class AtlasPanel {
             INK = 0xff393939,
             MUTED_INK = 0xff555555,
             ENCHANT_INK = 0xff3b1f7a,
+            TOOLTIP_INK = 0xffffffff,
+            TOOLTIP_MUTED_INK = 0xffaaaaaa,
+            TOOLTIP_ENCHANT_INK = 0xffc4a7ff,
             RULE = 0xff888888,
             SUB_RULE = 0xffa0a0a0;
     private static final int TAB_SIZE = 16, TAB_Y = 2, TAB_DATA_X = WIDTH - 17, TAB_ATLAS_X = TAB_DATA_X - TAB_SIZE - 2;
     private static final int TOOLTIP_WRAP_WIDTH = 180;
     private static final String ELLIPSIS = "...";
-    private static final Set<String> AMMO_FORMS =
-            Set.of("arrowGtWood", "arrowGtPlastic", "bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
+    private static final List<String> AMMO_FORM_ORDER =
+            List.of("arrowGtWood", "arrowGtPlastic", "bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
+    private static final Set<String> AMMO_FORMS = Set.copyOf(AMMO_FORM_ORDER);
     private static final Set<String> BULLET_FORMS = Set.of("bulletGtSmall", "bulletGtMedium", "bulletGtLarge");
     private static final String[] MC_HEART_BITMAP = {
         ".BB...BB.",
@@ -53,6 +57,8 @@ public final class AtlasPanel {
     };
     private final Page page;
     private final Cell header;
+    private final MaterialDataSnapshot dataSnapshot;
+    private final boolean showsTabButtons;
     private final List<Cell> cells = new ArrayList<>();
     private final List<Caption> captions = new ArrayList<>();
     private final List<Line> lines = new ArrayList<>();
@@ -69,6 +75,26 @@ public final class AtlasPanel {
     enum MaterialTab {
         ATLAS,
         DATA
+    }
+
+    private record CompositionRow(Icon icon, Component label) {}
+
+    private record MaterialDataSnapshot(
+            List<CompositionRow> composition,
+            boolean hasToolStats,
+            gregtech.api.material.GTMaterial handleMaterial,
+            List<Component> enchantmentRows,
+            List<Component> bulletDamageRows) {
+        static final MaterialDataSnapshot EMPTY =
+                new MaterialDataSnapshot(List.of(), false, null, List.of(), List.of());
+
+        boolean hasData() {
+            return !composition.isEmpty()
+                    || hasToolStats
+                    || handleMaterial != null
+                    || !enchantmentRows.isEmpty()
+                    || !bulletDamageRows.isEmpty();
+        }
     }
 
     private record Caption(Component text, int x, int y, int width) {}
@@ -101,7 +127,10 @@ public final class AtlasPanel {
         this.openMaterial = openMaterial;
         this.page = page;
         header = new Cell(1, 2, 18, page.entry().icon(), null);
-        if (page.kind() == Kind.MATERIAL && !hasAtlasItems(page.entry()) && hasMaterialData(page.entry())) {
+        this.dataSnapshot = page.kind() == Kind.MATERIAL ? buildMaterialData(page.entry()) : MaterialDataSnapshot.EMPTY;
+        boolean atlasItems = page.kind() == Kind.MATERIAL && hasAtlasItems(page.entry());
+        this.showsTabButtons = atlasItems && dataSnapshot.hasData();
+        if (page.kind() == Kind.MATERIAL && !atlasItems && dataSnapshot.hasData()) {
             activeTab = MaterialTab.DATA;
         }
         rebuild();
@@ -159,10 +188,34 @@ public final class AtlasPanel {
         }
     }
 
+    private static MaterialDataSnapshot buildMaterialData(Entry e) {
+        var rawComponents = e.material.getCompositionComponents();
+        var composition = new ArrayList<CompositionRow>(rawComponents.size());
+        for (var part : rawComponents) {
+            var ingredient = e.component(part.material());
+            var amount = java.math.BigDecimal.valueOf(part.amount())
+                    .divide(java.math.BigDecimal.valueOf(GTValues.U), 4, java.math.RoundingMode.HALF_UP)
+                    .stripTrailingZeros()
+                    .toPlainString();
+            var label = Component.literal(amount + "\u00d7 ").append(MaterialAtlas.name(part.material()));
+            Icon icon = ingredient != null && !ingredient.icon().isEmpty() ? ingredient.icon() : Icon.EMPTY;
+            composition.add(new CompositionRow(icon, label));
+        }
+        var handle = showsHandleMaterial(e)
+                ? gregtech.content.tool.OriginalToolMaterials.requiredHandleMaterial(e.material)
+                : null;
+        return new MaterialDataSnapshot(
+                List.copyOf(composition),
+                e.material.hasToolStats(),
+                handle,
+                collectEnchantmentRows(e),
+                bulletDamageRows(e));
+    }
+
     private void materialDataChart() {
         Entry e = page.entry();
         height = 2;
-        var components = e.material.getCompositionComponents();
+        var components = dataSnapshot.composition();
         if (!components.isEmpty()) {
             compactSection(MaterialAtlas.label("composition"));
             int colWidth = (RIGHT - 4) / 2;
@@ -172,24 +225,18 @@ public final class AtlasPanel {
                 int row = i / 2;
                 int cx = 3 + col * colWidth;
                 int cy = height + row * 17;
-                var ingredient = e.component(part.material());
-                var amount = java.math.BigDecimal.valueOf(part.amount())
-                        .divide(java.math.BigDecimal.valueOf(GTValues.U), 4, java.math.RoundingMode.HALF_UP)
-                        .stripTrailingZeros()
-                        .toPlainString();
-                var label = Component.literal(amount + "\u00d7 ").append(MaterialAtlas.name(part.material()));
-                if (ingredient != null && !ingredient.icon().isEmpty()) {
-                    cells.add(new Cell(cx, cy, 16, ingredient.icon(), null));
+                if (!part.icon().isEmpty()) {
+                    cells.add(new Cell(cx, cy, 16, part.icon(), null));
                 } else {
                     cells.add(new Cell(cx, cy, 16, Icon.EMPTY, null, CellKind.PLACEHOLDER, List.of()));
                 }
-                captions.add(new Caption(label, cx + 18, cy + 4, colWidth - 20));
+                captions.add(new Caption(part.label(), cx + 18, cy + 4, colWidth - 20));
             }
             height += ((components.size() + 1) / 2) * 17 + 1;
         }
-        if (e.material.hasToolStats() || showsHandleMaterial(e)) {
+        if (dataSnapshot.hasToolStats() || dataSnapshot.handleMaterial() != null) {
             dataDivider();
-            if (e.material.hasToolStats()) {
+            if (dataSnapshot.hasToolStats()) {
                 captions.add(new Caption(
                         MaterialAtlas.label(
                                 "tool_stats_compact",
@@ -201,14 +248,16 @@ public final class AtlasPanel {
                         RIGHT - 5));
                 height += 11;
             }
-            if (showsHandleMaterial(e)) {
-                var handle = gregtech.content.tool.OriginalToolMaterials.requiredHandleMaterial(e.material);
+            if (dataSnapshot.handleMaterial() != null) {
                 captions.add(new Caption(
-                        MaterialAtlas.label("handle_material", MaterialAtlas.name(handle)), 3, height, RIGHT - 5));
+                        MaterialAtlas.label("handle_material", MaterialAtlas.name(dataSnapshot.handleMaterial())),
+                        3,
+                        height,
+                        RIGHT - 5));
                 height += 11;
             }
         }
-        var enchantRows = collectEnchantmentRows(e);
+        var enchantRows = dataSnapshot.enchantmentRows();
         if (!enchantRows.isEmpty()) {
             dataDivider();
             compactSection(MaterialAtlas.label("enchantments"));
@@ -217,12 +266,12 @@ public final class AtlasPanel {
                 height += 11;
             }
         }
-        if (showsBulletDamage(e)) {
-            bulletDamage(e);
+        if (!dataSnapshot.bulletDamageRows().isEmpty()) {
+            bulletDamage(dataSnapshot.bulletDamageRows());
         }
     }
 
-    private List<Component> collectEnchantmentRows(Entry e) {
+    private static List<Component> collectEnchantmentRows(Entry e) {
         var rows = new ArrayList<Component>(4);
         if (showsEnchantments(e, true)) {
             addCompactEnchantmentRow(
@@ -246,10 +295,9 @@ public final class AtlasPanel {
                     false);
         }
         if (showsAmmoEnchantments(e)) {
-            addCompactEnchantmentRow(
-                    rows, "ammo", gregtech.content.tool.MaterialToolEnchantments.ammunition(e.material), false);
+            addCompactAmmoEnchantmentRow(rows, e);
         }
-        return rows;
+        return List.copyOf(rows);
     }
 
     private static void addCompactEnchantmentRow(
@@ -269,39 +317,72 @@ public final class AtlasPanel {
         rows.add(row);
     }
 
+    private static void addCompactAmmoEnchantmentRow(List<Component> rows, Entry e) {
+        var presentPrefixes = presentAmmoPrefixes(e);
+        if (presentPrefixes.isEmpty()) return;
+        var levelsByEnchant = new LinkedHashMap<String, LinkedHashSet<Integer>>();
+        for (String prefix : presentPrefixes) {
+            for (var entry : gregtech.content.tool.MaterialToolEnchantments.ammunition(e.material, prefix)
+                    .entrySet()) {
+                levelsByEnchant
+                        .computeIfAbsent(entry.getKey(), ignored -> new LinkedHashSet<>())
+                        .add(entry.getValue());
+            }
+        }
+        if (levelsByEnchant.isEmpty()) return;
+        MutableComponent joined = Component.empty();
+        int i = 0;
+        for (var entry : levelsByEnchant.entrySet()) {
+            if (i > 0) joined.append(MaterialAtlas.label("enchant_sep"));
+            joined.append(multiLevelEnchantmentCaption(entry.getKey(), entry.getValue()));
+            i++;
+        }
+        MutableComponent row = MaterialAtlas.label("enchant_cat.ammo")
+                .copy()
+                .withStyle(Style.EMPTY.withColor(MUTED_INK))
+                .append(joined.withStyle(Style.EMPTY.withColor(ENCHANT_INK)));
+        rows.add(row);
+    }
+
+    private static List<String> presentAmmoPrefixes(Entry entry) {
+        var present = new HashSet<String>();
+        for (var form : entry.forms) {
+            if (AMMO_FORMS.contains(form.prefix())) present.add(form.prefix());
+        }
+        if (present.isEmpty()) return List.of();
+        var ordered = new ArrayList<String>(present.size());
+        for (String prefix : AMMO_FORM_ORDER) {
+            if (present.contains(prefix)) ordered.add(prefix);
+        }
+        return ordered;
+    }
+
+    private static Component multiLevelEnchantmentCaption(String enchantmentKey, Set<Integer> levels) {
+        if (levels.size() == 1) {
+            return enchantmentCaption(enchantmentKey, levels.iterator().next(), false);
+        }
+        var id = gregtech.bridge.platform.Mc.parseId(gregtech.content.tool.MaterialToolEnchantments.id(enchantmentKey));
+        var name = Component.translatable(id.toLanguageKey("enchantment"));
+        MutableComponent combinedLevels = Component.empty();
+        int i = 0;
+        for (int level : levels) {
+            if (i > 0) combinedLevels.append("/");
+            combinedLevels.append(enchantmentLevel(level));
+            i++;
+        }
+        return MaterialAtlas.label("enchant_level", name, combinedLevels);
+    }
+
     static boolean hasAtlasItems(Entry entry) {
         return !entry.forms.isEmpty() || !entry.tools.isEmpty() || !entry.products.isEmpty();
     }
 
     static boolean hasMaterialData(Entry entry) {
-        if (!entry.material.getCompositionComponents().isEmpty()
-                || entry.material.hasToolStats()
-                || showsHandleMaterial(entry)
-                || showsBulletDamage(entry)) {
-            return true;
-        }
-        if (showsEnchantments(entry, true)
-                && !gregtech.content.tool.MaterialToolEnchantments.of(true, false, false, entry.material)
-                        .isEmpty()) {
-            return true;
-        }
-        if (showsEnchantments(entry, false)
-                && !gregtech.content.tool.MaterialToolEnchantments.of(false, true, false, entry.material)
-                        .isEmpty()) {
-            return true;
-        }
-        if (showsRangedEnchantments(entry)
-                && !gregtech.content.tool.MaterialToolEnchantments.of(false, false, true, entry.material)
-                        .isEmpty()) {
-            return true;
-        }
-        return showsAmmoEnchantments(entry)
-                && !gregtech.content.tool.MaterialToolEnchantments.ammunition(entry.material)
-                        .isEmpty();
+        return buildMaterialData(entry).hasData();
     }
 
     boolean showsTabButtons() {
-        return page.kind() == Kind.MATERIAL && hasAtlasItems(page.entry()) && hasMaterialData(page.entry());
+        return showsTabButtons;
     }
 
     MaterialTab activeTab() {
@@ -375,19 +456,35 @@ public final class AtlasPanel {
 
     static List<Component> wrapTooltip(StringSplitter splitter, Component text, int maxWidth) {
         var split = splitter.splitLines(text, maxWidth, Style.EMPTY);
-        if (split.size() <= 1) return List.of(text);
+        if (split.isEmpty()) return List.of(restyleForDarkTooltip(text));
         var lines = new ArrayList<Component>(split.size());
         for (var part : split) {
             MutableComponent line = Component.empty();
             part.visit(
                     (style, content) -> {
-                        line.append(Component.literal(content).withStyle(style));
+                        line.append(Component.literal(content).withStyle(tooltipStyle(style)));
                         return Optional.empty();
                     },
                     Style.EMPTY);
             lines.add(line);
         }
         return lines;
+    }
+
+    private static Component restyleForDarkTooltip(Component text) {
+        MutableComponent copy = text.plainCopy().withStyle(tooltipStyle(text.getStyle()));
+        for (var sibling : text.getSiblings()) copy.append(restyleForDarkTooltip(sibling));
+        return copy;
+    }
+
+    private static Style tooltipStyle(Style style) {
+        var color = style.getColor();
+        if (color == null) return style;
+        int rgb = color.getValue() & 0xffffff;
+        if (rgb == (MUTED_INK & 0xffffff)) return style.withColor(TOOLTIP_MUTED_INK);
+        if (rgb == (ENCHANT_INK & 0xffffff)) return style.withColor(TOOLTIP_ENCHANT_INK);
+        if (rgb == (INK & 0xffffff)) return style.withColor(TOOLTIP_INK);
+        return style;
     }
 
     static Component headerSubtitle(Page page) {
@@ -496,8 +593,7 @@ public final class AtlasPanel {
                 : Component.translatableWithFallback("enchantment.level." + level, Integer.toString(level));
     }
 
-    private void bulletDamage(Entry entry) {
-        var rows = bulletDamageRows(entry);
+    private void bulletDamage(List<Component> rows) {
         if (rows.isEmpty()) return;
         dataDivider();
         compactSection(MaterialAtlas.label("bullet_damage"));

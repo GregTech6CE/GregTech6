@@ -13538,7 +13538,7 @@
   "message.gt6ce.prospect.ore_direct": "%s！",
   "message.gt6ce.queue_hopper.slot_size": "スロット容量：%s",
   "message.gt6ce.remote.added": "座標を追加しました！",
-  "message.gt6ce.remote.full": "1ディメンションあたり %s 個以上の座標は保存できません！",
+  "message.gt6ce.remote.full": "1ディメンションあたり最大 %s 個まで保存できます！",
   "message.gt6ce.remote.invalid": "これは追加できません！",
   "message.gt6ce.remote.removed": "座標を削除しました！",
   "message.gt6ce.scanner.beacon_base": "ビーコンのピラミッドに使用可能",

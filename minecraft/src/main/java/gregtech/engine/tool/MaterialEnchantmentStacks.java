@@ -2,7 +2,6 @@ package gregtech.engine.tool;
 
 import gregtech.bridge.stack.EnchantmentCompat;
 import gregtech.bridge.stack.StackData;
-import gregtech.content.data.MaterialPrefix;
 import gregtech.content.tool.MaterialToolEnchantments;
 import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
@@ -28,13 +27,12 @@ public final class MaterialEnchantmentStacks {
     public static void applyAmmo(ItemStack stack, Level level) {
         var form = ammunitionForm(stack);
         if (form == null || StackData.getBoolean(stack, AMMO_APPLIED, false)) return;
-        int multiplier = form.prefix() == MaterialPrefix.bulletGtLarge
-                ? 3
-                : form.prefix() == MaterialPrefix.bulletGtMedium ? 2 : 1;
         var levels = new LinkedHashMap<ResourceLocation, Integer>();
-        for (var entry : MaterialToolEnchantments.ammunition(form.material()).entrySet()) {
-            int value = entry.getValue() * (entry.getKey().equals("looting") ? multiplier : 1);
-            levels.merge(ResourceLocation.parse(MaterialToolEnchantments.id(entry.getKey())), value, Math::max);
+        for (var entry : MaterialToolEnchantments.ammunition(
+                        form.material(), form.prefix().getName())
+                .entrySet()) {
+            levels.merge(
+                    ResourceLocation.parse(MaterialToolEnchantments.id(entry.getKey())), entry.getValue(), Math::max);
         }
         EnchantmentCompat.upgradeAll(stack, levels, level.registryAccess());
         StackData.putBoolean(stack, AMMO_APPLIED, true);

@@ -3,7 +3,6 @@ package gregtech.compat.common;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mockStatic;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.mod.ModData;
@@ -17,46 +16,26 @@ import gregtech.compat.common.MaterialAtlas.Page;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.tool.GunRules;
+import gregtech.content.tool.MaterialToolEnchantments;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolType;
+import gregtech.testjunit.VanillaTestBootstrap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.SharedConstants;
+import java.util.Map;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-*///?} else {
-import net.minecraftforge.network.NetworkHooks;
-//?}
 
 /** Unit tests for Material Atlas ranged/ammo enchantments, autosmelt annotation, and bullet base damage. */
 class AtlasPanelTest {
-    private static volatile boolean bootstrapped;
-
     @BeforeAll
     static void init() {
-        if (!bootstrapped) {
-            synchronized (AtlasPanelTest.class) {
-                if (!bootstrapped) {
-                    SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-                    /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-                        Bootstrap.bootStrap();
-                    }
-*///?} else {
-                    try (var ignored = mockStatic(NetworkHooks.class)) {
-                        Bootstrap.bootStrap();
-                    }
-//?}
-                    bootstrapped = true;
-                }
-            }
-        }
+        VanillaTestBootstrap.ensureBootstrapped();
         try {
             ModData.bindPresence(id -> false);
         } catch (IllegalStateException alreadyBound) {
@@ -70,7 +49,9 @@ class AtlasPanelTest {
     @Test
     void rangedAndAmmoEnchantmentsRenderOnlyWhenSupportedAndExcludeFishingAndArmor() {
         GTMaterial steeleaf = GTMaterialRegistry.get("Steeleaf");
-        var entry = new Entry(steeleaf);
+        GTMaterial steel = GTMaterialRegistry.get("Steel");
+        var steelEntry = new Entry(steel, Map.of(), Icon.of(new ItemStack(Items.IRON_INGOT)));
+        var entry = new Entry(steeleaf, Map.of(steel.resolve(), steelEntry), Icon.EMPTY);
         entry.tools.add(manualTool(GTToolType.PICKAXE));
         entry.tools.add(manualTool(GTToolType.SWORD));
         entry.tools.add(manualTool(GTToolType.PISTOL));
@@ -101,8 +82,14 @@ class AtlasPanelTest {
         assertTrue(panel.wheel(5, -1));
         assertTrue(panel.wheel(60, -1));
         assertEquals(AtlasPanel.MaterialTab.DATA, panel.activeTab());
-        // Steeleaf composition contains virtual/icon-less components which render as placeholder '?' slots.
-        assertTrue(panel.placeholderCellCount() > 0);
+
+        // Mixed composition fixture: Steel (index 0, resolvable icon) is hoverable; Magic (index 1, virtual)
+        // renders as the sole placeholder slot and is not hit-testable.
+        assertEquals(1, panel.placeholderCellCount());
+        int colWidth = (AtlasPanel.WIDTH - 8 - 4) / 2;
+        int firstSlotY = AtlasPanel.TOP + 2 + 11 + 4;
+        assertEquals(Items.IRON_INGOT, panel.hovered(3 + 4, firstSlotY).item().getItem());
+        assertTrue(panel.hovered(3 + colWidth + 4, firstSlotY).isEmpty());
 
         var captions = panel.captionTexts();
         assertTrue(hasKey(captions, "gt6ce.atlas.tool_stats_compact"));
@@ -112,7 +99,7 @@ class AtlasPanelTest {
         assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.ranged"));
         assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.ammo"));
 
-        // Steeleaf has Infinity 2 + Power 3 for Ranged, and Looting 4 + Sharpness 3 for Ammo (not Weapons' Looting 2).
+        // Steeleaf has Infinity 2 + Power 3 for Ranged, and Looting 4 + Sharpness 3 for Small bullet.
         assertTrue(hasEnchantmentLine(captions, "gt6ce.atlas.enchant_level", "enchantment.minecraft.infinity", 2));
         assertTrue(hasEnchantmentLine(captions, "gt6ce.atlas.enchant_level", "enchantment.minecraft.power", 3));
         assertTrue(hasEnchantmentLine(captions, "gt6ce.atlas.enchant_level", "enchantment.minecraft.looting", 4));
@@ -138,6 +125,87 @@ class AtlasPanelTest {
         var meleeCaptions = meleePanel.captionTexts();
         assertFalse(hasKey(meleeCaptions, "gt6ce.atlas.enchant_cat.ranged"));
         assertFalse(hasKey(meleeCaptions, "gt6ce.atlas.enchant_cat.ammo"));
+    }
+
+    @Test
+    void ammoEnchantmentsMatchCaliberLootingMultiplierAcrossSmallMediumAndLargeBullets() {
+        GTMaterial steeleaf = GTMaterialRegistry.get("Steeleaf");
+
+        // Shared rule matches MaterialEnchantmentStacks.applyAmmo: looting scales 1x / 2x / 3x, sharpness stays 3.
+        assertEquals(
+                4,
+                MaterialToolEnchantments.ammunition(steeleaf, "bulletGtSmall").get("looting"));
+        assertEquals(
+                8,
+                MaterialToolEnchantments.ammunition(steeleaf, "bulletGtMedium").get("looting"));
+        assertEquals(
+                12,
+                MaterialToolEnchantments.ammunition(steeleaf, "bulletGtLarge").get("looting"));
+        assertEquals(
+                3,
+                MaterialToolEnchantments.ammunition(steeleaf, "bulletGtSmall").get("sharpness"));
+        assertEquals(
+                3,
+                MaterialToolEnchantments.ammunition(steeleaf, "bulletGtMedium").get("sharpness"));
+        assertEquals(
+                3,
+                MaterialToolEnchantments.ammunition(steeleaf, "bulletGtLarge").get("sharpness"));
+
+        for (var tc : List.of(
+                Map.entry("bulletGtSmall", 4), Map.entry("bulletGtMedium", 8), Map.entry("bulletGtLarge", 12))) {
+            var single = new Entry(steeleaf);
+            single.forms.add(new Form(tc.getKey(), Icon.EMPTY));
+            var panel = new AtlasPanel(new Page(Kind.MATERIAL, single), 200, row -> {}, () -> {});
+            panel.selectTab(AtlasPanel.MaterialTab.DATA);
+            var captions = panel.captionTexts();
+            assertTrue(
+                    hasEnchantmentLine(
+                            captions, "gt6ce.atlas.enchant_level", "enchantment.minecraft.looting", tc.getValue()),
+                    "Expected looting " + tc.getValue() + " for " + tc.getKey());
+            assertTrue(
+                    hasEnchantmentLine(captions, "gt6ce.atlas.enchant_level", "enchantment.minecraft.sharpness", 3),
+                    "Expected sharpness 3 for " + tc.getKey());
+        }
+
+        // All three calibers present: looting lists 4/8/12 while sharpness remains a single level 3.
+        var allCalibers = new Entry(steeleaf);
+        allCalibers.forms.add(new Form("bulletGtSmall", Icon.EMPTY));
+        allCalibers.forms.add(new Form("bulletGtMedium", Icon.EMPTY));
+        allCalibers.forms.add(new Form("bulletGtLarge", Icon.EMPTY));
+        var allPanel = new AtlasPanel(new Page(Kind.MATERIAL, allCalibers), 200, row -> {}, () -> {});
+        allPanel.selectTab(AtlasPanel.MaterialTab.DATA);
+        var ammoRow = allPanel.captionTexts().stream()
+                .filter(c -> containsKey(c, "gt6ce.atlas.enchant_cat.ammo"))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(containsKey(ammoRow, "enchantment.level.4"));
+        assertTrue(containsKey(ammoRow, "enchantment.level.8"));
+        assertTrue(containsKey(ammoRow, "enchantment.level.12"));
+        assertTrue(hasEnchantmentLine(
+                List.of(ammoRow), "gt6ce.atlas.enchant_level", "enchantment.minecraft.sharpness", 3));
+    }
+
+    @Test
+    void wrappedEnchantmentTooltipRemapsDarkPanelInkToHighContrastColors() {
+        var splitter = new net.minecraft.client.StringSplitter((codePoint, style) -> 6.0F);
+        GTMaterial steeleaf = GTMaterialRegistry.get("Steeleaf");
+        var entry = new Entry(steeleaf);
+        entry.tools.add(manualTool(GTToolType.SWORD));
+        var panel = new AtlasPanel(new Page(Kind.MATERIAL, entry), 200, row -> {}, () -> {});
+        panel.selectTab(AtlasPanel.MaterialTab.DATA);
+        var weaponRow = panel.captionTexts().stream()
+                .filter(c -> containsKey(c, "gt6ce.atlas.enchant_cat.weapon"))
+                .findFirst()
+                .orElseThrow();
+
+        var wrapped = AtlasPanel.wrapTooltip(splitter, weaponRow, 40);
+        assertFalse(wrapped.isEmpty());
+        var colors = new ArrayList<Integer>();
+        for (var line : wrapped) collectTextColors(line, colors);
+        assertFalse(colors.isEmpty());
+        assertFalse(colors.contains(0x555555), "Dark panel MUTED_INK must not bleed into dark tooltip");
+        assertFalse(colors.contains(0x3b1f7a), "Dark panel ENCHANT_INK must not bleed into dark tooltip");
+        assertTrue(colors.contains(0xaaaaaa) || colors.contains(0xc4a7ff));
     }
 
     @Test
@@ -300,5 +368,11 @@ class AtlasPanelTest {
                         && tc.getKey().equals(key)
                         && tc.getArgs().length == 1
                         && expectedHearts.equals(tc.getArgs()[0]));
+    }
+
+    private static void collectTextColors(Component component, List<Integer> out) {
+        var color = component.getStyle().getColor();
+        if (color != null) out.add(color.getValue() & 0xffffff);
+        for (var sibling : component.getSiblings()) collectTextColors(sibling, out);
     }
 }

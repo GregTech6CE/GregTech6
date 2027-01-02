@@ -261,12 +261,14 @@ public final class BehaviorScanner {
      */
     public static Component harvestLine(BlockState state) {
         BlockHarvestPolicy.Tool tool = BlockHarvestPolicy.tool(state);
-        Component name = toolName(tool);
         int level = GTToolHelper.requiredHarvestLevel(state);
         if (!state.requiresCorrectToolForDrops()) {
-            return Component.translatable("message.gt6ce.scanner.harvest_hand", name);
+            String toolKey = gregtech.engine.block.OriginalBlockTooltipRules.harvestToolKey(tool.name());
+            return toolKey == null
+                    ? Component.translatable("tooltip.gt6ce.ui.hand_harvest")
+                    : Component.translatable("message.gt6ce.scanner.harvest_hand", toolName(tool));
         }
-        return Component.translatable("message.gt6ce.scanner.harvest_tool", name, level);
+        return Component.translatable("message.gt6ce.scanner.harvest_tool", toolName(tool), level);
     }
 
     /** GT6 {@code Code.capitalise(tHarvestTool)} ({@code WD}); {@code HAND} prints as None. */

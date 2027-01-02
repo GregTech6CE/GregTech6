@@ -285,6 +285,11 @@ public final class MaterialAtlas {
             this(material, Map.of(), Map.of(), Map.of(), Map.of());
         }
 
+        Entry(GTMaterial material, Map<GTMaterial, Entry> catalog, Icon icon) {
+            this(material, Map.of(), Map.of(), catalog, Map.of());
+            this.icon = icon == null ? Icon.EMPTY : icon;
+        }
+
         private Entry(
                 GTMaterial material,
                 Map<Item, Preview> previews,
