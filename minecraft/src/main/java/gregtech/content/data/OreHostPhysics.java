@@ -2,9 +2,10 @@ package gregtech.content.data;
 
 import gregtech.api.material.*;
 import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreHostStone;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.Optional;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -26,10 +27,20 @@ public final class OreHostPhysics {
     }
 
     public static Optional<SourceOreHostPhysics.Params> itemParams(ItemStack stack) {
-        if (stack.isEmpty()
-                || !(stack.getItem() instanceof BlockItem item)
-                || !(item.getBlock() instanceof OreBlock block)) return Optional.empty();
-        var host = OreBlock.validHost(stack);
-        return host == null ? Optional.empty() : params(block.stateFor(host));
+        if (stack == null || stack.isEmpty()) return Optional.empty();
+        var form = ItemMaterialForms.formOf(stack);
+        if (form == null) return Optional.empty();
+        var mode = switch (form.name()) {
+            case "ore" -> SourceOreHostPhysics.Mode.NORMAL;
+            case "oreSmall" -> SourceOreHostPhysics.Mode.SMALL;
+            default -> null;
+        };
+        if (mode == null) return Optional.empty();
+        var material = form.material().resolve();
+        if (!material.isValid() || material.has(MaterialProperty.EXPLOSIVE)) return Optional.empty();
+        var host = OreHostStone.find(form.hostId());
+        return host == null
+                ? Optional.empty()
+                : SourceOreHostPhysics.lookup(host.id(), mode, material.getToolQuality());
     }
 }

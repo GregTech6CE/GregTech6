@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.GenerificationTargets;
@@ -9,6 +10,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.VanillaUnificationDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -71,7 +73,7 @@ public final class GenerifierRecipeFamily {
         ItemStack input = null;
         for (ItemStack stack : items) {
             if (stack == null || stack.isEmpty()) continue;
-            if (input != null || stack.isDamaged()) return null;
+            if (input != null || !admitsInputStack(stack)) return null;
             input = stack;
         }
         if (input == null) return null;
@@ -84,8 +86,16 @@ public final class GenerifierRecipeFamily {
                 .orElse(null);
     }
 
+    private static boolean admitsInputStack(ItemStack stack) {
+        return stack != null
+                && !stack.isEmpty()
+                && !stack.isDamaged()
+                && StackData.hasOnlyCosmeticData(stack)
+                && !ItemMaterialRegistry.hasStoredContents(stack);
+    }
+
     private static Recipe build(ItemStack input) {
-        if (input.isEmpty()) return null;
+        if (!admitsInputStack(input)) return null;
         var form = ItemMaterialForms.usableFormOf(input);
         if (form == null || form.hostId() != null || !form.hasStandardStructure()) return null;
         var material = form.material();
@@ -121,7 +131,7 @@ public final class GenerifierRecipeFamily {
                         GenerifyingRules.duration(weight),
                         0,
                         0)
-                .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
+                .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem() && admitsInputStack(candidate));
     }
 
     /**

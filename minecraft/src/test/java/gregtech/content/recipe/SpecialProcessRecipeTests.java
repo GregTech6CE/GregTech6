@@ -5,6 +5,8 @@ import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
@@ -12,10 +14,12 @@ import gregtech.content.material.SpecialProcessMethods;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
+import gregtech.testcompat.TestGameCompat;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -25,8 +29,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
@@ -477,6 +483,70 @@ public final class SpecialProcessRecipeTests {
             helper.assertTrue(row != null && ItemStack.matches(row.getOutput(0), pipe)
                             && ItemStack.matches(displayed.getOrDefault(treated.getItem(), ItemStack.EMPTY), pipe),
                     "display and machine must return the same untreated pipe for " + size);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void generifierAdmitsCosmeticRenameAndRejectsNonCosmeticOrStoredStacks(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Generifier;
+        var cases = List.of(
+                Map.entry(
+                        GTItems.getCreativeStack(MaterialPrefix.dust, Materials.Ruby),
+                        GTItems.getCreativeStack(MaterialPrefix.dust, Materials.Sapphire)),
+                Map.entry(
+                        new ItemStack(Mc.item(Mc.gregtechId("pipe_small_treated_wood"))),
+                        new ItemStack(Mc.item(Mc.gregtechId("pipe_small_wood")))));
+        for (var entry : cases) {
+            var input = entry.getKey();
+            var expected = entry.getValue();
+            helper.assertTrue(!input.isEmpty() && !expected.isEmpty(), "generifier test pair must exist");
+            var displayed = GenerifierRecipeFamily.displayRow(input);
+            helper.assertTrue(
+                    displayed != null && ItemStack.matches(displayed.getOutput(0), expected),
+                    "displayRow must remain intact for " + input);
+
+            var anvil = new AnvilMenu(0, TestGameCompat.mockPlayer(helper).getInventory());
+            anvil.getSlot(0).set(input.copy());
+            anvil.setItemName("Lucky");
+            var renamed = anvil.getSlot(2).getItem().copy();
+            helper.assertTrue(
+                    renamed.is(input.getItem()) && StackData.hasOnlyCosmeticData(renamed),
+                    "anvil rename must remain cosmetic-only for " + input);
+            var renamedRow = map.findRecipe(List.of(renamed), List.of(), false, 1, 1);
+            helper.assertTrue(
+                    map.containsInput(renamed)
+                            && renamedRow != null
+                            && renamedRow.matchesItemInput(0, renamed)
+                            && ItemStack.matches(renamedRow.getOutput(0), expected),
+                    "generifier must admit purely anvil-renamed stack: " + renamed);
+
+            var customNbt = input.copy();
+            StackData.putInt(customNbt, "custom_tag", 1);
+            helper.assertFalse(
+                    map.containsInput(customNbt),
+                    "generifier admission must reject non-cosmetic custom data: " + customNbt);
+            helper.assertTrue(
+                    map.findRecipe(List.of(customNbt), List.of(), false, 1, 1) == null,
+                    "generifier lookup must reject non-cosmetic custom data: " + customNbt);
+            helper.assertFalse(
+                    renamedRow.matchesItemInput(0, customNbt),
+                    "generifier input guard must reject non-cosmetic custom data: " + customNbt);
+
+            var stored = input.copy();
+            var items = new ListTag();
+            items.add(NbtCompat.saveItem(new ItemStack(Items.DIAMOND), helper.getLevel().registryAccess()));
+            StackData.update(stored, tag -> tag.put("Items", items));
+            helper.assertTrue(ItemMaterialRegistry.hasStoredContents(stored), "test stack must carry stored contents");
+            helper.assertFalse(
+                    map.containsInput(stored),
+                    "generifier admission must reject stacks with stored contents: " + stored);
+            helper.assertTrue(
+                    map.findRecipe(List.of(stored), List.of(), false, 1, 1) == null,
+                    "generifier lookup must reject stacks with stored contents: " + stored);
+            helper.assertFalse(
+                    renamedRow.matchesItemInput(0, stored),
+                    "generifier input guard must reject stacks with stored contents: " + stored);
         }
         helper.succeed();
     }

@@ -249,7 +249,7 @@ public final class SharedOreCrushingRows {
                         SharedOreCrushingRows::hasDirect);
                 if (result.status() != Status.ROW) continue;
                 ItemStack representative = OreBlock.withStone(candidate.input(), block.stateFor(hosts.get(0)));
-                Predicate<ItemStack> matches = stack -> hosts.contains(OreBlock.validHost(stack));
+                Predicate<ItemStack> matches = hostMatcher(representative.getItem(), hosts);
                 Recipe row = make(machine, representative, result, matches);
                 if (row == null) continue;
                 if (hosts.size() > 1) {
@@ -325,6 +325,17 @@ public final class SharedOreCrushingRows {
                 target.getName(),
                 PublishedMaterialFacts.target(resolved, MaterialProcessKeys.CRUSHING)
                         .amount()));
+    }
+
+    static Predicate<ItemStack> hostMatcher(Item expectedItem, Collection<OreHostStone> hosts) {
+        var allowed = hosts.isEmpty() ? EnumSet.noneOf(OreHostStone.class) : EnumSet.copyOf(hosts);
+        return stack -> {
+            if (stack == null || !stack.is(expectedItem)) return false;
+            var form = ItemMaterialForms.usableFormOf(stack);
+            if (form == null) return false;
+            var host = OreHostStone.find(form.hostId());
+            return host != null && allowed.contains(host);
+        };
     }
 
     private static Recipe make(Machine machine, ItemStack input, Result result, Predicate<ItemStack> predicate) {

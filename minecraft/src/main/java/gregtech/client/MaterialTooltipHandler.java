@@ -20,8 +20,10 @@ public final class MaterialTooltipHandler {
         if (form != null && MaterialWashingRules.row(form.prefix()) != null) {
             tooltip.add(Component.translatable("gt.behaviour.washing"));
         }
-        if (ItemMaterialForms.nativeItemForm(stack.getItem()) != null
-                || stack.getItem() instanceof MaterialBlockItem blockItem && blockItem.material() != null) {
+        var item = stack.getItem();
+        if (ItemMaterialForms.nativeItemForm(item) != null
+                || ItemMaterialForms.nativeBlockForm(item) != null
+                || item instanceof MaterialBlockItem blockItem && blockItem.rendersStoneTooltip()) {
             return;
         }
         ItemMaterialRegistry.get(stack).ifPresent(data -> MaterialTooltips.appendForeign(stack, data, tooltip, flags));

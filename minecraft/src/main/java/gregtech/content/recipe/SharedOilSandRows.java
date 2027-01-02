@@ -119,12 +119,19 @@ public final class SharedOilSandRows {
             ItemStack ore = OreBlock.withStone(input.copy(), block.stateFor(host));
             if (coveredByIndependent(independent, ore)) continue;
             Recipe row = make(
-                    ore,
-                    new Request(profile.prefixWeight(), profile.byproducts()),
-                    stack -> host == OreBlock.validHost(stack));
+                    ore, new Request(profile.prefixWeight(), profile.byproducts()), hostMatcher(ore.getItem(), host));
             if (row != null) rows.add(row);
         }
         return rows;
+    }
+
+    static Predicate<ItemStack> hostMatcher(Item expectedItem, OreHostStone expectedHost) {
+        return stack -> {
+            if (expectedHost == null || stack == null || !stack.is(expectedItem)) return false;
+            var form = ItemMaterialForms.usableFormOf(stack);
+            if (form == null) return false;
+            return expectedHost == OreHostStone.find(form.hostId());
+        };
     }
 
     static Recipe make(ItemStack input, Request request, Predicate<ItemStack> predicate) {

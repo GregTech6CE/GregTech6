@@ -80,4 +80,10 @@ public class MaterialBlockItem extends BlockItem implements TooltipItem {
     public GTMaterial material() {
         return material;
     }
+
+    /** Whether this item renders its own decorative stone tooltip without a native material block form. */
+    public boolean rendersStoneTooltip() {
+        var block = getBlock();
+        return block instanceof GTStoneBlock || block instanceof GTStoneSlabBlock;
+    }
 }

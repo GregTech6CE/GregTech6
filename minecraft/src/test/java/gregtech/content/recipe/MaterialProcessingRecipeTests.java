@@ -5,15 +5,21 @@ import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.client.MaterialTooltipHandler;
+import gregtech.content.block.MaterialBlockItem;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
+import gregtech.content.block.stone.StoneType;
+import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolType;
@@ -133,6 +139,53 @@ public final class MaterialProcessingRecipeTests {
                     "the advanced tooltip must identify the ingot form of " + input);
         }
         helper.assertTrue(MaterialEquivalence.pureForm(named) == null, "a named ingot is not a plain substitute");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 20)
+    public static void nativeMaterialBlocksAndStonesSkipForeignTooltipWhileForeignItemsAppend(GameTestHelper helper) {
+        var nativeBlock = GTBlocks.getStack(BlockMaterialPrefix.blockSolid, Materials.Iron);
+        helper.assertTrue(
+                !nativeBlock.isEmpty()
+                        && ItemMaterialForms.nativeBlockForm(nativeBlock.getItem()) != null
+                        && ItemMaterialRegistry.get(nativeBlock).isPresent(),
+                "native solid iron block must carry both native block form and composition");
+        var nativeBlockTooltip = new ArrayList<Component>();
+        MaterialTooltipHandler.onItemTooltip(nativeBlock, TooltipFlag.ADVANCED, nativeBlockTooltip);
+        helper.assertTrue(
+                nativeBlockTooltip.isEmpty(),
+                "native material block must skip appendForeign tooltip, got " + nativeBlockTooltip);
+
+        var stoneBlock = GTBlocks.getStone(StoneType.GRANITE_BLACK, StoneVariant.STONE);
+        var stoneSlab = GTBlocks.getStoneSlab(StoneType.GRANITE_BLACK, StoneVariant.STONE);
+        helper.assertTrue(stoneBlock != null && stoneSlab != null, "GT stone block and slab must be registered");
+        for (var stoneStack : List.of(new ItemStack(stoneBlock), new ItemStack(stoneSlab))) {
+            helper.assertTrue(
+                    ItemMaterialForms.nativeBlockForm(stoneStack.getItem()) == null
+                            && stoneStack.getItem() instanceof MaterialBlockItem blockItem
+                            && blockItem.rendersStoneTooltip()
+                            && ItemMaterialRegistry.get(stoneStack).isPresent(),
+                    "GT stone item must rely on self-rendered stone tooltip guard: " + stoneStack);
+            var stoneTooltip = new ArrayList<Component>();
+            MaterialTooltipHandler.onItemTooltip(stoneStack, TooltipFlag.ADVANCED, stoneTooltip);
+            helper.assertTrue(
+                    stoneTooltip.isEmpty(),
+                    "GT stone block/slab must skip appendForeign tooltip, got " + stoneTooltip);
+        }
+
+        for (var foreign : List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_BLOCK))) {
+            helper.assertTrue(
+                    ItemMaterialForms.nativeItemForm(foreign.getItem()) == null
+                            && ItemMaterialForms.nativeBlockForm(foreign.getItem()) == null
+                            && ItemMaterialRegistry.get(foreign).isPresent(),
+                    "vanilla iron item must be treated as foreign composition carrier: " + foreign);
+            var foreignTooltip = new ArrayList<Component>();
+            MaterialTooltipHandler.onItemTooltip(foreign, TooltipFlag.ADVANCED, foreignTooltip);
+            helper.assertTrue(
+                    foreignTooltip.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                            && text.getKey().equals("tooltip.gt6ce.contained_materials")),
+                    "foreign material item must still append foreign composition tooltip: " + foreign);
+        }
         helper.succeed();
     }
 

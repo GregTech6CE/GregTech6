@@ -28,13 +28,16 @@ import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
+import gregtech.gametest.MaterialTagProbeFixture;
 import gregtech.testcompat.TestRecipeCompat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -189,6 +192,105 @@ public final class OreHostFormTests {
                 helper.assertTrue(map.findRecipe(List.of(stack), List.of(), false, 9, 9) == null,
                         "malformed host not admitted by " + map.internalName);
             }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void customHostFormItemsResolvePhysicsAndHostPredicates(GameTestHelper helper) {
+        String probeNamespace = MaterialTagProbeFixture.EXT_IRON_INGOT.getNamespace();
+        var apiSmallOre = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(probeNamespace, "api_ore_small"));
+        var apiCrushed = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(probeNamespace, "api_crushed"));
+        var datapackOre = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath(probeNamespace, "ext_iron_ore_reload_toggle"));
+        var smallIronBlock = (OreBlock) GTBlocks.getObject(BlockMaterialPrefix.oreSmall, Materials.Iron).get();
+
+        var defaultStack = new ItemStack(apiSmallOre);
+        helper.assertTrue(
+                OreHostPhysics.itemParams(defaultStack)
+                        .equals(OreHostPhysics.params(smallIronBlock.stateFor(OreHostStone.STONE))),
+                "custom oreSmall host item should resolve stone physics via form identity");
+
+        var gravelStack = new ItemStack(apiSmallOre);
+        StackData.putString(gravelStack, "probe_host", "gravel");
+        helper.assertTrue(
+                OreHostPhysics.itemParams(gravelStack)
+                        .equals(OreHostPhysics.params(smallIronBlock.stateFor(OreHostStone.GRAVEL))),
+                "custom oreSmall host item should resolve dynamic gravel physics");
+
+        var basaltStack = new ItemStack(apiSmallOre);
+        StackData.putString(basaltStack, "probe_host", "basalt");
+        helper.assertTrue(
+                OreHostPhysics.itemParams(basaltStack)
+                        .equals(OreHostPhysics.params(smallIronBlock.stateFor(OreHostStone.BASALT))),
+                "custom oreSmall host item should resolve dynamic basalt physics");
+
+        var nonCanonicalHostStack = new ItemStack(apiSmallOre);
+        StackData.putString(nonCanonicalHostStack, "probe_host", "stone_basalt");
+        var unknownHostStack = new ItemStack(apiSmallOre);
+        StackData.putString(unknownHostStack, "probe_host", "unknown_host");
+        var missingHostStack = new ItemStack(apiSmallOre);
+        StackData.putString(missingHostStack, "probe_host", "missing");
+        var invalidHostStack = new ItemStack(apiSmallOre);
+        StackData.putString(invalidHostStack, "probe_host", "invalid");
+        for (var bad : List.of(nonCanonicalHostStack, unknownHostStack, missingHostStack, invalidHostStack)) {
+            helper.assertTrue(
+                    OreHostPhysics.itemParams(bad).isEmpty(),
+                    "invalid, unknown, or noncanonical custom host must return empty physics without stone fallback: "
+                            + bad);
+        }
+        helper.assertTrue(
+                OreHostPhysics.itemParams(new ItemStack(apiCrushed)).isEmpty(),
+                "non-ore form item must not resolve ore host physics");
+
+        var ironBlock = (OreBlock) GTBlocks.getObject(BlockMaterialPrefix.ore, Materials.Iron).get();
+        var datapackStack = new ItemStack(datapackOre);
+        helper.assertTrue(
+                OreHostPhysics.itemParams(datapackStack)
+                        .equals(OreHostPhysics.params(ironBlock.stateFor(OreHostStone.STONE))),
+                "datapack-bound ore host item resolves stone physics via form identity");
+        helper.assertTrue(
+                SharedOreCrushingRows.hostMatcher(datapackOre, List.of(OreHostStone.STONE)).test(datapackStack)
+                        && !SharedOreCrushingRows.hostMatcher(datapackOre, List.of(OreHostStone.BASALT))
+                                .test(datapackStack)
+                        && SharedOilSandRows.hostMatcher(datapackOre, OreHostStone.STONE).test(datapackStack)
+                        && !SharedOilSandRows.hostMatcher(datapackOre, OreHostStone.BASALT).test(datapackStack),
+                "datapack-bound ore host item matches only its declared host in crushing and oil sand predicates");
+        helper.assertTrue(
+                OreHostPhysics.itemParams(new ItemStack(Items.IRON_ORE))
+                        .equals(OreHostPhysics.params(ironBlock.stateFor(OreHostStone.STONE))),
+                "vanilla iron ore resolves stone host physics via form identity");
+
+        var crushingSediment = SharedOreCrushingRows.hostMatcher(apiSmallOre, List.of(OreHostStone.GRAVEL, OreHostStone.SAND));
+        var crushingStone = SharedOreCrushingRows.hostMatcher(apiSmallOre, List.of(OreHostStone.STONE));
+        var crushingBasalt = SharedOreCrushingRows.hostMatcher(apiSmallOre, List.of(OreHostStone.BASALT));
+        helper.assertTrue(crushingSediment.test(gravelStack), "crushing matcher accepts matching custom host");
+        helper.assertFalse(crushingSediment.test(defaultStack), "crushing matcher rejects non-matching custom host");
+        helper.assertTrue(crushingBasalt.test(basaltStack), "crushing matcher accepts matching dynamic basalt host");
+        helper.assertFalse(
+                crushingSediment.test(OreBlock.stackFor(Materials.Iron, OreHostStone.GRAVEL)),
+                "crushing matcher must retain item identity constraint");
+        for (var bad : List.of(nonCanonicalHostStack, unknownHostStack, missingHostStack, invalidHostStack)) {
+            helper.assertFalse(crushingStone.test(bad), "crushing stone matcher must reject invalid host: " + bad);
+            helper.assertFalse(crushingBasalt.test(bad), "crushing basalt matcher must reject invalid host: " + bad);
+            helper.assertFalse(crushingSediment.test(bad), "crushing sediment matcher must reject invalid host: " + bad);
+        }
+
+        var oilGravel = SharedOilSandRows.hostMatcher(apiSmallOre, OreHostStone.GRAVEL);
+        var oilStone = SharedOilSandRows.hostMatcher(apiSmallOre, OreHostStone.STONE);
+        var oilBasalt = SharedOilSandRows.hostMatcher(apiSmallOre, OreHostStone.BASALT);
+        helper.assertTrue(oilGravel.test(gravelStack), "oil sand matcher accepts matching custom host");
+        helper.assertFalse(oilGravel.test(defaultStack), "oil sand matcher rejects non-matching custom host");
+        helper.assertTrue(oilBasalt.test(basaltStack), "oil sand matcher accepts matching dynamic basalt host");
+        helper.assertFalse(
+                oilGravel.test(OreBlock.stackFor(Materials.Iron, OreHostStone.GRAVEL)),
+                "oil sand matcher must retain item identity constraint");
+        for (var bad : List.of(nonCanonicalHostStack, unknownHostStack, missingHostStack, invalidHostStack)) {
+            helper.assertFalse(oilStone.test(bad), "oil sand stone matcher must reject invalid host: " + bad);
+            helper.assertFalse(oilBasalt.test(bad), "oil sand basalt matcher must reject invalid host: " + bad);
+            helper.assertFalse(oilGravel.test(bad), "oil sand gravel matcher must reject invalid host: " + bad);
         }
         helper.succeed();
     }
