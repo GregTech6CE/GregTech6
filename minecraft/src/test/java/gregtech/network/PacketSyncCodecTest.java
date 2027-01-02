@@ -63,6 +63,32 @@ final class PacketSyncCodecTest {
     }
 
     @Test
+    void creativeEnergyPacketRoundTripsBothActions() {
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            var params = PacketUpdateCreativeEnergy.updateParams(7, 131_072L, 7);
+            PacketUpdateCreativeEnergy.encode(params, buf);
+            var decodedParams = PacketUpdateCreativeEnergy.decode(buf);
+            assertEquals(PacketUpdateCreativeEnergy.Action.UPDATE_PARAMS, decodedParams.action());
+            assertEquals(7, decodedParams.containerId());
+            assertEquals(131_072L, decodedParams.rate());
+            assertEquals(7, decodedParams.packets());
+            assertEquals(0, buf.readableBytes());
+
+            buf.clear();
+            var toggle = PacketUpdateCreativeEnergy.setEnabled(7, false);
+            PacketUpdateCreativeEnergy.encode(toggle, buf);
+            var decodedToggle = PacketUpdateCreativeEnergy.decode(buf);
+            assertEquals(PacketUpdateCreativeEnergy.Action.SET_ENABLED, decodedToggle.action());
+            assertEquals(7, decodedToggle.containerId());
+            assertEquals(false, decodedToggle.enabled());
+            assertEquals(0, buf.readableBytes());
+        } finally {
+            buf.release();
+        }
+    }
+
+    @Test
     void packetTransportThrowsWhenUnbound() {
         assertThrows(IllegalStateException.class, PacketTransport::get);
     }

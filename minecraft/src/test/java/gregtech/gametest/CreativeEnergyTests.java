@@ -31,6 +31,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
@@ -45,6 +47,11 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -60,9 +67,9 @@ public final class CreativeEnergyTests {
 
     private CreativeEnergyTests() {}
 
-    private record Delivery(EnergyType type, Direction intoFace, long size, long amount) {}
+    private record Delivery(long gameTime, EnergyType type, Direction intoFace, long size, long amount) {}
 
-    /** Universal recording receiver that captures exact packet type, face, size, and count. */
+    /** Universal recording receiver that captures exact tick, packet type, face, size, and count. */
     private static class RecordingEnergyReceiver extends BarrelBlockEntity implements EnergyBlock {
         final List<Delivery> deliveries = new ArrayList<>();
         long maxAccept = Long.MAX_VALUE;
@@ -137,7 +144,8 @@ public final class CreativeEnergyTests {
         public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
             long accepted = Math.min(amount, maxAccept);
             if (execute && accepted > 0L) {
-                deliveries.add(new Delivery(type, side, size, accepted));
+                long tick = level != null ? level.getGameTime() : -1L;
+                deliveries.add(new Delivery(tick, type, side, size, accepted));
             }
             return accepted;
         }
@@ -252,30 +260,55 @@ public final class CreativeEnergyTests {
             }
         }
 
-        // Verify KU consecutive alternating strokes (+rate / -rate) and zero delivery after stopping.
+        // Verify KU delivers exactly 1 packet per tick across consecutive server ticks in strict 4-tick alternating
+        // (+, +, -, -) stroke order, then stops cleanly with zero packets.
         CreativeEnergyBlockEntity ku = placeProducer(level, origin, CreativeEnergySpec.KU, Direction.NORTH);
         ku.applyConfig(128L, 1, true);
         frontRecv.clear();
         backRecv.clear();
+        long startTick = level.getGameTime();
 
-        // Let the server tick KU naturally across 4 consecutive game ticks, then disable and verify zero delivery.
         helper.runAfterDelay(5, () -> {
+            long endTick = level.getGameTime();
+            int expectedTicks = (int) (endTick - startTick);
+            helper.assertTrue(
+                    expectedTicks >= 4 && frontRecv.deliveries.size() == expectedTicks,
+                    "KU must deliver exactly one packet on every server tick (expected "
+                            + expectedTicks
+                            + ", got "
+                            + frontRecv.deliveries.size()
+                            + "): "
+                            + frontRecv.deliveries);
+
             int posStrokes = 0;
             int negStrokes = 0;
-            for (Delivery d : frontRecv.deliveries) {
+            for (int i = 0; i < frontRecv.deliveries.size(); i++) {
+                Delivery d = frontRecv.deliveries.get(i);
                 helper.assertTrue(
                         d.type() == CreativeEnergySpec.KU.energyType()
                                 && d.intoFace() == Direction.SOUTH
                                 && d.amount() == 1L
                                 && Math.abs(d.size()) == 128L,
-                        "KU stroke packet mismatch: " + d);
+                        "KU stroke packet mismatch at index " + i + ": " + d);
+                if (i > 0) {
+                    long prevTick = frontRecv.deliveries.get(i - 1).gameTime();
+                    helper.assertTrue(
+                            d.gameTime() == prevTick + 1L,
+                            "KU must deliver on strictly consecutive ticks without skipped or duplicate ticks: "
+                                    + frontRecv.deliveries);
+                }
+                if (i >= 2) {
+                    long twoTicksAgo = frontRecv.deliveries.get(i - 2).size();
+                    helper.assertTrue(
+                            d.size() == -twoTicksAgo,
+                            "KU must flip stroke polarity every 2 ticks (++, -- cycle): " + frontRecv.deliveries);
+                }
                 if (d.size() > 0L) posStrokes++;
                 else negStrokes++;
             }
             helper.assertTrue(
-                    posStrokes > 0 && negStrokes > 0,
-                    "KU must alternate both positive and negative strokes across consecutive ticks, got "
-                            + frontRecv.deliveries);
+                    posStrokes >= 2 && negStrokes >= 2,
+                    "KU must complete both positive and negative half-cycles, got " + frontRecv.deliveries);
             helper.assertTrue(backRecv.deliveries.isEmpty(), "KU must not emit on back face");
 
             ku.setEnabled(false);
@@ -289,6 +322,59 @@ public final class CreativeEnergyTests {
                         "Stopped KU engine clears ACTIVE blockstate");
                 helper.succeed();
             });
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = "creative_energy")
+    public static void muCallbackRotationSkipsSecondPoleAndPreservesPolarity(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos muPos = helper.absolutePos(new BlockPos(2, 1, 2));
+        BlockPos northPos = muPos.relative(Direction.NORTH);
+        BlockPos southPos = muPos.relative(Direction.SOUTH);
+
+        var mu = placeProducer(level, muPos, CreativeEnergySpec.MU, Direction.NORTH);
+        mu.applyConfig(256L, 1, true);
+
+        var southRecv = placeReceiver(level, southPos);
+        var rotatingNorthRecv = new RecordingEnergyReceiver(northPos) {
+            boolean rotated;
+
+            @Override
+            public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
+                long accepted = super.doInject(type, side, size, amount, execute);
+                if (execute && !rotated) {
+                    rotated = true;
+                    level.setBlockAndUpdate(
+                            muPos, level.getBlockState(muPos).setValue(CreativeEnergyBlock.FACING, Direction.SOUTH));
+                }
+                return accepted;
+            }
+        };
+        level.setBlockAndUpdate(northPos, Blocks.BARREL.defaultBlockState());
+        level.setBlockEntity(rotatingNorthRecv);
+
+        tick(mu);
+        helper.assertTrue(
+                rotatingNorthRecv.deliveries.size() == 1
+                        && rotatingNorthRecv.deliveries.get(0).size() == 256L,
+                "North receiver receives initial +256 MU packet before rotating producer");
+        helper.assertTrue(
+                southRecv.deliveries.isEmpty(),
+                "After synchronous 180-degree rotation during callback, new front (SOUTH) must not receive -256 MU, got "
+                        + southRecv.deliveries);
+
+        // Next game tick: facing is now SOUTH, so SOUTH receives +256 MU (N pole) and NORTH receives -256 MU (S pole).
+        rotatingNorthRecv.clear();
+        southRecv.clear();
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(
+                    southRecv.deliveries.size() == 1 && southRecv.deliveries.get(0).size() == 256L,
+                    "New front (SOUTH) receives +256 MU on next tick, got " + southRecv.deliveries);
+            helper.assertTrue(
+                    rotatingNorthRecv.deliveries.size() == 1
+                            && rotatingNorthRecv.deliveries.get(0).size() == -256L,
+                    "New rear (NORTH) receives -256 MU on next tick, got " + rotatingNorthRecv.deliveries);
+            helper.succeed();
         });
     }
 
@@ -606,110 +692,117 @@ public final class CreativeEnergyTests {
     }
 
     @GameTest(template = "test_empty", batch = "creative_energy")
-    public static void menuSeparatesParamsFromToggleAndSyncsLargeRatesAndDropsPlace(GameTestHelper helper) {
+    public static void menuSeparatesParamsFromToggleAndHonorsDecodedPacketActions(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var eu = placeProducer(level, pos, CreativeEnergySpec.EU, Direction.NORTH);
         eu.applyConfig(32L, 1, true);
 
-        var survival = TestGameCompat.mockPlayer(helper, GameType.SURVIVAL);
+        var survival = TestGameCompat.serverPlayer(level, "ce_survival", GameType.SURVIVAL);
         survival.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        var creative = TestGameCompat.mockPlayer(helper, GameType.CREATIVE);
+        var creative = TestGameCompat.serverPlayer(level, "ce_creative", GameType.CREATIVE);
         creative.getAbilities().instabuild = true;
         creative.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 
         var menuA = new CreativeEnergyMenu(1, creative.getInventory(), eu);
         var menuB = new CreativeEnergyMenu(2, survival.getInventory(), eu);
+        creative.containerMenu = menuA;
+        survival.containerMenu = menuB;
 
-        // Survival cannot edit rate/packets, but can toggle power.
+        // Survival cannot edit rate/packets, but can toggle power via decoded packet actions.
         helper.assertFalse(menuB.tryUpdateParams(survival, 2048L, 8), "Survival player cannot update params");
         helper.assertTrue(eu.rate() == 32L && eu.packets() == 1, "Params unchanged after rejected survival edit");
 
-        // Interleaving order 1: survival turns machine OFF, then creative confirms 512 EU/p -> stays OFF!
-        helper.assertTrue(menuB.trySetEnabled(survival, false), "Survival disables machine");
-        helper.assertFalse(eu.isEnabled(), "Machine is now disabled");
-        helper.assertTrue(menuA.tryUpdateParams(creative, 512L, 4), "Creative confirms params while disabled");
+        // Interleaving order 1: survival turns machine OFF, then creative confirms 512 EU/p via decoded packet -> stays OFF.
+        applyDecodedPacket(PacketUpdateCreativeEnergy.setEnabled(menuB.containerId, false), survival);
+        helper.assertFalse(eu.isEnabled(), "Decoded SET_ENABLED packet disables machine for survival player");
+        applyDecodedPacket(PacketUpdateCreativeEnergy.updateParams(menuA.containerId, 512L, 4), creative);
         helper.assertTrue(
                 eu.rate() == 512L && eu.packets() == 4 && !eu.isEnabled(),
-                "Confirming params must NOT re-enable a machine turned off by another player");
+                "Decoded UPDATE_PARAMS packet must NOT re-enable a machine turned off by another player");
 
         // Interleaving order 2: creative changes params, then toggles ON -> preserves latest params.
-        helper.assertTrue(menuA.tryUpdateParams(creative, 9_999_999L, 99), "Creative sets max clamped params");
+        applyDecodedPacket(PacketUpdateCreativeEnergy.updateParams(menuA.containerId, 9_999_999L, 99), creative);
         helper.assertTrue(
                 eu.rate() == CreativeEnergySpec.EU.maxRate() && eu.packets() == 16 && !eu.isEnabled(),
                 "Clamped params preserved while still OFF");
-        helper.assertTrue(menuA.trySetEnabled(creative, true), "Toggle ON preserves configured params");
+        applyDecodedPacket(PacketUpdateCreativeEnergy.setEnabled(menuA.containerId, true), creative);
         helper.assertTrue(
                 eu.isEnabled() && eu.rate() == CreativeEnergySpec.EU.maxRate() && eu.packets() == 16,
                 "Toggling power must NOT revert rate or packets");
+
+        // Mismatched containerId packet must be ignored.
+        applyDecodedPacket(PacketUpdateCreativeEnergy.setEnabled(menuA.containerId + 99, false), creative);
+        helper.assertTrue(eu.isEnabled(), "Packet with wrong containerId must be ignored");
 
         // External redstone machine switch cover locks toggle while creative params still update.
         var controllerCover = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("redstone_machine_switch")));
         helper.assertTrue(
                 eu.attachCover(Direction.WEST, controllerCover) && eu.isExternallyControlled(),
                 "Redstone machine switch attached");
-        helper.assertFalse(menuA.trySetEnabled(creative, false), "External cover locks toggle");
-        helper.assertTrue(menuA.tryUpdateParams(creative, 512L, 1), "Creative param edit still allowed under cover lock");
+        applyDecodedPacket(PacketUpdateCreativeEnergy.setEnabled(menuA.containerId, false), creative);
+        helper.assertTrue(eu.isEnabled(), "External cover locks decoded SET_ENABLED toggle");
+        applyDecodedPacket(PacketUpdateCreativeEnergy.updateParams(menuA.containerId, 512L, 1), creative);
+        helper.assertTrue(eu.rate() == 512L && eu.packets() == 1, "Creative param edit still allowed under cover lock");
         eu.removeCover(Direction.WEST);
 
-        // Packet codec round-trip for both actions.
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        var paramsPkt = PacketUpdateCreativeEnergy.updateParams(7, 131_072L, 7);
-        PacketUpdateCreativeEnergy.encode(paramsPkt, buf);
-        var decodedParams = PacketUpdateCreativeEnergy.decode(buf);
-        helper.assertTrue(
-                decodedParams.action() == PacketUpdateCreativeEnergy.Action.UPDATE_PARAMS
-                        && decodedParams.containerId() == 7
-                        && decodedParams.rate() == 131_072L
-                        && decodedParams.packets() == 7,
-                "UPDATE_PARAMS packet round-trips cleanly");
+        helper.succeed();
+    }
 
-        buf.clear();
-        var togglePkt = PacketUpdateCreativeEnergy.setEnabled(7, false);
-        PacketUpdateCreativeEnergy.encode(togglePkt, buf);
-        var decodedToggle = PacketUpdateCreativeEnergy.decode(buf);
-        helper.assertTrue(
-                decodedToggle.action() == PacketUpdateCreativeEnergy.Action.SET_ENABLED
-                        && decodedToggle.containerId() == 7
-                        && !decodedToggle.enabled(),
-                "SET_ENABLED packet round-trips cleanly");
+    @GameTest(template = "test_empty", batch = "creative_energy")
+    public static void menuSyncsLargeRatesThroughSignedSixteenBitContainerData(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos euPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos rfPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        var eu = placeProducer(level, euPos, CreativeEnergySpec.EU, Direction.NORTH);
+        var rf = placeProducer(level, rfPos, CreativeEnergySpec.RF, Direction.NORTH);
 
-        // ContainerData 16-bit signed short truncation round-trip for 32768, 65536, and maxRate.
-        var clientView = new CreativeEnergyMenu(1, creative.getInventory(), (CreativeEnergyBlockEntity) null);
-        mirrorMenu(menuA, clientView);
-        menuA.broadcastChanges();
+        var creative = TestGameCompat.mockPlayer(helper, GameType.CREATIVE);
+        var euServer = new CreativeEnergyMenu(1, creative.getInventory(), eu);
+        var euClient = new CreativeEnergyMenu(1, creative.getInventory(), (CreativeEnergyBlockEntity) null);
+        mirrorMenu(euServer, euClient);
+        euServer.broadcastChanges();
         for (long target : new long[] {32_768L, 65_536L, CreativeEnergySpec.EU.maxRate()}) {
             eu.applyParams(target, 7);
-            menuA.broadcastChanges();
+            euServer.broadcastChanges();
             helper.assertTrue(
-                    clientView.rate() == target && clientView.packets() == 7,
-                    "EU ContainerData failed 16-bit round-trip for rate=" + target + ", got " + clientView.rate());
+                    euClient.rate() == target && euClient.packets() == 7,
+                    "EU ContainerData failed 16-bit round-trip for rate=" + target + ", got " + euClient.rate());
         }
 
-        BlockPos rfPos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var rf = placeProducer(level, rfPos, CreativeEnergySpec.RF, Direction.NORTH);
-        var rfServerMenu = new CreativeEnergyMenu(3, creative.getInventory(), rf);
-        var rfClientView = new CreativeEnergyMenu(3, creative.getInventory(), (CreativeEnergyBlockEntity) null);
-        mirrorMenu(rfServerMenu, rfClientView);
-        rfServerMenu.broadcastChanges();
+        var rfServer = new CreativeEnergyMenu(3, creative.getInventory(), rf);
+        var rfClient = new CreativeEnergyMenu(3, creative.getInventory(), (CreativeEnergyBlockEntity) null);
+        mirrorMenu(rfServer, rfClient);
+        rfServer.broadcastChanges();
         for (long target : new long[] {32_768L, 65_536L, CreativeEnergySpec.RF.maxRate()}) {
             rf.applyParams(target, 1);
-            rfServerMenu.broadcastChanges();
+            rfServer.broadcastChanges();
             helper.assertTrue(
-                    rfClientView.rate() == target,
-                    "RF ContainerData failed 16-bit round-trip for rate=" + target + ", got " + rfClientView.rate());
+                    rfClient.rate() == target,
+                    "RF ContainerData failed 16-bit round-trip for rate=" + target + ", got " + rfClient.rate());
         }
 
-        // Default stack must carry zero block entity payload.
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "creative_energy")
+    public static void creativeEnergyDropsPreserveConfigAndDefaultsCarryNoPayload(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var eu = placeProducer(level, pos, CreativeEnergySpec.EU, Direction.NORTH);
+        var creative = TestGameCompat.mockPlayer(helper, GameType.CREATIVE);
+        creative.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+
         CreativeEnergyBlock euBlock = GTCreativeEnergy.get(CreativeEnergySpec.EU).get();
         ItemStack defaults = CreativeEnergyData.createStack(
                 euBlock, CreativeEnergySpec.EU, CreativeEnergyData.Config.defaults(CreativeEnergySpec.EU));
-        helper.assertFalse(BlockEntityData.has(defaults), "Default creative producer stack must not attach NBT/components");
+        helper.assertFalse(
+                BlockEntityData.has(defaults), "Default creative producer stack must not attach NBT/components");
 
-        // Real Block.getDrops -> BlockItem.place round-trip for non-default config (131072 EU/p, 7 p, disabled).
         eu.applyConfig(131_072L, 7, false);
         var drops = Block.getDrops(level.getBlockState(pos), level, pos, eu);
-        helper.assertTrue(drops.size() == 1 && drops.get(0).is(euBlock.asItem()), "Expected single block drop: " + drops);
+        helper.assertTrue(
+                drops.size() == 1 && drops.get(0).is(euBlock.asItem()), "Expected single block drop: " + drops);
         ItemStack dropped = drops.get(0);
         helper.assertTrue(BlockEntityData.has(dropped), "Configured creative producer drop must carry item data");
         helper.assertTrue(
@@ -738,54 +831,125 @@ public final class CreativeEnergyTests {
         helper.succeed();
     }
 
+    private static void applyDecodedPacket(
+            PacketUpdateCreativeEnergy packet, net.minecraft.server.level.ServerPlayer player) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            PacketUpdateCreativeEnergy.encode(packet, buf);
+            PacketUpdateCreativeEnergy.decode(buf).apply(player);
+        } finally {
+            buf.release();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static List<String> captureOverloadWarnings(Runnable action) {
+        List<String> warnings = new ArrayList<>();
+        Logger logger = (Logger) LogManager.getLogger(MachineOverload.class);
+        AbstractAppender appender =
+                new AbstractAppender("gt6ce-overload-test-" + System.nanoTime(), null, null, false) {
+            @Override
+            public void append(LogEvent event) {
+                if (event.getLevel().isMoreSpecificThan(Level.WARN)) {
+                    warnings.add(event.getMessage().getFormattedMessage());
+                }
+            }
+        };
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            action.run();
+        } finally {
+            logger.removeAppender(appender);
+            appender.stop();
+        }
+        return warnings;
+    }
+
     @GameTest(template = "test_empty", batch = "creative_energy")
     public static void machineOverloadHonorsDisabledBreakOnlyAndExplodeModes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var motorBlock = BuiltInRegistries.BLOCK.get(Mc.gregtechId("electric_motor_lv"));
         var euType = CreativeEnergySpec.EU.energyType();
+        var ruType = CreativeEnergySpec.RU.energyType();
+        var huType = CreativeEnergySpec.HU.energyType();
 
         try {
-            // Mode 1: both breaking and exploding disabled -> machine stays intact.
+            // Mode 1: both breaking and exploding disabled -> intact, completely silent, zero WARN logs.
             GregTechConfig.overrideOverloadRulesForTesting(false, false);
             BlockPos pos1 = helper.absolutePos(new BlockPos(1, 1, 1));
             BlockPos adj1 = pos1.relative(Direction.EAST);
             level.setBlockAndUpdate(pos1, motorBlock.defaultBlockState());
             level.setBlockAndUpdate(adj1, Blocks.GLASS.defaultBlockState());
             var motor1 = level.getBlockEntity(pos1);
-            MachineOverload.apply(motor1, 512L, euType);
+            List<SoundEvent> disabledSounds = new ArrayList<>();
+            List<String> disabledWarnings = captureOverloadWarnings(
+                    () -> disabledSounds.addAll(TestGameCompat.captureLevelSounds(
+                            level, pos1, () -> MachineOverload.apply(motor1, 512L, euType))));
             helper.assertTrue(
                     !motor1.isRemoved()
                             && level.getBlockState(pos1).is(motorBlock)
                             && level.getBlockState(adj1).is(Blocks.GLASS),
                     "Disabled overload policy leaves machine and neighbor intact");
-
-            // Mode 2: break-only (breaking=true, exploding=false) -> machine removed, adjacent glass untouched.
-            GregTechConfig.overrideOverloadRulesForTesting(true, false);
-            BlockPos pos2 = helper.absolutePos(new BlockPos(1, 1, 3));
-            BlockPos adj2 = pos2.relative(Direction.EAST);
-            level.setBlockAndUpdate(pos2, motorBlock.defaultBlockState());
-            level.setBlockAndUpdate(adj2, Blocks.GLASS.defaultBlockState());
-            var motor2 = level.getBlockEntity(pos2);
-            MachineOverload.apply(motor2, 512L, euType);
             helper.assertTrue(
-                    level.getBlockState(pos2).isAir() && level.getBlockState(adj2).is(Blocks.GLASS),
-                    "Break-only overload policy removes machine without area explosion");
+                    disabledSounds.isEmpty(),
+                    "Disabled overload policy must stay completely silent, got sounds " + disabledSounds);
+            helper.assertTrue(
+                    disabledWarnings.isEmpty(),
+                    "Disabled overload policy must emit no WARN logs, got " + disabledWarnings);
 
-            // Mode 3: explosions enabled (breaking=false, exploding=true) -> machine and adjacent glass destroyed.
+            // Mode 2: break-only (breaking=true, exploding=false) -> machine removed, neighbor intact,
+            // per-energy-type sound (EU -> extinguish, RU -> item break, HU -> generic explode), and WARN logged.
+            GregTechConfig.overrideOverloadRulesForTesting(true, false);
+            assertBreakOnlyOverload(helper, level, motorBlock, new BlockPos(1, 1, 3), euType, SoundEvents.FIRE_EXTINGUISH);
+            assertBreakOnlyOverload(helper, level, motorBlock, new BlockPos(1, 2, 3), ruType, SoundEvents.ITEM_BREAK);
+            assertBreakOnlyOverload(
+                    helper, level, motorBlock, new BlockPos(1, 3, 3), huType, Mc.sound(SoundEvents.GENERIC_EXPLODE));
+
+            // Mode 3: explosions enabled (breaking=false, exploding=true) -> blasts adjacent glass and logs WARN.
             GregTechConfig.overrideOverloadRulesForTesting(false, true);
             BlockPos pos3 = helper.absolutePos(new BlockPos(3, 1, 2));
             BlockPos adj3 = pos3.relative(Direction.NORTH);
             level.setBlockAndUpdate(pos3, motorBlock.defaultBlockState());
             level.setBlockAndUpdate(adj3, Blocks.GLASS.defaultBlockState());
             var motor3 = level.getBlockEntity(pos3);
-            MachineOverload.apply(motor3, 512L, euType);
+            List<String> explodeWarnings = captureOverloadWarnings(() -> MachineOverload.apply(motor3, 512L, euType));
             helper.assertTrue(
                     level.getBlockState(pos3).isAir() && level.getBlockState(adj3).isAir(),
                     "Explode overload policy destroys machine and blasts adjacent fragile block");
+            helper.assertTrue(
+                    explodeWarnings.size() == 1 && explodeWarnings.get(0).contains("Machine overcharged"),
+                    "Explode overload policy must log a WARN entry, got " + explodeWarnings);
         } finally {
             GregTechConfig.overrideOverloadRulesForTesting(null, null);
         }
 
         helper.succeed();
+    }
+
+    private static void assertBreakOnlyOverload(
+            GameTestHelper helper,
+            ServerLevel level,
+            Block motorBlock,
+            BlockPos relPos,
+            EnergyType type,
+            SoundEvent expectedSound) {
+        BlockPos pos = helper.absolutePos(relPos);
+        BlockPos adj = pos.relative(Direction.EAST);
+        level.setBlockAndUpdate(pos, motorBlock.defaultBlockState());
+        level.setBlockAndUpdate(adj, Blocks.GLASS.defaultBlockState());
+        var motor = level.getBlockEntity(pos);
+        List<SoundEvent> sounds = new ArrayList<>();
+        List<String> warnings = captureOverloadWarnings(() -> sounds.addAll(
+                TestGameCompat.captureLevelSounds(level, pos, () -> MachineOverload.apply(motor, 512L, type))));
+        helper.assertTrue(
+                level.getBlockState(pos).isAir() && level.getBlockState(adj).is(Blocks.GLASS),
+                type.name() + " break-only overload must remove machine without area explosion");
+        helper.assertTrue(
+                sounds.contains(expectedSound),
+                type.name() + " break-only overload expected sound " + expectedSound.getLocation() + ", got " + sounds);
+        helper.assertTrue(
+                warnings.size() == 1 && warnings.get(0).contains("Machine overcharged"),
+                type.name() + " break-only overload must log exactly one WARN entry, got " + warnings);
     }
 }

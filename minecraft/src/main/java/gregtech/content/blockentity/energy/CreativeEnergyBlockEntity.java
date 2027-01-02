@@ -247,7 +247,7 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
             if (canEmitToSide(front, false)) {
                 emitPrimary(type, front, rate);
             }
-            if (!canMutate()) return;
+            if (!canMutate() || facing() != front) return;
             Direction back = front.getOpposite();
             if (canEmitToSide(back, false)) {
                 emitOpposite(type, back, -rate);
@@ -444,52 +444,39 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
         if (spec.isSizeIrrelevant()) {
             return size > 0L ? availablePrimary() / size : 0L;
         }
-        if (spec.isBipolar()) {
-            Direction front = facing();
-            if ((side == null || side == front) && size == rate) return availablePrimary();
-            if ((side == null || side == front.getOpposite()) && size == -rate) return availableOpposite();
-            return 0L;
+        if (isOppositePoleRequest(side, size)) {
+            return availableOpposite();
         }
-        if (spec.isAlternatingStroke()) {
-            return size == currentKuStrokeSize() ? availablePrimary() : 0L;
-        }
-        return size == rate ? availablePrimary() : 0L;
+        return matchesPrimaryPacket(side, size) ? availablePrimary() : 0L;
     }
 
     private long extractPacketsLocked(@Nullable Direction side, long size, long amount, boolean execute) {
-        if (spec.isSizeIrrelevant()) {
-            if (size <= 0L) return 0L;
-            long offered = availablePrimary() / size;
-            long taken = Math.min(amount, offered);
-            if (execute && taken > 0L) {
+        long offered = offeredPacketsLocked(side, size);
+        long taken = Math.min(amount, offered);
+        if (execute && taken > 0L) {
+            if (spec.isSizeIrrelevant()) {
                 spentPrimary += taken * size;
+            } else if (isOppositePoleRequest(side, size)) {
+                spentOpposite += taken;
+            } else {
+                spentPrimary += taken;
             }
-            return taken;
         }
+        return taken;
+    }
+
+    private boolean isOppositePoleRequest(@Nullable Direction side, long size) {
+        return spec.isBipolar() && (side == null || side == facing().getOpposite()) && size == -rate;
+    }
+
+    private boolean matchesPrimaryPacket(@Nullable Direction side, long size) {
         if (spec.isBipolar()) {
-            Direction front = facing();
-            if ((side == null || side == front) && size == rate) {
-                long taken = Math.min(amount, availablePrimary());
-                if (execute && taken > 0L) spentPrimary += taken;
-                return taken;
-            }
-            if ((side == null || side == front.getOpposite()) && size == -rate) {
-                long taken = Math.min(amount, availableOpposite());
-                if (execute && taken > 0L) spentOpposite += taken;
-                return taken;
-            }
-            return 0L;
+            return (side == null || side == facing()) && size == rate;
         }
         if (spec.isAlternatingStroke()) {
-            if (size != currentKuStrokeSize()) return 0L;
-            long taken = Math.min(amount, availablePrimary());
-            if (execute && taken > 0L) spentPrimary += taken;
-            return taken;
+            return size == currentKuStrokeSize();
         }
-        if (size != rate) return 0L;
-        long taken = Math.min(amount, availablePrimary());
-        if (execute && taken > 0L) spentPrimary += taken;
-        return taken;
+        return size == rate;
     }
 
     @Override

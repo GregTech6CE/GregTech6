@@ -4,6 +4,8 @@ import com.mojang.authlib.GameProfile;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -20,6 +22,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -125,6 +128,24 @@ public final class TestGameCompat {
                 .getCloneItemStack(
                         state, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false), level, pos, player);
     }
+
+    public static List<SoundEvent> captureLevelSounds(ServerLevel level, BlockPos targetPos, Runnable action) {
+        List<SoundEvent> recorded = new ArrayList<>();
+        Consumer<net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition> listener = event -> {
+            if (event.getLevel() == level
+                    && event.getSound() != null
+                    && BlockPos.containing(event.getPosition()).equals(targetPos)) {
+                recorded.add(event.getSound().value());
+            }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            action.run();
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+        }
+        return recorded;
+    }
 *///?} else {
     /** Creates a mock player configured for {@code gameType} (survival or creative). */
     public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
@@ -183,6 +204,25 @@ public final class TestGameCompat {
     /** Invokes pick-block cloning across Forge 1.20.1 and NeoForge 1.21.1. */
     public static ItemStack cloneItemStack(BlockState state, Level level, BlockPos pos, Player player) {
         return state.getBlock().getCloneItemStack(level, pos, state);
+    }
+
+    /** Captures positional level sounds emitted at {@code targetPos} during {@code action}. */
+    public static List<SoundEvent> captureLevelSounds(ServerLevel level, BlockPos targetPos, Runnable action) {
+        List<SoundEvent> recorded = new ArrayList<>();
+        Consumer<net.minecraftforge.event.PlayLevelSoundEvent.AtPosition> listener = event -> {
+            if (event.getLevel() == level
+                    && event.getSound() != null
+                    && BlockPos.containing(event.getPosition()).equals(targetPos)) {
+                recorded.add(event.getSound().value());
+            }
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(listener);
+        try {
+            action.run();
+        } finally {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        return recorded;
     }
 //?}
 }

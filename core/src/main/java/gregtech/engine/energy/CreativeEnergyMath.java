@@ -124,20 +124,20 @@ public final class CreativeEnergyMath {
         return -1;
     }
 
-    /** Steps cleanly to the next higher (+1) or lower (-1) preset value. */
+    /** Steps cleanly to the next higher (+1) or lower (-1) preset; keeps out-of-range values when stepping further out. */
     public static long stepPreset(long[] presets, long current, int delta) {
         if (presets.length == 0) return Math.max(1L, current);
         if (delta > 0) {
             for (long preset : presets) {
                 if (preset > current) return preset;
             }
-            return presets[presets.length - 1];
+            return current;
         }
         if (delta < 0) {
             for (int i = presets.length - 1; i >= 0; i--) {
                 if (presets[i] < current) return presets[i];
             }
-            return presets[0];
+            return current;
         }
         return current;
     }

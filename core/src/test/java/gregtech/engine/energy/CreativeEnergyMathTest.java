@@ -77,6 +77,14 @@ class CreativeEnergyMathTest {
         assertEquals(65536L, CreativeEnergyMath.stepPreset(hu, 100_000L, -1));
         assertEquals(65536L, CreativeEnergyMath.stepPreset(hu, 65536L, +1));
 
+        // Out-of-range manual values must not jump backwards when scrolling further out,
+        // and must re-enter the preset ladder when scrolling back inward.
+        long[] eu = CreativeEnergySpec.EU.presets();
+        assertEquals(1L, CreativeEnergyMath.stepPreset(eu, 1L, -1));
+        assertEquals(8L, CreativeEnergyMath.stepPreset(eu, 1L, +1));
+        assertEquals(1_048_576L, CreativeEnergyMath.stepPreset(eu, 1_048_576L, +1));
+        assertEquals(131_072L, CreativeEnergyMath.stepPreset(eu, 1_048_576L, -1));
+
         for (int p = 1; p <= 16; p++) {
             double r = CreativeEnergyMath.packetsToRatio(p, 16);
             assertEquals(p, CreativeEnergyMath.ratioToPackets(r, 16));

@@ -13,6 +13,7 @@ import gregtech.content.block.stone.StoneType;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.content.transport.HopperCatalog;
 import gregtech.engine.definition.TexturePaletteTable;
+import gregtech.engine.energy.CreativeEnergySpec;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.OriginalSmelteryDefinitions;
 import gregtech.engine.machine.OrthogonalMachineModels;
@@ -283,6 +284,113 @@ final class VirtualResourcesIntegrityTest {
                     unresolved);
         }
         assertTrue(unresolved.isEmpty(), "Unresolved model/texture references: " + unresolved);
+    }
+
+    /**
+     * Verifies one-to-one mapping between {@link CreativeEnergySpec} ids and their family blockstates,
+     * idle/active block models, static model JSON files, and virtual item models so adding or dropping
+     * any single creative energy producer cannot be masked by matching global counts.
+     */
+    @Test
+    void creativeEnergyResourcesMatchSpecsOneToOne() throws IOException {
+        Map<String, String> staticModels = collectStaticJson("models");
+        Set<String> expectedIds = new HashSet<>();
+        Set<String> expectedCreativeBevelModels = new HashSet<>();
+        Set<String> expectedCreativeEngineModels = new HashSet<>();
+
+        for (CreativeEnergySpec spec : CreativeEnergySpec.values()) {
+            String id = spec.id();
+            assertTrue(expectedIds.add(id), "Duplicate CreativeEnergySpec id: " + id);
+            assertTrue(
+                    FamilyBlockstateGenerators.stems().contains(id),
+                    "Missing family blockstate for creative energy spec: " + id);
+
+            String idleModel;
+            String activeModel;
+            switch (spec.modelStyle()) {
+                case SCHEME_D -> {
+                    idleModel = "block/machine/energy/" + id;
+                    activeModel = idleModel + "_active";
+                    assertTrue(
+                            OrthogonalMachineModels.contains(idleModel), "Missing orthogonal idle model: " + idleModel);
+                    assertTrue(
+                            OrthogonalMachineModels.contains(activeModel),
+                            "Missing orthogonal active model: " + activeModel);
+                }
+                case ENGINE_R1 -> {
+                    idleModel = "block/machine/engine/" + id;
+                    activeModel = idleModel;
+                    expectedCreativeEngineModels.add(idleModel);
+                    assertTrue(staticModels.containsKey(idleModel), "Missing static engine model: " + idleModel);
+                }
+                case CUTOUT_BEVEL -> {
+                    idleModel = "block/machine/creative_energy/" + id;
+                    activeModel = idleModel + "_active";
+                    expectedCreativeBevelModels.add(idleModel);
+                    expectedCreativeBevelModels.add(activeModel);
+                    assertTrue(staticModels.containsKey(idleModel), "Missing static idle model: " + idleModel);
+                    assertTrue(staticModels.containsKey(activeModel), "Missing static active model: " + activeModel);
+                }
+                default -> throw new AssertionError("Unhandled modelStyle: " + spec.modelStyle());
+            }
+
+            Map<String, Object> blockstate = JsonMaps.object(VirtualBlockstateCatalog.renderJson(id));
+            Map<?, ?> variants = (Map<?, ?>) blockstate.get("variants");
+            assertNotNull(variants, "Missing variants in blockstate for " + id);
+            assertEquals(12, variants.size(), "Expected 6 facings * 2 active flags for " + id);
+            for (String dir : List.of("north", "south", "east", "west", "up", "down")) {
+                Map<?, ?> idleVar = (Map<?, ?>) variants.get("facing=" + dir + ",active=false");
+                Map<?, ?> activeVar = (Map<?, ?>) variants.get("facing=" + dir + ",active=true");
+                assertNotNull(idleVar, id + " missing facing=" + dir + ",active=false");
+                assertNotNull(activeVar, id + " missing facing=" + dir + ",active=true");
+                assertEquals(NAMESPACE_PREFIX + idleModel, idleVar.get("model"), id + " idle model mismatch");
+                assertEquals(NAMESPACE_PREFIX + activeModel, activeVar.get("model"), id + " active model mismatch");
+            }
+
+            String expectedItemParent =
+                    spec == CreativeEnergySpec.HU ? "block/machine/creative_energy/creative_hu_heater_item" : idleModel;
+            if (spec == CreativeEnergySpec.HU) {
+                expectedCreativeBevelModels.add(expectedItemParent);
+                assertTrue(
+                        staticModels.containsKey(expectedItemParent),
+                        "Missing static HU item model: " + expectedItemParent);
+            }
+            var itemEntry = VirtualModelCatalog.entries().get("item/" + id);
+            assertNotNull(itemEntry, "Missing virtual item model for creative energy spec: item/" + id);
+            assertEquals(
+                    NAMESPACE_PREFIX + expectedItemParent,
+                    itemEntry.parent(),
+                    "Item model parent mismatch for item/" + id);
+        }
+
+        Set<String> actualCreativeBevelModels = new HashSet<>();
+        Set<String> actualCreativeEngineModels = new HashSet<>();
+        for (String path : staticModels.keySet()) {
+            if (path.startsWith("block/machine/creative_energy/")) {
+                actualCreativeBevelModels.add(path);
+            } else if (path.startsWith("block/machine/engine/creative_")) {
+                actualCreativeEngineModels.add(path);
+            }
+        }
+        assertEquals(
+                expectedCreativeBevelModels,
+                actualCreativeBevelModels,
+                "Static creative_energy models must match CUTOUT_BEVEL specs one-to-one");
+        assertEquals(
+                expectedCreativeEngineModels,
+                actualCreativeEngineModels,
+                "Static creative engine models must match ENGINE_R1 specs one-to-one");
+
+        Set<String> actualCreativeFamilyBlockstates = new HashSet<>();
+        for (String stem : FamilyBlockstateGenerators.stems()) {
+            if (stem.startsWith("creative_")) {
+                actualCreativeFamilyBlockstates.add(stem);
+            }
+        }
+        assertEquals(
+                expectedIds,
+                actualCreativeFamilyBlockstates,
+                "Family blockstates starting with creative_ must match CreativeEnergySpec ids one-to-one");
     }
 
     @Test
