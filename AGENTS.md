@@ -25,6 +25,7 @@
 
 - [包职责索引](docs/architecture/packages/README.md)：修改 `api`、`content`、`engine`、`runtime`、`platform` 或 `buildtools` 时查阅。
 - [跨版本要求与入口](docs/architecture/versions.md) · [Stonecutter 跨版本维护](docs/architecture/stonecutter/README.md)：处理 Forge 1.20.1 / NeoForge 1.21.1 差异与 `//?` 条件分支时查阅。
+- [Mixin 准入与兼容规范](docs/architecture/mixin/README.md) · [白名单台账](docs/architecture/mixin/whitelist.md)：新增、修改或评审 Mixin、MixinExtras 注入、外部模组软兼容及冲突避让时查阅。
 - [资源与生成内容](docs/architecture/resources.md)：修改贴图、模型、数据包、生成表或处理 `runData`、许可声明时查阅。
 - [Java 注释规范](docs/development/comments.md)：编写或评审 Java 注释与纯数据表来源声明时查阅。
 - [碎片贴图与机器 GUI 模板](docs/development/gui-templates.md)：新增或修改机器 GUI 布局与精灵图时查阅。

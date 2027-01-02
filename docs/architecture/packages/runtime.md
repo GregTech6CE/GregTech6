@@ -17,7 +17,7 @@
 | `client.gui` | Screen、控件，以及既有 Menu、Slot 和转移逻辑 | 直接批准客户端请求的业务控制器 |
 | `network` | 共享同步包定义、编解码与 `PacketTransport` SPI；节点侧由 `platform.forge.network.GTPackets` / `platform.neoforge.network.MachinePayloads` 负责通道注册与发送 | 绕过服务端权限的命令入口 |
 | `event` | 原生事件订阅、筛选和转发（由 `EventRegistrar` 经 `EventBusBridge` 统一注册） | 与事件无关的大段领域算法 |
-| `mixin` | 必要的原版/外部行为注入与访问器（共享根类桥接 Mixin 独立位于 `bridge.mixin` 与 `gregtech-bridge.mixins.json`） | 有原生 API 时仍优先采用的替代方案 |
+| `mixin` | 必要的原版/外部行为注入与访问器（共享根类桥接 Mixin 独立位于 `bridge.mixin` 与 `gregtech-bridge.mixins.json`，准入与注入红线见[Mixin 准入与兼容规范](../mixin/README.md)） | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
 | `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、材料图鉴、矿脉图鉴与可用配方 | 决定服务端真实配方是否存在的来源 |
 | `compat.guideme` | 可选 GuideME 引导手册注册（`GuideMeBridge` 零第三方 import 隔离）、`<gt6ce:MultiblockScene>` 3D 交互场景、分组可视化合金配方卡片 `<gt6ce:AlloyList>` 及行内图标/名称/悬停提示 `<gt6ce:ItemLabel>` 标签 | 强制依赖 GuideME 或引入 Mixin / 内部反射 |
@@ -108,7 +108,7 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 - 初始化改动核对[装配顺序](#装配顺序)与[内容注册](#内容注册)，包括静态字段首次访问引起的加载。
 - 客户端隔离按[上述边界](#客户端与可选集成)检查，区分 Screen 与双端 Menu/Slot。
 - 客户端只负责展示与交互入口；真实槽位、库存、权限与配方由服务端 Menu 和服务端状态决定。修改 GUI 模板后先做静态预览，再在客户端与专用服务端分别确认。
-- 网络包检查方向、解码上限、执行线程、目标实体有效性与请求者权限；Mixin 检查两个节点的配置、目标签名、注入点与未命中行为。
+- 网络包检查方向、解码上限、执行线程、目标实体有效性与请求者权限；Mixin 按[Mixin 准入与兼容规范](../mixin/README.md)与[白名单台账](../mixin/whitelist.md)检查两个节点的配置、注入器类型、目标签名、插件门控与未命中行为。
 - 可选集成沿配置与现有入口条件加载；分别验证未安装目标模组与安装匹配版本。
 - 配方查看器（EMI / JEI）仅允许调用公开 API 制品，严禁内部实现类反射与非受控钩子；唯一允许的受控例外为条件加载的 fail-safe 展示层 `EmiFocusHookMixin`（目标 `dev.emi.emi.api.EmiApi#pruneSources`/`pruneUses`，须具备 `@Pseudo`、`remap = false`、`require = 0`、`GTOptimizationMixinPlugin` 模组存在守卫、客户端配置开关 `compat.emi_focus_lookup` 与静默回退路径，仅因 EMI 缺失上游动态查询焦点 API `emilyploszaj/emi#652` 且沿用社区通行做法）。未经专项 PR 评审不得新增任何其他 EMI/JEI 钩子、Mixin 或内部反射；最低支持版本下界与双端模组清单声明保持一致。
 - 运输网络快照只在布局变化时失效，空闲电线/管道不执行 tick；外部 fill/drain、覆盖板、扳手、邻居变化和区块加载都必须接到失效或唤醒钩子。

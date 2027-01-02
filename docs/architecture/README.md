@@ -41,3 +41,4 @@ API 独立编译，不依赖实现；core 不依赖 Minecraft。content 定义�
 - [资源与生成内容](resources.md)：区分生产资源、维护的生成表与可再生构建输出。
 - [跨版本要求与入口](versions.md)：双平台节点的一致性要求与修改流程。
 - [Stonecutter 跨版本维护](stonecutter/README.md)：裁决原则、隔离选型、构建守卫、稳定契约白名单与易碎 API 清单。
+- [Mixin 准入与兼容规范](mixin/README.md)：0-Mixin 优先阶梯、外部模组特例护栏、MixinExtras 规范、冲突避让与[白名单台账](mixin/whitelist.md)。

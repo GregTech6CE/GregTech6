@@ -4,7 +4,7 @@
 
 ## 软兼容与冲突避让（无清单依赖）
 
-以下模组仅通过 `@Pseudo`（`require = 0`）Mixin、Mixin 插件条件加载、方块标签或纯字符串 ID 判定实现低成本兼容，不构成运行期硬依赖，也不修改或删除对方配方。
+以下模组仅通过 `@Pseudo`（`require = 0`）Mixin、Mixin 插件条件加载、方块标签或纯字符串 ID 判定实现低成本兼容，不构成运行期硬依赖，也不修改或删除对方配方。对应 Mixin 的完整门控状态与白名单治理见[Mixin 白名单台账](../architecture/mixin/whitelist.md)。
 
 ### Polymorph
 

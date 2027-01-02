@@ -36,6 +36,8 @@
 
 ## 三、Mixin 脆弱域账本
 
+Mixin 准入阶梯、MixinExtras 规范、外部模组特例护栏与存量排他注入清退白名单统一维护在[Mixin 准入与兼容规范](../mixin/README.md)与[白名单台账](../mixin/whitelist.md)；本节仅聚焦跨大版本升级时的目标类脆弱度。
+
 | 子系统领域 | 落位源根 | 代表目标类与注入形态 | 脆弱度与维护要点 |
 | --- | --- | --- | --- |
 | **根类能力桥接** | `src/bridge`（`gregtech.bridge.mixin` / `gregtech-bridge.mixins.json`） | `Item`、`BlockItem`、`Block`、`BlockBehaviour`（`@Inject`） | **高**：吸收 `appendHoverText`（1.21.5）与 `useItemOn`（1.21.2）签名变化，不扩充新的根类桥接 Mixin |
