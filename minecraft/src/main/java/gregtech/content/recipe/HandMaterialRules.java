@@ -9,7 +9,6 @@ import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
-import gregtech.content.item.behavior.BehaviorLighter;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
@@ -19,7 +18,6 @@ import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -237,7 +235,7 @@ public final class HandMaterialRules {
     public static @Nullable Entry match(CraftingGridView grid) {
         int occupied = grid.occupiedCount();
         if (occupied <= 0 || occupied > 9) return null;
-        if (!toolsUsable(grid)) return null;
+        if (!CraftingTools.allToolsUsable(grid)) return null;
 
         Snapshot current = snapshot();
         int gridWidth = grid.width();
@@ -312,17 +310,6 @@ public final class HandMaterialRules {
             }
         }
         return null;
-    }
-
-    private static boolean toolsUsable(CraftingGridView grid) {
-        for (int slot = 0; slot < grid.size(); slot++) {
-            ItemStack stack = grid.getItem(slot);
-            if (stack.isEmpty()) continue;
-            if (!BehaviorLighter.usableForCrafting(stack)) return false;
-            if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) return false;
-            if (stack.getItem() instanceof ElectricToolItem electric && !electric.canInteract(stack)) return false;
-        }
-        return true;
     }
 
     private static boolean matchesShaped(Entry entry, CraftingGridView grid, int minX, int minY, Snapshot current) {

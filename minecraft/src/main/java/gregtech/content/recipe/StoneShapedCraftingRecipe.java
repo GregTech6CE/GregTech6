@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.bridge.recipe.CraftingGridView;
@@ -25,7 +26,10 @@ import org.jetbrains.annotations.Nullable;
  * <p>Extends {@link GTShapedCraftingRecipe} with {@code isSpecial() == true} so vanilla recipe book
  * and viewer vanilla plugins skip raw templates, while AE2 crafting patterns and native ingredient
  * consumers read per-slot template {@link #getIngredients()} (expanded GT tool families and all
- * rock/variant candidates) without Mixins.</p>
+ * rock/variant candidates) without Mixins. Template dimensions and {@code allowMirror} are
+ * validated against {@link StoneCraftingRules#templateSpec(String)} at decode and construction time
+ * so activation, native ingredients, dimension checks, and runtime matching share one source of
+ * truth.</p>
  */
 public final class StoneShapedCraftingRecipe extends GTShapedCraftingRecipe {
     public record Payload(
@@ -39,15 +43,16 @@ public final class StoneShapedCraftingRecipe extends GTShapedCraftingRecipe {
         }
     }
 
-    private static final MapCodec<Payload> PAYLOAD_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                    CraftingBookCategory.CODEC
-                            .optionalFieldOf("category", CraftingBookCategory.BUILDING)
-                            .forGetter(Payload::category),
-                    Codec.STRING.fieldOf("template").forGetter(Payload::templateId),
-                    Codec.intRange(1, 3).fieldOf("width").forGetter(Payload::width),
-                    Codec.intRange(1, 3).fieldOf("height").forGetter(Payload::height),
-                    Codec.BOOL.optionalFieldOf("allow_mirror", false).forGetter(Payload::allowMirror))
-            .apply(instance, Payload::new));
+    static final MapCodec<Payload> PAYLOAD_CODEC = RecordCodecBuilder.<Payload>mapCodec(instance -> instance.group(
+                            CraftingBookCategory.CODEC
+                                    .optionalFieldOf("category", CraftingBookCategory.BUILDING)
+                                    .forGetter(Payload::category),
+                            Codec.STRING.fieldOf("template").forGetter(Payload::templateId),
+                            Codec.intRange(1, 3).fieldOf("width").forGetter(Payload::width),
+                            Codec.intRange(1, 3).fieldOf("height").forGetter(Payload::height),
+                            Codec.BOOL.optionalFieldOf("allow_mirror", false).forGetter(Payload::allowMirror))
+                    .apply(instance, Payload::new))
+            .flatXmap(StoneShapedCraftingRecipe::validatePayload, StoneShapedCraftingRecipe::validatePayload);
 
     public static final RecipeSerializer<StoneShapedCraftingRecipe> SERIALIZER = CraftingRecipeCompat.codecSerializer(
             StoneCraftingRules.templateRecipeId("unknown"),
@@ -77,10 +82,21 @@ public final class StoneShapedCraftingRecipe extends GTShapedCraftingRecipe {
                 height,
                 NonNullList.withSize(width * height, Ingredient.EMPTY),
                 ItemStack.EMPTY));
-        this.templateId = Objects.requireNonNull(templateId, "templateId");
+        String error = StoneCraftingRules.validateShapedDeclaration(
+                Objects.requireNonNull(templateId, "templateId"), width, height, allowMirror);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        this.templateId = templateId;
         this.templateWidth = width;
         this.templateHeight = height;
         this.allowMirror = allowMirror;
+    }
+
+    private static DataResult<Payload> validatePayload(Payload payload) {
+        String error = StoneCraftingRules.validateShapedDeclaration(
+                payload.templateId(), payload.width(), payload.height(), payload.allowMirror());
+        return error == null ? DataResult.success(payload) : DataResult.error(() -> error);
     }
 
     private static StoneShapedCraftingRecipe fromPayload(ResourceLocation id, Payload payload) {

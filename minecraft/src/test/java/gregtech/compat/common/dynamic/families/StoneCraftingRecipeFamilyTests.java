@@ -1,5 +1,6 @@
 package gregtech.compat.common.dynamic.families;
 
+import gregtech.api.material.GTValues;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.StackCompat;
@@ -15,6 +16,7 @@ import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.CraftingToolIngredient;
+import gregtech.content.recipe.HandMaterialRules;
 import gregtech.content.recipe.StoneCraftingRules;
 import gregtech.content.recipe.StoneShapedCraftingRecipe;
 import gregtech.content.recipe.StoneShapelessCraftingRecipe;
@@ -23,11 +25,14 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTToolItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemCompositionSource;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -36,6 +41,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
@@ -56,6 +62,28 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class StoneCraftingRecipeFamilyTests {
     private static final String BATCH = "stone_crafting_dynamic";
 
+    private static final Set<String> EXPECTED_SHAPED_TEMPLATES = Set.of(
+            "rocks_to_cobble",
+            "stone_to_small_gear",
+            "rocks_to_stairs",
+            "rocks_to_cobble_slab",
+            "cobble_to_slabs",
+            "cobble_to_stairs",
+            "cobble_to_wall",
+            "slabs_to_block",
+            "block_to_slab_by_saw",
+            "bricks_cracked_by_chisel",
+            "bricks_cracked_by_hammer",
+            "bricks_redstone",
+            "smooth_chiseled",
+            "smooth_to_bricks",
+            "smooth_to_tiles",
+            "smooth_to_small_tiles",
+            "smooth_to_small_bricks",
+            "smooth_to_windmill_tiles");
+
+    private static final Set<String> EXPECTED_SHAPELESS_TEMPLATES = Set.of("tile_variant_cycle", "mossy_from_vine");
+
     private StoneCraftingRecipeFamilyTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
@@ -64,15 +92,30 @@ public final class StoneCraftingRecipeFamilyTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
+        var expectedAll = new LinkedHashSet<String>(EXPECTED_SHAPED_TEMPLATES);
+        expectedAll.addAll(EXPECTED_SHAPELESS_TEMPLATES);
+
         var activeTemplates = StoneCraftingRules.activeTemplates(manager);
         helper.assertTrue(
-                !activeTemplates.isEmpty() && activeTemplates.size() == StoneCraftingRules.entriesByTemplate().size(),
-                "every compiled stone crafting template is active in RecipeManager");
-        for (var entry : activeTemplates.entrySet()) {
-            CraftingRecipe recipe = entry.getValue();
+                activeTemplates.keySet().equals(expectedAll),
+                "active stone crafting templates match independent expected catalog: " + activeTemplates.keySet());
+        for (String shapedId : EXPECTED_SHAPED_TEMPLATES) {
+            CraftingRecipe recipe = activeTemplates.get(shapedId);
             helper.assertTrue(
-                    recipe.isSpecial() && !recipe.isIncomplete() && recipe.getResultItem(access).isEmpty(),
-                    "stone template is special, complete, and has empty base result: " + entry.getKey());
+                    recipe instanceof StoneShapedCraftingRecipe
+                            && recipe.isSpecial()
+                            && !recipe.isIncomplete()
+                            && recipe.getResultItem(access).isEmpty(),
+                    "shaped stone template is active, special, complete, and has empty base result: " + shapedId);
+        }
+        for (String shapelessId : EXPECTED_SHAPELESS_TEMPLATES) {
+            CraftingRecipe recipe = activeTemplates.get(shapelessId);
+            helper.assertTrue(
+                    recipe instanceof StoneShapelessCraftingRecipe
+                            && recipe.isSpecial()
+                            && !recipe.isIncomplete()
+                            && recipe.getResultItem(access).isEmpty(),
+                    "shapeless stone template is active, special, complete, and has empty base result: " + shapelessId);
         }
         var allEntries = StoneCraftingRules.allEntries();
         helper.assertTrue(!allEntries.isEmpty(), "StoneCraftingRules compiles rock masonry entries");
@@ -80,12 +123,24 @@ public final class StoneCraftingRecipeFamilyTests {
         for (var entry : allEntries) {
             helper.assertTrue(seenIds.add(entry.id()), "duplicate StoneCraftingRules id: " + entry.id());
             helper.assertTrue(
-                    activeTemplates.containsKey(entry.templateId()),
-                    "entry template active in RecipeManager: " + entry.templateId());
+                    expectedAll.contains(entry.templateId()),
+                    "entry template declared in expected catalog: " + entry.templateId());
         }
 
+        // Mismatched override on a template recipe ID (shapeless overriding shaped) is ignored by activation and viewer.
+        var scratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var overrideBatch = RecipeLookupCompat.MutableBatch.empty();
+        ResourceLocation smallBricksId = StoneCraftingRules.templateRecipeId("smooth_to_small_bricks");
+        var wrongKindOverride = new StoneShapelessCraftingRecipe(
+                smallBricksId, CraftingBookCategory.BUILDING, "mossy_from_vine", 2);
+        overrideBatch.add(smallBricksId, wrongKindOverride);
+        overrideBatch.replaceDeduped(scratch, null, ignored -> {});
+        helper.assertTrue(
+                StoneCraftingRules.activeRecipe(scratch, "smooth_to_small_bricks") == null
+                        && new StoneCraftingRecipeFamily().staticEmiSpecs(scratch).isEmpty(),
+                "activeRecipe and viewer reject mismatched shapeless recipe overriding shaped template ID");
+
         ItemStack marbleRock = GTItems.getStack(MaterialPrefix.rockGt, StoneType.MARBLE.material(), 1);
-        ItemStack marbleStone = new ItemStack(GTBlocks.getStone(StoneType.MARBLE, StoneVariant.STONE));
         ItemStack marbleCobble = new ItemStack(GTBlocks.getStone(StoneType.MARBLE, StoneVariant.COBBLE));
         ItemStack marbleCobbleSlab = new ItemStack(GTBlocks.getStoneSlab(StoneType.MARBLE, StoneVariant.COBBLE));
         ItemStack marbleBricks = new ItemStack(GTBlocks.getStone(StoneType.MARBLE, StoneVariant.BRICKS));
@@ -131,28 +186,32 @@ public final class StoneCraftingRecipeFamilyTests {
                 RecipeLookupCompat.craftingQuery(bareFileGrid).find(manager, level) == null,
                 "stone_to_small_gear rejects uninitialized bare file");
 
-        // 2) Cross-variant slab sawing and slab-to-block rebuild (with cross-rock isolation).
+        // 2) Full 16-variant slab sawing and slab-to-block rebuild round-trip (plus cross-rock isolation).
         ItemStack saw = GTToolHelper.displayTool(GTToolType.SAW);
-        var sawGrid = grid(2, 1, saw, marbleBricks);
-        var sawMatch = RecipeLookupCompat.craftingQuery(sawGrid).find(manager, level);
-        helper.assertTrue(
-                sawMatch != null
-                        && StoneCraftingRules.templateRecipeId("block_to_slab_by_saw").equals(sawMatch.id()),
-                "block_to_slab_by_saw matches saw + marble bricks");
-        var sawOut = RecipeLookupCompat.craftingQuery(sawGrid).assemble(sawMatch, access);
-        helper.assertTrue(
-                sawOut.is(marbleBricksSlab.getItem()) && sawOut.getCount() == 2,
-                "block_to_slab_by_saw produces 2 marble brick slabs");
+        for (StoneVariant variant : StoneVariant.values()) {
+            ItemStack fullBlock = new ItemStack(GTBlocks.getStone(StoneType.MARBLE, variant));
+            ItemStack halfSlab = new ItemStack(GTBlocks.getStoneSlab(StoneType.MARBLE, variant));
+            var sawGrid = grid(2, 1, saw, fullBlock);
+            var sawMatch = RecipeLookupCompat.craftingQuery(sawGrid).find(manager, level);
+            helper.assertTrue(
+                    sawMatch != null
+                            && StoneCraftingRules.templateRecipeId("block_to_slab_by_saw").equals(sawMatch.id()),
+                    "block_to_slab_by_saw matches saw + marble " + variant.registrySuffix());
+            var sawOut = RecipeLookupCompat.craftingQuery(sawGrid).assemble(sawMatch, access);
+            helper.assertTrue(
+                    sawOut.is(halfSlab.getItem()) && sawOut.getCount() == 2,
+                    "block_to_slab_by_saw produces 2 slabs for marble " + variant.registrySuffix());
 
-        var rebuildGrid = grid(1, 2, marbleBricksSlab, marbleBricksSlab);
-        var rebuildMatch = RecipeLookupCompat.craftingQuery(rebuildGrid).find(manager, level);
-        helper.assertTrue(
-                rebuildMatch != null
-                        && StoneCraftingRules.templateRecipeId("slabs_to_block").equals(rebuildMatch.id())
-                        && RecipeLookupCompat.craftingQuery(rebuildGrid)
-                                .assemble(rebuildMatch, access)
-                                .is(marbleBricks.getItem()),
-                "slabs_to_block rebuilds full marble bricks");
+            var rebuildGrid = grid(1, 2, halfSlab, halfSlab);
+            var rebuildMatch = RecipeLookupCompat.craftingQuery(rebuildGrid).find(manager, level);
+            helper.assertTrue(
+                    rebuildMatch != null
+                            && StoneCraftingRules.templateRecipeId("slabs_to_block").equals(rebuildMatch.id())
+                            && RecipeLookupCompat.craftingQuery(rebuildGrid)
+                                    .assemble(rebuildMatch, access)
+                                    .is(fullBlock.getItem()),
+                    "slabs_to_block rebuilds full marble " + variant.registrySuffix());
+        }
 
         var mixedSlabGrid = grid(1, 2, marbleBricksSlab, graniteBricksSlab);
         helper.assertTrue(
@@ -263,7 +322,7 @@ public final class StoneCraftingRecipeFamilyTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void templateIngredientsSupportAe2SubstitutionsAndCompositions(GameTestHelper helper) {
+    public static void templateIngredientsSupportAe2SubstitutionsAndBlockWeights(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
         var activeTemplates = StoneCraftingRules.activeTemplates(manager);
 
@@ -320,14 +379,34 @@ public final class StoneCraftingRecipeFamilyTests {
                                 .test(new ItemStack(GTBlocks.getStone(StoneType.MARBLE, StoneVariant.COBBLE))),
                 "mossy_from_vine native ingredients expose vine and stone blocks");
 
-        // CraftingItemCompositions backfill retains redstone brick recovery composition.
+        // StoneMaterialWeights (via MaterialItemCompositions BLOCK_WEIGHT) supplies full-block and slab compositions.
         ItemStack marbleRedstone = new ItemStack(GTBlocks.getStone(StoneType.MARBLE, StoneVariant.BRICKS_REDSTONE));
-        var redstoneComp = ItemMaterialRegistry.get(marbleRedstone);
+        ItemStack marbleRedstoneSlab =
+                new ItemStack(GTBlocks.getStoneSlab(StoneType.MARBLE, StoneVariant.BRICKS_REDSTONE));
+        var fullComp = ItemMaterialRegistry.get(marbleRedstone);
+        var slabComp = ItemMaterialRegistry.get(marbleRedstoneSlab);
         helper.assertTrue(
-                redstoneComp.isPresent()
-                        && redstoneComp.get().components().stream()
-                                .anyMatch(c -> c.material().resolve() == Materials.Redstone.resolve()),
-                "CraftingItemCompositions backfill preserves Redstone component on marble redstone bricks");
+                fullComp.isPresent()
+                        && fullComp.get().sources().stream()
+                                .anyMatch(src -> src.kind() == ItemCompositionSource.Kind.BLOCK_WEIGHT)
+                        && fullComp.get().components().stream()
+                                .anyMatch(c -> c.material().resolve() == StoneType.MARBLE.material().resolve()
+                                        && c.amount() == GTValues.U * 9)
+                        && fullComp.get().components().stream()
+                                .anyMatch(c -> c.material().resolve() == Materials.Redstone.resolve()
+                                        && c.amount() == GTValues.U),
+                "marble redstone bricks carry declared BLOCK_WEIGHT amounts (9U marble + 1U redstone)");
+        helper.assertTrue(
+                slabComp.isPresent()
+                        && slabComp.get().sources().stream()
+                                .anyMatch(src -> src.kind() == ItemCompositionSource.Kind.BLOCK_WEIGHT)
+                        && slabComp.get().components().stream()
+                                .anyMatch(c -> c.material().resolve() == StoneType.MARBLE.material().resolve()
+                                        && c.amount() == GTValues.U * 9 / 2)
+                        && slabComp.get().components().stream()
+                                .anyMatch(c -> c.material().resolve() == Materials.Redstone.resolve()
+                                        && c.amount() == GTValues.U / 2),
+                "marble redstone brick slabs carry declared BLOCK_WEIGHT amounts (4.5U marble + 0.5U redstone)");
 
         helper.succeed();
     }
@@ -400,6 +479,19 @@ public final class StoneCraftingRecipeFamilyTests {
                 pinnedSawSlot instanceof SlotSpec.Exact exact && StackCompat.sameItem(exact.stack(), copperSaw),
                 "saw input lookup pins focused copper saw into the tool slot");
 
+        // Charged electric chainsaw uses the group-level fixed-slot path and pins the focused chainsaw.
+        ItemStack chargedChainsaw = ElectricToolAssembly.CHAINSAW
+                .item()
+                .assembledCharged(Materials.Steel, ElectricToolAssembly.CHAINSAW.defaultBattery());
+        var chainsawLookup = family.lookup(FocusQuery.inputItem(chargedChainsaw), manager);
+        helper.assertTrue(
+                chainsawLookup.specs().size() == 1
+                        && StoneCraftingRecipeFamily.summaryId("block_to_slab_by_saw")
+                                .equals(chainsawLookup.specs().get(0).requiredStaticSummaryId())
+                        && chainsawLookup.specs().get(0).inputs().get(0) instanceof SlotSpec.Exact pinnedElectric
+                        && StackCompat.sameItem(pinnedElectric.stack(), chargedChainsaw),
+                "charged chainsaw input lookup returns 1 pinned slab sawing summary");
+
         // 0-EU electric chainsaw returns no uses in stone crafting.
         ItemStack unpoweredChainsaw = ElectricToolAssembly.CHAINSAW
                 .item()
@@ -416,8 +508,7 @@ public final class StoneCraftingRecipeFamilyTests {
                                 .equals(vineLookup.specs().get(0).requiredStaticSummaryId()),
                 "vine input lookup collapses 33 mossy stone rows into 1 summary");
 
-        // MaterialAtlas preserves lexicographical previewOrder (HandMaterial 'h' < Stone 's') while
-        // StoneCraftingRules.displayRecipe and exactRecipeId align with exact viewer output lookups.
+        // MaterialAtlas preserves lexicographical previewOrder (HandMaterial 'h' < Stone 's') and keeps sources distinct.
         MaterialAtlas atlas = MaterialAtlasTestFixtures.sharedReadOnlyAtlas(level);
         ItemStack graniteSmallGear = GTItems.getStack(MaterialPrefix.gearGtSmall, StoneType.GRANITE_BLACK.material(), 1);
         var graniteEntry = atlas.pages(MaterialAtlas.Kind.MATERIAL).stream()
@@ -426,20 +517,33 @@ public final class StoneCraftingRecipeFamilyTests {
                 .findFirst()
                 .orElse(null);
         var gearPreview = graniteEntry == null ? null : graniteEntry.preview(graniteSmallGear);
-        StoneCraftingRules.Entry expectedGearEntry =
+        HandMaterialRules.Entry expectedHandGearEntry = HandMaterialRules.entriesForOutput(graniteSmallGear.getItem())
+                .stream()
+                .findFirst()
+                .orElse(null);
+        StoneCraftingRules.Entry expectedStoneGearEntry =
                 StoneCraftingRules.entryByPath("stone_granite_black/stone_to_small_gear");
         helper.assertTrue(
-                gearPreview instanceof MaterialAtlas.Assembly
-                        && expectedGearEntry != null
-                        && StoneCraftingRules.displayRecipe(
-                                        expectedGearEntry, new java.util.HashMap<>(), new java.util.HashMap<>())
-                                != null,
-                "MaterialAtlas retains granite small gear preview and StoneCraftingRules builds its display recipe");
-        ResourceLocation expectedStoneGearId = StoneCraftingRecipeFamily.exactRecipeId(expectedGearEntry);
-        var gearOutputLookup = family.lookup(FocusQuery.outputItem(graniteSmallGear), manager);
+                expectedHandGearEntry != null && expectedStoneGearEntry != null,
+                "both HandMaterialRules and StoneCraftingRules declare black granite small gear entries");
+        ResourceLocation expectedHandGearId = HandMaterialRecipeFamily.exactRecipeId(expectedHandGearEntry);
+        ResourceLocation expectedStoneGearId = StoneCraftingRecipeFamily.exactRecipeId(expectedStoneGearEntry);
         helper.assertTrue(
-                gearOutputLookup.specs().stream().anyMatch(spec -> spec.id().equals(expectedStoneGearId)),
-                "StoneCraftingRecipeFamily.exactRecipeId matches exact viewer output lookup ID");
+                !expectedHandGearId.equals(expectedStoneGearId)
+                        && gearPreview instanceof MaterialAtlas.Assembly assembly
+                        && expectedHandGearId.equals(assembly.id())
+                        && StoneCraftingRules.displayRecipe(
+                                        expectedStoneGearEntry, new java.util.HashMap<>(), new java.util.HashMap<>())
+                                != null,
+                "MaterialAtlas selects HandMaterial Assembly.id() by previewOrder while StoneCraftingRules builds its distinct display recipe");
+
+        var stoneGearLookup = family.lookup(FocusQuery.outputItem(graniteSmallGear), manager);
+        var handGearLookup = new HandMaterialRecipeFamily().lookup(FocusQuery.outputItem(graniteSmallGear), manager);
+        helper.assertTrue(
+                stoneGearLookup.specs().stream().anyMatch(spec -> spec.id().equals(expectedStoneGearId))
+                        && stoneGearLookup.specs().stream().noneMatch(spec -> spec.id().equals(expectedHandGearId))
+                        && handGearLookup.specs().stream().anyMatch(spec -> spec.id().equals(expectedHandGearId)),
+                "StoneCraftingRecipeFamily and HandMaterialRecipeFamily expose distinct output spec IDs for granite small gear");
 
         helper.succeed();
     }

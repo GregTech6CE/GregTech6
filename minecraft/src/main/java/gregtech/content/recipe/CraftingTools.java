@@ -6,6 +6,7 @@ import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.item.behavior.BehaviorLighter;
 import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.content.tool.ElectricToolWear;
 import gregtech.engine.material.ItemMaterialRegistry;
@@ -271,6 +272,21 @@ public final class CraftingTools {
             copy.setDamageValue((int) damage);
             remaining.set(slot, copy);
         }
+    }
+
+    /**
+     * True when every non-empty GT manual/electric tool or lighter in {@code grid} is usable for
+     * crafting (initialized durability, sufficient electric charge, and lighter craft eligibility).
+     */
+    public static boolean allToolsUsable(CraftingGridView grid) {
+        for (int slot = 0; slot < grid.size(); slot++) {
+            ItemStack stack = grid.getItem(slot);
+            if (stack.isEmpty()) continue;
+            if (!BehaviorLighter.usableForCrafting(stack)) return false;
+            if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) return false;
+            if (stack.getItem() instanceof ElectricToolItem electric && !electric.canInteract(stack)) return false;
+        }
+        return true;
     }
 
     /** Applies GT manual/electric crafting-tool wear across every slot in {@code grid}. */

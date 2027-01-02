@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.bridge.recipe.CraftingGridView;
@@ -24,7 +25,10 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Extends {@link GTShapelessCraftingRecipe} with {@code isSpecial() == true} so vanilla recipe
  * book and viewer vanilla plugins skip raw templates, while AE2 crafting patterns and native
- * ingredient consumers read per-slot template {@link #getIngredients()} without Mixins.</p>
+ * ingredient consumers read per-slot template {@link #getIngredients()} without Mixins. Template
+ * identity and {@code ingredientCount} are validated against
+ * {@link StoneCraftingRules#templateSpec(String)} at decode and construction time so activation,
+ * native ingredients, dimension checks, and runtime matching share one source of truth.</p>
  */
 public final class StoneShapelessCraftingRecipe extends GTShapelessCraftingRecipe {
     public record Payload(CraftingBookCategory category, String templateId, int ingredientCount) {
@@ -37,13 +41,14 @@ public final class StoneShapelessCraftingRecipe extends GTShapelessCraftingRecip
         }
     }
 
-    private static final MapCodec<Payload> PAYLOAD_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                    CraftingBookCategory.CODEC
-                            .optionalFieldOf("category", CraftingBookCategory.BUILDING)
-                            .forGetter(Payload::category),
-                    Codec.STRING.fieldOf("template").forGetter(Payload::templateId),
-                    Codec.intRange(1, 9).fieldOf("ingredient_count").forGetter(Payload::ingredientCount))
-            .apply(instance, Payload::new));
+    static final MapCodec<Payload> PAYLOAD_CODEC = RecordCodecBuilder.<Payload>mapCodec(instance -> instance.group(
+                            CraftingBookCategory.CODEC
+                                    .optionalFieldOf("category", CraftingBookCategory.BUILDING)
+                                    .forGetter(Payload::category),
+                            Codec.STRING.fieldOf("template").forGetter(Payload::templateId),
+                            Codec.intRange(1, 9).fieldOf("ingredient_count").forGetter(Payload::ingredientCount))
+                    .apply(instance, Payload::new))
+            .flatXmap(StoneShapelessCraftingRecipe::validatePayload, StoneShapelessCraftingRecipe::validatePayload);
 
     public static final RecipeSerializer<StoneShapelessCraftingRecipe> SERIALIZER =
             CraftingRecipeCompat.codecSerializer(
@@ -65,8 +70,18 @@ public final class StoneShapelessCraftingRecipe extends GTShapelessCraftingRecip
                 category,
                 ItemStack.EMPTY,
                 NonNullList.withSize(ingredientCount, Ingredient.EMPTY));
-        this.templateId = Objects.requireNonNull(templateId, "templateId");
+        String error = StoneCraftingRules.validateShapelessDeclaration(
+                Objects.requireNonNull(templateId, "templateId"), ingredientCount);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        this.templateId = templateId;
         this.ingredientCount = ingredientCount;
+    }
+
+    private static DataResult<Payload> validatePayload(Payload payload) {
+        String error = StoneCraftingRules.validateShapelessDeclaration(payload.templateId(), payload.ingredientCount());
+        return error == null ? DataResult.success(payload) : DataResult.error(() -> error);
     }
 
     private static StoneShapelessCraftingRecipe fromPayload(ResourceLocation id, Payload payload) {

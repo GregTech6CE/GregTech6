@@ -13,14 +13,11 @@ import gregtech.content.block.misc.AdvancedCraftingTableBlock;
 import gregtech.content.block.misc.ChargingCraftingTableBlock;
 import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.GTToolItem;
-import gregtech.content.item.behavior.BehaviorLighter;
+import gregtech.content.recipe.CraftingTemplateSlots.SlotMatcher;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTStorageMetals;
 import gregtech.content.registry.GTTechnological;
-import gregtech.content.registry.GTToolItems;
 import gregtech.content.registry.GTWires;
 import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -30,10 +27,8 @@ import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -43,7 +38,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.NonNullList;
@@ -109,52 +103,6 @@ public final class OriginalHandCraftingRules {
     private static final SlotMatcher.Tool TAG_WIRE_CUTTER = SlotMatcher.Tool.ofTag(GTToolType.WIRE_CUTTER.id());
 
     private OriginalHandCraftingRules() {}
-
-    /** Declarative slot matcher shared between backend crafting matching and viewer specs. */
-    public sealed interface SlotMatcher
-            permits SlotMatcher.Empty,
-                    SlotMatcher.ExactItem,
-                    SlotMatcher.Tag,
-                    SlotMatcher.TagWithExtras,
-                    SlotMatcher.Items,
-                    SlotMatcher.Tool {
-        Empty EMPTY = new Empty();
-
-        record Empty() implements SlotMatcher {}
-
-        record ExactItem(Item item) implements SlotMatcher {}
-
-        record Tag(TagKey<Item> tag, @Nullable Item representative) implements SlotMatcher {}
-
-        /** Canonical consumer tag plus explicit external alias items absent from the bound tag. */
-        record TagWithExtras(
-                TagKey<Item> tag,
-                List<Item> extraItems,
-                @Nullable Item representative) implements SlotMatcher {
-            public TagWithExtras {
-                extraItems = List.copyOf(extraItems);
-            }
-        }
-
-        /** Explicit multi-item union (e.g. {@code ANY.Steel} material forms or unbound alias fallback). */
-        record Items(List<Item> items) implements SlotMatcher {
-            public Items {
-                items = List.copyOf(items);
-            }
-        }
-
-        /** GT crafting tool slot resolved via {@link CraftingTools#expand(Ingredient)}. */
-        record Tool(@Nullable String toolTag, @Nullable Item singleToolItem) implements SlotMatcher {
-            static Tool ofTag(String toolTag) {
-                return new Tool(toolTag, null);
-            }
-
-            static @Nullable Tool ofType(GTToolType type) {
-                Item item = GTToolItems.get(type);
-                return item == null || item == net.minecraft.world.item.Items.AIR ? null : new Tool(null, item);
-            }
-        }
-    }
 
     /** One compiled material-templated original hand-crafting rule entry. */
     public record Entry(
@@ -346,7 +294,7 @@ public final class OriginalHandCraftingRules {
     /** Expands a tool slot matcher into its live GT crafting-tool {@link Ingredient}. */
     public static Ingredient toolIngredient(SlotMatcher.Tool tool) {
         Ingredient cached = snapshot().toolIngredients().get(tool);
-        return cached != null ? cached : resolveToolIngredient(tool);
+        return cached != null ? cached : CraftingTemplateSlots.resolveToolIngredient(tool);
     }
 
     /**
@@ -379,28 +327,18 @@ public final class OriginalHandCraftingRules {
      */
     public static @Nullable CraftingRecipe displayRecipe(
             Entry entry, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
-        if (entry == null || entry.output().isEmpty()) return null;
-        int slotCount = entry.width() * entry.height();
-        NonNullList<Ingredient> ingredients = NonNullList.withSize(slotCount, Ingredient.EMPTY);
-        boolean anyNonEmpty = false;
-        for (int i = 0; i < slotCount; i++) {
-            SlotMatcher matcher = entry.slots().get(i);
-            Ingredient ingredient = matcherToIngredient(matcher, toolCache, tagCache);
-            if (ingredient == Ingredient.EMPTY && !(matcher instanceof SlotMatcher.Empty)) {
-                return null;
-            }
-            if (ingredient != Ingredient.EMPTY) anyNonEmpty = true;
-            ingredients.set(i, ingredient);
-        }
-        if (!anyNonEmpty) return null;
-        return RecipeLookupCompat.shaped(
+        if (entry == null) return null;
+        return CraftingTemplateSlots.displayRecipe(
                 entry.id(),
                 "gt.original_hand_crafting",
                 CraftingBookCategory.MISC,
+                false,
                 entry.width(),
                 entry.height(),
-                ingredients,
-                entry.output().copy());
+                entry.slots(),
+                entry.output(),
+                toolCache,
+                tagCache);
     }
 
     /**
@@ -414,7 +352,7 @@ public final class OriginalHandCraftingRules {
         if (group == null) return null;
         int occupied = grid.occupiedCount();
         if (occupied != group.nonEmptyCount) return null;
-        if (!toolsUsable(grid)) return null;
+        if (!CraftingTools.allToolsUsable(grid)) return null;
 
         int gridWidth = grid.width();
         int gridHeight = grid.height();
@@ -472,7 +410,7 @@ public final class OriginalHandCraftingRules {
     public static @Nullable Entry match(CraftingGridView grid) {
         int occupied = grid.occupiedCount();
         if (occupied < 2 || occupied > 9) return null;
-        if (!toolsUsable(grid)) return null;
+        if (!CraftingTools.allToolsUsable(grid)) return null;
 
         Snapshot current = snapshot();
         int gridWidth = grid.width();
@@ -527,55 +465,9 @@ public final class OriginalHandCraftingRules {
         return null;
     }
 
-    private static boolean toolsUsable(CraftingGridView grid) {
-        for (int slot = 0; slot < grid.size(); slot++) {
-            ItemStack stack = grid.getItem(slot);
-            if (stack.isEmpty()) continue;
-            if (!BehaviorLighter.usableForCrafting(stack)) return false;
-            if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) return false;
-            if (stack.getItem() instanceof ElectricToolItem electric && !electric.canInteract(stack)) return false;
-        }
-        return true;
-    }
-
     private static boolean matchesShaped(Entry entry, CraftingGridView grid, int minX, int minY, Snapshot current) {
-        int width = entry.width();
-        int height = entry.height();
-        int gridWidth = grid.width();
-        List<SlotMatcher> slots = entry.slots();
-        for (int dy = 0; dy < height; dy++) {
-            for (int dx = 0; dx < width; dx++) {
-                SlotMatcher matcher = slots.get(dx + dy * width);
-                ItemStack actual = grid.getItem((minX + dx) + (minY + dy) * gridWidth);
-                if (matcher instanceof SlotMatcher.Empty) {
-                    if (!actual.isEmpty()) return false;
-                } else {
-                    if (actual.isEmpty() || !matchesSlot(matcher, actual, current)) return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private static boolean matchesSlot(SlotMatcher matcher, ItemStack stack, Snapshot current) {
-        if (matcher instanceof SlotMatcher.ExactItem exact) {
-            return stack.is(exact.item());
-        }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            return stack.is(tag.tag());
-        }
-        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            return stack.is(tagWithExtras.tag()) || tagWithExtras.extraItems().contains(stack.getItem());
-        }
-        if (matcher instanceof SlotMatcher.Items items) {
-            return items.items().contains(stack.getItem());
-        }
-        if (matcher instanceof SlotMatcher.Tool tool) {
-            Ingredient ingredient = current.toolIngredients().get(tool);
-            if (ingredient == null) ingredient = resolveToolIngredient(tool);
-            return ingredient.test(stack);
-        }
-        return false;
+        return CraftingTemplateSlots.matchesShaped(
+                entry.width(), entry.height(), entry.slots(), false, grid, minX, minY, current.toolIngredients());
     }
 
     private static Snapshot snapshot() {
@@ -597,9 +489,7 @@ public final class OriginalHandCraftingRules {
     }
 
     private static CacheKey currentCacheKey() {
-        return new CacheKey(
-                ItemMaterialRegistry.compositionState(),
-                BuiltInRegistries.ITEM.getTagNames().findAny().isPresent());
+        return new CacheKey(ItemMaterialRegistry.compositionState(), Mc.itemTagsBound());
     }
 
     private static Snapshot buildSnapshot(CacheKey key) {
@@ -628,10 +518,10 @@ public final class OriginalHandCraftingRules {
                     .add(entry);
             for (SlotMatcher slot : entry.slots()) {
                 if (slot instanceof SlotMatcher.Tool tool) {
-                    toolIngredients.computeIfAbsent(tool, OriginalHandCraftingRules::resolveToolIngredient);
+                    toolIngredients.computeIfAbsent(tool, CraftingTemplateSlots::resolveToolIngredient);
                 }
             }
-            var anchorItems = resolveAnchorItems(entry.anchorSlot());
+            var anchorItems = CraftingTemplateSlots.resolveAnchorItems(entry.anchorSlot());
             if (anchorItems.isEmpty()) {
                 unboundShaped.add(entry);
             } else {
@@ -661,7 +551,7 @@ public final class OriginalHandCraftingRules {
                         || entry.nonEmptyCount() != first.nonEmptyCount()) {
                     throw new IllegalStateException("Inconsistent shape within template " + templateId);
                 }
-                var anchorItems = resolveAnchorItems(entry.anchorSlot());
+                var anchorItems = CraftingTemplateSlots.resolveAnchorItems(entry.anchorSlot());
                 if (anchorItems.isEmpty()) {
                     groupUnbound.add(entry);
                 } else {
@@ -700,165 +590,14 @@ public final class OriginalHandCraftingRules {
     private static NonNullList<Ingredient> buildTemplateIngredients(
             TemplateGroup group, Snapshot current, Set<String> disabledMaterials) {
         int slotCount = group.width * group.height;
-        NonNullList<Ingredient> result = NonNullList.withSize(slotCount, Ingredient.EMPTY);
-        List<Entry> entries = group.entries;
-        if (entries.isEmpty()) return result;
-
-        Entry first = entries.get(0);
-        var tagCache = new HashMap<TagKey<Item>, Ingredient>();
-        for (int slot = 0; slot < slotCount; slot++) {
-            SlotMatcher firstMatcher = first.slots().get(slot);
-            boolean varying = false;
-            for (int i = 1; i < entries.size(); i++) {
-                if (!Objects.equals(firstMatcher, entries.get(i).slots().get(slot))) {
-                    varying = true;
-                    break;
-                }
-            }
-            if (!varying) {
-                result.set(slot, matcherToIngredient(firstMatcher, current.toolIngredients(), tagCache));
-                continue;
-            }
-            var slotItems = new LinkedHashSet<Item>();
-            for (Entry entry : entries) {
-                if (isMaterialDisabled(entry.material(), disabledMaterials)) continue;
-                SlotMatcher slotMatcher = entry.slots().get(slot);
-                List<Item> matched = resolveAnchorItems(slotMatcher);
-                if (!matched.isEmpty()) {
-                    slotItems.addAll(matched);
-                } else if (!current.key().tagsBound()) {
-                    Item representative = representativeItem(slotMatcher);
-                    if (representative != Items.AIR && representative != Items.BARRIER) {
-                        slotItems.add(representative);
-                    }
-                }
-            }
-            if (!slotItems.isEmpty()) {
-                result.set(slot, Ingredient.of(slotItems.stream().map(ItemStack::new)));
+        var enabledSlots = new ArrayList<List<SlotMatcher>>(group.entries.size());
+        for (Entry entry : group.entries) {
+            if (!isMaterialDisabled(entry.material(), disabledMaterials)) {
+                enabledSlots.add(entry.slots());
             }
         }
-        return result;
-    }
-
-    private static Item representativeItem(SlotMatcher matcher) {
-        if (matcher instanceof SlotMatcher.ExactItem exact) {
-            return exact.item();
-        }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            if (tag.representative() != null && tag.representative() != Items.AIR) {
-                return tag.representative();
-            }
-            List<Item> bound = boundTagItems(tag.tag());
-            return bound.isEmpty() ? Items.AIR : bound.get(0);
-        }
-        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            if (tagWithExtras.representative() != null && tagWithExtras.representative() != Items.AIR) {
-                return tagWithExtras.representative();
-            }
-            List<Item> bound = boundTagItems(tagWithExtras.tag());
-            if (!bound.isEmpty()) return bound.get(0);
-            for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR && extra != Items.BARRIER) return extra;
-            }
-            return Items.AIR;
-        }
-        if (matcher instanceof SlotMatcher.Items items) {
-            for (Item item : items.items()) {
-                if (item != Items.AIR && item != Items.BARRIER) return item;
-            }
-            return Items.AIR;
-        }
-        return Items.AIR;
-    }
-
-    private static Ingredient matcherToIngredient(
-            SlotMatcher matcher, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
-        if (matcher instanceof SlotMatcher.Empty) {
-            return Ingredient.EMPTY;
-        }
-        if (matcher instanceof SlotMatcher.ExactItem exact) {
-            return exact.item() == Items.AIR ? Ingredient.EMPTY : Ingredient.of(exact.item());
-        }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            return tagCache.computeIfAbsent(tag.tag(), Ingredient::of);
-        }
-        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            var values = new ArrayList<Ingredient.Value>();
-            values.add(new Ingredient.TagValue(tagWithExtras.tag()));
-            for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR) values.add(new Ingredient.ItemValue(new ItemStack(extra)));
-            }
-            return Ingredient.fromValues(values.stream());
-        }
-        if (matcher instanceof SlotMatcher.Items items) {
-            var stacks = new ArrayList<ItemStack>(items.items().size());
-            for (Item item : items.items()) {
-                if (item != Items.AIR && item != Items.BARRIER) stacks.add(new ItemStack(item));
-            }
-            return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.stream());
-        }
-        if (matcher instanceof SlotMatcher.Tool tool) {
-            Ingredient cached = toolCache.get(tool);
-            if (cached != null) return cached;
-            Ingredient resolved = resolveToolIngredient(tool);
-            toolCache.put(tool, resolved);
-            return resolved;
-        }
-        return Ingredient.EMPTY;
-    }
-
-    private static List<Item> resolveAnchorItems(SlotMatcher anchor) {
-        if (anchor instanceof SlotMatcher.ExactItem exact) {
-            return exact.item() == Items.AIR ? List.of() : List.of(exact.item());
-        }
-        if (anchor instanceof SlotMatcher.Tag tag) {
-            return boundTagItems(tag.tag());
-        }
-        if (anchor instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            var items = new LinkedHashSet<Item>(boundTagItems(tagWithExtras.tag()));
-            for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR) items.add(extra);
-            }
-            return items.isEmpty() ? List.of() : List.copyOf(items);
-        }
-        if (anchor instanceof SlotMatcher.Items items) {
-            return items.items();
-        }
-        return List.of();
-    }
-
-    private static List<Item> boundTagItems(TagKey<Item> tag) {
-        var items = new LinkedHashSet<Item>();
-        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
-            Item item = holder.value();
-            if (item != Items.AIR) items.add(item);
-        }
-        return items.isEmpty() ? List.of() : List.copyOf(items);
-    }
-
-    private static Ingredient resolveToolIngredient(SlotMatcher.Tool tool) {
-        Ingredient expanded = Ingredient.EMPTY;
-        if (tool.singleToolItem() != null) {
-            expanded = CraftingTools.expand(Ingredient.of(tool.singleToolItem()));
-        } else if (tool.toolTag() != null) {
-            var tag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "tools/" + tool.toolTag()));
-            expanded = CraftingTools.expand(Ingredient.of(tag));
-        }
-        return wrapCatalyticToolIngredient(expanded);
-    }
-
-    private static Ingredient wrapCatalyticToolIngredient(Ingredient expanded) {
-        if (expanded == Ingredient.EMPTY || expanded.isEmpty()) return expanded;
-        ItemStack[] items = expanded.getItems();
-        if (items.length == 0) return expanded;
-        boolean hasGtTool = false;
-        for (ItemStack stack : items) {
-            if (stack.getItem() instanceof GTToolItem || stack.getItem() instanceof ElectricToolItem) {
-                hasGtTool = true;
-                break;
-            }
-        }
-        return hasGtTool ? CraftingToolIngredient.of(List.of(items)) : expanded;
+        return CraftingTemplateSlots.buildTemplateIngredients(
+                slotCount, enabledSlots, current.key().tagsBound(), current.toolIngredients());
     }
 
     private static void rods(Map<String, Entry> rows) {
@@ -1349,27 +1088,7 @@ public final class OriginalHandCraftingRules {
     }
 
     private static @Nullable SlotMatcher formMatcher(ItemStack input) {
-        if (input.isEmpty()) return null;
-        var choice = CraftingMaterialForms.resolveChoiceFor(input);
-        if (choice == null) {
-            return new SlotMatcher.ExactItem(input.getItem());
-        }
-        if (choice.tag() != null && choice.items().isEmpty()) {
-            return new SlotMatcher.Tag(ItemTags.create(choice.tag()), input.getItem());
-        }
-        var items = new LinkedHashSet<Item>();
-        for (ResourceLocation id : choice.items()) {
-            Item item = BuiltInRegistries.ITEM.get(id);
-            if (item != Items.AIR) items.add(item);
-        }
-        if (choice.tag() != null) {
-            return items.isEmpty()
-                    ? new SlotMatcher.Tag(ItemTags.create(choice.tag()), input.getItem())
-                    : new SlotMatcher.TagWithExtras(ItemTags.create(choice.tag()), List.copyOf(items), input.getItem());
-        }
-        if (items.isEmpty()) return null;
-        if (items.size() == 1) return new SlotMatcher.ExactItem(items.iterator().next());
-        return new SlotMatcher.Items(List.copyOf(items));
+        return CraftingTemplateSlots.formMatcher(input);
     }
 
     private static @Nullable SlotMatcher steelFormMatcher(MaterialPrefix prefix) {
@@ -1394,30 +1113,8 @@ public final class OriginalHandCraftingRules {
             Map<Character, SlotMatcher> keys,
             char anchorKey,
             ItemStack output) {
-        int height = pattern.size();
-        int width = pattern.get(0).length();
-        var slots = new SlotMatcher[width * height];
-        Arrays.fill(slots, SlotMatcher.EMPTY);
-        int nonEmpty = 0;
-        int anchorIndex = -1;
-        boolean hasTool = false;
-        for (int y = 0; y < height; y++) {
-            String row = pattern.get(y);
-            for (int x = 0; x < width; x++) {
-                char c = row.charAt(x);
-                if (c == ' ') continue;
-                SlotMatcher matcher = keys.get(c);
-                if (matcher == null || matcher instanceof SlotMatcher.Empty) continue;
-                int index = x + y * width;
-                slots[index] = matcher;
-                nonEmpty++;
-                if (c == anchorKey && anchorIndex < 0) anchorIndex = index;
-                if (matcher instanceof SlotMatcher.Tool) hasTool = true;
-            }
-        }
-        if (nonEmpty == 0 || anchorIndex < 0) {
-            throw new IllegalStateException("Invalid shaped original hand-crafting pattern for " + path);
-        }
+        var compiled =
+                CraftingTemplateSlots.compileShapedPattern(pattern, keys, anchorKey, "original hand-crafting " + path);
         putEntry(
                 rows,
                 new Entry(
@@ -1425,12 +1122,12 @@ public final class OriginalHandCraftingRules {
                         path,
                         templateId,
                         material,
-                        width,
-                        height,
-                        List.of(slots),
-                        nonEmpty,
-                        anchorIndex,
-                        hasTool,
+                        compiled.width(),
+                        compiled.height(),
+                        compiled.slots(),
+                        compiled.nonEmptyCount(),
+                        compiled.anchorSlotIndex(),
+                        compiled.hasToolSlot(),
                         output));
     }
 

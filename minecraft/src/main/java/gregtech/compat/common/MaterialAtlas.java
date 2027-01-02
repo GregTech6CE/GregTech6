@@ -575,7 +575,7 @@ public final class MaterialAtlas {
         var activeOriginalTemplates = gregtech.content.recipe.OriginalHandCraftingRules.activeTemplates(manager);
         if (!activeOriginalTemplates.isEmpty()) {
             var toolCache = new HashMap<
-                    gregtech.content.recipe.OriginalHandCraftingRules.SlotMatcher.Tool,
+                    gregtech.content.recipe.CraftingTemplateSlots.SlotMatcher.Tool,
                     net.minecraft.world.item.crafting.Ingredient>();
             var tagCache = new HashMap<net.minecraft.tags.TagKey<Item>, net.minecraft.world.item.crafting.Ingredient>();
             for (var templateEntry : activeOriginalTemplates.entrySet()) {
@@ -633,7 +633,7 @@ public final class MaterialAtlas {
         var activeStoneTemplates = gregtech.content.recipe.StoneCraftingRules.activeTemplates(manager);
         if (!activeStoneTemplates.isEmpty()) {
             var toolCache = new HashMap<
-                    gregtech.content.recipe.StoneCraftingRules.SlotMatcher.Tool,
+                    gregtech.content.recipe.CraftingTemplateSlots.SlotMatcher.Tool,
                     net.minecraft.world.item.crafting.Ingredient>();
             var tagCache = new HashMap<net.minecraft.tags.TagKey<Item>, net.minecraft.world.item.crafting.Ingredient>();
             for (var templateId : activeStoneTemplates.keySet()) {

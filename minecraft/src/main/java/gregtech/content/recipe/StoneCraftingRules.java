@@ -6,30 +6,21 @@ import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.GTToolItem;
-import gregtech.content.item.behavior.BehaviorLighter;
+import gregtech.content.recipe.CraftingTemplateSlots.SlotMatcher;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
-import gregtech.content.registry.GTToolItems;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -55,46 +46,110 @@ public final class StoneCraftingRules {
 
     private StoneCraftingRules() {}
 
-    /** Declarative slot matcher shared between backend crafting matching and viewer specs. */
-    public sealed interface SlotMatcher
-            permits SlotMatcher.Empty,
-                    SlotMatcher.ExactItem,
-                    SlotMatcher.Tag,
-                    SlotMatcher.TagWithExtras,
-                    SlotMatcher.Items,
-                    SlotMatcher.Tool {
-        Empty EMPTY = new Empty();
+    /** Canonical static metadata for one dynamic stone crafting template (single source of truth). */
+    public record TemplateSpec(
+            String templateId, boolean shapeless, boolean allowMirror, int width, int height, int nonEmptyCount) {}
 
-        record Empty() implements SlotMatcher {}
+    private static final Map<String, TemplateSpec> TEMPLATE_SPECS = buildTemplateSpecs();
 
-        record ExactItem(Item item) implements SlotMatcher {}
+    private static Map<String, TemplateSpec> buildTemplateSpecs() {
+        var specs = new LinkedHashMap<String, TemplateSpec>(20);
+        registerSpec(specs, new TemplateSpec("rocks_to_cobble", false, false, 2, 2, 4));
+        registerSpec(specs, new TemplateSpec("stone_to_small_gear", false, false, 2, 2, 2));
+        registerSpec(specs, new TemplateSpec("rocks_to_stairs", false, true, 2, 2, 3));
+        registerSpec(specs, new TemplateSpec("rocks_to_cobble_slab", false, false, 2, 1, 2));
+        registerSpec(specs, new TemplateSpec("cobble_to_slabs", false, false, 2, 1, 2));
+        registerSpec(specs, new TemplateSpec("cobble_to_stairs", false, true, 2, 2, 3));
+        registerSpec(specs, new TemplateSpec("cobble_to_wall", false, true, 3, 2, 6));
+        registerSpec(specs, new TemplateSpec("slabs_to_block", false, false, 1, 2, 2));
+        registerSpec(specs, new TemplateSpec("block_to_slab_by_saw", false, false, 2, 1, 2));
+        registerSpec(specs, new TemplateSpec("bricks_cracked_by_chisel", false, false, 1, 2, 2));
+        registerSpec(specs, new TemplateSpec("bricks_cracked_by_hammer", false, false, 1, 2, 2));
+        registerSpec(specs, new TemplateSpec("bricks_redstone", false, false, 2, 2, 3));
+        registerSpec(specs, new TemplateSpec("smooth_chiseled", false, false, 1, 2, 2));
+        registerSpec(specs, new TemplateSpec("smooth_to_bricks", false, false, 2, 2, 4));
+        registerSpec(specs, new TemplateSpec("smooth_to_tiles", false, false, 1, 2, 2));
+        registerSpec(specs, new TemplateSpec("smooth_to_small_tiles", false, false, 2, 1, 2));
+        registerSpec(specs, new TemplateSpec("smooth_to_small_bricks", false, false, 2, 2, 2));
+        registerSpec(specs, new TemplateSpec("smooth_to_windmill_tiles", false, false, 2, 2, 2));
+        registerSpec(specs, new TemplateSpec("tile_variant_cycle", true, false, 1, 1, 1));
+        registerSpec(specs, new TemplateSpec("mossy_from_vine", true, false, 2, 1, 2));
+        return Collections.unmodifiableMap(specs);
+    }
 
-        record Tag(TagKey<Item> tag, @Nullable Item representative) implements SlotMatcher {}
-
-        /** Canonical consumer tag plus explicit external alias items absent from the bound tag. */
-        record TagWithExtras(
-                TagKey<Item> tag,
-                List<Item> extraItems,
-                @Nullable Item representative) implements SlotMatcher {
-            public TagWithExtras {
-                extraItems = List.copyOf(extraItems);
-            }
+    private static void registerSpec(Map<String, TemplateSpec> specs, TemplateSpec spec) {
+        if (specs.putIfAbsent(spec.templateId(), spec) != null) {
+            throw new IllegalStateException("Duplicate stone template spec: " + spec.templateId());
         }
+    }
 
-        /** Explicit multi-item union (e.g. unbound external rock aliases). */
-        record Items(List<Item> items) implements SlotMatcher {
-            public Items {
-                items = List.copyOf(items);
-            }
-        }
+    /** Returns the canonical template specification for {@code templateId}, or {@code null} if unknown. */
+    public static @Nullable TemplateSpec templateSpec(@Nullable String templateId) {
+        return templateId == null ? null : TEMPLATE_SPECS.get(templateId);
+    }
 
-        /** GT crafting tool slot resolved via {@link CraftingTools#expand(Ingredient)}. */
-        record Tool(GTToolType type, Item toolItem) implements SlotMatcher {
-            static @Nullable Tool ofType(GTToolType type) {
-                Item item = GTToolItems.get(type);
-                return item == null || item == net.minecraft.world.item.Items.AIR ? null : new Tool(type, item);
-            }
+    /** Returns all canonical stone template specifications in deterministic order. */
+    public static Map<String, TemplateSpec> templateSpecs() {
+        return TEMPLATE_SPECS;
+    }
+
+    /**
+     * Validates a shaped template declaration against {@link #TEMPLATE_SPECS}, returning an error
+     * message if invalid or {@code null} when valid.
+     */
+    public static @Nullable String validateShapedDeclaration(
+            String templateId, int width, int height, boolean allowMirror) {
+        TemplateSpec spec = templateSpec(templateId);
+        if (spec == null) {
+            return "Unknown stone crafting template: " + templateId;
         }
+        if (spec.shapeless()) {
+            return "Stone crafting template '" + templateId + "' is shapeless and cannot use stone_shaped_crafting";
+        }
+        if (width != spec.width() || height != spec.height()) {
+            return "Stone crafting template '"
+                    + templateId
+                    + "' requires "
+                    + spec.width()
+                    + "x"
+                    + spec.height()
+                    + ", got "
+                    + width
+                    + "x"
+                    + height;
+        }
+        if (allowMirror != spec.allowMirror()) {
+            return "Stone crafting template '"
+                    + templateId
+                    + "' requires allow_mirror="
+                    + spec.allowMirror()
+                    + ", got "
+                    + allowMirror;
+        }
+        return null;
+    }
+
+    /**
+     * Validates a shapeless template declaration against {@link #TEMPLATE_SPECS}, returning an error
+     * message if invalid or {@code null} when valid.
+     */
+    public static @Nullable String validateShapelessDeclaration(String templateId, int ingredientCount) {
+        TemplateSpec spec = templateSpec(templateId);
+        if (spec == null) {
+            return "Unknown stone crafting template: " + templateId;
+        }
+        if (!spec.shapeless()) {
+            return "Stone crafting template '" + templateId + "' is shaped and cannot use stone_shapeless_crafting";
+        }
+        if (ingredientCount != spec.nonEmptyCount()) {
+            return "Stone crafting template '"
+                    + templateId
+                    + "' requires ingredient_count="
+                    + spec.nonEmptyCount()
+                    + ", got "
+                    + ingredientCount;
+        }
+        return null;
     }
 
     /** One compiled masonry crafting rule entry (shaped or shapeless). */
@@ -125,33 +180,14 @@ public final class StoneCraftingRules {
     private record CacheKey(ItemMaterialRegistry.CompositionState compositionState, boolean tagsBound) {}
 
     private static final class TemplateGroup {
-        final String templateId;
-        final boolean shapeless;
-        final boolean allowMirror;
-        final int width;
-        final int height;
-        final int nonEmptyCount;
+        final TemplateSpec spec;
         final List<Entry> entries;
         final Map<Item, List<Entry>> byAnchor;
         final List<Entry> unbound;
         volatile @Nullable NonNullList<Ingredient> defaultIngredients;
 
-        TemplateGroup(
-                String templateId,
-                boolean shapeless,
-                boolean allowMirror,
-                int width,
-                int height,
-                int nonEmptyCount,
-                List<Entry> entries,
-                Map<Item, List<Entry>> byAnchor,
-                List<Entry> unbound) {
-            this.templateId = templateId;
-            this.shapeless = shapeless;
-            this.allowMirror = allowMirror;
-            this.width = width;
-            this.height = height;
-            this.nonEmptyCount = nonEmptyCount;
+        TemplateGroup(TemplateSpec spec, List<Entry> entries, Map<Item, List<Entry>> byAnchor, List<Entry> unbound) {
+            this.spec = spec;
             this.entries = entries;
             this.byAnchor = byAnchor;
             this.unbound = unbound;
@@ -190,17 +226,18 @@ public final class StoneCraftingRules {
     public static int registerTemplates(GeneratedCraftingSink sink, @Nullable Consumer<ResourceLocation> onAdded) {
         int added = 0;
         for (TemplateGroup group : snapshot().templates().values()) {
-            ResourceLocation recipeId = templateRecipeId(group.templateId);
-            CraftingRecipe recipe = group.shapeless
+            TemplateSpec spec = group.spec;
+            ResourceLocation recipeId = templateRecipeId(spec.templateId());
+            CraftingRecipe recipe = spec.shapeless()
                     ? new StoneShapelessCraftingRecipe(
-                            recipeId, CraftingBookCategory.BUILDING, group.templateId, group.nonEmptyCount)
+                            recipeId, CraftingBookCategory.BUILDING, spec.templateId(), spec.nonEmptyCount())
                     : new StoneShapedCraftingRecipe(
                             recipeId,
                             CraftingBookCategory.BUILDING,
-                            group.templateId,
-                            group.width,
-                            group.height,
-                            group.allowMirror);
+                            spec.templateId(),
+                            spec.width(),
+                            spec.height(),
+                            spec.allowMirror());
             sink.custom(recipeId, recipe);
             if (onAdded != null) onAdded.accept(recipeId);
             added++;
@@ -211,11 +248,22 @@ public final class StoneCraftingRules {
     /** Returns the active template recipe for {@code templateId} in {@code manager}, or {@code null}. */
     public static @Nullable CraftingRecipe activeRecipe(@Nullable RecipeManager manager, String templateId) {
         if (manager == null || templateId == null) return null;
+        TemplateSpec spec = templateSpec(templateId);
+        if (spec == null) return null;
         var raw = RecipeLookupCompat.byKey(manager, templateRecipeId(templateId));
-        if (raw instanceof StoneShapedCraftingRecipe shaped && templateId.equals(shaped.templateId())) {
-            return shaped;
+        if (!spec.shapeless()) {
+            if (raw instanceof StoneShapedCraftingRecipe shaped
+                    && templateId.equals(shaped.templateId())
+                    && validateShapedDeclaration(
+                                    shaped.templateId(), shaped.getWidth(), shaped.getHeight(), shaped.allowMirror())
+                            == null) {
+                return shaped;
+            }
+            return null;
         }
-        if (raw instanceof StoneShapelessCraftingRecipe shapeless && templateId.equals(shapeless.templateId())) {
+        if (raw instanceof StoneShapelessCraftingRecipe shapeless
+                && templateId.equals(shapeless.templateId())
+                && validateShapelessDeclaration(shapeless.templateId(), shapeless.ingredientCount()) == null) {
             return shapeless;
         }
         return null;
@@ -268,7 +316,7 @@ public final class StoneCraftingRules {
     /** Expands a tool slot matcher into its live catalytic GT crafting-tool {@link Ingredient}. */
     public static Ingredient toolIngredient(SlotMatcher.Tool tool) {
         Ingredient cached = snapshot().toolIngredients().get(tool);
-        return cached != null ? cached : resolveToolIngredient(tool);
+        return cached != null ? cached : CraftingTemplateSlots.resolveToolIngredient(tool);
     }
 
     /**
@@ -279,28 +327,32 @@ public final class StoneCraftingRules {
     public static NonNullList<Ingredient> shapedTemplateIngredients(String templateId, int width, int height) {
         Snapshot current = snapshot();
         TemplateGroup group = current.templates().get(templateId);
-        if (group == null || group.shapeless || group.width != width || group.height != height) {
+        if (group == null || group.spec.shapeless() || group.spec.width() != width || group.spec.height() != height) {
             return NonNullList.withSize(Math.max(1, width * height), Ingredient.EMPTY);
         }
-        NonNullList<Ingredient> cached = group.defaultIngredients;
-        if (cached != null) return cached;
-        NonNullList<Ingredient> built = buildTemplateIngredients(group, current);
-        group.defaultIngredients = built;
-        return built;
+        return templateIngredients(group, current);
     }
 
-    /**
-     * Builds the live per-slot {@link Ingredient} list for one shapeless stone template.
-     */
+    /** Builds the live per-slot {@link Ingredient} list for one shapeless stone template. */
     public static NonNullList<Ingredient> shapelessTemplateIngredients(String templateId, int ingredientCount) {
         Snapshot current = snapshot();
         TemplateGroup group = current.templates().get(templateId);
-        if (group == null || !group.shapeless || group.nonEmptyCount != ingredientCount) {
+        if (group == null || !group.spec.shapeless() || group.spec.nonEmptyCount() != ingredientCount) {
             return NonNullList.withSize(Math.max(1, ingredientCount), Ingredient.EMPTY);
         }
+        return templateIngredients(group, current);
+    }
+
+    private static NonNullList<Ingredient> templateIngredients(TemplateGroup group, Snapshot current) {
         NonNullList<Ingredient> cached = group.defaultIngredients;
         if (cached != null) return cached;
-        NonNullList<Ingredient> built = buildTemplateIngredients(group, current);
+        int slotCount = group.spec.shapeless() ? group.spec.nonEmptyCount() : group.spec.width() * group.spec.height();
+        var entrySlots = new ArrayList<List<SlotMatcher>>(group.entries.size());
+        for (Entry entry : group.entries) {
+            entrySlots.add(entry.slots());
+        }
+        NonNullList<Ingredient> built = CraftingTemplateSlots.buildTemplateIngredients(
+                slotCount, entrySlots, current.key().tagsBound(), current.toolIngredients());
         group.defaultIngredients = built;
         return built;
     }
@@ -311,54 +363,28 @@ public final class StoneCraftingRules {
      */
     public static @Nullable CraftingRecipe displayRecipe(
             Entry entry, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
-        if (entry == null || entry.output().isEmpty()) return null;
-        if (entry.shapeless()) {
-            NonNullList<Ingredient> ingredients =
-                    NonNullList.createWithCapacity(entry.slots().size());
-            for (SlotMatcher matcher : entry.slots()) {
-                Ingredient ingredient = matcherToIngredient(matcher, toolCache, tagCache);
-                if (ingredient == Ingredient.EMPTY) return null;
-                ingredients.add(ingredient);
-            }
-            if (ingredients.isEmpty()) return null;
-            return RecipeLookupCompat.shapeless(
-                    entry.id(),
-                    "gt.stone",
-                    CraftingBookCategory.BUILDING,
-                    entry.output().copy(),
-                    ingredients);
-        }
-        int slotCount = entry.width() * entry.height();
-        NonNullList<Ingredient> ingredients = NonNullList.withSize(slotCount, Ingredient.EMPTY);
-        boolean anyNonEmpty = false;
-        for (int i = 0; i < slotCount; i++) {
-            SlotMatcher matcher = entry.slots().get(i);
-            Ingredient ingredient = matcherToIngredient(matcher, toolCache, tagCache);
-            if (ingredient == Ingredient.EMPTY && !(matcher instanceof SlotMatcher.Empty)) {
-                return null;
-            }
-            if (ingredient != Ingredient.EMPTY) anyNonEmpty = true;
-            ingredients.set(i, ingredient);
-        }
-        if (!anyNonEmpty) return null;
-        return RecipeLookupCompat.shaped(
+        if (entry == null) return null;
+        return CraftingTemplateSlots.displayRecipe(
                 entry.id(),
                 "gt.stone",
                 CraftingBookCategory.BUILDING,
+                entry.shapeless(),
                 entry.width(),
                 entry.height(),
-                ingredients,
-                entry.output().copy());
+                entry.slots(),
+                entry.output(),
+                toolCache,
+                tagCache);
     }
 
     /** Matches {@code grid} against a single shaped stone template in O(1) average time. */
     public static @Nullable Entry matchShapedTemplate(String templateId, CraftingGridView grid) {
         Snapshot current = snapshot();
         TemplateGroup group = current.templates().get(templateId);
-        if (group == null || group.shapeless) return null;
+        if (group == null || group.spec.shapeless()) return null;
         int occupied = grid.occupiedCount();
-        if (occupied != group.nonEmptyCount) return null;
-        if (!toolsUsable(grid)) return null;
+        if (occupied != group.spec.nonEmptyCount()) return null;
+        if (!CraftingTools.allToolsUsable(grid)) return null;
 
         int gridWidth = grid.width();
         int gridHeight = grid.height();
@@ -385,7 +411,7 @@ public final class StoneCraftingRules {
         if (maxX < minX) return null;
         int cropWidth = maxX - minX + 1;
         int cropHeight = maxY - minY + 1;
-        if (cropWidth != group.width || cropHeight != group.height) return null;
+        if (cropWidth != group.spec.width() || cropHeight != group.spec.height()) return null;
 
         for (Item item : presentItems) {
             List<Entry> candidates = group.byAnchor.get(item);
@@ -410,10 +436,10 @@ public final class StoneCraftingRules {
     public static @Nullable Entry matchShapelessTemplate(String templateId, CraftingGridView grid) {
         Snapshot current = snapshot();
         TemplateGroup group = current.templates().get(templateId);
-        if (group == null || !group.shapeless) return null;
+        if (group == null || !group.spec.shapeless()) return null;
         int occupied = grid.occupiedCount();
-        if (occupied != group.nonEmptyCount) return null;
-        if (!toolsUsable(grid)) return null;
+        if (occupied != group.spec.nonEmptyCount()) return null;
+        if (!CraftingTools.allToolsUsable(grid)) return null;
 
         var actual = new ArrayList<ItemStack>(occupied);
         var presentItems = new ArrayList<Item>(occupied);
@@ -426,7 +452,7 @@ public final class StoneCraftingRules {
                 presentItems.add(item);
             }
         }
-        if (actual.size() != group.nonEmptyCount) return null;
+        if (actual.size() != group.spec.nonEmptyCount()) return null;
 
         for (Item item : presentItems) {
             List<Entry> candidates = group.byAnchor.get(item);
@@ -447,91 +473,31 @@ public final class StoneCraftingRules {
         return null;
     }
 
-    private static boolean toolsUsable(CraftingGridView grid) {
-        for (int slot = 0; slot < grid.size(); slot++) {
-            ItemStack stack = grid.getItem(slot);
-            if (stack.isEmpty()) continue;
-            if (!BehaviorLighter.usableForCrafting(stack)) return false;
-            if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) return false;
-            if (stack.getItem() instanceof ElectricToolItem electric && !electric.canInteract(stack)) return false;
-        }
-        return true;
-    }
-
     private static boolean matchesShaped(Entry entry, CraftingGridView grid, int minX, int minY, Snapshot current) {
-        if (matchesShapedOrientation(entry, grid, minX, minY, false, current)) {
-            return true;
-        }
-        return entry.allowMirror() && matchesShapedOrientation(entry, grid, minX, minY, true, current);
-    }
-
-    private static boolean matchesShapedOrientation(
-            Entry entry, CraftingGridView grid, int minX, int minY, boolean mirror, Snapshot current) {
-        int width = entry.width();
-        int height = entry.height();
-        int gridWidth = grid.width();
-        List<SlotMatcher> slots = entry.slots();
-        for (int dy = 0; dy < height; dy++) {
-            for (int dx = 0; dx < width; dx++) {
-                int sx = mirror ? width - 1 - dx : dx;
-                SlotMatcher matcher = slots.get(sx + dy * width);
-                ItemStack actual = grid.getItem((minX + dx) + (minY + dy) * gridWidth);
-                if (matcher instanceof SlotMatcher.Empty) {
-                    if (!actual.isEmpty()) return false;
-                } else {
-                    if (actual.isEmpty() || !matchesSlot(matcher, actual, current)) return false;
-                }
-            }
-        }
-        return true;
+        return CraftingTemplateSlots.matchesShaped(
+                entry.width(),
+                entry.height(),
+                entry.slots(),
+                entry.allowMirror(),
+                grid,
+                minX,
+                minY,
+                current.toolIngredients());
     }
 
     private static boolean matchesShapeless(Entry entry, List<ItemStack> actual, Snapshot current) {
         List<SlotMatcher> slots = entry.slots();
         int n = slots.size();
         if (actual.size() != n) return false;
+        Map<SlotMatcher.Tool, Ingredient> toolIngredients = current.toolIngredients();
         if (n == 1) {
-            return matchesSlot(slots.get(0), actual.get(0), current);
+            return CraftingTemplateSlots.matchesSlot(slots.get(0), actual.get(0), toolIngredients);
         }
         if (n == 2) {
-            return (matchesSlot(slots.get(0), actual.get(0), current)
-                            && matchesSlot(slots.get(1), actual.get(1), current))
-                    || (matchesSlot(slots.get(0), actual.get(1), current)
-                            && matchesSlot(slots.get(1), actual.get(0), current));
-        }
-        return matchShapelessBacktrack(slots, actual, new boolean[n], 0, current);
-    }
-
-    private static boolean matchShapelessBacktrack(
-            List<SlotMatcher> slots, List<ItemStack> actual, boolean[] used, int slotIdx, Snapshot current) {
-        if (slotIdx == slots.size()) return true;
-        SlotMatcher matcher = slots.get(slotIdx);
-        for (int i = 0; i < actual.size(); i++) {
-            if (used[i] || !matchesSlot(matcher, actual.get(i), current)) continue;
-            used[i] = true;
-            if (matchShapelessBacktrack(slots, actual, used, slotIdx + 1, current)) return true;
-            used[i] = false;
-        }
-        return false;
-    }
-
-    private static boolean matchesSlot(SlotMatcher matcher, ItemStack stack, Snapshot current) {
-        if (matcher instanceof SlotMatcher.ExactItem exact) {
-            return stack.is(exact.item());
-        }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            return stack.is(tag.tag());
-        }
-        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            return stack.is(tagWithExtras.tag()) || tagWithExtras.extraItems().contains(stack.getItem());
-        }
-        if (matcher instanceof SlotMatcher.Items items) {
-            return items.items().contains(stack.getItem());
-        }
-        if (matcher instanceof SlotMatcher.Tool tool) {
-            Ingredient ingredient = current.toolIngredients().get(tool);
-            if (ingredient == null) ingredient = resolveToolIngredient(tool);
-            return ingredient.test(stack);
+            return (CraftingTemplateSlots.matchesSlot(slots.get(0), actual.get(0), toolIngredients)
+                            && CraftingTemplateSlots.matchesSlot(slots.get(1), actual.get(1), toolIngredients))
+                    || (CraftingTemplateSlots.matchesSlot(slots.get(0), actual.get(1), toolIngredients)
+                            && CraftingTemplateSlots.matchesSlot(slots.get(1), actual.get(0), toolIngredients));
         }
         return false;
     }
@@ -577,7 +543,7 @@ public final class StoneCraftingRules {
                     .add(entry);
             for (SlotMatcher slot : entry.slots()) {
                 if (slot instanceof SlotMatcher.Tool tool) {
-                    toolIngredients.computeIfAbsent(tool, StoneCraftingRules::resolveToolIngredient);
+                    toolIngredients.computeIfAbsent(tool, CraftingTemplateSlots::resolveToolIngredient);
                 }
             }
         }
@@ -588,20 +554,24 @@ public final class StoneCraftingRules {
         var templates = new LinkedHashMap<String, TemplateGroup>(byTemplate.size());
         for (var groupEntry : byTemplate.entrySet()) {
             String templateId = groupEntry.getKey();
+            TemplateSpec spec = TEMPLATE_SPECS.get(templateId);
+            if (spec == null) {
+                throw new IllegalStateException("Undeclared stone crafting template: " + templateId);
+            }
             List<Entry> groupEntries = groupEntry.getValue();
             if (groupEntries.isEmpty()) continue;
-            Entry first = groupEntries.get(0);
             var groupAnchor = new HashMap<Item, List<Entry>>();
             var groupUnbound = new ArrayList<Entry>();
             for (Entry entry : groupEntries) {
-                if (entry.shapeless() != first.shapeless()
-                        || entry.allowMirror() != first.allowMirror()
-                        || entry.width() != first.width()
-                        || entry.height() != first.height()
-                        || entry.nonEmptyCount() != first.nonEmptyCount()) {
-                    throw new IllegalStateException("Inconsistent shape within stone template " + templateId);
+                if (entry.shapeless() != spec.shapeless()
+                        || entry.allowMirror() != spec.allowMirror()
+                        || entry.width() != spec.width()
+                        || entry.height() != spec.height()
+                        || entry.nonEmptyCount() != spec.nonEmptyCount()) {
+                    throw new IllegalStateException(
+                            "Compiled entry does not match canonical TemplateSpec for " + templateId);
                 }
-                var anchorItems = resolveAnchorItems(entry.anchorSlot());
+                var anchorItems = CraftingTemplateSlots.resolveAnchorItems(entry.anchorSlot());
                 if (anchorItems.isEmpty()) {
                     groupUnbound.add(entry);
                 } else {
@@ -615,16 +585,7 @@ public final class StoneCraftingRules {
             groupAnchor.replaceAll((k, v) -> List.copyOf(v));
             templates.put(
                     templateId,
-                    new TemplateGroup(
-                            templateId,
-                            first.shapeless(),
-                            first.allowMirror(),
-                            first.width(),
-                            first.height(),
-                            first.nonEmptyCount(),
-                            groupEntries,
-                            Map.copyOf(groupAnchor),
-                            List.copyOf(groupUnbound)));
+                    new TemplateGroup(spec, groupEntries, Map.copyOf(groupAnchor), List.copyOf(groupUnbound)));
         }
 
         return new Snapshot(
@@ -635,164 +596,6 @@ public final class StoneCraftingRules {
                 Collections.unmodifiableMap(byTemplate),
                 Collections.unmodifiableMap(templates),
                 Map.copyOf(toolIngredients));
-    }
-
-    private static NonNullList<Ingredient> buildTemplateIngredients(TemplateGroup group, Snapshot current) {
-        int slotCount = group.shapeless ? group.nonEmptyCount : group.width * group.height;
-        NonNullList<Ingredient> result = NonNullList.withSize(slotCount, Ingredient.EMPTY);
-        List<Entry> entries = group.entries;
-        if (entries.isEmpty()) return result;
-
-        Entry first = entries.get(0);
-        var tagCache = new HashMap<TagKey<Item>, Ingredient>();
-        for (int slot = 0; slot < slotCount; slot++) {
-            SlotMatcher firstMatcher = first.slots().get(slot);
-            boolean varying = false;
-            for (int i = 1; i < entries.size(); i++) {
-                if (!Objects.equals(firstMatcher, entries.get(i).slots().get(slot))) {
-                    varying = true;
-                    break;
-                }
-            }
-            if (!varying) {
-                result.set(slot, matcherToIngredient(firstMatcher, current.toolIngredients(), tagCache));
-                continue;
-            }
-            var slotItems = new LinkedHashSet<Item>();
-            for (Entry entry : entries) {
-                SlotMatcher slotMatcher = entry.slots().get(slot);
-                List<Item> matched = resolveAnchorItems(slotMatcher);
-                if (!matched.isEmpty()) {
-                    slotItems.addAll(matched);
-                } else if (!current.key().tagsBound()) {
-                    Item representative = representativeItem(slotMatcher);
-                    if (representative != Items.AIR && representative != Items.BARRIER) {
-                        slotItems.add(representative);
-                    }
-                }
-            }
-            if (!slotItems.isEmpty()) {
-                result.set(slot, Ingredient.of(slotItems.stream().map(ItemStack::new)));
-            }
-        }
-        return result;
-    }
-
-    private static Item representativeItem(SlotMatcher matcher) {
-        if (matcher instanceof SlotMatcher.ExactItem exact) {
-            return exact.item();
-        }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            if (tag.representative() != null && tag.representative() != Items.AIR) {
-                return tag.representative();
-            }
-            List<Item> bound = boundTagItems(tag.tag());
-            return bound.isEmpty() ? Items.AIR : bound.get(0);
-        }
-        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            if (tagWithExtras.representative() != null && tagWithExtras.representative() != Items.AIR) {
-                return tagWithExtras.representative();
-            }
-            List<Item> bound = boundTagItems(tagWithExtras.tag());
-            if (!bound.isEmpty()) return bound.get(0);
-            for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR && extra != Items.BARRIER) return extra;
-            }
-            return Items.AIR;
-        }
-        if (matcher instanceof SlotMatcher.Items items) {
-            for (Item item : items.items()) {
-                if (item != Items.AIR && item != Items.BARRIER) return item;
-            }
-            return Items.AIR;
-        }
-        return Items.AIR;
-    }
-
-    private static Ingredient matcherToIngredient(
-            SlotMatcher matcher, Map<SlotMatcher.Tool, Ingredient> toolCache, Map<TagKey<Item>, Ingredient> tagCache) {
-        if (matcher instanceof SlotMatcher.Empty) {
-            return Ingredient.EMPTY;
-        }
-        if (matcher instanceof SlotMatcher.ExactItem exact) {
-            return exact.item() == Items.AIR ? Ingredient.EMPTY : Ingredient.of(exact.item());
-        }
-        if (matcher instanceof SlotMatcher.Tag tag) {
-            return tagCache.computeIfAbsent(tag.tag(), Ingredient::of);
-        }
-        if (matcher instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            var values = new ArrayList<Ingredient.Value>();
-            values.add(new Ingredient.TagValue(tagWithExtras.tag()));
-            for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR && extra != Items.BARRIER) {
-                    values.add(new Ingredient.ItemValue(new ItemStack(extra)));
-                }
-            }
-            return Ingredient.fromValues(values.stream());
-        }
-        if (matcher instanceof SlotMatcher.Items items) {
-            var stacks = new ArrayList<ItemStack>(items.items().size());
-            for (Item item : items.items()) {
-                if (item != Items.AIR && item != Items.BARRIER) stacks.add(new ItemStack(item));
-            }
-            return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.stream());
-        }
-        if (matcher instanceof SlotMatcher.Tool tool) {
-            Ingredient cached = toolCache.get(tool);
-            if (cached != null) return cached;
-            Ingredient resolved = resolveToolIngredient(tool);
-            toolCache.put(tool, resolved);
-            return resolved;
-        }
-        return Ingredient.EMPTY;
-    }
-
-    private static List<Item> resolveAnchorItems(SlotMatcher anchor) {
-        if (anchor instanceof SlotMatcher.ExactItem exact) {
-            return exact.item() == Items.AIR || exact.item() == Items.BARRIER ? List.of() : List.of(exact.item());
-        }
-        if (anchor instanceof SlotMatcher.Tag tag) {
-            return boundTagItems(tag.tag());
-        }
-        if (anchor instanceof SlotMatcher.TagWithExtras tagWithExtras) {
-            var items = new LinkedHashSet<Item>(boundTagItems(tagWithExtras.tag()));
-            for (Item extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR && extra != Items.BARRIER) items.add(extra);
-            }
-            return items.isEmpty() ? List.of() : List.copyOf(items);
-        }
-        if (anchor instanceof SlotMatcher.Items items) {
-            var filtered = new ArrayList<Item>(items.items().size());
-            for (Item item : items.items()) {
-                if (item != Items.AIR && item != Items.BARRIER) filtered.add(item);
-            }
-            return filtered.isEmpty() ? List.of() : List.copyOf(filtered);
-        }
-        return List.of();
-    }
-
-    private static List<Item> boundTagItems(TagKey<Item> tag) {
-        var items = new LinkedHashSet<Item>();
-        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
-            Item item = holder.value();
-            if (item != Items.AIR && item != Items.BARRIER) items.add(item);
-        }
-        return items.isEmpty() ? List.of() : List.copyOf(items);
-    }
-
-    private static Ingredient resolveToolIngredient(SlotMatcher.Tool tool) {
-        Ingredient expanded = CraftingTools.expand(Ingredient.of(tool.toolItem()));
-        if (expanded == Ingredient.EMPTY || expanded.isEmpty()) return expanded;
-        ItemStack[] items = expanded.getItems();
-        if (items.length == 0) return expanded;
-        boolean hasGtTool = false;
-        for (ItemStack stack : items) {
-            if (stack.getItem() instanceof GTToolItem || stack.getItem() instanceof ElectricToolItem) {
-                hasGtTool = true;
-                break;
-            }
-        }
-        return hasGtTool ? CraftingToolIngredient.of(List.of(items)) : expanded;
     }
 
     private static void addRock(Map<String, Entry> rows, StoneType type) {
@@ -822,7 +625,7 @@ public final class StoneCraftingRules {
         SlotMatcher.Tool hammer = SlotMatcher.Tool.ofType(GTToolType.HARD_HAMMER);
         SlotMatcher.Tool saw = SlotMatcher.Tool.ofType(GTToolType.SAW);
 
-        SlotMatcher rockForm = formMatcher(rock);
+        SlotMatcher rockForm = CraftingTemplateSlots.formMatcher(rock);
         SlotMatcher exactRock = new SlotMatcher.ExactItem(rock.getItem());
         SlotMatcher exactStone = new SlotMatcher.ExactItem(stone.getItem());
         SlotMatcher exactCobble = new SlotMatcher.ExactItem(cobble.getItem());
@@ -1120,30 +923,6 @@ public final class StoneCraftingRules {
         }
     }
 
-    private static @Nullable SlotMatcher formMatcher(ItemStack input) {
-        if (input.isEmpty()) return null;
-        var choice = CraftingMaterialForms.resolveChoiceFor(input);
-        if (choice == null) {
-            return new SlotMatcher.ExactItem(input.getItem());
-        }
-        if (choice.tag() != null && choice.items().isEmpty()) {
-            return new SlotMatcher.Tag(ItemTags.create(choice.tag()), input.getItem());
-        }
-        var items = new LinkedHashSet<Item>();
-        for (ResourceLocation id : choice.items()) {
-            Item item = BuiltInRegistries.ITEM.get(id);
-            if (item != Items.AIR) items.add(item);
-        }
-        if (choice.tag() != null) {
-            return items.isEmpty()
-                    ? new SlotMatcher.Tag(ItemTags.create(choice.tag()), input.getItem())
-                    : new SlotMatcher.TagWithExtras(ItemTags.create(choice.tag()), List.copyOf(items), input.getItem());
-        }
-        if (items.isEmpty()) return null;
-        if (items.size() == 1) return new SlotMatcher.ExactItem(items.iterator().next());
-        return new SlotMatcher.Items(List.copyOf(items));
-    }
-
     private static ItemStack block(StoneType type, StoneVariant variant) {
         Block block = GTBlocks.getStone(type, variant);
         return block == null ? ItemStack.EMPTY : new ItemStack(block);
@@ -1172,30 +951,7 @@ public final class StoneCraftingRules {
             char anchorKey,
             ItemStack output) {
         if (output.isEmpty()) return;
-        int height = pattern.size();
-        int width = pattern.get(0).length();
-        var slots = new SlotMatcher[width * height];
-        Arrays.fill(slots, SlotMatcher.EMPTY);
-        int nonEmpty = 0;
-        int anchorIndex = -1;
-        boolean hasTool = false;
-        for (int y = 0; y < height; y++) {
-            String row = pattern.get(y);
-            for (int x = 0; x < width; x++) {
-                char c = row.charAt(x);
-                if (c == ' ') continue;
-                SlotMatcher matcher = keys.get(c);
-                if (matcher == null || matcher instanceof SlotMatcher.Empty) continue;
-                int index = x + y * width;
-                slots[index] = matcher;
-                nonEmpty++;
-                if (c == anchorKey && anchorIndex < 0) anchorIndex = index;
-                if (matcher instanceof SlotMatcher.Tool) hasTool = true;
-            }
-        }
-        if (nonEmpty == 0 || anchorIndex < 0) {
-            throw new IllegalStateException("Invalid shaped stone crafting pattern for " + path);
-        }
+        var compiled = CraftingTemplateSlots.compileShapedPattern(pattern, keys, anchorKey, "stone crafting " + path);
         putEntry(
                 rows,
                 new Entry(
@@ -1205,12 +961,12 @@ public final class StoneCraftingRules {
                         stoneType,
                         false,
                         allowMirror,
-                        width,
-                        height,
-                        List.of(slots),
-                        nonEmpty,
-                        anchorIndex,
-                        hasTool,
+                        compiled.width(),
+                        compiled.height(),
+                        compiled.slots(),
+                        compiled.nonEmptyCount(),
+                        compiled.anchorSlotIndex(),
+                        compiled.hasToolSlot(),
                         output));
     }
 

@@ -9,15 +9,13 @@ import gregtech.compat.kubejs.CraftingCompositionSupport;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.CraftingTemplateSlots;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.DiggableRecipes;
 import gregtech.content.recipe.ElectronicsRecipes;
 import gregtech.content.recipe.OriginalHandCraftingRecipe;
 import gregtech.content.recipe.OriginalHandCraftingRules;
 import gregtech.content.recipe.SpikeConversionRecipe;
-import gregtech.content.recipe.StoneCraftingRules;
-import gregtech.content.recipe.StoneShapedCraftingRecipe;
-import gregtech.content.recipe.StoneShapelessCraftingRecipe;
 import gregtech.content.recipe.TapeRepackRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
@@ -119,14 +117,6 @@ public final class CraftingItemCompositions {
             var id = entry.id();
             if (recipe instanceof OriginalHandCraftingRecipe original) {
                 addOriginalHandCraftingTemplateRows(original);
-                continue;
-            }
-            if (recipe instanceof StoneShapedCraftingRecipe stoneShaped) {
-                calculation.addStoneCraftingTemplateRows(stoneShaped.templateId());
-                continue;
-            }
-            if (recipe instanceof StoneShapelessCraftingRecipe stoneShapeless) {
-                calculation.addStoneCraftingTemplateRows(stoneShapeless.templateId());
                 continue;
             }
             if (!(recipe instanceof CraftingRecipe
@@ -273,8 +263,8 @@ public final class CraftingItemCompositions {
             var inputs = new ArrayList<List<ItemStack>>();
             boolean valid = true;
             for (var slot : entry.slots()) {
-                if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Empty
-                        || slot instanceof OriginalHandCraftingRules.SlotMatcher.Tool) continue;
+                if (slot instanceof CraftingTemplateSlots.SlotMatcher.Empty
+                        || slot instanceof CraftingTemplateSlots.SlotMatcher.Tool) continue;
                 var choices = originalHandChoices(slot);
                 if (choices.isEmpty()) {
                     valid = false;
@@ -288,14 +278,14 @@ public final class CraftingItemCompositions {
         }
     }
 
-    private static List<ItemStack> originalHandChoices(OriginalHandCraftingRules.SlotMatcher slot) {
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.ExactItem exact) {
+    private static List<ItemStack> originalHandChoices(CraftingTemplateSlots.SlotMatcher slot) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? List.of() : List.of(new ItemStack(exact.item()));
         }
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Tag tag) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.Tag tag) {
             return choices(Ingredient.of(tag.tag()));
         }
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.TagWithExtras tagWithExtras) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.TagWithExtras tagWithExtras) {
             var seen = new LinkedHashSet<Item>();
             var list = new ArrayList<ItemStack>();
             for (var stack : choices(Ingredient.of(tagWithExtras.tag()))) {
@@ -306,56 +296,7 @@ public final class CraftingItemCompositions {
             }
             return List.copyOf(list);
         }
-        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Items items) {
-            var list = new ArrayList<ItemStack>(items.items().size());
-            for (var item : items.items()) {
-                if (item != Items.AIR) list.add(new ItemStack(item));
-            }
-            return List.copyOf(list);
-        }
-        return List.of();
-    }
-
-    private void addStoneCraftingTemplateRows(String templateId) {
-        for (var entry : StoneCraftingRules.entriesForTemplate(templateId)) {
-            if (!accepts(entry.output())) continue;
-            var inputs = new ArrayList<List<ItemStack>>();
-            boolean valid = true;
-            for (var slot : entry.slots()) {
-                if (slot instanceof StoneCraftingRules.SlotMatcher.Empty
-                        || slot instanceof StoneCraftingRules.SlotMatcher.Tool) continue;
-                var choices = stoneCraftingChoices(slot);
-                if (choices.isEmpty()) {
-                    valid = false;
-                    break;
-                }
-                inputs.add(choices);
-            }
-            if (valid && !inputs.isEmpty()) {
-                add(new Row(entry.id().toString(), entry.output(), inputs, List.of(), entry.hasToolSlot(), false));
-            }
-        }
-    }
-
-    private static List<ItemStack> stoneCraftingChoices(StoneCraftingRules.SlotMatcher slot) {
-        if (slot instanceof StoneCraftingRules.SlotMatcher.ExactItem exact) {
-            return exact.item() == Items.AIR ? List.of() : List.of(new ItemStack(exact.item()));
-        }
-        if (slot instanceof StoneCraftingRules.SlotMatcher.Tag tag) {
-            return choices(Ingredient.of(tag.tag()));
-        }
-        if (slot instanceof StoneCraftingRules.SlotMatcher.TagWithExtras tagWithExtras) {
-            var seen = new LinkedHashSet<Item>();
-            var list = new ArrayList<ItemStack>();
-            for (var stack : choices(Ingredient.of(tagWithExtras.tag()))) {
-                if (seen.add(stack.getItem())) list.add(stack);
-            }
-            for (var extra : tagWithExtras.extraItems()) {
-                if (extra != Items.AIR && seen.add(extra)) list.add(new ItemStack(extra));
-            }
-            return List.copyOf(list);
-        }
-        if (slot instanceof StoneCraftingRules.SlotMatcher.Items items) {
+        if (slot instanceof CraftingTemplateSlots.SlotMatcher.Items items) {
             var list = new ArrayList<ItemStack>(items.items().size());
             for (var item : items.items()) {
                 if (item != Items.AIR) list.add(new ItemStack(item));
