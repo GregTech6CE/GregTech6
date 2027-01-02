@@ -4,6 +4,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.block.BlockDrops;
+import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.blockentity.energy.CreativeEnergyBlockEntity;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
@@ -20,9 +21,7 @@ import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -50,54 +49,12 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Shared block for all 9 GT6CE Creative Infinite Energy Producers. */
 public final class CreativeEnergyBlock extends CoveredDirectionalBlock
         implements EntityBlock, ToolInteractionTarget, InteractableBlock {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
-
-    private static final Map<Direction, VoxelShape> ENGINE_SHAPES = new EnumMap<>(Direction.class);
-
-    static {
-        ENGINE_SHAPES.put(
-                Direction.DOWN,
-                Shapes.or(
-                        Shapes.box(0, 0, 0, 1, 0.125, 1),
-                        Shapes.box(0, 0.875, 0, 1, 1, 1),
-                        Shapes.box(0.0625, 0.125, 0.0625, 0.9375, 0.875, 0.9375)));
-        ENGINE_SHAPES.put(
-                Direction.UP,
-                Shapes.or(
-                        Shapes.box(0, 0.875, 0, 1, 1, 1),
-                        Shapes.box(0, 0, 0, 1, 0.125, 1),
-                        Shapes.box(0.0625, 0.125, 0.0625, 0.9375, 0.875, 0.9375)));
-        ENGINE_SHAPES.put(
-                Direction.NORTH,
-                Shapes.or(
-                        Shapes.box(0, 0, 0.875, 1, 1, 1),
-                        Shapes.box(0, 0, 0, 1, 1, 0.125),
-                        Shapes.box(0.0625, 0.0625, 0.125, 0.9375, 0.9375, 0.875)));
-        ENGINE_SHAPES.put(
-                Direction.SOUTH,
-                Shapes.or(
-                        Shapes.box(0, 0, 0, 1, 1, 0.125),
-                        Shapes.box(0, 0, 0.875, 1, 1, 1),
-                        Shapes.box(0.0625, 0.0625, 0.125, 0.9375, 0.9375, 0.875)));
-        ENGINE_SHAPES.put(
-                Direction.WEST,
-                Shapes.or(
-                        Shapes.box(0, 0, 0, 0.125, 1, 1),
-                        Shapes.box(0.875, 0, 0, 1, 1, 1),
-                        Shapes.box(0.125, 0.0625, 0.0625, 0.875, 0.9375, 0.9375)));
-        ENGINE_SHAPES.put(
-                Direction.EAST,
-                Shapes.or(
-                        Shapes.box(0.875, 0, 0, 1, 1, 1),
-                        Shapes.box(0, 0, 0, 0.125, 1, 1),
-                        Shapes.box(0.125, 0.0625, 0.0625, 0.875, 0.9375, 0.9375)));
-    }
 
     private final CreativeEnergySpec spec;
 
@@ -144,8 +101,16 @@ public final class CreativeEnergyBlock extends CoveredDirectionalBlock
     @Override
     protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return spec.is3dEngine()
-                ? ENGINE_SHAPES.getOrDefault(state.getValue(FACING), Shapes.block())
+                ? EngineBlock.engineShape(state.getValue(FACING))
                 : super.baseShape(state, level, pos, context);
+    }
+
+    @Override
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return spec.is3dEngine()
+                ? EngineBlock.engineShape(state.getValue(FACING))
+                : super.baseCollisionShape(state, level, pos, context);
     }
 
     @Override
@@ -200,7 +165,7 @@ public final class CreativeEnergyBlock extends CoveredDirectionalBlock
                             spec.rateUnit(),
                             producer.packets(),
                             spec.packetUnit(),
-                            CreativeEnergyMath.formatWithCommas(producer.totalOutput()),
+                            CreativeEnergyMath.formatWithCommas(producer.configuredTotalOutput()),
                             spec.totalUnit())
                     .withStyle(ChatFormatting.AQUA));
         } else {

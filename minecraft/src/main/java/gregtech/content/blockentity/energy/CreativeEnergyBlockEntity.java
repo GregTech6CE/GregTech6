@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.CreativeEnergyBlock;
+import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.CoverAdmission;
@@ -16,6 +16,7 @@ import gregtech.engine.energy.CreativeEnergySpec;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.inventory.menu.CreativeEnergyMenu;
+import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.Collection;
 import java.util.List;
@@ -40,26 +41,44 @@ import org.jetbrains.annotations.Nullable;
  * <p>Emits configured packets every server tick according to each GT6 energy type's native packet
  * semantics (dual voltage/amperage for EU, dual speed/torque for RU, alternating ±KU strokes,
  * bipolar +MU front / -MU back, pure CU front without waste heat, RF/FE push + pull capability,
- * and standard LU/HU/QU emission).</p>
+ * and standard LU/HU/QU emission). Active pushes, GT pulls, and FE pulls share one per-tick budget
+ * keyed by {@code level.getGameTime()} and enforce the same face, shutter, and packet-size rules.</p>
  */
 public final class CreativeEnergyBlockEntity extends MachineBlockEntity
-        implements EnergyBlock, MachineControl.Provider, MenuProvider {
+        implements WithMachineEnergy, MachineControl.Provider, MenuProvider {
     private final CreativeEnergySpec spec;
     private final ComponentCoverStorage componentCovers = new ComponentCoverStorage(this);
+    private final MachineControl control;
+    private final @Nullable GTEnergyStorage[] fePorts;
 
     private long rate;
     private int packets;
     private boolean enabled = true;
     private int pistonPhase;
-    private long lastEmitted;
+
+    // Shared per-tick delivery ledger (units for size-irrelevant types, packets for fixed-packet types).
+    private long budgetTick = Long.MIN_VALUE;
+    private long spentPrimary;
+    private long reservedPrimary;
+    private long spentOpposite;
+    private long reservedOpposite;
 
     public CreativeEnergyBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.CREATIVE_ENERGY.get(), pos, state, StateFormat.FLAT);
         this.spec = state.getBlock() instanceof CreativeEnergyBlock block ? block.spec() : CreativeEnergySpec.EU;
         this.rate = spec.defaultRate();
         this.packets = spec.defaultPackets();
+        this.control =
+                ControlPanel.switchable(context, this::isEnabled, this::setEnabled, this::isRunning, this::isRunning);
         if (spec == CreativeEnergySpec.RF) {
+            this.fePorts = new GTEnergyStorage[Direction.values().length + 1];
+            for (Direction side : Direction.values()) {
+                this.fePorts[side.ordinal()] = new CreativeFeStorage(side);
+            }
+            this.fePorts[Direction.values().length] = new CreativeFeStorage(null);
             exposeEnergy(this::feOutputPort);
+        } else {
+            this.fePorts = null;
         }
     }
 
@@ -79,11 +98,8 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
         return enabled;
     }
 
-    public long lastEmitted() {
-        return lastEmitted;
-    }
-
-    public long totalOutput() {
+    /** Configured nominal per-tick output rating (independent of live enabled/stopped state). */
+    public long configuredTotalOutput() {
         return spec.dualParam() ? CreativeEnergyMath.safeTotal(rate, packets) : rate;
     }
 
@@ -116,22 +132,42 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
         return tag;
     }
 
-    public void setEnabled(boolean enabled) {
-        applyConfig(this.rate, this.packets, enabled);
+    public void setEnabled(boolean newEnabled) {
+        applyState(this.rate, this.packets, newEnabled);
+    }
+
+    /** Updates output rate and packet count without altering the live enabled state. */
+    public void applyParams(long newRate, int newPackets) {
+        applyState(newRate, newPackets, this.enabled);
     }
 
     public void applyConfig(long newRate, int newPackets, boolean newEnabled) {
+        applyState(newRate, newPackets, newEnabled);
+    }
+
+    private void applyState(long newRate, int newPackets, boolean newEnabled) {
         if (!permitsWorldTransfer(true)) return;
         long clampedRate = CreativeEnergyMath.clampRate(spec, newRate);
         int clampedPackets = CreativeEnergyMath.clampPackets(spec, newPackets);
         if (clampedRate == rate && clampedPackets == packets && newEnabled == enabled) return;
-        rate = clampedRate;
-        packets = clampedPackets;
-        enabled = newEnabled;
+        synchronized (this) {
+            rate = clampedRate;
+            packets = clampedPackets;
+            enabled = newEnabled;
+        }
         setChanged();
         if (canMutate()) {
             syncActiveState(isRunning());
             syncMachineToClient();
+        }
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction previousFacing = facing();
+        super.setBlockState(state);
+        if (facing() != previousFacing) {
+            refreshPortAccess();
         }
     }
 
@@ -152,39 +188,131 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
         return spec.isBipolar() ? side.getAxis() == front.getAxis() : side == front;
     }
 
+    private boolean canEmitToSide(@Nullable Direction side, boolean theoretical) {
+        if (!isOutputFace(side)) return false;
+        if (theoretical) return true;
+        if (!permitsTransfer(false) || !isRunning()) return false;
+        return side == null || !isCoverShuttered(side);
+    }
+
+    // ── Shared per-tick budget ───────────────────────────────────────────────
+
+    private long currentTick() {
+        return level != null ? level.getGameTime() : Long.MIN_VALUE + 1L;
+    }
+
+    private void syncTickBudget() {
+        long now = currentTick();
+        if (budgetTick == now) return;
+        budgetTick = now;
+        if (spec.isAlternatingStroke()) {
+            pistonPhase = (pistonPhase + 1) & 3;
+        }
+        spentPrimary = 0L;
+        reservedPrimary = 0L;
+        spentOpposite = 0L;
+        reservedOpposite = 0L;
+    }
+
+    private long primaryBudgetCapacity() {
+        return spec.isSizeIrrelevant() ? rate : packets;
+    }
+
+    private long availablePrimary() {
+        return Math.max(0L, primaryBudgetCapacity() - spentPrimary - reservedPrimary);
+    }
+
+    private long availableOpposite() {
+        return spec.isBipolar() ? Math.max(0L, 1L - spentOpposite - reservedOpposite) : 0L;
+    }
+
+    private long currentKuStrokeSize() {
+        return pistonPhase > 1 ? -rate : rate;
+    }
+
     @Override
     protected void tickServer(ServerLevel level) {
         componentCovers.tick();
         boolean running = isRunning() && canMutate();
         syncActiveState(running);
         if (!running) {
-            lastEmitted = 0L;
             return;
         }
-        Direction front = facing();
-        long delivered = emitToWorld(front);
-        lastEmitted = delivered;
+        emitToWorld(facing());
     }
 
-    private long emitToWorld(Direction front) {
+    private void emitToWorld(Direction front) {
         EnergyType type = spec.energyType();
         if (spec.isBipolar()) {
-            long posPackets = EnergyTransfer.emitEnergyToSide(type, front, rate, 1L, this);
-            if (!canMutate()) return posPackets * rate;
-            long negPackets = EnergyTransfer.emitEnergyToSide(type, front.getOpposite(), -rate, 1L, this);
-            return (posPackets + negPackets) * rate;
+            if (canEmitToSide(front, false)) {
+                emitPrimary(type, front, rate);
+            }
+            if (!canMutate()) return;
+            Direction back = front.getOpposite();
+            if (canEmitToSide(back, false)) {
+                emitOpposite(type, back, -rate);
+            }
+            return;
         }
+        if (!canEmitToSide(front, false)) return;
         if (spec.isAlternatingStroke()) {
-            pistonPhase = (pistonPhase + 1) & 3;
-            long signed = pistonPhase > 1 ? -rate : rate;
-            long accepted = EnergyTransfer.emitEnergyToSide(type, front, signed, 1L, this);
-            return accepted * rate;
+            long signed;
+            synchronized (this) {
+                syncTickBudget();
+                signed = currentKuStrokeSize();
+            }
+            emitPrimary(type, front, signed);
+            return;
         }
         if (spec.isSizeIrrelevant()) {
-            return EnergyTransfer.emitEnergyToSide(type, front, 1L, rate, this);
+            emitPrimary(type, front, 1L);
+            return;
         }
-        long accepted = EnergyTransfer.emitEnergyToSide(type, front, rate, packets, this);
-        return accepted * rate;
+        emitPrimary(type, front, rate);
+    }
+
+    private void emitPrimary(EnergyType type, Direction side, long packetSize) {
+        long toSend;
+        synchronized (this) {
+            syncTickBudget();
+            toSend = availablePrimary();
+            if (toSend <= 0L) return;
+            reservedPrimary += toSend;
+        }
+        try {
+            EnergyTransfer.emitEnergyToSide(type, side, packetSize, toSend, this, accepted -> {
+                synchronized (this) {
+                    long settled = Math.max(0L, Math.min(toSend, accepted));
+                    spentPrimary += settled;
+                }
+            });
+        } finally {
+            synchronized (this) {
+                reservedPrimary = Math.max(0L, reservedPrimary - toSend);
+            }
+        }
+    }
+
+    private void emitOpposite(EnergyType type, Direction side, long packetSize) {
+        long toSend;
+        synchronized (this) {
+            syncTickBudget();
+            toSend = availableOpposite();
+            if (toSend <= 0L) return;
+            reservedOpposite += toSend;
+        }
+        try {
+            EnergyTransfer.emitEnergyToSide(type, side, packetSize, toSend, this, accepted -> {
+                synchronized (this) {
+                    long settled = Math.max(0L, Math.min(toSend, accepted));
+                    spentOpposite += settled;
+                }
+            });
+        } finally {
+            synchronized (this) {
+                reservedOpposite = Math.max(0L, reservedOpposite - toSend);
+            }
+        }
     }
 
     private void syncActiveState(boolean active) {
@@ -197,15 +325,23 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
 
     // ── FE pull capability for Creative RF Engine ────────────────────────────
 
-    private final GTEnergyStorage feStorage = new CreativeFeStorage();
-
     private @Nullable GTEnergyStorage feOutputPort(@Nullable Direction side) {
-        if (spec != CreativeEnergySpec.RF) return null;
+        if (fePorts == null) return null;
         if (side != null && side != facing()) return null;
-        return feStorage;
+        return fePorts[side == null ? Direction.values().length : side.ordinal()];
     }
 
     private final class CreativeFeStorage implements GTEnergyStorage {
+        private final @Nullable Direction side;
+
+        private CreativeFeStorage(@Nullable Direction side) {
+            this.side = side;
+        }
+
+        private boolean canAccess() {
+            return canEmitToSide(side, false);
+        }
+
         @Override
         public int receiveEnergy(int maxReceive, boolean simulate) {
             return 0;
@@ -213,13 +349,25 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
 
         @Override
         public int extractEnergy(int maxExtract, boolean simulate) {
-            if (maxExtract <= 0 || !isRunning() || !permitsWorldTransfer(!simulate)) return 0;
-            return (int) Math.min(maxExtract, Math.min(Integer.MAX_VALUE, rate));
+            if (maxExtract <= 0 || !canAccess() || !permitsWorldTransfer(!simulate)) return 0;
+            synchronized (CreativeEnergyBlockEntity.this) {
+                syncTickBudget();
+                long avail = availablePrimary();
+                long taken = Math.min(maxExtract, Math.min(Integer.MAX_VALUE, avail));
+                if (!simulate && taken > 0L) {
+                    spentPrimary += taken;
+                }
+                return (int) taken;
+            }
         }
 
         @Override
         public int getEnergyStored() {
-            return isRunning() ? (int) Math.min(Integer.MAX_VALUE, rate) : 0;
+            if (!canAccess()) return 0;
+            synchronized (CreativeEnergyBlockEntity.this) {
+                syncTickBudget();
+                return (int) Math.min(Integer.MAX_VALUE, availablePrimary());
+            }
         }
 
         @Override
@@ -229,7 +377,7 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
 
         @Override
         public boolean canExtract() {
-            return isRunning();
+            return canAccess();
         }
 
         @Override
@@ -238,7 +386,7 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
         }
     }
 
-    // ── EnergyBlock ──────────────────────────────────────────────────────────
+    // ── WithMachineEnergy ────────────────────────────────────────────────────
 
     @Override
     public boolean isEnergyType(EnergyType energy, @Nullable Direction side, boolean emitting) {
@@ -257,7 +405,7 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean isEnergyEmittingTo(EnergyType energy, @Nullable Direction side, boolean theoretical) {
-        return energy == spec.energyType() && isOutputFace(side) && (theoretical || isRunning());
+        return energy == spec.energyType() && canEmitToSide(side, theoretical);
     }
 
     @Override
@@ -267,14 +415,81 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
 
     @Override
     public long getEnergyOffered(EnergyType energy, @Nullable Direction side, long size) {
-        if (!isEnergyEmittingTo(energy, side, false)) return 0L;
-        return spec.isSizeIrrelevant() ? rate : packets;
+        if (energy != spec.energyType() || size == 0L || size == Long.MIN_VALUE || !canEmitToSide(side, false)) {
+            return 0L;
+        }
+        synchronized (this) {
+            syncTickBudget();
+            return offeredPacketsLocked(side, size);
+        }
     }
 
     @Override
     public long doExtract(EnergyType energy, @Nullable Direction side, long size, long amount, boolean doExtract) {
-        if (amount <= 0 || !isEnergyEmittingTo(energy, side, false)) return 0L;
-        return Math.min(amount, getEnergyOffered(energy, side, size));
+        if (amount <= 0L
+                || energy != spec.energyType()
+                || size == 0L
+                || size == Long.MIN_VALUE
+                || !canEmitToSide(side, false)
+                || (doExtract && !permitsTransfer(true))) {
+            return 0L;
+        }
+        synchronized (this) {
+            syncTickBudget();
+            return extractPacketsLocked(side, size, amount, doExtract);
+        }
+    }
+
+    private long offeredPacketsLocked(@Nullable Direction side, long size) {
+        if (spec.isSizeIrrelevant()) {
+            return size > 0L ? availablePrimary() / size : 0L;
+        }
+        if (spec.isBipolar()) {
+            Direction front = facing();
+            if ((side == null || side == front) && size == rate) return availablePrimary();
+            if ((side == null || side == front.getOpposite()) && size == -rate) return availableOpposite();
+            return 0L;
+        }
+        if (spec.isAlternatingStroke()) {
+            return size == currentKuStrokeSize() ? availablePrimary() : 0L;
+        }
+        return size == rate ? availablePrimary() : 0L;
+    }
+
+    private long extractPacketsLocked(@Nullable Direction side, long size, long amount, boolean execute) {
+        if (spec.isSizeIrrelevant()) {
+            if (size <= 0L) return 0L;
+            long offered = availablePrimary() / size;
+            long taken = Math.min(amount, offered);
+            if (execute && taken > 0L) {
+                spentPrimary += taken * size;
+            }
+            return taken;
+        }
+        if (spec.isBipolar()) {
+            Direction front = facing();
+            if ((side == null || side == front) && size == rate) {
+                long taken = Math.min(amount, availablePrimary());
+                if (execute && taken > 0L) spentPrimary += taken;
+                return taken;
+            }
+            if ((side == null || side == front.getOpposite()) && size == -rate) {
+                long taken = Math.min(amount, availableOpposite());
+                if (execute && taken > 0L) spentOpposite += taken;
+                return taken;
+            }
+            return 0L;
+        }
+        if (spec.isAlternatingStroke()) {
+            if (size != currentKuStrokeSize()) return 0L;
+            long taken = Math.min(amount, availablePrimary());
+            if (execute && taken > 0L) spentPrimary += taken;
+            return taken;
+        }
+        if (size != rate) return 0L;
+        long taken = Math.min(amount, availablePrimary());
+        if (execute && taken > 0L) spentPrimary += taken;
+        return taken;
     }
 
     @Override
@@ -300,44 +515,9 @@ public final class CreativeEnergyBlockEntity extends MachineBlockEntity
     // ── MachineControl.Provider ──────────────────────────────────────────────
 
     @Override
-    public @Nullable MachineControl machineControl(Direction side) {
-        return new MachineControl() {
-            @Override
-            public boolean supportsProgress() {
-                return false;
-            }
-
-            @Override
-            public boolean enabled() {
-                return enabled;
-            }
-
-            @Override
-            public boolean setEnabled(boolean value) {
-                CreativeEnergyBlockEntity.this.setEnabled(value);
-                return enabled;
-            }
-
-            @Override
-            public boolean running() {
-                return isRunning();
-            }
-
-            @Override
-            public boolean active() {
-                return isRunning();
-            }
-
-            @Override
-            public long progress() {
-                return 0L;
-            }
-
-            @Override
-            public long progressMax() {
-                return 0L;
-            }
-        };
+    public MachineControl machineControl(Direction side) {
+        connect();
+        return control;
     }
 
     // ── PanelCoverHost ───────────────────────────────────────────────────────

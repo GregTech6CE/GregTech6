@@ -36,6 +36,7 @@ class CreativeEnergyMathTest {
         assertTrue(CreativeEnergyMath.parseAmount("0", 1, 16).isEmpty());
         assertTrue(CreativeEnergyMath.parseAmount("-5", 1, 16).isEmpty());
         assertTrue(CreativeEnergyMath.parseAmount("abc", 1, 16).isEmpty());
+        assertTrue(CreativeEnergyMath.parseAmount("512x", 1, 2_097_152).isEmpty());
 
         assertEquals("8", CreativeEnergyMath.formatTickLabel(8L));
         assertEquals("512", CreativeEnergyMath.formatTickLabel(512L));

@@ -37,18 +37,20 @@ final class OmniEnergyInfo {
                         new JadeInspection.Label(spec.packetLabelKey()),
                         creative.packets(),
                         spec.packetUnit());
+                long ratedTotal = creative.configuredTotalOutput();
                 info.energyRate(
                         "creative_total",
-                        creative.totalOutput(),
-                        creative.totalOutput(),
-                        creative.totalOutput(),
+                        ratedTotal,
+                        ratedTotal,
+                        ratedTotal,
                         spec.energyType().name());
             } else {
+                long ratedTotal = creative.configuredTotalOutput();
                 info.energyRate(
                         "output",
-                        creative.totalOutput(),
+                        ratedTotal,
                         creative.rate(),
-                        creative.totalOutput(),
+                        ratedTotal,
                         spec.energyType().name());
             }
         } else if (entity instanceof LaserConverterBlockEntity converter) {

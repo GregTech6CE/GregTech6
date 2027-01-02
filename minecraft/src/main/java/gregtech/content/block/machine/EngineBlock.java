@@ -262,16 +262,21 @@ public class EngineBlock extends CoveredDirectionalBlock
         return defaultBlockState().setValue(FACING, facing);
     }
 
+    /** Shared 6-directional 3D piston/coil engine silhouette used by GT6 engines and creative engines. */
+    public static VoxelShape engineShape(Direction facing) {
+        return SHAPES.getOrDefault(facing, SHAPES.get(Direction.DOWN));
+    }
+
     @Override
     protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (engineType == EngineType.ROTATION || engineType == EngineType.DIESEL) return Shapes.block();
-        return SHAPES.getOrDefault(state.getValue(FACING), SHAPES.get(Direction.DOWN));
+        return engineShape(state.getValue(FACING));
     }
 
     @Override
     protected VoxelShape baseCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (engineType == EngineType.ROTATION || engineType == EngineType.DIESEL) return Shapes.block();
-        return SHAPES.getOrDefault(state.getValue(FACING), SHAPES.get(Direction.DOWN));
+        return engineShape(state.getValue(FACING));
     }
 
     @Override

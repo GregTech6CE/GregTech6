@@ -31,8 +31,8 @@ public final class CreativeEnergyData {
             return rate == spec.defaultRate() && packets == spec.defaultPackets() && enabled;
         }
 
-        public long totalOutput(CreativeEnergySpec spec) {
-            if (!enabled) return 0L;
+        /** Configured nominal per-tick output rating (independent of live enabled/stopped state). */
+        public long configuredTotalOutput(CreativeEnergySpec spec) {
             return spec.dualParam() ? CreativeEnergyMath.safeTotal(rate, packets) : rate;
         }
     }

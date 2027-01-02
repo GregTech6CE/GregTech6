@@ -112,23 +112,23 @@ public final class CreativeEnergyMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Server-authoritative update: creative players may edit rate, packets, and (unless locked by
-     * an external cover) enabled state; survival players may only toggle enabled state when no
-     * external controller cover owns it.
+     * Server-authoritative creative-only parameter update. Only modifies rate and packet count,
+     * preserving the machine's live enabled state against concurrent toggles.
      */
-    public boolean tryUpdate(Player player, long newRate, int newPackets, boolean newEnabled) {
-        if (producer == null || !stillValid(player)) return false;
-        boolean extLocked = producer.isExternallyControlled();
-        boolean effectiveEnabled = extLocked ? producer.isEnabled() : newEnabled;
-        if (player.getAbilities().instabuild) {
-            producer.applyConfig(newRate, newPackets, effectiveEnabled);
-            return true;
-        }
-        if (!extLocked && effectiveEnabled != producer.isEnabled()) {
-            producer.setEnabled(effectiveEnabled);
-            return true;
-        }
-        return false;
+    public boolean tryUpdateParams(Player player, long newRate, int newPackets) {
+        if (producer == null || !stillValid(player) || !player.getAbilities().instabuild) return false;
+        producer.applyParams(newRate, newPackets);
+        return true;
+    }
+
+    /**
+     * Server-authoritative enabled-state toggle allowed for survival and creative players unless
+     * an external controller cover owns the state. Preserves live rate and packet count.
+     */
+    public boolean trySetEnabled(Player player, boolean newEnabled) {
+        if (producer == null || !stillValid(player) || producer.isExternallyControlled()) return false;
+        producer.setEnabled(newEnabled);
+        return true;
     }
 
     @Override

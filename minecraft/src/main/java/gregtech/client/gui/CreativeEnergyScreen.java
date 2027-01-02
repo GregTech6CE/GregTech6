@@ -135,7 +135,7 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
                     syncedEnabled = nextEnabled;
                     awaitingEnabledSyncTicks = SYNC_GRACE_TICKS;
                     PacketUpdateCreativeEnergy.sendToServer(
-                            new PacketUpdateCreativeEnergy(menu.containerId, syncedRate, syncedPackets, nextEnabled));
+                            PacketUpdateCreativeEnergy.setEnabled(menu.containerId, nextEnabled));
                     updateControlStates();
                 })
                 .bounds(leftPos + LEFT, topPos + footerY, FOOTER_BTN_W, FOOTER_BTN_H)
@@ -169,6 +169,29 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
         return player != null && player.getAbilities().instabuild;
     }
 
+    private OptionalLong parseRateInput() {
+        if (rateBox == null) return OptionalLong.of(draftRate);
+        return CreativeEnergyMath.parseAmount(rateBox.getValue(), spec.minRate(), spec.maxRate());
+    }
+
+    private OptionalLong parsePacketsInput() {
+        if (!spec.dualParam() || packetsBox == null) return OptionalLong.of(draftPackets);
+        return CreativeEnergyMath.parseAmount(packetsBox.getValue(), 1L, spec.maxPackets());
+    }
+
+    private boolean hasValidInput() {
+        return parseRateInput().isPresent() && parsePacketsInput().isPresent();
+    }
+
+    private boolean canConfirm() {
+        if (!canEdit()) return false;
+        OptionalLong parsedRate = parseRateInput();
+        OptionalLong parsedPackets = parsePacketsInput();
+        if (parsedRate.isEmpty() || parsedPackets.isEmpty()) return false;
+        return parsedRate.getAsLong() != syncedRate
+                || (spec.dualParam() && (int) parsedPackets.getAsLong() != syncedPackets);
+    }
+
     private boolean hasPendingChanges() {
         if (draftRate != syncedRate || draftPackets != syncedPackets) return true;
         if (rateBox != null && !rateBox.getValue().trim().equals(Long.toString(syncedRate))) return true;
@@ -183,15 +206,21 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
     private void updateControlStates() {
         boolean editable = canEdit();
         boolean extLocked = menu.isExternallyControlled();
-        if (rateBox != null) rateBox.setEditable(editable);
-        if (packetsBox != null) packetsBox.setEditable(editable);
+        if (rateBox != null) {
+            rateBox.setEditable(editable);
+            rateBox.setTextColor(parseRateInput().isPresent() ? 0xFFFFFF : 0xFF6B6B);
+        }
+        if (packetsBox != null) {
+            packetsBox.setEditable(editable);
+            packetsBox.setTextColor(parsePacketsInput().isPresent() ? 0xFFFFFF : 0xFF6B6B);
+        }
         if (toggleButton != null) {
             toggleButton.active = !extLocked;
             toggleButton.setMessage(toggleText());
         }
         if (confirmButton != null) {
             confirmButton.visible = true;
-            confirmButton.active = editable && hasPendingChanges();
+            confirmButton.active = canConfirm();
         }
     }
 
@@ -225,20 +254,14 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
 
     private void confirmDraft() {
         if (!canEdit()) return;
-        if (rateBox != null) {
-            OptionalLong parsed = CreativeEnergyMath.parseAmount(rateBox.getValue(), spec.minRate(), spec.maxRate());
-            if (parsed.isPresent()) {
-                draftRate = parsed.getAsLong();
-            }
+        OptionalLong parsedRate = parseRateInput();
+        OptionalLong parsedPackets = parsePacketsInput();
+        if (parsedRate.isEmpty() || parsedPackets.isEmpty()) return;
+        long clampedRate = CreativeEnergyMath.clampRate(spec, parsedRate.getAsLong());
+        int clampedPackets = CreativeEnergyMath.clampPackets(spec, (int) parsedPackets.getAsLong());
+        if (clampedRate == syncedRate && (!spec.dualParam() || clampedPackets == syncedPackets)) {
+            return;
         }
-        if (packetsBox != null) {
-            OptionalLong parsed = CreativeEnergyMath.parseAmount(packetsBox.getValue(), 1L, spec.maxPackets());
-            if (parsed.isPresent()) {
-                draftPackets = (int) parsed.getAsLong();
-            }
-        }
-        long clampedRate = CreativeEnergyMath.clampRate(spec, draftRate);
-        int clampedPackets = CreativeEnergyMath.clampPackets(spec, draftPackets);
         draftRate = clampedRate;
         draftPackets = clampedPackets;
         syncedRate = clampedRate;
@@ -252,7 +275,7 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
         unfocusBoxes();
 
         PacketUpdateCreativeEnergy.sendToServer(
-                new PacketUpdateCreativeEnergy(menu.containerId, clampedRate, clampedPackets, syncedEnabled));
+                PacketUpdateCreativeEnergy.updateParams(menu.containerId, clampedRate, clampedPackets));
         updateControlStates();
     }
 
@@ -346,7 +369,8 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
             int span = (presets.length - 1) * RATE_STEP_PX;
             double ratio = sliderRatioForMouseX(mouseX, RATE_PAD_PX, span);
             long nextRate = CreativeEnergyMath.ratioToRate(presets, ratio, !Screen.hasShiftDown());
-            if (nextRate != draftRate) {
+            if (nextRate != draftRate
+                    || (rateBox != null && !Long.toString(nextRate).equals(rateBox.getValue()))) {
                 draftRate = nextRate;
                 setBoxValueSilently(rateBox, Long.toString(draftRate));
                 updateControlStates();
@@ -355,7 +379,8 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
             int span = (spec.maxPackets() - 1) * PACKET_STEP_PX;
             double ratio = sliderRatioForMouseX(mouseX, PACKET_PAD_PX, span);
             int nextPackets = CreativeEnergyMath.ratioToPackets(ratio, spec.maxPackets());
-            if (nextPackets != draftPackets) {
+            if (nextPackets != draftPackets
+                    || (packetsBox != null && !Integer.toString(nextPackets).equals(packetsBox.getValue()))) {
                 draftPackets = nextPackets;
                 setBoxValueSilently(packetsBox, Integer.toString(draftPackets));
                 updateControlStates();
@@ -382,13 +407,15 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
                 if (packetsBox != null) packetsBox.setFocused(false);
                 setFocused(rateBox);
                 rateBox.setFocused(true);
-                return rateBox.mouseClicked(mouseX, mouseY, button) || true;
+                rateBox.mouseClicked(mouseX, mouseY, button);
+                return true;
             }
             if (canEdit() && packetsBox != null && isOverBox(row2Y, mouseX, mouseY)) {
                 if (rateBox != null) rateBox.setFocused(false);
                 setFocused(packetsBox);
                 packetsBox.setFocused(true);
-                return packetsBox.mouseClicked(mouseX, mouseY, button) || true;
+                packetsBox.mouseClicked(mouseX, mouseY, button);
+                return true;
             }
             unfocusBoxes();
         }
@@ -449,8 +476,11 @@ public final class CreativeEnergyScreen extends MachineContainerScreen<CreativeE
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-            if (canEdit() && hasPendingChanges()) {
+            if (canConfirm()) {
                 confirmDraft();
+                return true;
+            }
+            if (!hasValidInput()) {
                 return true;
             }
             if ((rateBox != null && rateBox.isFocused()) || (packetsBox != null && packetsBox.isFocused())) {
