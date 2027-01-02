@@ -135,16 +135,31 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);
+        LargeCrucibleControllerBlockEntity crucible =
+                level.getBlockEntity(pos) instanceof LargeCrucibleControllerBlockEntity be ? be : null;
         InteractionResult result = InteractionResult.PASS;
-        if (level.getBlockEntity(pos) instanceof LargeCrucibleControllerBlockEntity be)
+        if (crucible != null)
             result = level.isClientSide
-                    ? (be.canHandleUse(player, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS)
-                    : be.tryUse(player, hand, hit);
+                    ? (crucible.canHandleUse(player, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS)
+                    : crucible.tryUse(player, hand, hit);
         if (result != InteractionResult.PASS) return result;
-        // GT6's crucible consumes an unclaimed click on the open mouth instead of passing it on to
-        // the held item, which would otherwise put a block or a fire into the hollow.
-        return state.getValue(MultiblockPortBlock.CRUCIBLE_FORMED) && hit.getDirection() == Direction.UP
-                ? InteractionResult.sidedSuccess(level.isClientSide)
-                : InteractionResult.PASS;
+        if (state.getValue(MultiblockPortBlock.CRUCIBLE_FORMED) && hit.getDirection() == Direction.UP) {
+            if (hand == InteractionHand.MAIN_HAND
+                    && player.getItemInHand(hand).isEmpty()
+                    && shouldYieldToOffHand(crucible, player)) {
+                return InteractionResult.PASS;
+            }
+            // GT6's crucible consumes an unclaimed click on the open mouth instead of passing it on to
+            // the held item, which would otherwise put a block or a fire into the hollow.
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
+
+    private static boolean shouldYieldToOffHand(@Nullable LargeCrucibleControllerBlockEntity crucible, Player player) {
+        if (crucible == null) return false;
+        return crucible.canHandleUse(player, InteractionHand.OFF_HAND)
+                || gregtech.engine.machine.crucible.CrucibleContainerInteraction.handles(
+                        player, player.getOffhandItem());
     }
 }

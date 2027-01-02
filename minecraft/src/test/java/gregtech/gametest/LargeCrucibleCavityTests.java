@@ -687,6 +687,75 @@ public final class LargeCrucibleCavityTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "test_empty", timeoutTicks = 120)
+    public static void centerMouthYieldsEmptyMainHandToOffhandPincersWithoutBreakingCavityProtection(
+            GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var machine = buildCrucible(helper, origin);
+        var bronzeIngot = gregtech.content.registry.GTItems.getStack(
+                gregtech.content.data.MaterialPrefix.ingot, gregtech.content.material.Materials.Bronze, 1);
+        var player = gregtech.testcompat.TestGameCompat.serverPlayer(
+                level, "large_crucible_offhand_pincers", net.minecraft.world.level.GameType.SURVIVAL, packet -> {});
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
+                        "Large crucible fixture did not form"))
+                .thenExecute(() -> helper.assertTrue(
+                        level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+                                level, origin.getX() + 0.5, origin.getY() + 1.5, origin.getZ() + 0.5, bronzeIngot)),
+                        "Failed to drop bronze ingot into large crucible"))
+                .thenWaitUntil(() -> helper.assertTrue(
+                        machine.getSolidQueueView().size() == 1 && machine.getCacheStack().isEmpty(),
+                        "Bronze ingot did not enter large crucible solid queue"))
+                .thenExecute(() -> {
+                    try {
+                        var centerHit = hit(origin, Direction.UP);
+                        var pincers = GTToolHelper.displayTool(GTToolType.PINCERS);
+                        int damageBefore = pincers.getDamageValue();
+                        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                        player.setItemInHand(InteractionHand.OFF_HAND, pincers);
+                        player.setPos(origin.getX() + 0.5D, origin.getY() + 1.5D, origin.getZ() + 0.5D);
+
+                        var mainResult = player.gameMode.useItemOn(
+                                player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, centerHit);
+                        helper.assertTrue(!mainResult.consumesAction() && machine.getSolidQueueView().size() == 1,
+                                "Center controller mouth must yield empty main hand to off-hand pincers, got "
+                                        + mainResult);
+
+                        var offResult = player.gameMode.useItemOn(
+                                player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, centerHit);
+                        helper.assertTrue(offResult.consumesAction()
+                                        && machine.getSolidQueueView().isEmpty()
+                                        && player.getInventory().countItem(bronzeIngot.getItem()) == 1
+                                        && player.getOffhandItem().getDamageValue() == damageBefore + 1,
+                                "Off-hand pincers must retrieve the queued bronze ingot through the center mouth");
+
+                        // Cavity protection must still consume unclaimed mouth clicks for non-handable off-hand items.
+                        for (var forbidden : List.of(new ItemStack(Items.STONE), new ItemStack(Items.FLINT_AND_STEEL))) {
+                            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                            player.setItemInHand(InteractionHand.OFF_HAND, forbidden);
+                            var blocked = player.gameMode.useItemOn(
+                                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, centerHit);
+                            helper.assertTrue(blocked.consumesAction(),
+                                    "Center mouth must still consume empty main hand when off-hand holds " + forbidden);
+                            assertHollow(helper, origin.above(), origin.above(2));
+                        }
+
+                        // Non-empty main hand holding a block must still be consumed rather than passing to off-hand.
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+                        player.setItemInHand(InteractionHand.OFF_HAND, GTToolHelper.displayTool(GTToolType.PINCERS));
+                        var blockInMain = player.gameMode.useItemOn(
+                                player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, centerHit);
+                        helper.assertTrue(blockInMain.consumesAction(),
+                                "Center mouth must keep consuming block placement attempts in main hand");
+                        assertHollow(helper, origin.above(), origin.above(2));
+                    } finally {
+                        player.discard();
+                    }
+                })
+                .thenSucceed();
+    }
+
     private static gregtech.content.blockentity.machine.MultiblockPortBlockEntity port(
             GameTestHelper helper, BlockPos pos) {
         return helper.getLevel().getBlockEntity(pos)

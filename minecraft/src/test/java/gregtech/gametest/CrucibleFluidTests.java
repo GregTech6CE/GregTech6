@@ -490,165 +490,249 @@ public final class CrucibleFluidTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
-    public static void crucibleSolidQueueReviewRegressions(GameTestHelper helper) {
+    public static void unparseableQueuedSolidSurvivesReloadAndPincersRetrieval(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
         var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
-        var reloadPos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var mixPos = helper.absolutePos(new BlockPos(3, 1, 1));
-        var offhandPos = helper.absolutePos(new BlockPos(5, 1, 1));
-        var replicaPos = helper.absolutePos(new BlockPos(5, 1, 3));
-        var tinyPos = helper.absolutePos(new BlockPos(1, 1, 3));
-        level.setBlockAndUpdate(reloadPos, crucibleBlock);
-        level.setBlockAndUpdate(mixPos, crucibleBlock);
-        level.setBlockAndUpdate(offhandPos, crucibleBlock);
-        level.setBlockAndUpdate(replicaPos, crucibleBlock);
-        level.setBlockAndUpdate(tinyPos, crucibleBlock);
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, crucibleBlock);
+        var vessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(vessel != null, "reload crucible fixture missing");
 
-        var reloadVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(reloadPos);
-        var mixVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(mixPos);
-        var offhandVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(offhandPos);
-        var replicaVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(replicaPos);
-        var tinyVessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(tinyPos);
-        helper.assertTrue(
-                reloadVessel != null
-                        && mixVessel != null
-                        && offhandVessel != null
-                        && replicaVessel != null
-                        && tinyVessel != null,
-                "review regression crucible fixtures missing");
-
-        // 1. Temporarily unparseable queued solids survive load + re-save and remain retrievable.
         var bronzeIngot = GTItems.getStack(MaterialPrefix.ingot, Materials.Bronze, 1);
-        var saved = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(reloadVessel, lookup);
+        var saved = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(vessel, lookup);
         var solidsTag = new net.minecraft.nbt.ListTag();
         solidsTag.add(gregtech.bridge.stack.NbtCompat.saveItem(bronzeIngot.copy(), lookup));
         solidsTag.add(gregtech.bridge.stack.NbtCompat.saveItem(new ItemStack(Items.ECHO_SHARD, 3), lookup));
         saved.put("gt.solids", solidsTag);
-        gregtech.bridge.stack.NbtCompat.loadBlockEntity(reloadVessel, saved, lookup);
-        helper.assertTrue(reloadVessel.getSolidQueueView().size() == 2
-                        && reloadVessel.getSolidQueueView().get(1).is(Items.ECHO_SHARD)
-                        && reloadVessel.getSolidQueueView().get(1).getCount() == 3
-                        && reloadVessel.getCrucibleContentAmount() == GTValues.U,
+        gregtech.bridge.stack.NbtCompat.loadBlockEntity(vessel, saved, lookup);
+        helper.assertTrue(vessel.getSolidQueueView().size() == 2
+                        && vessel.getSolidQueueView().get(1).is(Items.ECHO_SHARD)
+                        && vessel.getSolidQueueView().get(1).getCount() == 3
+                        && vessel.getCrucibleContentAmount() == GTValues.U,
                 "unparseable queued solid must survive readMachine without inflating material amount");
-        var resaved = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(reloadVessel, lookup);
-        gregtech.bridge.stack.NbtCompat.loadBlockEntity(reloadVessel, resaved, lookup);
-        helper.assertTrue(reloadVessel.getSolidQueueView().size() == 2
-                        && reloadVessel.getSolidQueueView().get(1).is(Items.ECHO_SHARD)
-                        && reloadVessel.getSolidQueueView().get(1).getCount() == 3,
+        var resaved = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(vessel, lookup);
+        gregtech.bridge.stack.NbtCompat.loadBlockEntity(vessel, resaved, lookup);
+        helper.assertTrue(vessel.getSolidQueueView().size() == 2
+                        && vessel.getSolidQueueView().get(1).is(Items.ECHO_SHARD)
+                        && vessel.getSolidQueueView().get(1).getCount() == 3,
                 "unparseable queued solid must survive a second save/load roundtrip");
 
-        // 2. Hot molten fluid mix unpacks melted queued solids immediately on execute, never on simulate.
+        var player = TestGameCompat.serverPlayer(level, "crucible_reload_pincers", GameType.SURVIVAL, packet -> {});
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.PINCERS));
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false);
+            var takeUnparseable = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(takeUnparseable.consumesAction()
+                            && player.getInventory().countItem(Items.ECHO_SHARD) == 3
+                            && vessel.getSolidQueueView().size() == 1,
+                    "pincers must retrieve preserved unparseable queued solid intact");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void hotMoltenFluidMixUnpacksMeltedSolidImmediately(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, crucibleBlock);
+        var vessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(vessel != null, "mix crucible fixture missing");
+
         var tinIngot = GTItems.getStack(MaterialPrefix.ingot, Materials.Tin, 1);
         helper.assertTrue(
-                level.addFreshEntity(new ItemEntity(
-                        level, mixPos.getX() + 0.5, mixPos.getY() + 0.5, mixPos.getZ() + 0.5, tinIngot)),
+                level.addFreshEntity(
+                        new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, tinIngot)),
                 "tin drop failed");
-        SmeltingCrucibleBlockEntity.serverTick(level, mixPos, crucibleBlock, mixVessel);
-        helper.assertTrue(mixVessel.getSolidQueueView().size() == 1 && mixVessel.getContentView().isEmpty(),
+        SmeltingCrucibleBlockEntity.serverTick(level, pos, crucibleBlock, vessel);
+        helper.assertTrue(vessel.getSolidQueueView().size() == 1 && vessel.getContentView().isEmpty(),
                 "cold tin ingot must start in solidQueue");
-        int simulatedCopper = mixVessel.fillMoltenMaterial(Materials.Copper, 864, 1400L, false);
+        int simulatedCopper = vessel.fillMoltenMaterial(Materials.Copper, 864, 1400L, false);
         helper.assertTrue(simulatedCopper == 864
-                        && mixVessel.getSolidQueueView().size() == 1
-                        && mixVessel.getContentView().isEmpty()
-                        && mixVessel.getTemperature() < Materials.Tin.getMeltingPoint(),
+                        && vessel.getSolidQueueView().size() == 1
+                        && vessel.getContentView().isEmpty()
+                        && vessel.getTemperature() < Materials.Tin.getMeltingPoint(),
                 "simulated hot fluid injection must not alter solidQueue or temperature");
-        int committedCopper = mixVessel.fillMoltenMaterial(Materials.Copper, 864, 1400L, true);
+        int committedCopper = vessel.fillMoltenMaterial(Materials.Copper, 864, 1400L, true);
         helper.assertTrue(committedCopper == 864
-                        && mixVessel.getTemperature() >= Materials.Tin.getMeltingPoint()
-                        && mixVessel.getSolidQueueView().isEmpty()
-                        && mixVessel.drainMoltenMaterial(Materials.Tin, 144, false) == 144,
+                        && vessel.getTemperature() >= Materials.Tin.getMeltingPoint()
+                        && vessel.getSolidQueueView().isEmpty()
+                        && vessel.drainMoltenMaterial(Materials.Tin, 144, false) == 144,
                 "committed hot fluid injection must immediately unpack melted tin so it is drainable before next tick");
 
-        // 3. Empty main hand + off-hand pincers on a 700 K crucible: both prediction and server let off-hand win.
-        var twoBronze = GTItems.getStack(MaterialPrefix.ingot, Materials.Bronze, 2);
+        var player = TestGameCompat.serverPlayer(level, "crucible_hot_mix", GameType.SURVIVAL, packet -> {});
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.PINCERS));
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false);
+            var pincersResult = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(!pincersResult.consumesAction(),
+                    "melted tin unpacked by hot molten copper must no longer be retrievable by pincers");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void emptyMainHandYieldsToOffhandPincersOnHotCrucible(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, crucibleBlock);
+        var vessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(vessel != null, "off-hand crucible fixture missing");
+
+        var bronzeIngot = GTItems.getStack(MaterialPrefix.ingot, Materials.Bronze, 2);
         helper.assertTrue(
-                level.addFreshEntity(new ItemEntity(
-                        level, offhandPos.getX() + 0.5, offhandPos.getY() + 0.5, offhandPos.getZ() + 0.5, twoBronze)),
+                level.addFreshEntity(
+                        new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, bronzeIngot)),
                 "bronze drop failed");
-        for (int t = 0; t < 2; t++) SmeltingCrucibleBlockEntity.serverTick(level, offhandPos, crucibleBlock, offhandVessel);
-        long cost = ThermalStep.requiredEnergy(offhandVessel.spec().smeltingThermalMassKg()
-                + offhandVessel.weightKilograms(gregtech.api.machine.BlockFace.UP));
-        offhandVessel.insertHeat((700L - offhandVessel.getTemperature()) * cost, false);
-        SmeltingCrucibleBlockEntity.serverTick(level, offhandPos, crucibleBlock, offhandVessel);
-        helper.assertTrue(offhandVessel.getTemperature() >= 700L
-                        && offhandVessel.getSolidQueueView().size() == 1
-                        && offhandVessel.getSolidQueueView().get(0).getCount() == 2,
+        for (int t = 0; t < 2; t++) SmeltingCrucibleBlockEntity.serverTick(level, pos, crucibleBlock, vessel);
+        long cost = ThermalStep.requiredEnergy(
+                vessel.spec().smeltingThermalMassKg() + vessel.weightKilograms(gregtech.api.machine.BlockFace.UP));
+        vessel.insertHeat((700L - vessel.getTemperature()) * cost, false);
+        SmeltingCrucibleBlockEntity.serverTick(level, pos, crucibleBlock, vessel);
+        helper.assertTrue(vessel.getTemperature() >= 700L
+                        && vessel.getSolidQueueView().size() == 1
+                        && vessel.getSolidQueueView().get(0).getCount() == 2,
                 "off-hand test crucible must be at >=700 K with 2 queued bronze ingots");
 
-        // Lightweight client sync packet must omit full gt.solids while preserving display and prediction parity.
-        var updateTag = gregtech.bridge.stack.NbtCompat.getUpdateTag(offhandVessel, lookup);
-        helper.assertTrue(!updateTag.contains("gt.solids"),
-                "crucible update tag must not serialize full gt.solids list");
-        gregtech.testcompat.TestSyncCompat.handleUpdateTag(replicaVessel, updateTag, lookup);
-        helper.assertTrue(replicaVessel.getDisplayedHeight() == offhandVessel.getDisplayedHeight()
-                        && replicaVessel.getDisplayedMaterial() == offhandVessel.getDisplayedMaterial()
-                        && replicaVessel.isDisplayedMolten() == offhandVessel.isDisplayedMolten()
-                        && replicaVessel.getTemperature() == offhandVessel.getTemperature(),
-                "client update tag must sync crucible display snapshot and temperature");
-
-        // 4. Tiny 1/72 dust charge in small crucible must still produce non-zero displayed height (>= 1).
-        var tinyIron = GTItems.getStack(MaterialPrefix.dustDiv72, Materials.Iron, 1);
-        helper.assertTrue(
-                level.addFreshEntity(new ItemEntity(
-                        level, tinyPos.getX() + 0.5, tinyPos.getY() + 0.5, tinyPos.getZ() + 0.5, tinyIron)),
-                "tiny iron dust drop failed");
-        SmeltingCrucibleBlockEntity.serverTick(level, tinyPos, crucibleBlock, tinyVessel);
-        helper.assertTrue(tinyVessel.getSolidQueueView().size() == 1
-                        && tinyVessel.getDisplayedHeight() == 1
-                        && tinyVessel.getDisplayedMaterial() == Materials.Iron
-                        && !tinyVessel.isDisplayedMolten(),
-                "tiny 1/72 dust charge must display at least height 1 instead of empty");
-
-        var player = TestGameCompat.serverPlayer(level, "crucible_review_regressions", GameType.SURVIVAL, packet -> {});
+        var player = TestGameCompat.serverPlayer(level, "crucible_offhand_pincers", GameType.SURVIVAL, packet -> {});
         try {
             for (int tick = 0; tick < 65; tick++) player.tick();
             var offhandPincers = GTToolHelper.displayTool(GTToolType.PINCERS);
             int pincersDamageBefore = offhandPincers.getDamageValue();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.setItemInHand(InteractionHand.OFF_HAND, offhandPincers);
-            helper.assertTrue(!offhandVessel.canHandleUse(player, InteractionHand.MAIN_HAND)
-                            && offhandVessel.canHandleUse(player, InteractionHand.OFF_HAND)
-                            && !replicaVessel.canHandleUse(player, InteractionHand.MAIN_HAND)
-                            && replicaVessel.canHandleUse(player, InteractionHand.OFF_HAND),
-                    "both server and synced client must yield empty main hand to off-hand pincers");
+            helper.assertTrue(!vessel.canHandleUse(player, InteractionHand.MAIN_HAND)
+                            && vessel.canHandleUse(player, InteractionHand.OFF_HAND),
+                    "server must yield empty main hand to off-hand pincers");
 
-            var offhandHit = new BlockHitResult(
-                    Vec3.atCenterOf(offhandPos).relative(Direction.UP, 0.5), Direction.UP, offhandPos, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false);
             var mainRes = player.gameMode.useItemOn(
-                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, offhandHit);
+                    player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             helper.assertTrue(!mainRes.consumesAction()
                             && player.getHealth() == 20.0F
-                            && offhandVessel.getSolidQueueView().size() == 1,
+                            && vessel.getSolidQueueView().size() == 1,
                     "empty main hand must pass when off-hand holds pincers");
             var offRes = player.gameMode.useItemOn(
-                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, offhandHit);
+                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, hit);
             helper.assertTrue(offRes.consumesAction()
-                            && offhandVessel.getSolidQueueView().isEmpty()
+                            && vessel.getSolidQueueView().isEmpty()
                             && player.getInventory().countItem(bronzeIngot.getItem()) == 2
                             && player.getHealth() == 20.0F
                             && player.getOffhandItem().getDamageValue() == pincersDamageBefore + 1,
                     "off-hand pincers must take both bronze ingots safely with 1 durability and zero heat damage");
-
-            // Pincers also retrieve the preserved unparseable item from reloadVessel, and pass on empty mixVessel.
-            var reloadHit = new BlockHitResult(
-                    Vec3.atCenterOf(reloadPos).relative(Direction.UP, 0.5), Direction.UP, reloadPos, false);
-            var takeUnparseable = player.gameMode.useItemOn(
-                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, reloadHit);
-            helper.assertTrue(takeUnparseable.consumesAction()
-                            && player.getInventory().countItem(Items.ECHO_SHARD) == 3
-                            && reloadVessel.getSolidQueueView().size() == 1,
-                    "pincers must retrieve preserved unparseable queued solid intact");
-
-            var mixHit = new BlockHitResult(
-                    Vec3.atCenterOf(mixPos).relative(Direction.UP, 0.5), Direction.UP, mixPos, false);
-            var mixPincers = player.gameMode.useItemOn(
-                    player, level, player.getOffhandItem(), InteractionHand.OFF_HAND, mixHit);
-            helper.assertTrue(!mixPincers.consumesAction(),
-                    "melted tin unpacked by hot molten copper must no longer be retrievable by pincers");
         } finally {
             player.discard();
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void crucibleUpdateTagOmitsFullQueueAndSyncsPrediction(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
+        var sourcePos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var replicaPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        level.setBlockAndUpdate(sourcePos, crucibleBlock);
+        level.setBlockAndUpdate(replicaPos, crucibleBlock);
+        var source = (SmeltingCrucibleBlockEntity) level.getBlockEntity(sourcePos);
+        var replica = (SmeltingCrucibleBlockEntity) level.getBlockEntity(replicaPos);
+        helper.assertTrue(source != null && replica != null, "sync crucible fixtures missing");
+
+        var twoBronze = GTItems.getStack(MaterialPrefix.ingot, Materials.Bronze, 2);
+        helper.assertTrue(
+                level.addFreshEntity(new ItemEntity(
+                        level, sourcePos.getX() + 0.5, sourcePos.getY() + 0.5, sourcePos.getZ() + 0.5, twoBronze)),
+                "bronze drop failed");
+        for (int t = 0; t < 2; t++) SmeltingCrucibleBlockEntity.serverTick(level, sourcePos, crucibleBlock, source);
+
+        var updateTag = gregtech.bridge.stack.NbtCompat.getUpdateTag(source, lookup);
+        helper.assertTrue(!updateTag.contains("gt.solids"),
+                "crucible update tag must not serialize full gt.solids list");
+        gregtech.testcompat.TestSyncCompat.handleUpdateTag(replica, updateTag, lookup);
+        helper.assertTrue(replica.getDisplayedHeight() == source.getDisplayedHeight()
+                        && replica.getDisplayedMaterial() == source.getDisplayedMaterial()
+                        && replica.isDisplayedMolten() == source.isDisplayedMolten()
+                        && replica.getTemperature() == source.getTemperature(),
+                "client update tag must sync crucible display snapshot and temperature");
+
+        var player = TestGameCompat.serverPlayer(level, "crucible_sync_predict", GameType.SURVIVAL, packet -> {});
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, GTToolHelper.displayTool(GTToolType.PINCERS));
+            helper.assertTrue(!replica.canHandleUse(player, InteractionHand.MAIN_HAND)
+                            && replica.canHandleUse(player, InteractionHand.OFF_HAND),
+                    "synced client crucible must match server off-hand pincers prediction");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void tinyDustChargeDisplaysMinimumSolidHeight(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, crucibleBlock);
+        var vessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(vessel != null, "tiny dust crucible fixture missing");
+
+        var tinyIron = GTItems.getStack(MaterialPrefix.dustDiv72, Materials.Iron, 1);
+        helper.assertTrue(
+                level.addFreshEntity(
+                        new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, tinyIron)),
+                "tiny iron dust drop failed");
+        SmeltingCrucibleBlockEntity.serverTick(level, pos, crucibleBlock, vessel);
+        helper.assertTrue(vessel.getSolidQueueView().size() == 1
+                        && vessel.getDisplayedHeight() == 1
+                        && vessel.getDisplayedMaterial() == Materials.Iron
+                        && !vessel.isDisplayedMolten(),
+                "tiny 1/72 dust charge must display at least height 1 instead of empty");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void batchUnpackPreservesRemainingQueueOrder(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var crucibleBlock = Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, crucibleBlock);
+        var vessel = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(vessel != null, "batch unpack crucible fixture missing");
+
+        var tinDust = GTItems.getStack(MaterialPrefix.dustSmall, Materials.Tin, 1);
+        var copperDust = GTItems.getStack(MaterialPrefix.dustSmall, Materials.Copper, 1);
+        var ironDust = GTItems.getStack(MaterialPrefix.dustSmall, Materials.Iron, 1);
+        for (var stack : List.of(tinDust, copperDust, tinDust, ironDust)) {
+            helper.assertTrue(
+                    level.addFreshEntity(new ItemEntity(
+                            level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy())),
+                    "dust drop failed");
+            SmeltingCrucibleBlockEntity.serverTick(level, pos, crucibleBlock, vessel);
+        }
+        helper.assertTrue(vessel.getSolidQueueView().size() == 4,
+                "alternating small dusts must occupy 4 distinct solidQueue entries");
+
+        long cost = ThermalStep.requiredEnergy(
+                vessel.spec().smeltingThermalMassKg() + vessel.weightKilograms(gregtech.api.machine.BlockFace.UP));
+        vessel.insertHeat((Materials.Tin.getMeltingPoint() + 50L - vessel.getTemperature()) * cost, false);
+        SmeltingCrucibleBlockEntity.serverTick(level, pos, crucibleBlock, vessel);
+
+        var remaining = vessel.getSolidQueueView();
+        helper.assertTrue(remaining.size() == 2
+                        && StackCompat.sameItem(remaining.get(0), copperDust)
+                        && StackCompat.sameItem(remaining.get(1), ironDust)
+                        && vessel.drainMoltenMaterial(Materials.Tin, 72, false) == 72,
+                "batch melting must unpack both tin dusts while preserving copper->iron FIFO queue order");
         helper.succeed();
     }
 }

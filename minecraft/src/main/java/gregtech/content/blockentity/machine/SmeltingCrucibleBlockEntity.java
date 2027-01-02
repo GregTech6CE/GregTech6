@@ -688,22 +688,33 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
     }
 
     private void unpackDirectSolids(boolean meltingOnly) {
-        for (int i = 0; i < solidQueue.size(); ) {
-            QueuedSolid entry = solidQueue.get(i);
+        if (solidQueue.isEmpty()) return;
+        List<CrucibleMaterialStack> unpackedParts = new ArrayList<>();
+        List<QueuedSolid> remaining = new ArrayList<>(solidQueue.size());
+        boolean queueChanged = false;
+        long temperature = getTemperature();
+        for (QueuedSolid entry : solidQueue) {
             int count = entry.stack.getCount();
             if (count <= 0) {
-                solidQueue.remove(i);
+                queueChanged = true;
                 continue;
             }
             boolean ready = meltingOnly
-                    ? CrucibleProcess.hasMeltedComponent(entry.perItemParts, getTemperature())
-                    : CrucibleProcess.shouldUnpackDirectly(entry.perItemParts, getTemperature(), spec.acidProof());
+                    ? CrucibleProcess.hasMeltedComponent(entry.perItemParts, temperature)
+                    : CrucibleProcess.shouldUnpackDirectly(entry.perItemParts, temperature, spec.acidProof());
             if (ready) {
-                thermal = CrucibleProcess.unpackSolid(content, entry.scaledParts(count), thermal);
-                solidQueue.remove(i);
-                continue;
+                unpackedParts.addAll(entry.scaledParts(count));
+                queueChanged = true;
+            } else {
+                remaining.add(entry);
             }
-            i++;
+        }
+        if (!unpackedParts.isEmpty()) {
+            thermal = CrucibleProcess.unpackSolid(content, unpackedParts, thermal);
+        }
+        if (queueChanged) {
+            solidQueue.clear();
+            solidQueue.addAll(remaining);
         }
     }
 
@@ -721,22 +732,38 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         var rawDeficit = CrucibleReactions.winningReactionDeficit(content, queuedTotals, getTemperature());
         if (rawDeficit.isEmpty()) return;
         var deficit = new java.util.HashMap<>(rawDeficit);
-        for (int i = 0; i < solidQueue.size() && !deficit.isEmpty(); ) {
-            QueuedSolid entry = solidQueue.get(i);
-            while (!entry.stack.isEmpty() && contributesToDeficit(entry, deficit)) {
-                thermal = CrucibleProcess.unpackSolid(content, entry.perItemParts, thermal);
+        List<CrucibleMaterialStack> unpackedParts = new ArrayList<>();
+        List<QueuedSolid> remaining = new ArrayList<>(solidQueue.size());
+        boolean queueChanged = false;
+        for (QueuedSolid entry : solidQueue) {
+            if (entry.stack.isEmpty()) {
+                queueChanged = true;
+                continue;
+            }
+            while (!deficit.isEmpty() && !entry.stack.isEmpty() && contributesToDeficit(entry, deficit)) {
+                unpackedParts.addAll(entry.perItemParts);
                 entry.stack.shrink(1);
                 for (CrucibleMaterialStack part : entry.perItemParts) {
                     var material = part.material.resolve();
-                    Long remaining = deficit.get(material);
-                    if (remaining == null) continue;
-                    long next = remaining - part.amount;
+                    Long remainingDeficit = deficit.get(material);
+                    if (remainingDeficit == null) continue;
+                    long next = remainingDeficit - part.amount;
                     if (next <= 0) deficit.remove(material);
                     else deficit.put(material, next);
                 }
             }
-            if (entry.stack.isEmpty()) solidQueue.remove(i);
-            else i++;
+            if (entry.stack.isEmpty()) {
+                queueChanged = true;
+            } else {
+                remaining.add(entry);
+            }
+        }
+        if (!unpackedParts.isEmpty()) {
+            thermal = CrucibleProcess.unpackSolid(content, unpackedParts, thermal);
+        }
+        if (queueChanged) {
+            solidQueue.clear();
+            solidQueue.addAll(remaining);
         }
     }
 
