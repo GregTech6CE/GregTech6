@@ -17,16 +17,15 @@ final class OmniTransportInfo {
         var hit = accessor.getHitResult();
         var player = accessor.getPlayer();
         var side = ToolInteractions.selectedFace(hit);
-        Direction viewed = player != null && CoverPlacement.coverGrid(entity.getLevel(), entity.getBlockPos(), player)
-                ? side
-                : hit.getDirection();
+        var preview = player == null ? null : CoverPlacement.preview(player, hit);
+        Direction viewed = preview != null && preview.coverGrid() ? side : hit.getDirection();
         if (gregtech.GregTechConfig.Rule.COVER_SNEAK.enabled()
                 && player != null
                 && player.mayBuild()
                 && entity instanceof PanelCoverHost
                 && entity.getLevel() != null
                 && entity.getLevel().mayInteract(player, entity.getBlockPos())
-                && CoverPlacement.canPlace(entity.getLevel(), entity.getBlockPos(), side, CoverPlacement.held(player)))
+                && CoverPlacement.canPlace(entity.getLevel(), entity.getBlockPos(), side, preview.held()))
             info.line("sneak_attach_cover");
         if (entity instanceof ItemPipeBlockEntity pipe) {
             info.groupedInventory();

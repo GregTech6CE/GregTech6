@@ -312,7 +312,7 @@ public final class CoverUtilityBehaviors {
         return true;
     }
 
-    private static boolean acceptsItemSample(ItemStack cover, ItemStack held) {
+    public static boolean acceptsItemSample(ItemStack cover, ItemStack held) {
         return cover != null
                 && !cover.isEmpty()
                 && held != null
@@ -350,7 +350,7 @@ public final class CoverUtilityBehaviors {
     }
 
     /** A matching sample still consumes the click: it must not fall through to a container pour. */
-    static boolean clickFluidFilter(ItemStack cover, FluidAmount sample, Level level, Runnable onChange) {
+    public static boolean clickFluidFilter(ItemStack cover, FluidAmount sample, Level level, Runnable onChange) {
         if (sample.isEmpty()) return false;
         if (!level.isClientSide && setFluidFilter(cover, sample, level.registryAccess())) onChange.run();
         return true;

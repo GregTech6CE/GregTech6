@@ -20,7 +20,7 @@ public final class MultiblockPortBlock extends CoveredBlock implements EntityBlo
             net.minecraft.world.InteractionHand hand,
             net.minecraft.world.phys.BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
-            return gregtech.content.logistics.LogisticsCoverInteraction.use(part, level, player, hand, hit);
+            return part.useCovers(player, hand, hit);
         return net.minecraft.world.InteractionResult.PASS;
     }
 

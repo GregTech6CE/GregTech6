@@ -62,10 +62,11 @@ public final class PocketToolItem extends GTToolItem {
         var level = context.getLevel();
         if (player != null && player.isShiftKeyDown() && GTToolHelper.isUsable(stack) && player.mayBuild()) {
             var pos = context.getClickedPos();
-            var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(
-                    level.getBlockState(pos).getBlock());
+            var block = level.getBlockState(pos).getBlock();
+            if (gregtech.engine.tool.ShiftToolTarget.accepts(block, stack, true)) return InteractionResult.PASS;
+            var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
             if (activeType() == GTToolType.SCREWDRIVER
-                    && level.getBlockState(pos).getBlock() instanceof gregtech.content.block.energy.SignalWireBlock)
+                    && block instanceof gregtech.content.block.energy.SignalWireBlock)
                 return InteractionResult.PASS;
             if (!level.mayInteract(player, pos)
                     || level.getBlockEntity(pos) != null

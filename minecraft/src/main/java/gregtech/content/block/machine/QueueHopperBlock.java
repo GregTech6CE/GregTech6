@@ -82,6 +82,11 @@ public class QueueHopperBlock extends CoveredDirectionalBlock
     }
 
     @Override
+    public boolean usesEmptyHand() {
+        return true;
+    }
+
+    @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);

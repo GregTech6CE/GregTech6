@@ -1,7 +1,9 @@
 package gregtech.content.cover;
 
 import gregtech.bridge.stack.StackData;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.engine.tool.*;
+import net.minecraft.core.Direction;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
@@ -20,6 +22,7 @@ public final class PanelCoverInteraction {
         if (!player.mayBuild() || !level.mayInteract(player, owner.getBlockPos())) return InteractionResult.FAIL;
         if (CoverPlacement.placing(player) && PanelCover.of(held) != null) {
             if (!CoverAdmission.allowCover(owner, side, held)) return InteractionResult.PASS;
+            if (!CoverPlacement.canPlace(host, side, held)) return InteractionResult.FAIL;
             if (!level.isClientSide) {
                 if (host.attachCover(side, held)) {
                     if (!player.getAbilities().instabuild) held.shrink(1);
@@ -30,11 +33,12 @@ public final class PanelCoverInteraction {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (manageAllCovers && GTToolHelper.matchesTool(held, GTToolType.CROWBAR)) {
+            if (host.getCover(side).isEmpty()) return InteractionResult.PASS;
             if (!level.isClientSide) {
                 var removed = host.removeCover(side);
                 if (!removed.isEmpty()) {
                     if (!player.addItem(removed)) player.drop(removed, false);
-                    GTToolHelper.damageForUse(held, 1, player);
+                    GTToolHelper.damageForUse(held, 1, player, ToolDamage.slot(hand));
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -72,7 +76,7 @@ public final class PanelCoverInteraction {
         if ((cutter || screw || chisel) && host.panels().configure(side, cutter, chisel)) {
             // Fixed one-point charge; original cover tool-return costs differ by action.
             if (!level.isClientSide) {
-                GTToolHelper.damageForUse(held, 1, player);
+                GTToolHelper.damageForUse(held, 1, player, ToolDamage.slot(hand));
                 var stack = host.getCover(side);
                 var panel = PanelCover.of(stack);
                 String message = chisel
@@ -94,15 +98,16 @@ public final class PanelCoverInteraction {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!host.consumesTool(held)) {
-            var point = hit.getLocation()
-                    .subtract(
-                            owner.getBlockPos().getX(),
-                            owner.getBlockPos().getY(),
-                            owner.getBlockPos().getZ());
-            var uv = CoverFaceCoordinates.from(side, point.x, point.y, point.z);
-            if (host.panels().click(side, uv.u(), uv.v())) return InteractionResult.sidedSuccess(level.isClientSide);
-        }
+        if (!host.consumesTool(held) && clickPanel(host, hit, side, true))
+            return InteractionResult.sidedSuccess(level.isClientSide);
         return InteractionResult.PASS;
+    }
+
+    static boolean clickPanel(PanelCoverHost host, BlockHitResult hit, Direction side, boolean apply) {
+        if (PanelCover.of(CoverAdmission.activeCover(host, side)) == null) return false;
+        var pos = host.coverOwner().getBlockPos();
+        var point = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+        var uv = CoverFaceCoordinates.from(side, point.x, point.y, point.z);
+        return host.panels().click(side, uv.u(), uv.v(), apply);
     }
 }

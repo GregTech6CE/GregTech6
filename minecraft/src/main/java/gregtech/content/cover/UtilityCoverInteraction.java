@@ -2,6 +2,7 @@ package gregtech.content.cover;
 
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.tool.GTToolHelper;
@@ -16,6 +17,7 @@ public final class UtilityCoverInteraction {
     private UtilityCoverInteraction() {}
     /** Samples without draining the held item; material-container fallback is currently ID-based. */
     public static FluidAmount sample(ItemStack held) {
+        if (held.isEmpty()) return FluidAmount.EMPTY;
         // A pre-filled creative fluid tank samples read-only at a fixed 1000 mB amount.
         if (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(held)) {
             var creative = gregtech.engine.fluid.CreativeFluidTankData.readCurrent(held);
@@ -45,6 +47,29 @@ public final class UtilityCoverInteraction {
         return FluidAmount.EMPTY;
     }
 
+    /** A sample can be accepted even when it matches the stored template. Never drain the carrier. */
+    public record FilterSample(ItemStack item, FluidAmount fluid) {
+        public static FilterSample from(ItemStack cover, ItemStack held, boolean fluid) {
+            if (held.isEmpty()) return null;
+            if (fluid) {
+                var amount = sample(held);
+                return amount.isEmpty() ? null : new FilterSample(ItemStack.EMPTY, amount);
+            }
+            return CoverUtilityBehaviors.acceptsItemSample(cover, held) ? new FilterSample(held, FluidAmount.EMPTY) : null;
+        }
+    }
+
+    static FilterSample filterSample(ItemStack installed, ItemStack held) {
+        if (!CoverUtilityBehaviors.isFilterCover(installed)) return null;
+        return FilterSample.from(installed, held, CoverUtilityBehaviors.FILTER_FLUID.equals(CoverItems.behavior(installed)));
+    }
+
+    static CoverUtilityBehaviors.FilterAction filterAction(ItemStack installed, ItemStack held) {
+        if (!CoverUtilityBehaviors.isFilterCover(installed)) return null;
+        if (GTToolHelper.isSoftHammer(held)) return CoverUtilityBehaviors.FilterAction.CLEAR;
+        return GTToolHelper.isScrewdriver(held) ? CoverUtilityBehaviors.FilterAction.TOGGLE_MODE : null;
+    }
+
     public static InteractionResult use(PanelCoverHost host, Player player, InteractionHand hand, BlockHitResult hit) {
         var owner = host.coverOwner();
         var level = owner.getLevel();
@@ -61,6 +86,7 @@ public final class UtilityCoverInteraction {
                 && CoverItems.isCover(held)
                 && gregtech.content.logistics.LogisticsCoverType.of(held) == null) {
             if (!CoverAdmission.allowCover(owner, side, held)) return InteractionResult.PASS;
+            if (!CoverPlacement.canPlace(host, side, held)) return InteractionResult.FAIL;
             if (!level.isClientSide && host.attachCover(side, held) && !player.getAbilities().instabuild)
                 held.shrink(1);
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -77,41 +103,36 @@ public final class UtilityCoverInteraction {
                                         material.name(), material.material().getName())
                                 : CoverUtilityBehaviors.designCount(id));
                 host.panels().changed();
-                GTToolHelper.damageForUse(held, 1, player);
+                GTToolHelper.damageForUse(held, 1, player, ToolDamage.slot(hand));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        boolean item = CoverUtilityBehaviors.FILTER_ITEM.equals(id) || CoverUtilityBehaviors.RETRIEVER_ITEM.equals(id),
-                fluid = CoverUtilityBehaviors.FILTER_FLUID.equals(id);
-        if (item || fluid) {
-            CoverUtilityBehaviors.FilterAction action = null;
-            if (GTToolHelper.matchesTool(held, GTToolType.SOFT_HAMMER)) {
-                action = CoverUtilityBehaviors.FilterAction.CLEAR;
-            } else if (GTToolHelper.isScrewdriver(held)) {
-                action = CoverUtilityBehaviors.FilterAction.TOGGLE_MODE;
-            }
+        if (CoverUtilityBehaviors.isFilterCover(installed)) {
+            var action = filterAction(installed, held);
             if (action != null) {
                 if (!level.isClientSide) {
                     action.apply(installed);
                     host.panels().changed();
-                    GTToolHelper.damageForUse(held, 1, player);
+                    if (host instanceof PipeCoverHost pipe) pipe.wakeAfterFilterChange();
+                    GTToolHelper.damageForUse(held, 1, player, ToolDamage.slot(hand));
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             // The magnifying glass belongs to the panel path, which still has to describe the cover.
             if (GTToolHelper.isMagnifyingGlass(held)) return InteractionResult.PASS;
-            if (!host.consumesTool(held)) {
-                if (item) {
-                    if (!held.isEmpty()
-                            && !CoverUtilityBehaviors.clickItemFilter(
-                                    installed, held, level, () -> host.panels().changed()))
-                        return InteractionResult.PASS;
-                } else if (!level.isClientSide) {
-                    CoverUtilityBehaviors.clickFluidFilter(
-                            installed, sample(held), level, () -> host.panels().changed());
+            if (host.consumesTool(held)) return InteractionResult.PASS;
+            var sample = filterSample(installed, held);
+            if (sample == null) return InteractionResult.PASS;
+            if (!level.isClientSide) {
+                boolean changed = sample.item().isEmpty()
+                        ? CoverUtilityBehaviors.setFluidFilter(installed, sample.fluid(), level.registryAccess())
+                        : CoverUtilityBehaviors.setItemFilter(installed, sample.item(), level.registryAccess());
+                if (changed) {
+                    host.panels().changed();
+                    if (host instanceof PipeCoverHost pipe) pipe.wakeAfterFilterChange();
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (CoverUtilityBehaviors.CRAFTING_TABLE.equals(id) && !host.consumesTool(held)) {
             if (!level.isClientSide)

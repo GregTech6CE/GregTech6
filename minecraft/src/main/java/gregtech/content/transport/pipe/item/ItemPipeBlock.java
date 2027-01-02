@@ -61,14 +61,14 @@ public class ItemPipeBlock extends MaterialPipeBlock
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 
-        if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof ItemPipeBlockEntity pipe) {
             InteractionResult result = pipe.usePipeCover(player, hand, hit);
             if (result != InteractionResult.PASS) return result;
+        }
+
+        if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // Shift-empty-hand: debug info

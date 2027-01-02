@@ -6,10 +6,7 @@ import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.blockentity.energy.CreativeEnergyBlockEntity;
-import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
-import gregtech.content.cover.PanelCoverInteraction;
-import gregtech.content.cover.UtilityCoverInteraction;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.energy.CreativeEnergyData;
@@ -119,6 +116,11 @@ public final class CreativeEnergyBlock extends CoveredDirectionalBlock
     }
 
     @Override
+    public boolean usesEmptyHand() {
+        return true;
+    }
+
+    @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
@@ -127,11 +129,8 @@ public final class CreativeEnergyBlock extends CoveredDirectionalBlock
         }
         ItemStack held = player.getItemInHand(hand);
 
-        var coverHit = CoverPlacement.coverHit(player, hand, hit);
-        var panelResult = PanelCoverInteraction.use(producer, player, hand, coverHit, true);
-        if (panelResult != InteractionResult.PASS) return panelResult;
-        var utilityResult = UtilityCoverInteraction.use(producer, player, hand, coverHit);
-        if (utilityResult != InteractionResult.PASS) return utilityResult;
+        var cover = producer.useCovers(player, hand, hit);
+        if (cover != InteractionResult.PASS) return cover;
 
         if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
             return InteractionResult.sidedSuccess(level.isClientSide);

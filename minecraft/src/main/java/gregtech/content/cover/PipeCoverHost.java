@@ -91,36 +91,19 @@ public interface PipeCoverHost extends CoverStore.Hooks {
     }
 
     default InteractionResult usePipeCover(Player player, InteractionHand hand, BlockHitResult hit) {
-        hit = CoverPlacement.coverHit(player, hand, hit);
-        InteractionResult panel = PanelCoverInteraction.use(this, player, hand, hit, false);
-        if (panel != InteractionResult.PASS) return panel;
-        var level = coverOwner().getLevel();
+        // Direct pipe removal historically returns the cover without the event's tool charge.
+        if (!GTToolHelper.matchesTool(player.getItemInHand(hand), GTToolType.CROWBAR))
+            return useCovers(player, hand, hit);
+        var owner = coverOwner();
+        var level = owner.getLevel();
         if (level == null) return InteractionResult.PASS;
-        Direction side = hit.getDirection();
-        ItemStack held = player.getItemInHand(hand);
-
-        if (CoverPlacement.placing(player) && CoverItems.isCover(held)) {
-            if (!level.isClientSide && attachCover(side, held) && !player.getAbilities().instabuild) held.shrink(1);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!player.mayBuild() || !level.mayInteract(player, owner.getBlockPos())) return InteractionResult.FAIL;
+        var side = CoverPlacement.coverHit(player, hand, hit).getDirection();
+        if (getCover(side).isEmpty()) return InteractionResult.PASS;
+        if (!level.isClientSide) {
+            var removed = removeCover(side);
+            if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
         }
-        if (GTToolHelper.matchesTool(held, GTToolType.CROWBAR)) {
-            if (!level.isClientSide) {
-                ItemStack removed = removeCover(side);
-                if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        if (held.isEmpty()) return InteractionResult.PASS;
-        if (GTToolHelper.isScrewdriver(held)) {
-            InteractionResult component = ComponentCoverInteraction.use(this, player, hand, hit);
-            if (component != InteractionResult.PASS) return component;
-            if (configureFilterCover(side, FilterAction.TOGGLE_MODE))
-                return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        if (GTToolHelper.matchesTool(held, GTToolType.SOFT_HAMMER) && configureFilterCover(side, FilterAction.CLEAR))
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        if (consumesTool(held) || !clickFilterCover(side, held)) return InteractionResult.PASS;
-        if (!level.isClientSide) wakeAfterFilterChange();
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

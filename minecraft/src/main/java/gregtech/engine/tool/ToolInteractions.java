@@ -1,5 +1,6 @@
 package gregtech.engine.tool;
 
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.util.GTPlacementCode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,7 +44,7 @@ public final class ToolInteractions {
             Player player,
             ItemStack tool,
             Direction side) {
-        if (tool.getItem() instanceof gregtech.content.item.ElectricToolItem electric && !electric.canInteract(tool))
+        if (tool.getItem() instanceof PoweredToolItem electric && !electric.canInteract(tool))
             return false;
         if (!spec.allows(state, side) || !player.mayBuild() || !level.mayInteract(player, pos)) return false;
         if (state.getBlock() instanceof ToolInteractionTarget target && !target.canUseTool(level, pos, player, tool))
@@ -77,18 +78,19 @@ public final class ToolInteractions {
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
+        var tool = player.getItemInHand(hand);
         Direction side = selectedFace(hit);
-        if (!canApply(spec, state, level, pos, player, player.getItemInHand(hand), side)) return true;
+        if (!canApply(spec, state, level, pos, player, tool, side)) return true;
         if (level.isClientSide) return true;
         if (state.getBlock() instanceof ToolInteractionTarget target
-                && !target.beginToolUse(level, pos, player, player.getItemInHand(hand))) return true;
+                && !target.beginToolUse(level, pos, player, tool)) return true;
         BlockState next;
         if (spec.connection() == null) {
             if (state.getValue(spec.facing()) == side) {
                 if (state.getBlock() instanceof ToolInteractionTarget target)
                     target.toolStateChanged(level, pos, state, spec);
                 // GT6 facing clicks return 10000 even when selecting the current valid side.
-                GTToolHelper.damageForToolClickReturn(player.getItemInHand(hand), 10000, player);
+                GTToolHelper.damageForToolClickReturn(tool, 10000, player, ToolDamage.slot(hand));
                 return true;
             }
             next = state.setValue(spec.facing(), side);
@@ -98,7 +100,7 @@ public final class ToolInteractions {
             boolean connect = !state.getValue(property);
             next = state.setValue(property, connect);
             BlockState other = level.getBlockState(otherPos);
-            var otherSpec = describe(other, player.getItemInHand(hand));
+            var otherSpec = describe(other, tool);
             if (!level.setBlockAndUpdate(pos, next)) return true;
             if (state.getBlock() instanceof ToolInteractionTarget toggled)
                 toggled.connectionToggled(level, pos, side, connect);
@@ -121,10 +123,8 @@ public final class ToolInteractions {
                 net.minecraft.sounds.SoundSource.BLOCKS,
                 1.0F,
                 1.0F);
-        if (spec.connection() == null) GTToolHelper.damageForToolClickReturn(player.getItemInHand(hand), 10000, player);
-        else
-            GTToolHelper.damageForUse(
-                    player.getItemInHand(hand), 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
+        if (spec.connection() == null) GTToolHelper.damageForToolClickReturn(tool, 10000, player, ToolDamage.slot(hand));
+        else GTToolHelper.damageForUse(tool, 1, player, ToolDamage.slot(hand));
         return true;
     }
 

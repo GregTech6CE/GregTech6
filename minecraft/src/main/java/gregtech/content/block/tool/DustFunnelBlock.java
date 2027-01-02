@@ -3,12 +3,14 @@ package gregtech.content.block.tool;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ShiftToolTarget;
 import java.util.List;
@@ -74,23 +76,28 @@ public class DustFunnelBlock extends CoveredBlock
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // both hands fire use(); handling the off hand double-triggers
-        if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof DustFunnelBlockEntity funnel)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
+        boolean adjust = GTToolHelper.isMonkeyWrench(held);
+        boolean extract = GTToolHelper.matchesTool(held, GTToolType.PINCERS);
+        boolean retrieve = player.isShiftKeyDown() && held.isEmpty();
+        boolean insert = !held.isEmpty() && hit.getDirection() == net.minecraft.core.Direction.UP;
+        if (!adjust && !extract && !(hand == InteractionHand.MAIN_HAND && (retrieve || insert)))
+            return InteractionResult.PASS;
+        if (!player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.FAIL;
         if (!level.isClientSide) {
-            if (gregtech.engine.tool.GTToolHelper.isMonkeyWrench(held)) {
+            if (adjust) {
                 funnel.cycleMode(player.isShiftKeyDown());
                 player.displayClientMessage(modeMessage(funnel.mode()), true);
-                gregtech.engine.tool.GTToolHelper.damageForUse(held, 1, player);
-            } else if (gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.PINCERS)) {
+                GTToolHelper.damageForUse(held, 1, player, ToolDamage.slot(hand));
+            } else if (extract) {
                 ItemStack out = funnel.retrieveFraction();
                 if (!out.isEmpty() && !player.addItem(out)) player.drop(out, false);
-                gregtech.engine.tool.GTToolHelper.damageForToolClickReturn(held, 10, player);
-            } else if (player.isShiftKeyDown() && held.isEmpty()) {
+                GTToolHelper.damageForToolClickReturn(held, 10, player, ToolDamage.slot(hand));
+            } else if (retrieve) {
                 ItemStack out = funnel.retrieve();
                 if (!out.isEmpty() && !player.addItem(out)) player.drop(out, false);
-            } else if (!held.isEmpty() && hit.getDirection() == net.minecraft.core.Direction.UP) {
+            } else {
                 int taken = funnel.insert(held);
                 if (taken > 0 && !player.getAbilities().instabuild) held.shrink(taken);
                 else if (taken == 0)

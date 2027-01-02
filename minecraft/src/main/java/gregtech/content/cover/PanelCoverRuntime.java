@@ -457,26 +457,30 @@ public final class PanelCoverRuntime {
         return PanelCover.of(stack) == PanelCover.SHUTTER && (!MachineCoverSpec.inverted(stack) == stopped);
     }
 
+    static boolean canConfigure(ItemStack stack, boolean cutter, boolean chisel) {
+        var panel = PanelCover.of(stack);
+        if (panel == null) {
+            var spec = MachineCoverSpec.of(stack);
+            return spec != null && !chisel && (cutter ? spec.detector() : spec.invertible());
+        }
+        if (chisel) return panel == PanelCover.BUTTONS || panel == PanelCover.STATUS;
+        return cutter ? panel.strongConfig() : panel.invertible() || panel == PanelCover.BUTTONS;
+    }
+
     public boolean configure(Direction side, boolean cutter, boolean chisel) {
         var stack = CoverAdmission.activeCover(host, side);
+        if (!canConfigure(stack, cutter, chisel)) return false;
+        if (!server()) return true;
         var panel = PanelCover.of(stack);
-        var spec = MachineCoverSpec.of(stack);
         if (panel == null) {
-            if (spec == null || chisel || (cutter ? !spec.detector() : !spec.invertible())) return false;
-            if (server()) {
-                StackData.putBoolean(
-                        stack,
-                        cutter ? "gt.cover.strong" : "gt.cover.inverted",
-                        !(cutter ? MachineCoverSpec.strong(stack) : MachineCoverSpec.inverted(stack)));
-                changed();
-                afterTick();
-            }
+            StackData.putBoolean(
+                    stack,
+                    cutter ? "gt.cover.strong" : "gt.cover.inverted",
+                    !(cutter ? MachineCoverSpec.strong(stack) : MachineCoverSpec.inverted(stack)));
+            changed();
+            afterTick();
             return true;
         }
-        if (chisel && panel != PanelCover.BUTTONS && panel != PanelCover.STATUS) return false;
-        if (!chisel && (cutter ? !panel.strongConfig() : !panel.invertible() && panel != PanelCover.BUTTONS))
-            return false;
-        if (!server()) return true;
         var tag = StackData.readOrEmpty(stack);
         if (chisel) tag.putInt(STYLE, Math.floorMod(style(stack) + 1, panel == PanelCover.BUTTONS ? 8 : 2));
         else if (cutter) tag.putBoolean("gt.cover.strong", !MachineCoverSpec.strong(stack));
@@ -493,6 +497,10 @@ public final class PanelCoverRuntime {
     }
 
     public boolean click(Direction side, double u, double v) {
+        return click(side, u, v, true);
+    }
+
+    boolean click(Direction side, double u, double v, boolean apply) {
         var stack = CoverAdmission.activeCover(host, side);
         var panel = PanelCover.of(stack);
         if (panel == null) return false;
@@ -501,7 +509,7 @@ public final class PanelCoverRuntime {
         if (panel == PanelCover.STATUS) {
             if (c == null || u < 10 / 16.0 || (Math.floorMod(style(stack), 2) == 0 ? v < 12 / 16.0 : v > 4 / 16.0))
                 return false;
-            if (server()) {
+            if (apply && server()) {
                 c.setEnabled(!c.enabled());
                 afterTick();
             }
@@ -513,7 +521,7 @@ public final class PanelCoverRuntime {
                 ? Math.min(3, (int) (u * 4)) + 4 * Math.min(3, (int) (v * 4))
                 : CoverFaceCoordinates.select(value(stack) & 15, u, v);
         if (next < 0) return false;
-        if (server()) {
+        if (apply && server()) {
             if (panel.selector()) next = c.setMode(next) & 15;
             setValue(stack, next);
             if (panel == PanelCover.BUTTONS && StackData.getBoolean(stack, RESET, false))

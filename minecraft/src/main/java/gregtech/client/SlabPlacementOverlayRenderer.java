@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import gregtech.content.cover.CoverPlacement;
 import gregtech.engine.block.FaceGridSlab;
 import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -33,8 +32,8 @@ public final class SlabPlacementOverlayRenderer {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || mc.level == null) return false;
-        BlockState state = mc.level.getBlockState(pos);
-        var spec = interaction(state, player);
+        if (!(mc.hitResult instanceof BlockHitResult hit) || !pos.equals(hit.getBlockPos())) return false;
+        var spec = CoverPlacement.preview(player, hit).tool();
         return spec != null && spec.connection() != null;
     }
 
@@ -52,9 +51,11 @@ public final class SlabPlacementOverlayRenderer {
 
         BlockHitResult target = (BlockHitResult) hitResult;
         BlockState state = mc.level.getBlockState(target.getBlockPos());
-        boolean holdingSlab = isHoldingSlab(player);
-        boolean holdingCover = CoverPlacement.coverGrid(mc.level, target.getBlockPos(), player);
-        var interaction = interaction(state, player);
+        var preview = CoverPlacement.preview(player, target);
+        var held = preview.held();
+        boolean holdingSlab = usesSlabGrid(held);
+        boolean holdingCover = preview.coverGrid();
+        var interaction = preview.tool();
         if (!holdingSlab && !holdingCover && interaction == null) return;
 
         BlockPos blockPos = target.getBlockPos();
@@ -67,54 +68,28 @@ public final class SlabPlacementOverlayRenderer {
         GTRenderHelper.beginWrenchOverlayLines();
         var bufferSource = mc.renderBuffers().bufferSource();
         var consumer = bufferSource.getBuffer(RenderType.lines());
-        var held = CoverPlacement.held(player);
         boolean cutter = holdingCover && GTToolHelper.isWireCutter(held);
         if (cutter || holdingCover && CoverPlacement.targetsAttachedCover(held)) {
-            int covers = cutter
+            int marked = cutter
                     ? CoverPlacement.quotaFaces(mc.level, blockPos)
                     : CoverPlacement.attachedFaces(mc.level, blockPos);
-            // A cutter adjusts a bus or operates the connector on an uncovered cell of the same wire.
-            boolean connector = cutter && interaction != null;
-            int marked = connector ? covers | interaction.activeFaces(state) : covers;
+            if (cutter && interaction != null) marked |= interaction.activeFaces(state);
             GTRenderHelper.drawPipeWrenchOverlay(poseStack, consumer, target.getDirection(), marked, shade);
-            if (connector && !GTWrenchOverlay.connected(ToolInteractions.selectedFace(target), covers))
-                ToolFaceOverlay.drawSelection(poseStack, consumer, target, interaction, state);
-            else ToolFaceOverlay.drawAttachedCoverSelection(poseStack, consumer, target, covers);
-        } else if (holdingSlab || holdingCover) {
-            GTRenderHelper.drawWrenchOverlay(poseStack, consumer, target.getDirection(), shade);
-            // A cover grid stays visible on every 3x3 cell, and each cell reports whether it would
-            // really take the held cover, so a mouth ring or a seam reads as refused.
-            if (holdingCover) ToolFaceOverlay.drawCoverSelection(poseStack, consumer, target, mc.level, held);
+        } else if (interaction != null && state.getBlock() instanceof gregtech.engine.tool.ToolInteractionTarget) {
+            GTRenderHelper.drawPipeWrenchOverlay(
+                    poseStack, consumer, target.getDirection(), interaction.activeFaces(state), shade);
         } else {
-            // Upstream draws the vanilla wrench grid with no connection markers.
-            if (state.getBlock() instanceof gregtech.engine.tool.ToolInteractionTarget) {
-                GTRenderHelper.drawPipeWrenchOverlay(
-                        poseStack, consumer, target.getDirection(), interaction.activeFaces(state), shade);
-            } else {
-                GTRenderHelper.drawWrenchOverlay(poseStack, consumer, target.getDirection(), shade);
-            }
-            ToolFaceOverlay.drawSelection(poseStack, consumer, target, interaction, state);
+            GTRenderHelper.drawWrenchOverlay(poseStack, consumer, target.getDirection(), shade);
         }
+        if (holdingCover || interaction != null)
+            ToolFaceOverlay.drawSelection(poseStack, consumer, target, CoverPlacement.validSelection(player, target, preview));
         bufferSource.endBatch(RenderType.lines());
         GTRenderHelper.endWrenchOverlayLines();
 
         poseStack.popPose();
     }
 
-    private static boolean isHoldingSlab(Player player) {
-        return usesSlabGrid(player.getMainHandItem())
-                || (player.getMainHandItem().isEmpty() && usesSlabGrid(player.getOffhandItem()));
-    }
-
     private static boolean usesSlabGrid(ItemStack stack) {
         return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FaceGridSlab;
-    }
-
-    private static gregtech.engine.tool.ToolInteractionSpec interaction(BlockState state, Player player) {
-        var main = gregtech.engine.tool.ToolInteractions.preview(state, player.getMainHandItem());
-        if (main != null || !player.getMainHandItem().isEmpty()) return main;
-        var offhand = gregtech.engine.tool.ToolInteractions.preview(state, player.getOffhandItem());
-        // Empty-hand machine interaction can open a GUI before the offhand is tried.
-        return offhand != null && offhand.connection() != null ? offhand : null;
     }
 }
