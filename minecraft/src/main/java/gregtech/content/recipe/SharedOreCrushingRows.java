@@ -58,8 +58,6 @@ public final class SharedOreCrushingRows {
         }
     }
 
-    private record Key(RecipeMap map, Item item) {}
-
     private static final IdentityHashMap<RecipeMap, Set<Recipe>> OWNED = new IdentityHashMap<>();
     private static boolean initialized;
 
@@ -134,18 +132,27 @@ public final class SharedOreCrushingRows {
     public static void rebuild() {
         if (!initialized) return;
         clear();
-        var independent = independentInputs();
-        for (Candidate candidate : candidates()) {
-            Item item = candidate.input().getItem();
-            for (RecipeMap map : List.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer)) {
-                if (independent.contains(new Key(map, item))) continue;
-                Machine machine = map == MachineRecipeMaps.Crusher ? Machine.CRUSHER : Machine.HAMMER;
-                for (Recipe row : definitions(candidate, machine)) {
-                    Recipe admitted = map.addRecipe(row);
-                    if (admitted != null) remember(map, admitted);
-                }
+        var inputs = candidates();
+        for (RecipeMap map : List.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer)) {
+            Machine machine = map == MachineRecipeMaps.Crusher ? Machine.CRUSHER : Machine.HAMMER;
+            // Finish querying the independent rows before any insertion invalidates the admission index.
+            var planned = new ArrayList<Recipe>();
+            for (Candidate candidate : inputs) {
+                planned.addAll(definitions(candidate, machine, map.admissionCandidates(candidate.input())));
+            }
+            for (Recipe row : planned) {
+                Recipe admitted = map.addRecipe(row);
+                if (admitted != null) remember(map, admitted);
             }
         }
+    }
+
+    /** The crusher, hammer and OilSand centrifuge each have one item input. */
+    static boolean coveredByIndependent(Collection<Recipe> rows, ItemStack input) {
+        for (Recipe row : rows) {
+            if (row.enabled && !row.fakeRecipe && row.matchesItemInput(0, input)) return true;
+        }
+        return false;
     }
 
     private static Collection<Candidate> candidates() {
@@ -204,7 +211,9 @@ public final class SharedOreCrushingRows {
         return m != null && m.isValid() && !m.has(MaterialProperty.ANTIMATTER) && MaterialInfoRegistry.hasOreInput(m);
     }
 
-    private static List<Recipe> definitions(Candidate candidate, Machine machine) {
+    static List<Recipe> definitions(Candidate candidate, Machine machine, Collection<Recipe> independent) {
+        if (candidate.kind() != NativeKind.HOST_ORE && coveredByIndependent(independent, candidate.input()))
+            return List.of();
         GTMaterial m = candidate.material().resolve();
         if (!m.isValid() || m.has(MaterialProperty.ANTIMATTER)) return List.of();
         GTMaterial target = m.getTargetCrushingMaterial().resolve();
@@ -222,6 +231,9 @@ public final class SharedOreCrushingRows {
             for (OreHostStone host : OreHostStone.values()) {
                 OreHostFacts.HostProfile profile = OreHostFacts.hostProfile(host.id());
                 if (profile == null) continue;
+                if (!independent.isEmpty()
+                        && coveredByIndependent(
+                                independent, OreBlock.withStone(candidate.input(), block.stateFor(host)))) continue;
                 hostsByProfile
                         .computeIfAbsent(profile.sourcePrefix(), ignored -> new ArrayList<>())
                         .add(host);
@@ -348,19 +360,5 @@ public final class SharedOreCrushingRows {
         return Arrays.stream(stacks)
                 .map(s -> s == null ? ItemStack.EMPTY : s.copy())
                 .toArray(ItemStack[]::new);
-    }
-
-    private static Set<Key> independentInputs() {
-        Set<Key> result = new HashSet<>();
-        for (RecipeMap map : List.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer)) {
-            for (Recipe row : map.recipeRows) {
-                if (!row.fakeRecipe) {
-                    for (ItemStack input : row.itemInputs) {
-                        if (input != null && !input.isEmpty()) result.add(new Key(map, input.getItem()));
-                    }
-                }
-            }
-        }
-        return result;
     }
 }

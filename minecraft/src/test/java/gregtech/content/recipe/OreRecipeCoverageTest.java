@@ -1,18 +1,21 @@
 package gregtech.content.recipe;
 
+import static gregtech.content.recipe.SharedOreCrushingRows.coveredByIndependent;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.bridge.stack.BlockStateData;
 import gregtech.engine.recipe.Recipe;
 import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class SharedOilSandRowsTest {
+class OreRecipeCoverageTest {
     @BeforeAll
     static void bootstrap() {
         VanillaTestBootstrap.ensureBootstrapped();
@@ -23,9 +26,9 @@ class SharedOilSandRowsTest {
         var basalt = ore("basalt");
         var rows = List.of(row(basalt));
 
-        assertTrue(SharedOilSandRows.coveredByIndependent(rows, basalt.copy()));
-        assertFalse(SharedOilSandRows.coveredByIndependent(rows, ore("tuff")));
-        assertFalse(SharedOilSandRows.coveredByIndependent(rows, new ItemStack(Items.IRON_ORE)));
+        assertTrue(coveredByIndependent(rows, basalt.copy()));
+        assertFalse(coveredByIndependent(rows, ore("tuff")));
+        assertFalse(coveredByIndependent(rows, new ItemStack(Items.IRON_ORE)));
     }
 
     @Test
@@ -35,20 +38,32 @@ class SharedOilSandRowsTest {
                 .withItemInputGuard(0, stack -> !"tuff".equals(BlockStateData.getProperty(stack, "stone")));
         var rows = List.of(row);
 
-        assertTrue(SharedOilSandRows.coveredByIndependent(rows, ore("deepslate")));
-        assertFalse(SharedOilSandRows.coveredByIndependent(rows, ore("tuff")));
-        assertFalse(SharedOilSandRows.coveredByIndependent(rows, new ItemStack(Items.IRON_ORE)));
+        assertTrue(coveredByIndependent(rows, ore("deepslate")));
+        assertFalse(coveredByIndependent(rows, ore("tuff")));
+        assertFalse(coveredByIndependent(rows, new ItemStack(Items.IRON_ORE)));
     }
 
     @Test
-    void unrestrictedInputCoversAllHostsButViewerRowsCoverNone() {
+    void unrestrictedInputCoversAllHostsButInactiveRowsCoverNone() {
         var row = row(new ItemStack(Items.IRON_ORE));
         var rows = List.of(row);
 
-        assertTrue(SharedOilSandRows.coveredByIndependent(rows, new ItemStack(Items.IRON_ORE)));
-        assertTrue(SharedOilSandRows.coveredByIndependent(rows, ore("basalt")));
+        assertTrue(coveredByIndependent(rows, new ItemStack(Items.IRON_ORE)));
+        assertTrue(coveredByIndependent(rows, ore("basalt")));
+        row.enabled = false;
+        assertFalse(coveredByIndependent(rows, ore("basalt")));
+        row.enabled = true;
         row.fakeRecipe = true;
-        assertFalse(SharedOilSandRows.coveredByIndependent(rows, ore("basalt")));
+        assertFalse(coveredByIndependent(rows, ore("basalt")));
+    }
+
+    @Test
+    void guardedChoiceIncludesNonRepresentativeItemsOnlyForTheMatchingHost() {
+        var group = row(new ItemStack(Items.GOLD_ORE))
+                .withItemChoices(0, new InputChoices<>(Set.of(Items.GOLD_ORE, Items.IRON_ORE), Set.of()))
+                .withItemInputGuard(0, stack -> "basalt".equals(BlockStateData.getProperty(stack, "stone")));
+        assertTrue(coveredByIndependent(List.of(group), ore("basalt")));
+        assertFalse(coveredByIndependent(List.of(group), ore("tuff")));
     }
 
     private static Recipe row(ItemStack input) {

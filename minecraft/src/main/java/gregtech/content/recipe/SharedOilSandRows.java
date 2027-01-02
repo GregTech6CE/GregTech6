@@ -2,6 +2,7 @@ package gregtech.content.recipe;
 
 import static gregtech.content.recipe.SharedOreCrushingRows.Candidate;
 import static gregtech.content.recipe.SharedOreCrushingRows.NativeKind;
+import static gregtech.content.recipe.SharedOreCrushingRows.coveredByIndependent;
 import static gregtech.content.recipe.SourceOilSandRules.*;
 
 import gregtech.api.material.GTMaterial;
@@ -55,11 +56,11 @@ public final class SharedOilSandRows {
     public static void rebuild() {
         if (!initialized) return;
         clear();
-        for (Candidate candidate : candidates()) {
-            for (Recipe row : definitions(candidate)) {
-                Recipe admitted = MAP.addRecipe(row);
-                if (admitted != null) OWNED.add(admitted);
-            }
+        var planned = new ArrayList<Recipe>();
+        for (Candidate candidate : candidates()) planned.addAll(definitions(candidate));
+        for (Recipe row : planned) {
+            Recipe admitted = MAP.addRecipe(row);
+            if (admitted != null) OWNED.add(admitted);
         }
     }
 
@@ -99,13 +100,9 @@ public final class SharedOilSandRows {
 
     private static List<Recipe> definitions(Candidate candidate) {
         ItemStack input = candidate.input();
-        if (candidate.kind() == NativeKind.HOST_ORE) {
-            return hostRows(input, MAP.admissionCandidates(input));
-        }
-        // Raw items, raw blocks and dense ores have no host variants.
-        for (Recipe row : MAP.recipesByInputItem.getOrDefault(input.getItem(), List.of())) {
-            if (!row.fakeRecipe) return List.of();
-        }
+        var independent = MAP.admissionCandidates(input);
+        if (candidate.kind() == NativeKind.HOST_ORE) return hostRows(input, independent);
+        if (coveredByIndependent(independent, input)) return List.of();
         long weight = candidate.kind() == NativeKind.RAW_BLOCK
                 ? WEIGHT_RAW_BLOCK
                 : candidate.kind() == NativeKind.DENSE ? WEIGHT_DENSE : WEIGHT_STANDARD;
@@ -128,14 +125,6 @@ public final class SharedOilSandRows {
             if (row != null) rows.add(row);
         }
         return rows;
-    }
-
-    static boolean coveredByIndependent(Collection<Recipe> rows, ItemStack ore) {
-        // The centrifuge has one item slot. Its predicate or guard can cover more than the displayed host.
-        for (Recipe row : rows) {
-            if (!row.fakeRecipe && row.matchesItemInput(0, ore)) return true;
-        }
-        return false;
     }
 
     static Recipe make(ItemStack input, Request request, Predicate<ItemStack> predicate) {

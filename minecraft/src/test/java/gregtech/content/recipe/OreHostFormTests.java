@@ -26,6 +26,7 @@ import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.testcompat.TestRecipeCompat;
 import java.util.Arrays;
@@ -94,7 +95,7 @@ public final class OreHostFormTests {
     }
 
     @GameTest(template = "test_empty", batch = "recipe_bootstrap")
-    public static void oilSandDefaultsOnlyYieldForCoveredHosts(GameTestHelper helper) {
+    public static void oreDefaultsOnlyYieldForCoveredHosts(GameTestHelper helper) {
         // OilSand has no ore block in the base catalog. Use a registered multi-host ore without changing the map.
         var stone = OreBlock.stackFor(Materials.Iron, OreHostStone.STONE);
         var custom = RecipeBuilder.of(16, 20)
@@ -102,14 +103,27 @@ public final class OreHostFormTests {
                 .itemOutputs(new ItemStack(Items.GRAVEL))
                 .build()
                 .withItemInputGuard(0, stack -> OreBlock.validHost(stack) == OreHostStone.BASALT);
-        var defaults = SharedOilSandRows.hostRows(stone, List.of(custom));
+        var independent = List.of(custom);
+        assertDefaultHosts(helper, "OilSand", SharedOilSandRows.hostRows(stone, independent));
+        var ore = new SharedOreCrushingRows.Candidate(Materials.Iron, stone, SharedOreCrushingRows.NativeKind.HOST_ORE);
+        for (var machine : SourceOreCrushingRules.Machine.values()) {
+            assertDefaultHosts(helper, machine.name(), SharedOreCrushingRows.definitions(ore, machine, independent));
+        }
+        helper.succeed();
+    }
+
+    private static void assertDefaultHosts(GameTestHelper helper, String family, List<Recipe> defaults) {
         for (var host : List.of(OreHostStone.STONE, OreHostStone.BASALT, OreHostStone.TUFF)) {
             var stack = OreBlock.stackFor(Materials.Iron, host);
             long matches = defaults.stream().filter(row -> row.matchesItemInput(0, stack)).count();
             helper.assertTrue(matches == (host == OreHostStone.BASALT ? 0 : 1),
-                    "unexpected default OilSand rows for " + host + ": " + matches);
+                    "unexpected default " + family + " rows for " + host + ": " + matches);
         }
-        helper.succeed();
+        for (var row : defaults) {
+            helper.assertTrue(OreBlock.validHost(row.itemInputs[0]) != OreHostStone.BASALT
+                            && row.viewerInputAlternatives(0).stream().noneMatch(stack -> OreBlock.validHost(stack) == OreHostStone.BASALT),
+                    family + " still displays the overridden basalt host: " + row.itemInputs[0]);
+        }
     }
 
     @GameTest(template = "test_empty", batch = "recipe_bootstrap")
