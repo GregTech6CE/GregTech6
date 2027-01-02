@@ -198,7 +198,7 @@ public final class RecipeProcessor {
         if (lookupCache.hit(map, now, stateVersion)) return null;
         long version = stateVersion;
         RecipeLookupCache.countLookup();
-        var match = RecipeLookup.find(owner, map, inventory, rules.program().get(), spec.searchOutputTanks());
+        var match = RecipeLookup.find(owner, map, inventory, rules.program().get(), spec.searchOutputTanks(), this);
         if (match == null) {
             // Only a static no-answer may be reused. A found row refused by cost, parallel or
             // output capacity returns null too, and a row that needs empty outputs is skipped
@@ -209,11 +209,15 @@ public final class RecipeProcessor {
                     map, now, version, stable && !outputRefusal && RecipeLookup.staticAnswerFinal(map), recheckSeed());
             return null;
         }
-        if (!exclusivePairOrPlain(match.recipe())) return null;
-        var fluids = match.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
-        int parallel = computeParallel(match.recipe(), fluids);
-        var cost = cost(match.recipe().energyPerTick, match.recipe().durationTicks, parallel);
-        return new Evaluation(match.recipe(), match.outputTanks(), parallel, cost);
+        return match;
+    }
+
+    @Nullable
+    Evaluation evaluate(Recipe recipe, boolean outputTanks, java.util.List<FluidAmount> fluids) {
+        if (!exclusivePairOrPlain(recipe)) return null;
+        int parallel = computeParallel(recipe, fluids);
+        return new Evaluation(
+                recipe, outputTanks, parallel, cost(recipe.energyPerTick, recipe.durationTicks, parallel));
     }
 
     @Nullable

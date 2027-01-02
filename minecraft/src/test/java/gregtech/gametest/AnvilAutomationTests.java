@@ -22,6 +22,7 @@ import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.cover.MaterialCoverRules;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.data.GregTechTags;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
@@ -34,9 +35,11 @@ import gregtech.bridge.stack.StackData;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.testcompat.TestGameCompat;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,6 +48,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -711,6 +715,104 @@ public final class AnvilAutomationTests {
                         && anvil2.workpiece(1).getCount() == 2
                         && hopper.getStackInSlot(0).isEmpty(),
                 "exact-2 hopper completes second 1 + 1 batch cleanly");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void anvilUsesResolvedPriorityWithinHammerBudget(GameTestHelper helper) {
+        var anvil = placeAnvil(helper, helper.absolutePos(new BlockPos(2, 2, 2)), Direction.NORTH);
+        var map = MachineRecipeMaps.Anvil;
+        var cheap = anvilRow(Items.ENDER_EYE, 625, 0);
+        // Neither registered output is the actual high-priority product, regardless of bucket order.
+        var resolved = anvilRow(Items.NAUTILUS_SHELL, 1250, 10).withCatalystInputs(0);
+        var preferred = anvilRow(Items.GHAST_TEAR, 1250, 10)
+                .withCatalystInputs(0)
+                .withRuntimeResolver(items -> resolved);
+        var rows = List.of(cheap, preferred);
+        try {
+            for (var row : rows) helper.assertTrue(map.addRecipe(row) != null, "anvil fixture row rejected");
+            GTItemHandlers.insertItem(
+                    BlockCapabilities.itemHandler(anvil, Direction.WEST),
+                    new ItemStack(Items.POPPED_CHORUS_FRUIT, 2),
+                    false);
+            GTItemHandlers.insertItem(
+                    BlockCapabilities.itemHandler(anvil, Direction.EAST), new ItemStack(Items.HEART_OF_THE_SEA), false);
+            var input = List.of(anvil.workpiece(0), anvil.workpiece(1));
+            var chosen = map.findRecipe(input, List.of(), false, 2, 0);
+            helper.assertTrue(
+                    chosen != null && chosen.getOutput(0).is(Items.NAUTILUS_SHELL),
+                    "map selects the resolved high-priority row");
+            var top = AnvilRules.Surface.TOP;
+            helper.assertTrue(
+                    anvil.requiredPoweredHammerWear(top) == 20_000
+                            && anvil.usePoweredHammer(top, 20_000, 2) == 20_000
+                            && anvil.outputSlot(0).is(Items.NAUTILUS_SHELL)
+                            && anvil.workpiece(0).getCount() == 1
+                            && anvil.workpiece(1).is(Items.HEART_OF_THE_SEA),
+                    "demand and strike agree on the resolved product and retain the mirrored catalyst");
+            helper.assertTrue(
+                    anvil.usePoweredHammer(top, 10_000, 2) == 10_000
+                            && anvil.outputSlot(1).is(Items.ENDER_EYE)
+                            && anvil.workpiece(0).isEmpty()
+                            && anvil.workpiece(1).isEmpty(),
+                    "limited wear budget allows the cheaper row to consume both workpieces");
+        } finally {
+            map.removeAll(rows);
+        }
+        helper.succeed();
+    }
+
+    private static Recipe anvilRow(Item output, int ticks, int priority) {
+        return new Recipe(
+                        new ItemStack[] {new ItemStack(Items.HEART_OF_THE_SEA), new ItemStack(Items.POPPED_CHORUS_FRUIT)},
+                        new ItemStack[] {new ItemStack(output)},
+                        null,
+                        null,
+                        null,
+                        ticks,
+                        64,
+                        0)
+                .withPriority(priority);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void anvilRequiresExactInputsOnDistinctSides(GameTestHelper helper) {
+        var anvil = placeAnvil(helper, helper.absolutePos(new BlockPos(2, 2, 2)), Direction.NORTH);
+        var map = MachineRecipeMaps.Anvil;
+        var plain = new ItemStack(Items.POPPED_CHORUS_FRUIT);
+        var marked = plain.copy();
+        StackData.putInt(marked, "marked", 1);
+        var row = new Recipe(
+                new ItemStack[] {plain.copy(), plain.copy()},
+                new ItemStack[] {new ItemStack(Items.NAUTILUS_SHELL)},
+                null,
+                null,
+                null,
+                20,
+                64,
+                0);
+        row.exactItemInputs = true;
+        try {
+            helper.assertTrue(map.addRecipe(row) != null, "exact workpiece fixture rejected");
+            GTItemHandlers.insertItem(
+                    BlockCapabilities.itemHandler(anvil, Direction.WEST), plain.copyWithCount(2), false);
+            GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil, Direction.EAST), marked, false);
+            var input = List.of(anvil.workpiece(0), anvil.workpiece(1));
+            var chosen = map.findRecipe(input, List.of(), false, 2, 0);
+            helper.assertTrue(
+                    chosen != null && chosen.getOutput(0).is(Items.NAUTILUS_SHELL),
+                    "pooled matching can reserve both plain items from the same stack");
+            var top = AnvilRules.Surface.TOP;
+            helper.assertTrue(
+                    anvil.requiredPoweredHammerWear(top) == 0
+                            && anvil.usePoweredHammer(top, 10_000, 2) == 0
+                            && anvil.workpiece(0).getCount() == 2
+                            && StackData.getInt(anvil.workpiece(1), "marked", 0) == 1
+                            && anvil.outputSlot(0).isEmpty(),
+                    "the anvil cannot substitute a marked workpiece for a separate exact input");
+        } finally {
+            map.removeAll(List.of(row));
+        }
         helper.succeed();
     }
 

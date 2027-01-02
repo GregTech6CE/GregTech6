@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.fluid.FluidAmount;
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -229,7 +230,12 @@ public class RecipeMap {
                 || winner.itemInputs.length != row.itemInputs.length
                 || !Arrays.equals(winner.fluidInputs, row.fluidInputs)) return false;
         // Keeping a catalyst changes consumption, not which row the first operation selects.
-        if (row.itemInputs.length == 0) return true;
+        if (row.itemInputs.length == 0) {
+            // Different exhausts can make the lower-ranked charge the only one that fits.
+            return !directFuelConverter
+                    || (RecipeInputs.singleFluidCost(winner) > 0
+                            && Arrays.equals(winner.fluidOutputs, row.fluidOutputs));
+        }
         return ItemStack.matches(winner.itemInputs[0], row.itemInputs[0])
                 && (!winner.exactItemInputs || row.exactItemInputs)
                 && (!winner.requiresEmptyContainerInputs || row.requiresEmptyContainerInputs)
@@ -843,26 +849,51 @@ public class RecipeMap {
         }
         var inputFluids = new ArrayList<FluidAmount>();
         for (var fluid : fluids) inputFluids.add(fluid == null ? FluidAmount.EMPTY : fluid);
-        var matcher = new RecipeInputs.Matcher(inputItems, inputFluids);
         boolean emptyOutputs = !needsOutputs || allOutputSlotsEmpty(items, inputSlotCount, outputSlotCount);
-        Recipe best = findStaticRecipe(inputItems, inputFluids, matcher, emptyOutputs, row -> true);
-        if (best != null) return best;
-        // GT6's subclass overrides run only when the table had no answer, exactly like GT6's
-        // `if (rRecipe != null) return rRecipe;` guards at the top of those findRecipe() bodies.
-        if (dynamicRecipes != null || addonDynamicRecipes.length != 0) {
-            Recipe dynamic = firstMatchingDynamicRecipe(matcher, inputItems, inputFluids, emptyOutputs);
-            if (dynamic != null) return dynamic;
+        return planRecipe(inputItems, inputFluids, emptyOutputs, level, machine, special, Function.identity());
+    }
+
+    /** Input-only device lookup, including built-in and addon providers after the static stages. */
+    @javax.annotation.Nullable
+    public <T> T planRecipe(List<ItemStack> items, List<FluidAmount> fluids, Function<Recipe, T> plan) {
+        return planRecipe(items, fluids, true, null, null, ItemStack.EMPTY, plan);
+    }
+
+    /** Inputs exclude output slots. The owner supplies their availability and its device constraints. */
+    @javax.annotation.Nullable
+    public <T> T planRecipe(
+            List<ItemStack> items,
+            List<FluidAmount> fluids,
+            boolean emptyOutputs,
+            net.minecraft.world.level.Level level,
+            net.minecraft.world.level.block.entity.BlockEntity machine,
+            ItemStack special,
+            Function<Recipe, T> plan) {
+        var matcher = new RecipeInputs.Matcher(items, fluids);
+        T result = planStaticRecipe(items, fluids, matcher, emptyOutputs, plan);
+        if (result != null) return result;
+        if (dynamicRecipes != null) {
+            Recipe row = dynamicRecipes.find(items, fluids);
+            if (usableRecipe(row, matcher, emptyOutputs)) {
+                result = plan.apply(row);
+                if (result != null) return result;
+            }
+        }
+        for (var provider : addonDynamicRecipes) {
+            // This provider holds multiple published templates, not one computed answer.
+            if (provider instanceof MaterialUnitRecipeIndex index) {
+                result = planMaterials(index, items, fluids, matcher, emptyOutputs, plan);
+                if (result != null) return result;
+                continue;
+            }
+            Recipe row = provider.find(items, fluids);
+            if (!usableRecipe(row, matcher, emptyOutputs)) continue;
+            result = plan.apply(row);
+            if (result != null) return result;
         }
         if (contextRecipes != null && level != null) {
-            Recipe dynamic = contextRecipes.find(level, machine, special, inputItems, inputFluids);
-            if (dynamic != null
-                    && dynamic.enabled
-                    && !dynamic.fakeRecipe
-                    && supportsFluidPresence(dynamic)
-                    && (!needsOutputs
-                            || !dynamic.needsEmptyOutput
-                            || allOutputSlotsEmpty(items, inputSlotCount, outputSlotCount))
-                    && matcher.matches(dynamic, 1)) return dynamic;
+            Recipe row = contextRecipes.find(level, machine, special, items, fluids);
+            if (usableRecipe(row, matcher, emptyOutputs)) return plan.apply(row);
         }
         return null;
     }
@@ -870,65 +901,78 @@ public class RecipeMap {
     /** Selects a registered row for a device that checks its own power and output limits. */
     @javax.annotation.Nullable
     public Recipe findStaticRecipe(List<ItemStack> items, List<FluidAmount> fluids, Predicate<Recipe> canRun) {
-        return findStaticRecipe(items, fluids, new RecipeInputs.Matcher(items, fluids), true, canRun);
+        return planStaticRecipe(items, fluids, row -> canRun.test(row) ? row : null);
+    }
+
+    /**
+     * Return the first feasible plan, without executing it. A device returns null to skip a matched
+     * row, e.g. when its exhaust does not fit. Never cache the plan with the candidate identities.
+     */
+    @javax.annotation.Nullable
+    public <T> T planStaticRecipe(List<ItemStack> items, List<FluidAmount> fluids, Function<Recipe, T> plan) {
+        return planStaticRecipe(items, fluids, new RecipeInputs.Matcher(items, fluids), true, plan);
     }
 
     @javax.annotation.Nullable
-    private Recipe findStaticRecipe(
+    private <T> T planStaticRecipe(
             List<ItemStack> items,
             List<FluidAmount> fluids,
             RecipeInputs.Matcher matcher,
             boolean emptyOutputs,
-            Predicate<Recipe> canRun) {
+            Function<Recipe, T> plan) {
         var candidates = lookupTable.candidates(items, fluids);
-        Recipe exact = bestStaticMatch(candidates.exact(), matcher, items, emptyOutputs, canRun);
-        if (exact != null) return exact;
-        return bestStaticMatch(candidates.alternatives(), matcher, items, emptyOutputs, canRun);
+        T exact = bestStaticMatch(candidates.exact(), matcher, items, emptyOutputs, plan);
+        return exact != null ? exact : bestStaticMatch(candidates.alternatives(), matcher, items, emptyOutputs, plan);
     }
 
-    /**
-     * The row a machine should use from one lookup stage: highest explicit priority first, then the
-     * earliest publication. Only rows the machine can actually run are considered, so a disabled,
-     * fake, presence-incompatible or non-matching row never shadows a usable variant.
-     */
     @javax.annotation.Nullable
-    private Recipe bestStaticMatch(
+    private <T> T bestStaticMatch(
             List<Recipe> stage,
             RecipeInputs.Matcher matcher,
             List<ItemStack> inputs,
             boolean emptyOutputs,
-            Predicate<Recipe> canRun) {
-        if (stage.isEmpty()) return null;
-        // Explicit priority first; equal priorities keep the row published first. The matcher then
-        // runs in that order and the first usable row answers, so ordinary content (one priority
-        // everywhere) does not pay for the rest of a shared mold/tool bucket.
-        List<Recipe> ordered = stage;
-        if (stage.size() > 1 && !isSelectionOrdered(stage)) {
-            ordered = new java.util.ArrayList<>(stage);
-            ordered.sort(RecipeMap::compareSelectionOrder);
-        }
-        for (Recipe candidate : ordered) {
+            Function<Recipe, T> plan) {
+        for (Recipe candidate : stage) {
             if (!usableRecipe(candidate, matcher, emptyOutputs)) continue;
             Recipe row = candidate.hasRuntimeResolver() ? candidate.resolveRuntime(inputs) : candidate;
             if (row != candidate && !usableRecipe(row, matcher, emptyOutputs)) continue;
-            if (canRun.test(row)) return row;
+            T result = plan.apply(row);
+            if (result != null) return result;
         }
         return null;
     }
 
-    /**
-     * Whether the candidate stage already follows {@link #compareSelectionOrder}. The lookup index
-     * keeps rows in snapshot order, which is not guaranteed to be publication order, so the order
-     * is verified here instead of assuming uniform priorities arrive in registration order.
-     */
-    private static boolean isSelectionOrdered(List<Recipe> stage) {
-        Recipe previous = stage.get(0);
-        for (int i = 1; i < stage.size(); i++) {
-            Recipe candidate = stage.get(i);
-            if (compareSelectionOrder(previous, candidate) > 0) return false;
-            previous = candidate;
+    /** A batch has no publication order of its own. Rank its template before resolving any slots. */
+    <T> T planMaterials(
+            MaterialUnitRecipeIndex index,
+            List<ItemStack> items,
+            List<FluidAmount> fluids,
+            RecipeInputs.Matcher matcher,
+            boolean emptyOutputs,
+            Function<Recipe, T> plan) {
+        index.refresh();
+        for (var candidate : lookupTable.candidates(items, fluids).materials(index, items)) {
+            Recipe row = index.resolve(candidate, items);
+            if (!usableRecipe(row, matcher, emptyOutputs)) continue;
+            T result = plan.apply(row);
+            if (result != null) return result;
         }
-        return true;
+        return null;
+    }
+
+    static List<Recipe> selectionOrder(List<Recipe> stage) {
+        return selectionOrder(stage, Function.identity());
+    }
+
+    static <T> List<T> selectionOrder(List<T> stage, Function<T, Recipe> template) {
+        for (int i = 1; i < stage.size(); i++) {
+            if (compareSelectionOrder(template.apply(stage.get(i - 1)), template.apply(stage.get(i))) > 0) {
+                var ordered = new ArrayList<>(stage);
+                ordered.sort(Comparator.comparing(template, RecipeMap::compareSelectionOrder));
+                return ordered;
+            }
+        }
+        return stage;
     }
 
     private static int compareSelectionOrder(Recipe a, Recipe b) {
@@ -937,29 +981,6 @@ public class RecipeMap {
         long first = a.registrationOrder < 0 ? Long.MAX_VALUE : a.registrationOrder;
         long second = b.registrationOrder < 0 ? Long.MAX_VALUE : b.registrationOrder;
         return Long.compare(first, second);
-    }
-
-    /**
-     * The built-in handler, then addon providers in priority order. A provider whose row cannot be
-     * used does not consume the query: the next provider is still asked, so one provider's partial
-     * match cannot hide another's real one. This is the same row set {@link #dynamicEnumeration}
-     * must expose.
-     */
-    @javax.annotation.Nullable
-    private Recipe firstMatchingDynamicRecipe(
-            RecipeInputs.Matcher matcher,
-            List<ItemStack> inputItems,
-            List<FluidAmount> inputFluids,
-            boolean emptyOutputs) {
-        if (dynamicRecipes != null) {
-            Recipe recipe = dynamicRecipes.find(inputItems, inputFluids);
-            if (usableRecipe(recipe, matcher, emptyOutputs)) return recipe;
-        }
-        for (int i = 0; i < addonDynamicRecipes.length; i++) {
-            Recipe recipe = addonDynamicRecipes[i].find(inputItems, inputFluids);
-            if (usableRecipe(recipe, matcher, emptyOutputs)) return recipe;
-        }
-        return null;
     }
 
     private boolean usableRecipe(Recipe recipe, RecipeInputs.Matcher matcher, boolean emptyOutputs) {

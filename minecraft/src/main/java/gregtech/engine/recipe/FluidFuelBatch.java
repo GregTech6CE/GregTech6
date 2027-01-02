@@ -25,12 +25,12 @@ public final class FluidFuelBatch {
             int[] capacities,
             long needed,
             int efficiency) {
-        if (!recipe.enabled
+        int cost = RecipeInputs.singleFluidCost(recipe);
+        if (cost <= 0
+                || !recipe.enabled
                 || recipe.fakeRecipe
                 || recipe.energyPerTick >= 0
-                || recipe.itemInputs.length != 0
                 || recipe.itemOutputs.length != 0
-                || recipe.fluidInputs.length != 1
                 || recipe.fluidOutputs.length > outputs.size()
                 || capacities.length != outputs.size()
                 || needed <= 0
@@ -46,24 +46,20 @@ public final class FluidFuelBatch {
             target = Math.min(target, (int) (Math.max(0L, capacities[i] - output.amount()) / exhaust.amount()));
         }
         target = (int) Math.min(target, Long.MAX_VALUE / energy);
-        int lo = 0, hi = target;
-        while (lo < hi) {
-            int mid = (int) (lo + ((long) hi - lo + 1) / 2);
-            if (RecipeInputs.consume(recipe, List.of(), List.of(input), mid) != null) lo = mid;
-            else hi = mid - 1;
-        }
-        if (lo == 0) return null;
-        var remaining = RecipeInputs.consume(recipe, List.of(), List.of(input), lo);
+        int charges = Math.min(target, input.amountInt() / cost);
+        if (charges == 0) return null;
+        var remaining = RecipeInputs.consume(recipe, List.of(), List.of(input), charges);
+        if (remaining == null) return null;
         var products = new java.util.ArrayList<FluidAmount>();
         for (int i = 0; i < outputs.size(); i++) {
             var product = outputs.get(i);
             if (i < recipe.fluidOutputs.length && !recipe.fluidOutputs[i].isEmpty()) {
                 var exhaust = recipe.fluidOutputs[i];
-                long added = exhaust.amount() * lo;
+                long added = exhaust.amount() * charges;
                 product = product.isEmpty() ? exhaust.withAmount(added) : product.plus(added);
             }
             products.add(product);
         }
-        return new MultiPlan(remaining.fluids().get(0), List.copyOf(products), energy * lo, lo);
+        return new MultiPlan(remaining.fluids().get(0), List.copyOf(products), energy * charges, charges);
     }
 }

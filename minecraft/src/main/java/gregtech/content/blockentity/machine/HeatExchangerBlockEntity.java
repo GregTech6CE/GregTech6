@@ -12,7 +12,6 @@ import gregtech.engine.fluid.*;
 import gregtech.engine.machine.EnergyBuffer;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.HeatExchangerRules;
-import gregtech.engine.recipe.Recipe;
 import gregtech.engine.tool.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -31,7 +30,6 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
     private final EnergyBuffer heat = new EnergyBuffer(context);
     private long history;
     private boolean active;
-    private Recipe lastRecipe;
 
     public HeatExchangerBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.HEAT_EXCHANGER.get(), pos, state, StateFormat.FLAT);
@@ -99,9 +97,8 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
         if (heat.stored() < settings.bufferTarget()) {
             active = false;
             if (cold.getAmount() < settings.outputBackpressure()) {
-                var result = HotFluidFuelCycle.charge(settings, hot, cold, heat.stored(), history, lastRecipe);
+                var result = HotFluidFuelCycle.charge(settings, hot, cold, heat.stored(), history);
                 heat.restore(result.heat());
-                lastRecipe = result.recipe();
                 active = result.active();
             }
         }
@@ -202,7 +199,6 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
         super.readMachine(tag, lookup);
         tanks.loadPair(tag, "gt.hot", "gt.cold", lookup);
         heat.load(tag, "gt.energy");
-        lastRecipe = null;
         history = tag.getLong("gt.active.data");
         active = tag.getBoolean("gt.active");
     }

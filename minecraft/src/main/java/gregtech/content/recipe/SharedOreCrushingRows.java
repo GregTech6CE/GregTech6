@@ -135,11 +135,9 @@ public final class SharedOreCrushingRows {
         var inputs = candidates();
         for (RecipeMap map : List.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer)) {
             Machine machine = map == MachineRecipeMaps.Crusher ? Machine.CRUSHER : Machine.HAMMER;
-            // Finish querying the independent rows before any insertion invalidates the admission index.
+            // Keep the independent rows and their index stable until every host has been checked.
             var planned = new ArrayList<Recipe>();
-            for (Candidate candidate : inputs) {
-                planned.addAll(definitions(candidate, machine, map.admissionCandidates(candidate.input())));
-            }
+            for (Candidate candidate : inputs) planned.addAll(definitions(candidate, machine, map));
             for (Recipe row : planned) {
                 Recipe admitted = map.addRecipe(row);
                 if (admitted != null) remember(map, admitted);
@@ -147,12 +145,9 @@ public final class SharedOreCrushingRows {
         }
     }
 
-    /** The crusher, hammer and OilSand centrifuge each have one item input. */
-    static boolean coveredByIndependent(Collection<Recipe> rows, ItemStack input) {
-        for (Recipe row : rows) {
-            if (row.enabled && !row.fakeRecipe && row.matchesItemInput(0, input)) return true;
-        }
-        return false;
+    /** A larger batch or a wet process cannot replace the default single dry ore. */
+    static boolean coveredByIndependent(RecipeMap map, ItemStack input) {
+        return map.findStaticRecipe(List.of(input), List.of(), row -> true) != null;
     }
 
     private static Collection<Candidate> candidates() {
@@ -211,9 +206,8 @@ public final class SharedOreCrushingRows {
         return m != null && m.isValid() && !m.has(MaterialProperty.ANTIMATTER) && MaterialInfoRegistry.hasOreInput(m);
     }
 
-    static List<Recipe> definitions(Candidate candidate, Machine machine, Collection<Recipe> independent) {
-        if (candidate.kind() != NativeKind.HOST_ORE && coveredByIndependent(independent, candidate.input()))
-            return List.of();
+    static List<Recipe> definitions(Candidate candidate, Machine machine, RecipeMap map) {
+        if (candidate.kind() != NativeKind.HOST_ORE && coveredByIndependent(map, candidate.input())) return List.of();
         GTMaterial m = candidate.material().resolve();
         if (!m.isValid() || m.has(MaterialProperty.ANTIMATTER)) return List.of();
         GTMaterial target = m.getTargetCrushingMaterial().resolve();
@@ -226,14 +220,15 @@ public final class SharedOreCrushingRows {
 
         if (candidate.kind() == NativeKind.HOST_ORE) {
             OreBlock block = (OreBlock) ((BlockItem) candidate.input().getItem()).getBlock();
+            // All hosts share the item and tags; a host role excludes material substitution.
+            boolean contested = !map.admissionCandidates(candidate.input()).isEmpty();
             var hostsByProfile = new LinkedHashMap<String, List<OreHostStone>>();
             var profilesByPrefix = new LinkedHashMap<String, OreHostFacts.HostProfile>();
             for (OreHostStone host : OreHostStone.values()) {
                 OreHostFacts.HostProfile profile = OreHostFacts.hostProfile(host.id());
                 if (profile == null) continue;
-                if (!independent.isEmpty()
-                        && coveredByIndependent(
-                                independent, OreBlock.withStone(candidate.input(), block.stateFor(host)))) continue;
+                if (contested && coveredByIndependent(map, OreBlock.withStone(candidate.input(), block.stateFor(host))))
+                    continue;
                 hostsByProfile
                         .computeIfAbsent(profile.sourcePrefix(), ignored -> new ArrayList<>())
                         .add(host);

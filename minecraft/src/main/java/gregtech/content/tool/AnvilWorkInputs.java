@@ -15,7 +15,11 @@ public final class AnvilWorkInputs {
     }
 
     public static ItemStack[] consume(ItemStack[] work, Recipe recipe) {
-        return consume(work, recipe.itemInputs, recipe::matchesItemInput, recipe::isCatalystInput);
+        return consume(
+                work,
+                recipe.itemInputs,
+                (input, stack) -> RecipeInputs.acceptsItem(recipe, input, stack),
+                recipe::isCatalystInput);
     }
 
     private static ItemStack[] consume(

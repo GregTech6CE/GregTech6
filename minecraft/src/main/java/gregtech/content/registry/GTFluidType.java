@@ -13,7 +13,7 @@ import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.material.MaterialStackItemHelper;
-import java.math.BigInteger;
+import gregtech.engine.recipe.RecipeInputs;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -81,17 +81,20 @@ public final class GTFluidType {
                 new Traits(phase, flags, castable, FluidHazards.isAcid(fluid), FluidHazards.isMagic(fluid), industrial);
         var facts = new Facts(useRegistryId ? id.toString() : registry, formula, amount, advanced, physical, traits);
         var fuels = new ArrayList<Fuel>();
-        if (!industrial)
+        if (!industrial) {
+            // Unbound icons describe a complete charge. A tank or recipe icon has a real quantity.
+            var input = stack.withAmount(amount > 0 ? amount : Integer.MAX_VALUE);
             for (var map : FuelRecipeMaps.FUEL_MAP_LIST) {
-                var recipes = map.recipesForFluid(stack);
-                BigInteger maximum = BigInteger.ZERO;
-                for (var recipe : recipes) {
-                    if (!recipe.enabled || recipe.fluidInputs.length == 0 || recipe.fluidInputs[0] == null) continue;
-                    maximum = maximum.max(OriginalFluidDisplayRules.fuelPower(
-                            recipe.energyPerTick, recipe.durationTicks, recipe.fluidInputs[0].amountInt()));
-                }
-                if (maximum.signum() > 0) fuels.add(new Fuel(map.internalName, maximum));
+                var recipe = map.findStaticRecipe(
+                        List.of(),
+                        List.of(input),
+                        row -> RecipeInputs.singleFluidCost(row) > 0 && row.energyPerTick < 0);
+                if (recipe == null) continue;
+                var power = OriginalFluidDisplayRules.fuelPower(
+                        recipe.energyPerTick, recipe.durationTicks, RecipeInputs.singleFluidCost(recipe));
+                if (power.signum() > 0) fuels.add(new Fuel(map.internalName, power));
             }
+        }
         var result = new ArrayList<Component>();
         for (var line : OriginalFluidDisplayRules.describe(facts, fuels)) {
             var rendered = Component.empty();

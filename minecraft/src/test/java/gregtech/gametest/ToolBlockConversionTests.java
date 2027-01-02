@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.ToolBlockConversionEvents;
 import gregtech.content.data.generated.GT6Materials;
@@ -9,6 +10,7 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -20,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -40,6 +43,35 @@ public final class ToolBlockConversionTests {
     private static final String BATCH = "tool_block_conversion";
 
     private ToolBlockConversionTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void hammerSelectsForOneDropPerConversion(GameTestHelper helper) {
+        var hammer = GTToolItem.create(GTToolType.HARD_HAMMER, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
+        var map = MachineRecipeMaps.Hammer;
+        var drops = new ItemStack(Items.HEART_OF_THE_SEA, 2);
+        var pair = new Recipe(new ItemStack[] {drops.copy()}, new ItemStack[] {new ItemStack(Items.NAUTILUS_SHELL)},
+                null, null, null, 10, 16, 0).withPriority(10);
+        var single = new Recipe(new ItemStack[] {drops.copyWithCount(1)}, new ItemStack[] {new ItemStack(Items.POPPED_CHORUS_FRUIT)},
+                null, null, null, 10, 16, 0);
+        try {
+            helper.assertTrue(map.addRecipe(pair) == pair, "two-item hammer row must register");
+            var state = Blocks.CHEST.defaultBlockState();
+            var unchanged = ToolBlockConversionEvents.convert(helper.getLevel(), state, List.of(drops), hammer);
+            helper.assertTrue(!unchanged.converted() && unchanged.conversions() == 0
+                            && ItemStack.matches(unchanged.drops().get(0), drops),
+                    "a batch-only recipe cannot run on an individual drop");
+            helper.assertTrue(map.addRecipe(single) == single
+                            && map.findRecipe(List.of(drops), List.of(), false, 1, 1) == pair,
+                    "the same pair must still select the dedicated machine recipe");
+            var converted = ToolBlockConversionEvents.convert(helper.getLevel(), state, List.of(drops), hammer);
+            helper.assertTrue(converted.conversions() == 2 && converted.drops().size() == 2
+                            && converted.drops().stream().allMatch(stack -> stack.is(Items.POPPED_CHORUS_FRUIT) && stack.getCount() == 1),
+                    "two drops must pay for and receive two single conversions: " + converted);
+        } finally {
+            map.removeAll(List.of(pair, single));
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void universalSpadeLeavesOrdinaryBlocksAlone(GameTestHelper helper) {

@@ -20,8 +20,8 @@ import org.slf4j.Logger;
  * input per row loses nothing; pure-fluid rows use a required fluid instead because
  * {@code possibleInputs} requires every non-empty required fluid to be present. The alias stage
  * uses the complete match-key set of one required item input; rows that cannot be keyed stay in an
- * ordered fallback. Candidates are merged back into snapshot order because the first matching row
- * wins.
+ * ordered fallback. The merge deduplicates by snapshot identity. Only {@link RecipeMap} orders
+ * the resulting stages for selection.
  *
  * <p>One immutable {@link IndexState} is published through a volatile field and dropped by
  * {@link #invalidate()}; readers never mix a snapshot with another generation's buckets. The key
@@ -42,13 +42,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return grouped;
     }
 
-    private final Deque<Candidates> recent = new ArrayDeque<>();
-
     static final class Candidates {
         final List<ItemStack> items;
         final List<FluidAmount> fluids;
-        private final List<Recipe> exact;
+        private List<Recipe> exact;
         private List<Recipe> alternatives;
+        private List<MaterialUnitRecipeIndex.Candidate> materials;
+        private List<List<MaterialUnitRecipe>> materialBuckets;
         private Supplier<List<Recipe>> alternativeBuilder;
 
         Candidates(
@@ -62,21 +62,42 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             this.alternativeBuilder = alternativeBuilder;
         }
 
-        List<Recipe> exact() {
-            return exact;
+        // Integrated servers share these candidates with the client. Publish a replacement
+        // list when priorities change, never sort a list another reader may be matching.
+        synchronized List<Recipe> exact() {
+            return exact = RecipeMap.selectionOrder(exact);
         }
 
-        List<Recipe> alternatives() {
+        synchronized List<Recipe> alternatives() {
             if (alternatives == null) {
                 alternatives = alternativeBuilder.get();
                 alternativeBuilder = null;
             }
-            return alternatives;
+            return alternatives = RecipeMap.selectionOrder(alternatives);
+        }
+
+        // Material aliases can depend on the live stack. Reuse the slot merge only while
+        // each slot still points at the same bucket, never infer eligibility from the cache key.
+        synchronized List<MaterialUnitRecipeIndex.Candidate> materials(
+                MaterialUnitRecipeIndex index, List<ItemStack> inputs) {
+            if (materialBuckets == null) materialBuckets = new ArrayList<>(Collections.nCopies(inputs.size(), null));
+            for (int slot = 0; slot < inputs.size(); slot++) {
+                var bucket = index.candidates(inputs.get(slot));
+                if (materialBuckets.set(slot, bucket) != bucket) materials = null;
+            }
+            if (materials == null) {
+                materials = new ArrayList<>();
+                for (int slot = 0; slot < materialBuckets.size(); slot++)
+                    for (var rule : materialBuckets.get(slot))
+                        materials.add(new MaterialUnitRecipeIndex.Candidate(rule, slot));
+            }
+            return materials = RecipeMap.selectionOrder(materials, candidate -> candidate.rule().template);
         }
     }
 
     /** One published generation: the row snapshot and every bucket built against that snapshot. */
     private static final class IndexState {
+        final Deque<Candidates> recent = new ArrayDeque<>();
         final Recipe[] snapshot;
         final long composition;
         /** Any row whose lookup answer depends on a live item guard or predicate. */
@@ -161,7 +182,6 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     void invalidate() {
         revision.incrementAndGet();
         state = null;
-        recent.clear();
     }
 
     /** Builds the index now, ignoring any cached generation; call only at a stable registration point. */
@@ -271,7 +291,6 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             return current;
         IndexState built = build();
         state = built;
-        recent.clear();
         return built;
     }
 
@@ -318,7 +337,8 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
 
     /** Whether any row evaluates a live item guard or predicate; such maps never reuse a negative. */
     private static boolean livePredicates(Recipe[] snapshot) {
-        for (Recipe row : snapshot) if (row.hasItemInputGuards() || row.hasSameItemInputPredicates()) return true;
+        for (Recipe row : snapshot)
+            if (row.hasRuntimeResolver() || row.hasItemInputGuards() || row.hasSameItemInputPredicates()) return true;
         return false;
     }
 
@@ -584,7 +604,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     /** Cache candidate identities, never the match result: counts, enabled flags and outputs stay live. */
     Candidates candidates(List<ItemStack> items, List<FluidAmount> fluids) {
         IndexState current = state();
-        for (var cached : recent) if (sameInputs(cached, items, fluids)) return cached;
+        var recent = current.recent;
+        synchronized (recent) {
+            for (var cached : recent) if (sameInputs(cached, items, fluids)) return cached;
+        }
 
         List<Recipe> exact = exactList(current, items, fluids);
         var itemKey = items.stream()
@@ -600,9 +623,11 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         var originalItems = items.stream().map(ItemStack::copy).toList();
         var originalFluids = List.copyOf(fluids);
         Supplier<List<Recipe>> alternativeBuilder = () -> alternativeList(ordered, originalItems, originalFluids);
-        var result = new Candidates(itemKey, fluidKey, List.copyOf(exact), alternativeBuilder);
-        if (recent.size() == 16) recent.removeLast();
-        recent.addFirst(result);
+        var result = new Candidates(itemKey, fluidKey, exact, alternativeBuilder);
+        synchronized (recent) {
+            if (recent.size() == 16) recent.removeLast();
+            recent.addFirst(result);
+        }
         return result;
     }
 

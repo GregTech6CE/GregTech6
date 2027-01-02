@@ -4,6 +4,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.UsbDataCable;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.recipe.GTMaterialDataRecipes;
+import gregtech.engine.machine.RecipeProcessor.Evaluation;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.nbt.CompoundTag;
@@ -17,9 +18,6 @@ import org.jetbrains.annotations.Nullable;
 public final class RecipeLookup {
     private RecipeLookup() {}
 
-    /** A match and the fluid side it was found on; output-tank matches drain output tanks. */
-    public record Match(Recipe recipe, boolean outputTanks) {}
-
     /**
      * Whether a null {@link #find} answer is final while the inputs and the map's lookup revision
      * stay unchanged. Dynamic, contextual, USB-reading and live-predicate maps are never final.
@@ -31,44 +29,39 @@ public final class RecipeLookup {
     }
 
     @Nullable
-    public static Match find(
+    static Evaluation find(
             BlockEntity owner,
             RecipeMap map,
             MachineInventory inventory,
             ItemStack autocraftingProgram,
-            boolean searchOutputTanks) {
-        if (map == null || inventory == null) return null;
-        var items = inventory.matchingSlots();
-        int inputSlots = map.itemInputSlots + map.potionInputSlots;
-        Recipe direct = map.findRecipe(
-                items,
-                inventory.inputFluids(),
-                map.requiresOutputs,
-                inputSlots,
-                map.itemOutputSlots,
-                owner.getLevel(),
-                owner,
-                autocraftingProgram);
-        // Items stay on the input slots. Only the fluid list changes for the second search.
-        if (direct == null && searchOutputTanks && inventory.tanksOutput().length > 0) {
-            Recipe fromOutput = map.findRecipe(
-                    items,
-                    inventory.outputTankFluids(),
-                    map.requiresOutputs,
-                    inputSlots,
-                    map.itemOutputSlots,
-                    owner.getLevel(),
-                    owner,
-                    autocraftingProgram);
-            if (fromOutput != null) return new Match(fromOutput, true);
+            boolean searchOutputTanks,
+            RecipeProcessor processor) {
+        var items = inventory.matchingInputItems();
+        boolean emptyOutputs = !map.requiresOutputs || !inventory.hasItemOutput();
+        // A refused cost is not a negative lookup. Keep the first refusal if no variant fits,
+        // and don't drain output tanks or follow the USB cable instead of a matched input.
+        Evaluation[] refused = {null};
+        int sides = searchOutputTanks && inventory.tanksOutput().length > 0 ? 2 : 1;
+        for (int side = 0; side < sides; side++) {
+            boolean outputTanks = side == 1;
+            var fluids = outputTanks ? inventory.outputTankFluids() : inventory.inputFluids();
+            var result =
+                    map.planRecipe(items, fluids, emptyOutputs, owner.getLevel(), owner, autocraftingProgram, row -> {
+                        var evaluation = processor.evaluate(row, outputTanks, fluids);
+                        if (evaluation == null || evaluation.cost() != null) return evaluation;
+                        if (refused[0] == null) refused[0] = evaluation;
+                        return null;
+                    });
+            if (result != null) return result;
+            if (refused[0] != null) return refused[0];
         }
-        if (direct != null) return new Match(direct, false);
-        return usbPort(owner, map, inventory);
+        var port = usbPort(owner, map, inventory);
+        return port == null ? null : processor.evaluate(port, false, inventory.inputFluids());
     }
 
     /** GT6's replicator accepts a USB cable in place of a retained stick. */
     @Nullable
-    private static Match usbPort(BlockEntity owner, RecipeMap map, MachineInventory inventory) {
+    private static Recipe usbPort(BlockEntity owner, RecipeMap map, MachineInventory inventory) {
         if (map != MachineRecipeMaps.Replicator) return null;
         int requiredTier = gregtech.content.data.UsbDataRules.SCANNER_TIER;
         for (int slot = 0; slot < map.itemInputSlots; slot++) {
@@ -77,7 +70,7 @@ public final class RecipeLookup {
             CompoundTag data = UsbDataCable.readAdjacent(owner, cable, requiredTier);
             if (data == null) continue;
             Recipe fromPort = GTMaterialDataRecipes.replicatorFromPort(cable, data);
-            if (fromPort != null) return new Match(fromPort, false);
+            if (fromPort != null) return fromPort;
         }
         return null;
     }

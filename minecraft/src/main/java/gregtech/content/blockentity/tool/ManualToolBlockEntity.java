@@ -9,6 +9,7 @@ import gregtech.engine.machine.NativeMachinePorts;
 import gregtech.engine.machine.runtime.SidedPort;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -89,7 +90,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (kind != Kind.SIFTING || slot != 0 || stack.isEmpty() || !work.isEmpty() || recipe(stack) == null) {
+            if (kind != Kind.SIFTING || slot != 0 || stack.isEmpty() || !work.isEmpty() || !isItemValid(slot, stack)) {
                 return stack;
             }
             if (!simulate) {
@@ -121,7 +122,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && recipe(stack) != null;
+            return slot == 0 && !stack.isEmpty() && recipe(stack.copyWithCount(1)) != null;
         }
     }
 
@@ -394,28 +395,32 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return stack.is(gregtech.bridge.platform.Mc.sandstoneItemsTag()) ? 8 : 0;
     }
 
-    private Recipe recipe(ItemStack input) {
+    private record Batch(Recipe recipe, int remaining) {}
+
+    private Batch recipe(ItemStack input) {
         if (input.isEmpty()) return null;
-        Recipe recipe = map().findRecipe(List.of(input), List.of(), false, 1, 12);
-        return recipe != null
-                        && !recipe.fakeRecipe
-                        && recipe.energyPerTick >= -gregtech.engine.tool.ManualWorkRules.MAX_GU
-                        && recipe.energyPerTick <= gregtech.engine.tool.ManualWorkRules.MAX_GU
-                        && recipe.itemInputs.length == 1
-                ? recipe
-                : null;
+        var items = List.of(input);
+        return map().planRecipe(items, List.of(), row -> {
+            if (row.energyPerTick < -gregtech.engine.tool.ManualWorkRules.MAX_GU
+                    || row.energyPerTick > gregtech.engine.tool.ManualWorkRules.MAX_GU
+                    || row.itemInputs.length != 1) return null;
+            var rest = RecipeInputs.consume(row, items, List.of(), 1);
+            if (rest == null || rest.items().get(0).getCount() == input.getCount()) return null;
+            return new Batch(row, rest.items().get(0).getCount());
+        });
     }
 
     private void craft(Player player, ItemStack input, boolean retainOutputs) {
-        Recipe recipe = recipe(input);
+        var batch = recipe(input);
         progress = 0;
-        if (recipe == null) {
+        if (batch == null) {
             if (kind == Kind.SIFTING) siftingPlayer = null;
             markUpdated();
             return;
         }
+        Recipe recipe = batch.recipe();
         // Installed sifter input is inventory, even when its current operator is creative.
-        if (retainOutputs || !player.getAbilities().instabuild) input.shrink(recipe.itemInputs[0].getCount());
+        if (retainOutputs || !player.getAbilities().instabuild) input.setCount(batch.remaining());
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
             if (count == 0) continue;

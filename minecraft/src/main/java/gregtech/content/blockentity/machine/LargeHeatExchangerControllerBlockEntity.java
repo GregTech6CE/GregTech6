@@ -17,7 +17,6 @@ import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
 import gregtech.engine.multiblock.tracking.StructureLink;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
-import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import javax.annotation.Nullable;
@@ -41,7 +40,6 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     private long activityHistory;
     private boolean active, structureOkay;
     private HeatExchangerRules.Settings settings = HeatExchangerRules.DEFAULTS;
-    private Recipe lastRecipe;
     private final StructureLink structure = installStructure(this);
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
@@ -283,10 +281,9 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     }
 
     private void burnFuel() {
-        var result = gregtech.engine.fluid.HotFluidFuelCycle.charge(
-                settings, hot, cold, heat.stored(), activityHistory, lastRecipe);
+        var result =
+                gregtech.engine.fluid.HotFluidFuelCycle.charge(settings, hot, cold, heat.stored(), activityHistory);
         heat.restore(result.heat());
-        lastRecipe = result.recipe();
         active = result.active();
         if (active) setChanged();
     }
@@ -360,7 +357,6 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.readMachine(tag, lookup);
         settings = HeatExchangerData.settings(tag);
-        lastRecipe = null;
         heat.load(tag, tag.contains("gt.energy") ? "gt.energy" : "gt.hu");
         active = tag.getBoolean("gt.active");
         activityHistory = tag.getLong("gt.active.data");

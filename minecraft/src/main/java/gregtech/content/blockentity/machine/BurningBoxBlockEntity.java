@@ -13,12 +13,10 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.machine.*;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.recipe.FluidFuelChargeMath;
-import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -146,58 +144,40 @@ public class BurningBoxBlockEntity extends BurningBoxBaseBlockEntity
 
     // ── Fuel consumption ─────────────────────────────────────────────────────
 
+    private record Charge(long heat, int fluidUsed, ItemStack remainingFuel, ItemStack ash) {}
+
     private boolean tryConsumeFuel() {
-        if (!isFrontAir()) return false;
-        return switch (fuelType) {
-            case LIQUID, GAS -> tryConsumeFluidFuel();
-            case FLUIDIZED_BED -> tryConsumeFluidBedFuel();
-            case SOLID -> false;
-        };
-    }
-
-    private boolean tryConsumeFluidFuel() {
-        if (fuelTank == null || fuelTank.isEmpty()) return false;
-        FluidAmount tankFluid = fuelTank.getFluid();
-        if (tankFluid.isEmpty()) return false;
-        List<FluidAmount> fluids = List.of(tankFluid);
-        Recipe recipe = recipeMap.findRecipe(Collections.emptyList(), fluids, false, 0, 0);
-        if (recipe == null) return false;
-        long heat = FluidFuelChargeMath.energy(recipe.energyPerTick, recipe.durationTicks, spec.efficiency());
-        if (heat <= 0 || energy.stored() > Long.MAX_VALUE - heat) return false;
-        var remaining = RecipeInputs.consume(recipe, Collections.emptyList(), fluids, 1);
-        // A kept-only or malformed extension row must not generate free heat or loop forever.
-        if (remaining == null || remaining.fluids().get(0).amount() >= tankFluid.amount()) return false;
-        // The recipe sees an int-sized view; debit the real long tank without replacing it.
-        if (!fuelTank.drainAll(tankFluid.amount() - remaining.fluids().get(0).amount())) return false;
-        energy.add(heat);
-        return true;
-    }
-
-    private boolean tryConsumeFluidBedFuel() {
-        flushPendingAsh();
-        if (pendingAsh != null && !pendingAsh.isEmpty()) return false;
-        ItemStack fuel = inventory.getStackInSlot(0);
-        if (fuel.isEmpty() || fuelTank == null || fuelTank.isEmpty()) return false;
-        FluidAmount tankFluid = fuelTank.getFluid();
-        if (tankFluid.isEmpty()) return false;
-        List<ItemStack> items = List.of(fuel);
-        List<FluidAmount> fluids = List.of(tankFluid);
-        Recipe recipe = recipeMap.findRecipe(items, fluids, false, 1, 1);
-        if (recipe == null) return false;
-        if (recipe.itemOutputs.length > 0 && !canStoreAsh(recipe.itemOutputs[0])) return false;
-        long heat = FluidFuelChargeMath.energy(recipe.energyPerTick, recipe.durationTicks, spec.efficiency());
-        if (heat <= 0 || energy.stored() > Long.MAX_VALUE - heat) return false;
-        var remaining = RecipeInputs.consume(recipe, items, fluids, 1);
-        if (remaining == null
-                || remaining.items().get(0).getCount() >= fuel.getCount()
-                        && remaining.fluids().get(0).amount() >= tankFluid.amount()) return false;
-        if (!fuelTank.drainAll(tankFluid.amount() - remaining.fluids().get(0).amount())) return false;
-        inventory.setStackInSlot(0, remaining.items().get(0));
-        energy.add(heat);
-        // Queue ash from first output
-        ItemStack[] outputs = recipe.itemOutputs;
-        if (outputs.length > 0 && outputs[0] != null && !outputs[0].isEmpty()) queueAsh(outputs[0].copy());
-        flushPendingAsh();
+        if (!isFrontAir() || fuelTank == null || fuelTank.isEmpty()) return false;
+        boolean bed = fuelType == BurningBoxFuelType.FLUIDIZED_BED;
+        if (bed) {
+            flushPendingAsh();
+            if (pendingAsh != null && !pendingAsh.isEmpty()) return false;
+        }
+        ItemStack fuel = bed ? inventory.getStackInSlot(0) : ItemStack.EMPTY;
+        if (bed && fuel.isEmpty()) return false;
+        FluidAmount input = fuelTank.getFluid();
+        List<ItemStack> items = bed ? List.of(fuel) : List.of();
+        var fluids = List.of(input);
+        var charge = recipeMap.planRecipe(items, fluids, recipe -> {
+            long heat = FluidFuelChargeMath.energy(recipe.energyPerTick, recipe.durationTicks, spec.efficiency());
+            if (heat <= 0 || energy.stored() > Long.MAX_VALUE - heat) return null;
+            ItemStack ash = bed && recipe.itemOutputs.length > 0 ? recipe.itemOutputs[0] : ItemStack.EMPTY;
+            if (bed && !canStoreAsh(ash)) return null;
+            var remaining = RecipeInputs.consume(recipe, items, fluids, 1);
+            if (remaining == null) return null;
+            int used = input.amountInt() - remaining.fluids().get(0).amountInt();
+            var rest = bed ? remaining.items().get(0) : ItemStack.EMPTY;
+            // Every successful iteration must debit at least one consumable.
+            if (used == 0 && rest.getCount() >= fuel.getCount()) return null;
+            return new Charge(heat, used, rest, ash);
+        });
+        if (charge == null || !fuelTank.drainAll(charge.fluidUsed())) return false;
+        energy.add(charge.heat());
+        if (bed) {
+            inventory.setStackInSlot(0, charge.remainingFuel());
+            queueAsh(charge.ash());
+            flushPendingAsh();
+        }
         return true;
     }
 

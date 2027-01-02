@@ -11,9 +11,12 @@ import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
+import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
@@ -23,11 +26,11 @@ final class MoltenMetalUnitRecipes {
 
     private record Input(ItemStack item, long units, long ticks, int fluidAmount, Predicate<ItemStack> guard) {}
 
-    private static final Map<Key, LinkedHashMap<net.minecraft.world.item.Item, Input>> GROUPS = new LinkedHashMap<>();
     private static final List<MaterialUnitRecipe> OWNED = new ArrayList<>();
-    private static boolean collecting;
+    private static MoltenMetalUnitRecipes collecting;
 
-    private MoltenMetalUnitRecipes() {}
+    private final RecipeMap map;
+    private final Map<Key, LinkedHashMap<Item, Input>> groups = new LinkedHashMap<>();
 
     static List<Recipe> owned() {
         return OWNED.stream().map(rule -> rule.template).toList();
@@ -36,15 +39,18 @@ final class MoltenMetalUnitRecipes {
     static void clear() {
         for (var rule : OWNED) rule.remove();
         OWNED.clear();
-        GROUPS.clear();
-        collecting = false;
+        collecting = null;
     }
 
     static void begin() {
         clear();
-        collecting = true;
-        var map = MachineRecipeMaps.Smelter;
-        for (Recipe row : List.copyOf(map.recipeRows)) {
+        collecting = new MoltenMetalUnitRecipes(MachineRecipeMaps.Smelter);
+    }
+
+    MoltenMetalUnitRecipes(RecipeMap map) {
+        this.map = map;
+        var folded = new ArrayList<Recipe>();
+        for (Recipe row : map.recipeRows) {
             if (row.fakeRecipe
                     || !row.enabled
                     || row.hidden
@@ -54,23 +60,34 @@ final class MoltenMetalUnitRecipes {
                     || row.fluidOutputs.length != 1
                     || row.hasGroupedInputs()
                     || row.isCatalystInput(0)
+                    || row.itemInputs[0].getCount() != 1
+                    || row.hasRuntimeResolver()
+                    || row.priority != 0
                     || row.specialValue != 0) continue;
-            if (collect(
+            // A unit source stores one batch per item. Leave competing domains static: even a
+            // currently unaffordable batch may win when the count, stack data or fluid changes.
+            if (map.admissionCandidates(row.itemInputs[0]).stream()
+                    .anyMatch(other -> other != row && !other.fakeRecipe)) continue;
+            if (add(
                     row.itemInputs[0],
                     row.fluidOutputs[0],
                     row.durationTicks,
                     row.energyPerTick,
-                    stack -> row.enabled && row.matchesItemInput(0, stack))) map.unlink(row);
+                    stack -> row.enabled && RecipeInputs.acceptsItem(row, 0, stack))) folded.add(row);
         }
+        map.removeAll(folded);
     }
 
     static boolean collect(ItemStack input, FluidAmount output, long ticks, long power, Predicate<ItemStack> proof) {
-        if (!collecting) return false;
+        return collecting != null && collecting.add(input, output, ticks, power, proof);
+    }
+
+    boolean add(ItemStack input, FluidAmount output, long ticks, long power, Predicate<ItemStack> proof) {
         var material = inputMaterial(input, output);
         if (material == null) return false;
         long units = inputUnits(input, material);
         var key = new Key(material, output.fluid(), power);
-        GROUPS.computeIfAbsent(key, ignored -> new LinkedHashMap<>())
+        groups.computeIfAbsent(key, ignored -> new LinkedHashMap<>())
                 .putIfAbsent(input.getItem(), new Input(input.copy(), units, ticks, output.amountInt(), proof));
         return true;
     }
@@ -130,10 +147,21 @@ final class MoltenMetalUnitRecipes {
     }
 
     static void finish() {
+        collecting.publish(OWNED);
+        collecting = null;
+    }
+
+    void publish(List<MaterialUnitRecipe> owned) {
+        // A generated recovery is a fallback. Check the actual batch before publishing any
+        // templates so the static index stays valid for the entire pass.
+        for (var sources : groups.values())
+            sources.values()
+                    .removeIf(input -> map.findStaticRecipe(List.of(input.item), List.of(), row -> true) != null);
         int physical = 0;
-        for (var entry : GROUPS.entrySet()) {
+        for (var entry : groups.entrySet()) {
             Key key = entry.getKey();
             var inputs = entry.getValue().values();
+            if (inputs.isEmpty()) continue;
             Input reference = inputs.stream()
                     .filter(input -> input.units == GTValues.U && input.item.getCount() == 1)
                     .findFirst()
@@ -158,8 +186,8 @@ final class MoltenMetalUnitRecipes {
             var rule = new MaterialUnitRecipe(template, 0, key.material, GTValues.U, Rounding.EXACT_RATIO);
             for (Input input : inputs)
                 rule.source(input.item, input.units, input.guard, input.ticks, input.fluidAmount);
-            if (rule.publish(MachineRecipeMaps.Smelter) != null) {
-                OWNED.add(rule);
+            if (rule.publish(map) != null) {
+                owned.add(rule);
                 physical += inputs.size();
             }
         }
@@ -167,8 +195,6 @@ final class MoltenMetalUnitRecipes {
                 .info(
                         "[gregtech] Smelter molten-metal unit rules: {} physical inputs -> {} rules",
                         physical,
-                        OWNED.size());
-        GROUPS.clear();
-        collecting = false;
+                        owned.size());
     }
 }

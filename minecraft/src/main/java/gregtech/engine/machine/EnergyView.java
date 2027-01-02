@@ -14,6 +14,8 @@ public interface EnergyView {
     interface Refill {
         long needed();
 
+        boolean canGenerate(long energy);
+
         boolean generate(long energy);
     }
 }

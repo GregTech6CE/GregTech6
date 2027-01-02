@@ -287,6 +287,13 @@ public final class RecipeLookupTableTests {
             helper.assertTrue(map.addRecipes(List.of(rods, material)).equals(List.of(rods, material))
                             && map.findRecipe(List.of(external), List.of(), false, 1, 1) == material,
                     "bulk registration retains the only row that accepts the external material");
+            material.withPriority(50);
+            var exact = row(new ItemStack[] {external}, NO_FLUIDS);
+            exact.exactItemInputs = true;
+            helper.assertTrue(map.addRecipe(exact) == exact
+                            && map.findRecipe(List.of(external), List.of(), false, 1, 1) == exact
+                            && map.findStaticRecipe(List.of(external), List.of(), row -> row != exact) == material,
+                    "a concrete rod wins before the higher priority alias unless the device rejects it");
         } finally {
             RecipeMap.unregister(name);
         }

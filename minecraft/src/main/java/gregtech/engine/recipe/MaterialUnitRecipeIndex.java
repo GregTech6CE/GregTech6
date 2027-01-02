@@ -7,17 +7,23 @@ import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import java.util.*;
+import java.util.function.Function;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Per-map candidate index, with bounded batches rather than eagerly expanded recipes. */
-final class MaterialUnitRecipeIndex {
+final class MaterialUnitRecipeIndex implements RecipeMap.DynamicRecipes {
     private static final Map<RecipeMap, MaterialUnitRecipeIndex> MAPS = new IdentityHashMap<>();
     private final Map<Item, List<MaterialUnitRecipe>> byItem = new IdentityHashMap<>();
     private final Map<Recipe, MaterialUnitRecipe> byTemplate = new IdentityHashMap<>();
     private final Map<GTMaterial, List<MaterialUnitRecipe>> byMaterial = new IdentityHashMap<>();
     private final Map<List<ItemStack>, List<ItemStack>> viewerSources = new IdentityHashMap<>();
+    private final RecipeMap map;
     private int fluidRuleCount;
+
+    private MaterialUnitRecipeIndex(RecipeMap map) {
+        this.map = map;
+    }
 
     private record Key(MaterialUnitRecipe rule, Item item) {}
 
@@ -30,8 +36,8 @@ final class MaterialUnitRecipeIndex {
 
     static MaterialUnitRecipeIndex of(RecipeMap map) {
         return MAPS.computeIfAbsent(map, key -> {
-            var index = new MaterialUnitRecipeIndex();
-            key.addDynamicRecipes(index::find);
+            var index = new MaterialUnitRecipeIndex(key);
+            key.addDynamicRecipes(index);
             key.dynamicInputAdmission(index::accepts);
             return index;
         });
@@ -73,7 +79,7 @@ final class MaterialUnitRecipeIndex {
     private long formRevision = -1;
     private long compositionRevision = -1;
 
-    private void refresh() {
+    void refresh() {
         long forms = ItemMaterialForms.revision();
         long composition = ItemMaterialRegistry.compositionRevision();
         if (formRevision == forms && compositionRevision == composition) return;
@@ -116,7 +122,8 @@ final class MaterialUnitRecipeIndex {
         }
     }
 
-    private List<MaterialUnitRecipe> candidates(ItemStack stack) {
+    List<MaterialUnitRecipe> candidates(ItemStack stack) {
+        if (stack.isEmpty()) return List.of();
         var direct = byItem.get(stack.getItem());
         if (direct != null) return direct;
         var form = MaterialEquivalence.substitutionForm(stack);
@@ -177,34 +184,25 @@ final class MaterialUnitRecipeIndex {
         return max;
     }
 
-    private Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
-        refresh();
-        var matcher = new RecipeInputs.Matcher(items, fluids);
-        Recipe best = null;
-        for (ItemStack stack : items)
-            if (!stack.isEmpty())
-                for (var rule : candidates(stack)) {
-                    if (!rule.accepts(stack)) continue;
-                    boolean otherInputs = true;
-                    for (int i = 0; i < rule.template.itemInputs.length; i++)
-                        if (i != rule.inputIndex && !rule.template.itemInputs[i].isEmpty()) {
-                            final int slot = i;
-                            if (items.stream().noneMatch(item -> rule.template.matchesItemInput(slot, item))) {
-                                otherInputs = false;
-                                break;
-                            }
-                        }
-                    if (!otherInputs) continue;
-                    var key = new Key(rule, stack.getItem());
-                    boolean cacheable = !rule.template.hasRuntimeResolver() && !StackData.hasAnyData(stack);
-                    Recipe row = cacheable ? batches.get(key) : null;
-                    if (row == null) {
-                        row = rule.resolve(stack);
-                        if (row != null && cacheable) batches.put(key, row);
-                    }
-                    if (row != null && matcher.matches(row, 1) && (best == null || row.priority > best.priority))
-                        best = row;
-                }
-        return best;
+    @Override
+    public Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
+        return map.planMaterials(
+                this, items, fluids, new RecipeInputs.Matcher(items, fluids), true, Function.identity());
+    }
+
+    record Candidate(MaterialUnitRecipe rule, int slot) {}
+
+    Recipe resolve(Candidate candidate, List<ItemStack> items) {
+        var rule = candidate.rule();
+        var stack = items.get(candidate.slot());
+        if (rule.template.hasRuntimeResolver() || StackData.hasAnyData(stack)) return rule.resolve(stack);
+        // The cached batch's live input guard still checks active membership and the source proof.
+        var key = new Key(rule, stack.getItem());
+        var row = batches.get(key);
+        if (row == null) {
+            row = rule.resolve(stack);
+            if (row != null) batches.put(key, row);
+        }
+        return row;
     }
 }

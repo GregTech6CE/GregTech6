@@ -10,9 +10,13 @@ import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -61,7 +65,7 @@ public final class OvenRecipeBridge {
 
     static void mirror(RecipeManager manager, RegistryAccess access, RecipeMap furnace, boolean includeClayMolds) {
         List<RecipeLookupCompat.RecipeEntry> rewritten = new ArrayList<>();
-        var replacements = cookingReplacementInputs(furnace);
+        var replacements = cookingRows(furnace);
         int mirrored = 0;
         int unsmelted = 0;
         int dropped = 0;
@@ -90,7 +94,7 @@ public final class OvenRecipeBridge {
             if (cooking
                     && !retained
                     && !recipeId.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
-                    && replacements.contains(inputStack.getItem())
+                    && replacements.containsKey(inputStack.getItem())
                     && oreDicted(inputStack)
                     && oreDicted(result)) {
                 dropped++;
@@ -141,7 +145,7 @@ public final class OvenRecipeBridge {
             }
         }
 
-        int fuelled = mirrorIntoFurnace(rewritten, access, furnace, includeClayMolds);
+        int fuelled = mirrorIntoFurnace(rewritten, replacements.values(), includeClayMolds);
         RecipeLookupCompat.replaceUnique(manager, rewritten);
         LogUtils.getLogger()
                 .info(
@@ -154,6 +158,46 @@ public final class OvenRecipeBridge {
                         fuelled);
     }
 
+    private record CookingRow(
+            ItemStack input,
+            ItemStack output,
+            Ingredient ingredient,
+            Optional<FurnaceSmeltingRecipes.CookingData> cooking) {}
+
+    /**
+     * Snapshot before importing vanilla rows: an import must not affect later replacement decisions.
+     * Only declared one-item inputs seed vanilla recipes; do not expand tags or inferred aliases.
+     * The GT map selects the visible product with one ordinary stack and no fluid tank.
+     */
+    private static Map<Item, CookingRow> cookingRows(RecipeMap furnace) {
+        var inputs = new TreeSet<Item>(Comparator.comparing(Mc::itemId));
+        for (var row : furnace.recipeRows) {
+            if (!row.enabled
+                    || row.hidden
+                    || row.fakeRecipe
+                    || hasFluidInput(row)
+                    || firstStack(row.itemOutputs).isEmpty()) continue;
+            var input = firstStack(row.itemInputs);
+            if (!input.isEmpty() && input.getCount() == 1) inputs.add(input.getItem());
+        }
+        var rows = new LinkedHashMap<Item, CookingRow>();
+        for (var item : inputs) {
+            var input = new ItemStack(item);
+            var winner = furnace.findStaticRecipe(
+                    List.of(input),
+                    List.of(),
+                    row -> !row.hidden && !firstStack(row.itemOutputs).isEmpty());
+            if (winner == null) continue;
+            var ingredient = cookingIngredient(input);
+            if (ingredient == null) continue;
+            rows.put(
+                    item,
+                    new CookingRow(
+                            input, firstStack(winner.itemOutputs), ingredient, FurnaceSmeltingRecipes.cooking(item)));
+        }
+        return rows;
+    }
+
     /**
      * Adds the GT furnace table's rows to the vanilla smelting list. GT6 {@code RM.add_smelting}
      * writes straight into {@code FurnaceRecipes}, a map keyed by input, so a GT row replaces a
@@ -163,11 +207,8 @@ public final class OvenRecipeBridge {
      * @return how many recipes were added
      */
     private static int mirrorIntoFurnace(
-            List<RecipeLookupCompat.RecipeEntry> recipes,
-            RegistryAccess access,
-            RecipeMap furnace,
-            boolean includeClayMolds) {
-        preferMaterialRows(recipes, furnace);
+            List<RecipeLookupCompat.RecipeEntry> recipes, Collection<CookingRow> rows, boolean includeClayMolds) {
+        preferMaterialRows(recipes, rows);
         java.util.Set<Item> covered = new java.util.HashSet<>();
         for (var entry : recipes) {
             Recipe<?> recipe = entry.recipe();
@@ -177,20 +218,10 @@ public final class OvenRecipeBridge {
             }
         }
         int added = 0;
-        var ordered = new ArrayList<>(furnace.recipeRows);
-        ordered.sort(java.util.Comparator.comparing(
-                        (gregtech.engine.recipe.Recipe row) -> sortKey(firstStack(row.itemInputs), access))
-                .thenComparing(row -> sortKey(firstStack(row.itemOutputs), access)));
-        for (gregtech.engine.recipe.Recipe gt : ordered) {
-            if (!gt.enabled || gt.hidden) continue;
-            if (hasFluidInput(gt)) continue; // the vanilla furnace has no fluid tank
-            ItemStack input = firstStack(gt.itemInputs);
-            ItemStack output = firstStack(gt.itemOutputs);
-            if (input.isEmpty() || output.isEmpty() || input.getCount() != 1) continue;
-            var ingredient = cookingIngredient(input);
-            if (ingredient == null) continue;
+        for (var row : rows) {
+            var input = row.input();
             if (!covered.add(input.getItem())) continue; // the vanilla list already covers this input
-            var cooking = gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem());
+            var cooking = row.cooking();
             float experience = cooking.map(data -> data.experience()).orElse(0.0F);
             var category = cooking.map(data -> data.food()).orElse(false)
                     ? CookingBookCategory.FOOD
@@ -200,12 +231,14 @@ public final class OvenRecipeBridge {
                     GregTechIdentity.REGISTRY_NAMESPACE, "furnace/" + itemId.getNamespace() + "/" + itemId.getPath());
             // vanilla furnace cooking time, as in GT6's FurnaceRecipes registration
             recipes.add(RecipeLookupCompat.entry(
-                    id, RecipeLookupCompat.smelting(id, "", category, ingredient, output.copy(), experience, 200)));
+                    id,
+                    RecipeLookupCompat.smelting(
+                            id, "", category, row.ingredient(), row.output().copy(), experience, 200)));
             ADDED_TO_VANILLA.add(input);
             added++;
         }
         if (includeClayMolds) mirrorClayMoldBlasting(recipes);
-        mirrorMaterialCooking(recipes, furnace);
+        mirrorMaterialCooking(recipes, rows);
         return added;
     }
 
@@ -244,17 +277,13 @@ public final class OvenRecipeBridge {
     }
 
     /** RM.add_smelting overwrites the same source input; split mixed ingredients so unrelated choices survive. */
-    private static void preferMaterialRows(List<RecipeLookupCompat.RecipeEntry> recipes, RecipeMap furnace) {
+    private static void preferMaterialRows(List<RecipeLookupCompat.RecipeEntry> recipes, Collection<CookingRow> rows) {
         var source = new java.util.HashSet<Item>();
-        for (var row : furnace.recipeRows) {
-            if (!row.enabled || row.hidden) continue;
-            var input = firstStack(row.itemInputs);
+        for (var row : rows) {
+            var input = row.input();
             if (input.is(net.minecraft.world.item.Items.COBBLESTONE) || input.is(net.minecraft.world.item.Items.STONE))
                 continue;
-            if (!input.isEmpty()
-                    && input.getCount() == 1
-                    && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem())
-                            .isPresent()) source.add(input.getItem());
+            if (row.cooking().isPresent()) source.add(input.getItem());
         }
         List<RecipeLookupCompat.RecipeEntry> filtered = new ArrayList<>();
         for (var entry : recipes) {
@@ -317,7 +346,8 @@ public final class OvenRecipeBridge {
     }
 
     /** Source Listener_Furnace_Smelting sends food to smokers and other source materials to blast furnaces. */
-    private static void mirrorMaterialCooking(List<RecipeLookupCompat.RecipeEntry> recipes, RecipeMap furnace) {
+    private static void mirrorMaterialCooking(
+            List<RecipeLookupCompat.RecipeEntry> recipes, Collection<CookingRow> rows) {
         var smoked = new java.util.HashSet<Item>();
         var blasted = new java.util.HashSet<Item>();
         for (var entry : recipes) {
@@ -328,18 +358,11 @@ public final class OvenRecipeBridge {
                 for (var stack : ingredient.getItems()) covered.add(stack.getItem());
         }
         int added = 0;
-        for (var row : furnace.recipeRows) {
-            if (!row.enabled || row.hidden) continue;
-            if (hasFluidInput(row)) continue; // the vanilla smoker/blast furnace has no fluid tank
-            var input = firstStack(row.itemInputs);
-            var output = firstStack(row.itemOutputs);
-            if (input.isEmpty() || output.isEmpty() || input.getCount() != 1) continue;
-            var metadata = gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem());
-            if (metadata.isEmpty()) continue;
-            var data = metadata.get();
+        for (var row : rows) {
+            if (row.cooking().isEmpty()) continue;
+            var data = row.cooking().get();
             var covered = data.food() ? smoked : blasted;
-            var ingredient = cookingIngredient(input);
-            if (ingredient == null) continue;
+            var input = row.input();
             if (!covered.add(input.getItem())) continue;
             var itemId = Mc.itemId(input.getItem());
             var id = ResourceLocation.fromNamespaceAndPath(
@@ -348,9 +371,21 @@ public final class OvenRecipeBridge {
                             + itemId.getPath());
             Recipe<?> recipe = data.food()
                     ? RecipeLookupCompat.smoking(
-                            id, "", CookingBookCategory.FOOD, ingredient, output.copy(), data.experience(), 100)
+                            id,
+                            "",
+                            CookingBookCategory.FOOD,
+                            row.ingredient(),
+                            row.output().copy(),
+                            data.experience(),
+                            100)
                     : RecipeLookupCompat.blasting(
-                            id, "", CookingBookCategory.MISC, ingredient, output.copy(), data.experience(), 100);
+                            id,
+                            "",
+                            CookingBookCategory.MISC,
+                            row.ingredient(),
+                            row.output().copy(),
+                            data.experience(),
+                            100);
             recipes.add(RecipeLookupCompat.entry(id, recipe));
             added++;
         }
@@ -364,16 +399,10 @@ public final class OvenRecipeBridge {
         return java.util.Collections.unmodifiableList(ADDED_TO_VANILLA);
     }
 
-    private static String sortKey(ItemStack stack, RegistryAccess access) {
-        return stack.isEmpty()
-                ? ""
-                : gregtech.bridge.stack.NbtCompat.saveItem(stack, access).toString();
-    }
-
     private static ItemStack firstStack(ItemStack[] stacks) {
         for (ItemStack stack : stacks) {
             if (stack != null && !stack.isEmpty()) {
-                return stack.copy();
+                return stack;
             }
         }
         return ItemStack.EMPTY;
@@ -473,18 +502,6 @@ public final class OvenRecipeBridge {
     private static boolean oreDicted(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         return gregtech.engine.material.ItemMaterialRegistry.hasMaterialProcessingRule(stack);
-    }
-
-    /** Rows imported during this pass must not displace later smelting or blasting recipes. */
-    private static Set<Item> cookingReplacementInputs(RecipeMap furnace) {
-        var inputs = new HashSet<Item>();
-        for (var row : furnace.recipeRows) {
-            if (!row.enabled || row.hidden || hasFluidInput(row)) continue;
-            ItemStack candidate = firstStack(row.itemInputs);
-            ItemStack output = firstStack(row.itemOutputs);
-            if (!candidate.isEmpty() && candidate.getCount() == 1 && !output.isEmpty()) inputs.add(candidate.getItem());
-        }
-        return inputs;
     }
 
     private static boolean replaceSmelting(RecipeMap furnace, ItemStack input, ItemStack output) {
