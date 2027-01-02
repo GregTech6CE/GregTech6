@@ -10,49 +10,60 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.multiblock.PortChannel;
-import gregtech.bridge.capability.BlockCapabilities;
-import gregtech.content.cover.ComponentCoverAccess;
-import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.cover.ComponentCoverAccessTestAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
+import gregtech.content.multiblock.OriginalLargeBoilerParameters;
+import gregtech.content.multiblock.OriginalMultiblockOutputRules;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.HeatExchangerData;
+import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.MachineAutoIOTestAccess;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.TransferSource;
+import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.HeatExchangerRules;
+import gregtech.engine.multiblock.StructureOutput;
 import gregtech.engine.multiblock.StructureOutputs;
-import gregtech.engine.multiblock.StructurePortHandlers;
-import gregtech.engine.multiblock.tracking.StructureTracker;
-import gregtech.engine.multiblock.tracking.StructureTracking;
+import gregtech.engine.multiblock.StructureOutputsTestAccess;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
+import gregtech.engine.multiblock.tracking.StructureLevelData;
+import gregtech.engine.multiblock.tracking.StructureWatchIndex;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
-import gregtech.engine.recipe.RecipeMap;
 import gregtech.testcompat.TestGameCompat;
 import gregtech.testjunit.VanillaTestBootstrap;
-import gregtech.util.GTItemDrops;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+import java.util.function.ToIntBiFunction;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,13 +72,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class StructureOutputSettlementTest {
-    private final BlockEntity controller = mock(BlockEntity.class);
-    private final TrackedMultiblock machine = mock(TrackedMultiblock.class);
-    private final ServerLevel level = mock(ServerLevel.class);
-    private final BlockPos target = BlockPos.ZERO.above();
-    private final PartContext context = mock(PartContext.class);
-    private final MachineTanks tanks = MachineTanks.pair(context, 1000, 1000, stack -> stack.fluid() == Fluids.WATER);
-    private final GTFluidHandler sink = mock(GTFluidHandler.class);
+    private TestController controller;
+    private TrackedMultiblock machine;
+    private ServerLevel level;
+    private BlockPos target;
+    private FakePartContext context;
+    private MachineTanks tanks;
+    private RecordingFluidSink sink;
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -76,34 +87,314 @@ class StructureOutputSettlementTest {
 
     @BeforeEach
     void configure() {
-        when(sink.fill(any(), any(), any())).thenCallRealMethod();
-        when(machine.trackedEntity()).thenReturn(controller);
-        when(controller.getLevel()).thenReturn(level);
-        when(controller.getBlockState()).thenReturn(Blocks.STONE.defaultBlockState());
-        when(controller.getBlockPos()).thenReturn(BlockPos.ZERO);
+        level = mock(ServerLevel.class, withSettings().extraInterfaces(StructureLevelData.class));
+        when(((StructureLevelData) level).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
+        target = BlockPos.ZERO.above();
+        controller = new TestController(BlockPos.ZERO);
+        controller.setLevel(level);
+        machine = new FakeTrackedMultiblock(() -> controller);
+        context = new FakePartContext(() -> controller);
+        tanks = MachineTanks.pair(context, 1000, 1000, stack -> stack.fluid() == Fluids.WATER);
+        sink = new RecordingFluidSink();
         when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
         when(level.hasChunkAt(target)).thenReturn(true);
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(controller);
-        when(context.owner()).thenReturn(controller);
-        when(context.canRead()).thenReturn(true);
-        when(context.canMutate()).thenReturn(true);
-        when(context.revalidate()).thenReturn(true);
+    }
+
+    private int pushStructure(StructureOutput outlet, int limit, StructureOutputsTestAccess.Access access) {
+        return MachineAutoIOTestAccess.pushStructure(
+                tanks,
+                limit,
+                () -> StructureOutputsTestAccess.fluid(machine, outlet, 1, tanks.outputs()[0], limit, access));
+    }
+
+    private static StructureOutputsTestAccess.Access fluidAccess(BlockPos pos, Direction side, GTFluidHandler handler) {
+        return new StructureOutputsTestAccess.Access() {
+            @Override
+            public @Nullable GTFluidHandler fluidHandler(Level world, BlockPos at, Direction face) {
+                return pos.equals(at) && side == face ? handler : null;
+            }
+        };
+    }
+
+    private static StructureOutputsTestAccess.Access itemAccess(BlockPos pos, Direction side, GTItemHandler handler) {
+        return new StructureOutputsTestAccess.Access() {
+            @Override
+            public @Nullable GTItemHandler itemHandler(Level world, BlockPos at, Direction face) {
+                return pos.equals(at) && side == face ? handler : null;
+            }
+        };
+    }
+
+    private static final class TestController extends BlockEntity implements PanelCoverHost {
+        private final PanelCoverRuntime panels = new PanelCoverRuntime(this);
+        int changedCalls;
+
+        TestController(BlockPos pos) {
+            super(BlockEntityType.BEACON, pos, Blocks.BEACON.defaultBlockState());
+        }
+
+        @Override
+        public void setChanged() {
+            changedCalls++;
+        }
+
+        @Override
+        public ItemStack getCover(Direction side) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean attachCover(Direction side, ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public ItemStack removeCover(Direction side) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public PanelCoverRuntime panels() {
+            return panels;
+        }
+    }
+
+    private static final class FakeTrackedMultiblock implements TrackedMultiblock {
+        private final Supplier<BlockEntity> entity;
+
+        FakeTrackedMultiblock(Supplier<BlockEntity> entity) {
+            this.entity = entity;
+        }
+
+        @Override
+        public BlockEntity trackedEntity() {
+            return entity.get();
+        }
+
+        @Override
+        public StructureDefinition structureDefinition() {
+            return null;
+        }
+    }
+
+    private static final class FakePartContext implements PartContext {
+        private final Supplier<BlockEntity> owner;
+        boolean canRead = true;
+        boolean canMutate = true;
+        boolean revalidate = true;
+        int revalidateCalls;
+        Runnable onRevalidate = () -> {};
+        RuntimeException revalidateFailure;
+
+        FakePartContext(Supplier<BlockEntity> owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public BlockEntity owner() {
+            return owner.get();
+        }
+
+        @Override
+        public boolean canRead() {
+            return canRead;
+        }
+
+        @Override
+        public boolean canMutate() {
+            return canMutate;
+        }
+
+        @Override
+        public boolean revalidate() {
+            revalidateCalls++;
+            onRevalidate.run();
+            if (revalidateFailure != null) throw revalidateFailure;
+            return revalidate;
+        }
+
+        @Override
+        public boolean removed() {
+            return owner.get().isRemoved();
+        }
+
+        @Override
+        public void batch(Runnable operation) {
+            if (canMutate) operation.run();
+        }
+
+        @Override
+        public void changed(Change change) {}
+
+        @Override
+        public void invalidatePorts() {}
+    }
+
+    private static class RecordingFluidSink implements GTFluidHandler {
+        int simulatedFills;
+        int executedFills;
+        ToIntBiFunction<FluidAmount, FluidAction> onFill = (resource, action) -> 0;
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidAmount getFluidInTank(int tank) {
+            return FluidAmount.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return 1000;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidAmount stack) {
+            return true;
+        }
+
+        @Override
+        public int fill(FluidAmount resource, FluidAction action) {
+            if (action == SIMULATE) simulatedFills++;
+            else executedFills++;
+            return onFill.applyAsInt(resource, action);
+        }
+
+        @Override
+        public FluidAmount drain(FluidAmount resource, FluidAction action) {
+            return FluidAmount.EMPTY;
+        }
+
+        @Override
+        public FluidAmount drain(int maxDrain, FluidAction action) {
+            return FluidAmount.EMPTY;
+        }
+    }
+
+    private static final class RebindingFluidSink extends RecordingFluidSink implements TransferSource.Fluids {
+        Object owner = new Object();
+
+        @Override
+        public Object transferOwner() {
+            return owner;
+        }
+    }
+
+    private static final class RebindingItemReceiver implements TransferSource.Items {
+        Object owner = new Object();
+        final List<Integer> executedSlots = new ArrayList<>();
+
+        @Override
+        public Object transferOwner() {
+            return owner;
+        }
+
+        @Override
+        public int getSlots() {
+            return 2;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (simulate) return ItemStack.EMPTY;
+            executedSlots.add(slot);
+            if (slot == 0) {
+                owner = new Object();
+                return stack.copyWithCount(3);
+            }
+            return stack;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 64;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return true;
+        }
+    }
+
+    private static final class TestEnergyReceiver extends BlockEntity implements EnergyBlock {
+        private final Direction expectedSide;
+        private final LongSupplier onInject;
+
+        TestEnergyReceiver(BlockPos pos, Direction expectedSide, LongSupplier onInject) {
+            super(BlockEntityType.BEACON, pos, Blocks.BEACON.defaultBlockState());
+            this.expectedSide = expectedSide;
+            this.onInject = onInject;
+        }
+
+        @Override
+        public boolean isEnergyType(EnergyType energy, @Nullable Direction side, boolean emitting) {
+            return !emitting && energy == EU;
+        }
+
+        @Override
+        public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+            return List.of(EU);
+        }
+
+        @Override
+        public long getEnergyDemanded(EnergyType energy, @Nullable Direction side, long size) {
+            return energy == EU ? 2L : 0L;
+        }
+
+        @Override
+        public long getEnergyOffered(EnergyType energy, @Nullable Direction side, long size) {
+            return 0L;
+        }
+
+        @Override
+        public long getEnergySizeInputRecommended(EnergyType energy, @Nullable Direction side) {
+            return 32L;
+        }
+
+        @Override
+        public long getEnergySizeOutputRecommended(EnergyType energy, @Nullable Direction side) {
+            return 0L;
+        }
+
+        @Override
+        public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
+            return type == EU && side == expectedSide && size == 32L && execute ? onInject.getAsLong() : 0L;
+        }
     }
 
     @Test
     void thermalShellsRetainTheirPortableSettingsButNotLiveContents() {
-        var boiler = mock(OriginalLargeBoilerControllerBlockEntity.class, CALLS_REAL_METHODS);
-        var exchanger = mock(LargeHeatExchangerControllerBlockEntity.class, CALLS_REAL_METHODS);
+        var boiler = new OriginalLargeBoilerControllerBlockEntity(
+                BlockEntityType.BEACON,
+                BlockPos.ZERO,
+                Blocks.BEACON.defaultBlockState(),
+                OriginalLargeBoilerParameters.all().get(0));
+        var exchanger = new LargeHeatExchangerControllerBlockEntity(
+                BlockEntityType.BEACON, BlockPos.ZERO, Blocks.BEACON.defaultBlockState());
         var boilerData = boiler.saveItemConfig();
-        assertEquals(java.util.Set.of("gt.efficiency"), boilerData.getAllKeys());
+        assertEquals(Set.of("gt.efficiency"), boilerData.getAllKeys());
+        assertEquals(10_000, boilerData.getInt("gt.efficiency"));
 
-        when(exchanger.settings()).thenReturn(HeatExchangerRules.DEFAULTS);
         var expected = new CompoundTag();
         HeatExchangerData.save(expected, HeatExchangerRules.DEFAULTS);
         var actual = new CompoundTag();
         exchanger.saveItemConfig(actual);
         assertEquals(expected, actual);
         assertFalse(actual.contains("gt.hot"));
+        assertFalse(actual.contains("gt.cold"));
         assertFalse(actual.contains("gt.energy"));
     }
 
@@ -115,9 +406,9 @@ class StructureOutputSettlementTest {
         var port = generator.port(-1, true, true, () -> false);
         var steam = tanks.port(1, false, true, () -> false);
         tanks.outputs()[0].setFluid(water);
-        when(controller.getLevel()).thenReturn(null);
-        when(context.canRead()).thenReturn(false);
-        when(context.canMutate()).thenReturn(false);
+        controller.setLevel(null);
+        context.canRead = false;
+        context.canMutate = false;
         assertEquals(3, port.getTanks());
         assertEquals(1, steam.getTanks());
         assertEquals(500, port.getTankCapacity(0));
@@ -125,7 +416,7 @@ class StructureOutputSettlementTest {
         assertEquals(0, port.fill(water, EXECUTE));
 
         // NeoForge can compile a controller layout after setLevel but before its first onLoad.
-        when(controller.getLevel()).thenReturn(level);
+        controller.setLevel(level);
         assertEquals(3, port.declaredTanks());
         assertEquals(1, steam.declaredTanks());
         assertEquals(0, steam.getTanks());
@@ -133,8 +424,8 @@ class StructureOutputSettlementTest {
         assertTrue(steam.drain(500, SIMULATE).isEmpty());
         assertEquals(0, port.fill(water, EXECUTE));
 
-        when(context.canRead()).thenReturn(true);
-        when(context.canMutate()).thenReturn(true);
+        context.canRead = true;
+        context.canMutate = true;
         assertEquals(1, steam.getTanks());
         assertTrue(steam.drain(500, EXECUTE).isEmpty());
         assertEquals(water, tanks.outputs()[0].getFluid());
@@ -146,9 +437,7 @@ class StructureOutputSettlementTest {
     @Test
     void retainedFluidPortsDistinguishProbesFromCommits() {
         var water = FluidAmount.of(Fluids.WATER, 500);
-        var recipes = mock(RecipeMap.class);
-        when(recipes.containsInput(water)).thenReturn(true);
-        var generator = MachineTanks.singleInput(context, 1000, 0, 1000, recipes::containsInput);
+        var generator = MachineTanks.singleInput(context, 1000, 0, 1000, water::sameFluid);
         generator.inputs()[0].setFluid(water);
         tanks.outputs()[0].setFluid(water);
         var pipe = tanks.port();
@@ -157,24 +446,24 @@ class StructureOutputSettlementTest {
         assertEquals(0, inlet.fill(FluidAmount.of(Fluids.LAVA, 500), SIMULATE));
         assertTrue(inlet.drain(500, SIMULATE).isEmpty());
         var tap = tanks.tool(false);
-        when(context.canMutate()).thenReturn(false);
+        context.canMutate = false;
         assertEquals(500, generator.tool(true).fill(water, SIMULATE));
         assertEquals(500, generator.tool(false).drain(500, SIMULATE).amountInt());
         assertEquals(500, pipe.fill(water, SIMULATE));
         assertEquals(500, inlet.fill(water, SIMULATE));
         assertEquals(500, tap.drain(water, SIMULATE).amountInt());
-        verify(context, never()).revalidate();
+        assertEquals(0, context.revalidateCalls);
 
-        when(context.canMutate()).thenReturn(true);
-        when(context.revalidate()).thenReturn(false);
+        context.canMutate = true;
+        context.revalidate = false;
         assertEquals(0, generator.tool(true).fill(water, EXECUTE));
         assertTrue(generator.tool(false).drain(water, EXECUTE).isEmpty());
         assertEquals(0, pipe.fill(water, EXECUTE));
         assertEquals(0, inlet.fill(water, EXECUTE));
         assertTrue(tap.drain(500, EXECUTE).isEmpty());
 
-        when(context.canRead()).thenReturn(false);
-        when(context.canMutate()).thenReturn(false);
+        context.canRead = false;
+        context.canMutate = false;
         assertEquals(0, generator.tool(true).fill(water, SIMULATE));
         assertTrue(generator.tool(false).drain(500, SIMULATE).isEmpty());
         assertEquals(0, pipe.getTanks());
@@ -187,13 +476,16 @@ class StructureOutputSettlementTest {
     @Test
     void simulationThatDetachesTheSourcePreventsCommit() {
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
-        when(sink.fill(any(), eq(SIMULATE))).thenAnswer(call -> {
-            when(context.revalidate()).thenReturn(false);
-            return 500;
-        });
+        sink.onFill = (resource, action) -> {
+            if (action == SIMULATE) {
+                context.revalidate = false;
+                return 500;
+            }
+            return 0;
+        };
         tanks.pushUpTo(target, 500, () -> sink, () -> true);
-        verify(sink).fill(any(), eq(SIMULATE));
-        verify(sink, never()).fill(any(), eq(EXECUTE));
+        assertEquals(1, sink.simulatedFills);
+        assertEquals(0, sink.executedFills);
         assertEquals(1000, tanks.outputs()[0].getAmount());
     }
 
@@ -203,15 +495,18 @@ class StructureOutputSettlementTest {
         long amount = 3_000_000_000L;
         storage.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, amount));
         storage.inputs()[0].setFluid(FluidAmount.of(Fluids.LAVA, 500));
-        when(sink.fill(any(), eq(EXECUTE))).thenAnswer(call -> {
-            assertEquals(0, storage.purgeProcessTank());
-            return 125;
-        });
+        sink.onFill = (resource, action) -> {
+            if (action == EXECUTE) {
+                assertEquals(0, storage.purgeProcessTank());
+                return 125;
+            }
+            return 0;
+        };
         storage.pushOutput(sink);
         assertEquals(amount - 125, storage.outputs()[0].getAmount());
-        when(context.revalidate()).thenReturn(false);
+        context.revalidate = false;
         assertEquals(0, storage.purgeProcessTank());
-        when(context.revalidate()).thenReturn(true);
+        context.revalidate = true;
         assertEquals(amount - 125, storage.purgeProcessTank());
         assertTrue(storage.outputs()[0].isEmpty());
         assertEquals(500, storage.inputs()[0].getAmount());
@@ -222,9 +517,10 @@ class StructureOutputSettlementTest {
     @Test
     void aStaleDirectExhaustCannotOfferItsContents() {
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
-        when(context.revalidate()).thenReturn(false);
+        context.revalidate = false;
         tanks.pushOutput(sink);
-        verify(sink, never()).fill(any(), any());
+        assertEquals(0, sink.simulatedFills);
+        assertEquals(0, sink.executedFills);
         assertEquals(1000, tanks.outputs()[0].getAmount());
     }
 
@@ -232,10 +528,13 @@ class StructureOutputSettlementTest {
     void aThrowingInvalidationListenerCannotUndoTheReceiversReceipt() {
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
         var failure = new IllegalStateException("invalidation");
-        when(sink.fill(any(), eq(EXECUTE))).thenAnswer(call -> {
-            when(context.revalidate()).thenThrow(failure);
-            return 325;
-        });
+        sink.onFill = (resource, action) -> {
+            if (action == EXECUTE) {
+                context.revalidateFailure = failure;
+                return 325;
+            }
+            return 0;
+        };
         assertSame(failure, assertThrows(IllegalStateException.class, () -> tanks.pushOutput(sink)));
         assertEquals(675, tanks.outputs()[0].getAmount());
     }
@@ -243,14 +542,18 @@ class StructureOutputSettlementTest {
     @Test
     void aCommitThatDetachesTheSourceStillSettlesTheReceipt() {
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
-        when(sink.fill(any(), eq(EXECUTE))).thenAnswer(call -> {
-            when(context.revalidate()).thenReturn(false);
-            return 325;
-        });
+        var events = new ArrayList<String>();
+        context.onRevalidate = () -> events.add("revalidate");
+        sink.onFill = (resource, action) -> {
+            if (action == EXECUTE) {
+                events.add("fill");
+                context.revalidate = false;
+                return 325;
+            }
+            return 0;
+        };
         tanks.pushOutput(sink);
-        var order = org.mockito.Mockito.inOrder(sink, context);
-        order.verify(sink).fill(any(), eq(EXECUTE));
-        order.verify(context).revalidate();
+        assertEquals(List.of("revalidate", "revalidate", "fill", "revalidate"), events);
         assertEquals(675, tanks.outputs()[0].getAmount());
     }
 
@@ -258,8 +561,8 @@ class StructureOutputSettlementTest {
     @ValueSource(ints = {-1, 501})
     void aReceiverCannotSettleMoreThanOffered(int invalid) {
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
-        when(sink.fill(any(), eq(SIMULATE))).thenReturn(invalid, 500);
-        when(sink.fill(any(), eq(EXECUTE))).thenReturn(invalid);
+        var simResults = new ArrayDeque<>(List.of(invalid, 500));
+        sink.onFill = (resource, action) -> action == SIMULATE ? simResults.remove() : invalid;
         assertThrows(IllegalStateException.class, () -> tanks.pushUpTo(target, 500, () -> sink, () -> true));
         assertThrows(IllegalStateException.class, () -> tanks.pushUpTo(target, 500, () -> sink, () -> true));
         assertEquals(1000, tanks.outputs()[0].getAmount());
@@ -278,60 +581,36 @@ class StructureOutputSettlementTest {
         var water = FluidAmount.of(Fluids.WATER, 1000);
         tanks.outputs()[0].setFluid(water);
         var outlet = StructureOutputs.at(machine, PortChannel.FLUID_OUTPUT, target, DOWN, true);
+        var access = fluidAccess(target, DOWN, sink);
         var received = new AtomicInteger();
-        when(sink.fill(eq(water), any())).thenAnswer(call -> {
+        sink.onFill = (resource, action) -> {
+            assertEquals(water, resource);
             assertTrue(pipe.drain(1000, EXECUTE).isEmpty());
             assertTrue(tap.drain(water, EXECUTE).isEmpty());
             assertTrue(single.drain(1000, SIMULATE).isEmpty());
-            assertEquals(0, tanks.pushStructure(machine, outlet, 1, 1000));
-            if (call.getArgument(1) == SIMULATE) return 1000;
+            assertEquals(0, pushStructure(outlet, 1000, access));
+            if (action == SIMULATE) return 1000;
             received.addAndGet(accepted);
             return accepted;
-        });
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.fluidHandler(level, target, DOWN))
-                    .thenReturn(sink);
-            assertEquals(accepted, tanks.pushStructure(machine, outlet, 1, 1000));
-        }
+        };
+        assertEquals(accepted, pushStructure(outlet, 1000, access));
         assertEquals(accepted, received.get());
         assertEquals(1000, received.get() + tanks.outputs()[0].getAmount());
         assertEquals(1000 - accepted, tap.drain(1000, EXECUTE).amountInt());
     }
 
-    private void installCoveredOutlet() {
-        var covered = mock(BlockEntity.class, withSettings().extraInterfaces(PanelCoverHost.class));
-        var host = (PanelCoverHost) covered;
-        when(machine.trackedEntity()).thenReturn(covered);
-        when(covered.getLevel()).thenReturn(level);
-        when(covered.getBlockState()).thenReturn(Blocks.STONE.defaultBlockState());
-        when(covered.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(covered);
-        when(host.coverOwner()).thenReturn(covered);
-        when(host.panels()).thenReturn(new PanelCoverRuntime(host));
-        when(host.getCover(UP)).thenReturn(ItemStack.EMPTY);
-    }
-
     @Test
     void coveredAmountDrainFindsTheFirstPermittedOutputAndPreservesItsMetadata() {
-        installCoveredOutlet();
-        var host = (PanelCoverHost) machine.trackedEntity();
         var storage = new MachineTanks(1, 2, 1000, 1000, fluid -> true, () -> {});
         var lava = FluidAmount.of(Fluids.LAVA, 500);
         var water = TestGameCompat.taggedWater("output");
         storage.inputs()[0].setFluid(TestGameCompat.taggedWater("input"));
         storage.outputs()[0].setFluid(lava);
         storage.outputs()[1].setFluid(water);
-        var pipe = ComponentCoverAccess.fluids(host, UP, storage.port());
-        var lookup = level.registryAccess();
-        try (var filter = mockStatic(CoverUtilityBehaviors.class)) {
-            filter.when(() ->
-                            CoverUtilityBehaviors.fluidFilterPermits(eq(ItemStack.EMPTY), eq(false), any(), eq(lookup)))
-                    .thenAnswer(call -> call.<FluidAmount>getArgument(2).fluid() == Fluids.WATER);
-            assertEquals(water.withAmount(125), pipe.drain(125, SIMULATE));
-            assertEquals(water.withAmount(125), pipe.drain(125, EXECUTE));
-        }
+        var pipe = ComponentCoverAccessTestAccess.fluids(
+                controller, UP, storage.port(), fluid -> fluid.fluid() == Fluids.WATER);
+        assertEquals(water.withAmount(125), pipe.drain(125, SIMULATE));
+        assertEquals(water.withAmount(125), pipe.drain(125, EXECUTE));
         assertEquals(500, storage.inputs()[0].getAmount());
         assertEquals(lava, storage.outputs()[0].getFluid());
         assertEquals(water.withAmount(375), storage.outputs()[1].getFluid());
@@ -339,31 +618,32 @@ class StructureOutputSettlementTest {
 
     @Test
     void aFilterClosingDuringSimulationBlocksTheRealFluidTransfer() {
-        installCoveredOutlet();
         var outlet = StructureOutputs.at(machine, PortChannel.FLUID_OUTPUT, target, DOWN, true);
         var water = FluidAmount.of(Fluids.WATER, 1000);
         tanks.outputs()[0].setFluid(water);
-        var lookup = level.registryAccess();
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class);
-                var filter = mockStatic(CoverUtilityBehaviors.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.fluidHandler(level, target, DOWN))
-                    .thenReturn(sink);
-            filter.when(() -> CoverUtilityBehaviors.fluidFilterPermits(ItemStack.EMPTY, false, water, lookup))
-                    .thenReturn(true, false);
-            when(sink.fill(water, SIMULATE)).thenReturn(1000);
-            assertEquals(0, tanks.pushStructure(machine, outlet, 1, 1000));
-        }
-        verify(sink).fill(water, SIMULATE);
-        verify(sink, never()).fill(any(), eq(EXECUTE));
+        Queue<Boolean> permits = new ArrayDeque<>(List.of(true, false));
+        sink.onFill = (resource, action) -> action == SIMULATE && water.equals(resource) ? 1000 : 0;
+        var access = new StructureOutputsTestAccess.Access() {
+            @Override
+            public @Nullable GTFluidHandler fluidHandler(Level world, BlockPos pos, Direction side) {
+                return target.equals(pos) && DOWN == side ? sink : null;
+            }
+
+            @Override
+            public boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount fluid) {
+                return ComponentCoverAccessTestAccess.allowsFluid(
+                        host, side, fluid, false, stack -> Boolean.TRUE.equals(permits.poll()));
+            }
+        };
+        assertEquals(0, pushStructure(outlet, 1000, access));
+        assertEquals(1, sink.simulatedFills);
+        assertEquals(0, sink.executedFills);
         assertEquals(water, tanks.outputs()[0].getFluid());
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void aClosedItemOutletOnlyOwesDeliveriesBeforeTheFilterChanged(boolean closeDuringSimulation) {
-        installCoveredOutlet();
         var outlet = StructureOutputs.at(machine, PortChannel.ITEM_OUTPUT, target, DOWN, true);
         var stock = new GTItemStackHandler(1);
         stock.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
@@ -378,23 +658,28 @@ class StructureOutputSettlementTest {
                 return stack.copyWithCount(stack.getCount() - 2);
             }
         };
-        var lookup = level.registryAccess();
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class);
-                var filter = mockStatic(CoverUtilityBehaviors.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.itemHandler(level, target, DOWN))
-                    .thenReturn(receiver);
-            filter.when(() ->
-                            CoverUtilityBehaviors.itemFilterPermits(eq(ItemStack.EMPTY), eq(false), any(), eq(lookup)))
-                    .thenAnswer(call -> !receiver.closed);
-            int sent = StructureOutputs.items(machine, outlet, stock, 0);
-            assertTrue(receiver.closed);
-            assertEquals(closeDuringSimulation ? 0 : 2, sent);
-            assertEquals(sent, receiver.getStackInSlot(0).getCount());
-            assertTrue(receiver.getStackInSlot(1).isEmpty());
-            assertEquals(5 - sent, stock.getStackInSlot(0).getCount());
-        }
+        var access = new StructureOutputsTestAccess.Access() {
+            @Override
+            public @Nullable GTItemHandler itemHandler(Level world, BlockPos pos, Direction side) {
+                return target.equals(pos) && DOWN == side ? receiver : null;
+            }
+
+            @Override
+            public boolean allowsItem(PanelCoverHost host, Direction side, ItemStack stack) {
+                return ComponentCoverAccessTestAccess.allowsItem(host, side, stack, false, item -> !receiver.closed);
+            }
+
+            @Override
+            public GTItemHandler wrapItems(PanelCoverHost host, Direction side, GTItemHandler source) {
+                return ComponentCoverAccessTestAccess.items(host, side, source, item -> !receiver.closed);
+            }
+        };
+        int sent = StructureOutputsTestAccess.items(machine, outlet, stock, 0, access);
+        assertTrue(receiver.closed);
+        assertEquals(closeDuringSimulation ? 0 : 2, sent);
+        assertEquals(sent, receiver.getStackInSlot(0).getCount());
+        assertTrue(receiver.getStackInSlot(1).isEmpty());
+        assertEquals(5 - sent, stock.getStackInSlot(0).getCount());
     }
 
     @Test
@@ -402,53 +687,34 @@ class StructureOutputSettlementTest {
         var outlet = StructureOutputs.at(machine, PortChannel.ITEM_OUTPUT, target, DOWN, true);
         var stock = new GTItemStackHandler(1);
         stock.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
-        var receiver = mock(TransferSource.Items.class);
-        when(receiver.transferOwner()).thenReturn(new Object());
-        when(receiver.getSlots()).thenReturn(2);
-        when(receiver.getStackInSlot(0)).thenReturn(ItemStack.EMPTY);
-        when(receiver.getStackInSlot(1)).thenReturn(ItemStack.EMPTY);
-        when(receiver.insertItem(eq(0), any(), eq(false), any())).thenCallRealMethod();
-        when(receiver.insertItem(eq(0), any(), eq(true))).thenReturn(ItemStack.EMPTY);
-        when(receiver.insertItem(eq(0), any(), eq(false))).thenAnswer(call -> {
-            when(receiver.transferOwner()).thenReturn(new Object());
-            return call.<ItemStack>getArgument(1).copyWithCount(3);
-        });
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.itemHandler(level, target, DOWN))
-                    .thenReturn(receiver);
-            assertEquals(2, StructureOutputs.items(machine, outlet, stock, 0));
-        }
-        verify(receiver, never()).insertItem(eq(1), any(), eq(false));
+        var receiver = new RebindingItemReceiver();
+        assertEquals(
+                2, StructureOutputsTestAccess.items(machine, outlet, stock, 0, itemAccess(target, DOWN, receiver)));
+        assertEquals(List.of(0), receiver.executedSlots);
         assertEquals(3, stock.getStackInSlot(0).getCount());
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void aReboundFluidReceiverCannotInheritTheOriginalQuote(boolean structure) {
-        var receiver = mock(TransferSource.Fluids.class);
-        when(receiver.transferOwner()).thenReturn(new Object());
+        var receiver = new RebindingFluidSink();
         var water = FluidAmount.of(Fluids.WATER, 500);
         tanks.outputs()[0].setFluid(water);
-        when(receiver.fill(water, SIMULATE)).thenAnswer(call -> {
-            when(receiver.transferOwner()).thenReturn(new Object());
-            return 500;
-        });
+        receiver.onFill = (resource, action) -> {
+            if (action == SIMULATE && water.equals(resource)) {
+                receiver.owner = new Object();
+                return 500;
+            }
+            return 0;
+        };
         if (structure) {
             var outlet = StructureOutputs.at(machine, PortChannel.FLUID_OUTPUT, target, DOWN, true);
-            try (var tracking = mockStatic(StructureTracking.class);
-                    var capabilities = mockStatic(BlockCapabilities.class)) {
-                capabilities
-                        .when(() -> BlockCapabilities.fluidHandler(level, target, DOWN))
-                        .thenReturn(receiver);
-                assertEquals(0, tanks.pushStructure(machine, outlet, 1, 500));
-            }
+            assertEquals(0, pushStructure(outlet, 500, fluidAccess(target, DOWN, receiver)));
         } else {
             tanks.pushUpTo(target, 500, () -> receiver, () -> true);
         }
-        verify(receiver).fill(water, SIMULATE);
-        verify(receiver, never()).fill(any(), eq(EXECUTE));
+        assertEquals(1, receiver.simulatedFills);
+        assertEquals(0, receiver.executedFills);
         assertEquals(water, tanks.outputs()[0].getFluid());
     }
 
@@ -458,7 +724,7 @@ class StructureOutputSettlementTest {
         var destination = face.above();
         when(level.hasChunkAt(face)).thenReturn(true);
         when(level.hasChunkAt(destination)).thenReturn(true);
-        when(level.getBlockEntity(face)).thenReturn(mock(BlockEntity.class));
+        when(level.getBlockEntity(face)).thenReturn(new TestController(face));
         var outlet = StructureOutputs.at(machine, PortChannel.ITEM_OUTPUT, destination, DOWN, true);
         var stock = new GTItemStackHandler(1);
         stock.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
@@ -466,18 +732,14 @@ class StructureOutputSettlementTest {
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
                 if (simulate || slot != 0) return super.insertItem(slot, stack, simulate);
-                when(level.getBlockEntity(face)).thenReturn(mock(BlockEntity.class));
+                when(level.getBlockEntity(face)).thenReturn(new TestController(face));
                 super.insertItem(slot, stack.copyWithCount(2), false);
                 return stack.copyWithCount(stack.getCount() - 2);
             }
         };
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.itemHandler(level, destination, DOWN))
-                    .thenReturn(receiver);
-            assertEquals(2, StructureOutputs.items(machine, outlet, stock, 0));
-        }
+        assertEquals(
+                2,
+                StructureOutputsTestAccess.items(machine, outlet, stock, 0, itemAccess(destination, DOWN, receiver)));
         assertEquals(2, receiver.getStackInSlot(0).getCount());
         assertTrue(receiver.getStackInSlot(1).isEmpty());
         assertEquals(3, stock.getStackInSlot(0).getCount());
@@ -486,34 +748,29 @@ class StructureOutputSettlementTest {
     @Test
     void aWallMustStopEmittingWhenTheFirstReceiverSilentlyReplacesTheController() {
         var face = BlockPos.ZERO.east();
-        var wall = mock(MultiblockPortBlockEntity.class);
-        var tracker = mock(StructureTracker.class);
-        when(tracker.energyOutputs()).thenReturn(List.of(face));
+        var wall = new MultiblockPortBlockEntity(BlockEntityType.BEACON, face, Blocks.BEACON.defaultBlockState()) {
+            @Override
+            public boolean isBoundTo(BlockPos owner) {
+                return BlockPos.ZERO.equals(owner);
+            }
+
+            @Override
+            public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
+                return type == EU && (side == DOWN || side == UP) && !theoretical;
+            }
+        };
         when(level.hasChunkAt(face)).thenReturn(true);
         when(level.getBlockEntity(face)).thenReturn(wall);
-        when(wall.isBoundTo(BlockPos.ZERO)).thenReturn(true);
         for (var side : List.of(DOWN, UP)) {
             var destination = face.relative(side);
-            var receiver = mock(BlockEntity.class, withSettings().extraInterfaces(EnergyBlock.class));
-            when(wall.isEnergyEmittingTo(EU, side, false)).thenReturn(true);
+            var receiver = new TestEnergyReceiver(destination, side.getOpposite(), () -> {
+                when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
+                return 1L;
+            });
             when(level.hasChunkAt(destination)).thenReturn(true);
             when(level.getBlockEntity(destination)).thenReturn(receiver);
-            when(((EnergyBlock) receiver)
-                            .doEnergyInjection(
-                                    eq(EU),
-                                    eq(side.getOpposite()),
-                                    eq(32L),
-                                    org.mockito.ArgumentMatchers.anyLong(),
-                                    eq(true)))
-                    .thenAnswer(call -> {
-                        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
-                        return 1L;
-                    });
         }
-        try (var tracking = mockStatic(StructureTracking.class)) {
-            tracking.when(() -> StructureTracking.tracker(controller)).thenReturn(tracker);
-            assertEquals(1, StructurePortHandlers.emitEnergy(machine, EU, 32, 2));
-        }
+        assertEquals(1, StructureOutputsTestAccess.emitEnergy(machine, List.of(face), EU, 32, 2));
     }
 
     @Test
@@ -521,20 +778,15 @@ class StructureOutputSettlementTest {
         var outlet = StructureOutputs.at(machine, PortChannel.FLUID_OUTPUT, target, DOWN, true);
         var water = FluidAmount.of(Fluids.WATER, 1000);
         tanks.outputs()[0].setFluid(water);
-        when(sink.fill(water, SIMULATE)).thenReturn(1000);
-        when(sink.fill(water, EXECUTE)).thenAnswer(call -> {
-            when(controller.isRemoved()).thenReturn(true);
+        sink.onFill = (resource, action) -> {
+            if (!water.equals(resource)) return 0;
+            if (action == SIMULATE) return 1000;
+            controller.setRemoved();
             return 375;
-        });
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.fluidHandler(level, target, DOWN))
-                    .thenReturn(sink);
-            assertEquals(375, tanks.pushStructure(machine, outlet, 1, 1000));
-        }
+        };
+        assertEquals(375, pushStructure(outlet, 1000, fluidAccess(target, DOWN, sink)));
         assertEquals(625, tanks.outputs()[0].getAmount());
-        verify(controller, never()).setChanged();
+        assertEquals(0, controller.changedCalls);
     }
 
     @Test
@@ -542,26 +794,37 @@ class StructureOutputSettlementTest {
         var outlet = StructureOutputs.at(machine, PortChannel.FLUID_OUTPUT, target, DOWN, true);
         var pipe = tanks.port();
         tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.WATER, 1000));
-        when(sink.fill(any(), eq(SIMULATE))).thenReturn(600);
-        when(sink.fill(any(), eq(EXECUTE))).thenThrow(new IllegalStateException("receiver"));
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.fluidHandler(level, target, DOWN))
-                    .thenReturn(sink);
-            assertThrows(IllegalStateException.class, () -> tanks.pushStructure(machine, outlet, 1, 1000));
-        }
+        sink.onFill = (resource, action) -> {
+            if (action == SIMULATE) return 600;
+            throw new IllegalStateException("receiver");
+        };
+        assertThrows(IllegalStateException.class, () -> pushStructure(outlet, 1000, fluidAccess(target, DOWN, sink)));
         assertEquals(1000, pipe.drain(1000, EXECUTE).amountInt());
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, 3, 5})
     void removingADrillDuringDeliveryOnlyDropsTheUnacceptedStock(int accepted) {
-        var stock = new BedrockDrillControllerBlockEntity.Output(machine);
+        var dropped = new AtomicInteger();
+        var receiverRef = new GTItemHandler[1];
+        var stockRef = new BedrockDrillControllerBlockEntity.Output[1];
+        var stock = new BedrockDrillControllerBlockEntity.Output(
+                machine,
+                output -> StructureOutputsTestAccess.items(
+                        machine,
+                        OriginalMultiblockOutputRules.DRILL_ITEMS,
+                        output,
+                        0,
+                        itemAccess(target, DOWN, receiverRef[0])),
+                output -> {
+                    for (var stack : BlockContents.take(output)) {
+                        if (!stack.isEmpty()) dropped.addAndGet(stack.getCount());
+                    }
+                });
+        stockRef[0] = stock;
         stock.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
         var port = stock.port(context);
         var held = port.view(null);
-        var dropped = new AtomicInteger();
         var receiver = new GTItemStackHandler(1) {
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -569,28 +832,17 @@ class StructureOutputSettlementTest {
                 assertTrue(held.extractItem(0, 5, false).isEmpty());
                 if (simulate) return ItemStack.EMPTY;
                 super.insertItem(slot, stack.copyWithCount(accepted), false);
-                stock.drop();
-                when(controller.isRemoved()).thenReturn(true);
+                stockRef[0].drop();
+                controller.setRemoved();
                 assertEquals(0, dropped.get());
                 return stack.copyWithCount(stack.getCount() - accepted);
             }
         };
-        try (var tracking = mockStatic(StructureTracking.class);
-                var capabilities = mockStatic(BlockCapabilities.class);
-                var drops = mockStatic(GTItemDrops.class)) {
-            capabilities
-                    .when(() -> BlockCapabilities.itemHandler(level, target, DOWN))
-                    .thenReturn(receiver);
-            drops.when(() -> GTItemDrops.dropItemStack(eq(level), eq(0.5), eq(0.5), eq(0.5), any()))
-                    .thenAnswer(call -> {
-                        dropped.addAndGet(call.<ItemStack>getArgument(4).getCount());
-                        return null;
-                    });
-            stock.push();
-            assertTrue(stock.getStackInSlot(0).isEmpty());
-            assertEquals(5 - accepted, dropped.get());
-            stock.drop();
-        }
+        receiverRef[0] = receiver;
+        stock.push();
+        assertTrue(stock.getStackInSlot(0).isEmpty());
+        assertEquals(5 - accepted, dropped.get());
+        stock.drop();
         int received = receiver.getStackInSlot(0).getCount();
         assertEquals(accepted, received);
         assertEquals(5, received + dropped.get() + stock.getStackInSlot(0).getCount());

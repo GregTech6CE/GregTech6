@@ -292,11 +292,14 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
+        removeMachine(state, level, pos, next, this, () -> super.baseOnRemove(state, level, pos, next, moving));
+    }
 
+    static void removeMachine(
+            BlockState state, Level level, BlockPos pos, BlockState next, Block block, Runnable remove) {
         if (!state.is(next.getBlock())
                 && level.getBlockEntity(pos) instanceof MachineBlockEntity machine
                 && machine instanceof BlockContents contents) {
-            Runnable remove = () -> super.baseOnRemove(state, level, pos, next, moving);
             // Release adjacent sources before disabling the machine's ports and settling its contents.
             if (level.isClientSide) MachineRemoval.finish(machine::replaced, remove);
             else
@@ -307,11 +310,10 @@ public class BasicMachineBlock extends GTFacingMachineBlock
                         },
                         machine::replaced,
                         contents::dropContents,
-                        () -> level.updateNeighbourForOutputSignal(pos, this),
+                        () -> level.updateNeighbourForOutputSignal(pos, block),
                         remove);
             return;
         }
-
-        super.baseOnRemove(state, level, pos, next, moving);
+        remove.run();
     }
 }

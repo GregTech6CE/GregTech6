@@ -15,6 +15,7 @@ import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -310,9 +311,13 @@ public final class MachineTanks implements CompressionSensorSource {
     }
 
     public int pushStructure(TrackedMultiblock machine, StructureOutput outlet, int index, int limit) {
+        return pushStructure(limit, () -> StructureOutputs.fluid(machine, outlet, index, outputs[0], limit));
+    }
+
+    int pushStructure(int limit, IntSupplier transfer) {
         if (!beginPush(limit)) return 0;
         try {
-            return StructureOutputs.fluid(machine, outlet, index, outputs[0], limit);
+            return transfer.getAsInt();
         } finally {
             endTransfer();
         }

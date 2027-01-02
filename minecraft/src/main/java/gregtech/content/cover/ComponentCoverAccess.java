@@ -35,10 +35,35 @@ import net.minecraft.world.item.ItemStack;
  * not by this adapter. Native hosts must opt in; fallback hosts are wrapped at capability lookup.
  */
 public final class ComponentCoverAccess {
+    interface CoverFilter {
+        CoverFilter DEFAULT = new CoverFilter() {
+            @Override
+            public boolean permitsItem(PanelCoverHost host, Direction side, ItemStack stack) {
+                return CoverUtilityBehaviors.itemFilterPermits(
+                        CoverAdmission.activeCover(host, side), host.isCoverStopped(), stack, coverLookup(host));
+            }
+
+            @Override
+            public boolean permitsFluid(PanelCoverHost host, Direction side, FluidAmount stack) {
+                return CoverUtilityBehaviors.fluidFilterPermits(
+                        CoverAdmission.activeCover(host, side), host.isCoverStopped(), stack, coverLookup(host));
+            }
+        };
+
+        boolean permitsItem(PanelCoverHost host, Direction side, ItemStack stack);
+
+        boolean permitsFluid(PanelCoverHost host, Direction side, FluidAmount stack);
+    }
+
     private ComponentCoverAccess() {}
 
     public static boolean allowsItem(PanelCoverHost host, Direction side, ItemStack stack, boolean inserting) {
-        return itemOpen(host, side, inserting) && itemFilter(host, side, stack);
+        return allowsItem(host, side, stack, inserting, CoverFilter.DEFAULT);
+    }
+
+    static boolean allowsItem(
+            PanelCoverHost host, Direction side, ItemStack stack, boolean inserting, CoverFilter filter) {
+        return itemOpen(host, side, inserting) && filter.permitsItem(host, side, stack);
     }
 
     private static boolean itemOpen(PanelCoverHost host, Direction side, boolean inserting) {
@@ -47,13 +72,13 @@ public final class ComponentCoverAccess {
                 && ComponentCoverRuntime.allowsItem(CoverAdmission.activeCover(host, side), inserting);
     }
 
-    private static boolean itemFilter(PanelCoverHost host, Direction side, ItemStack stack) {
-        return CoverUtilityBehaviors.itemFilterPermits(
-                CoverAdmission.activeCover(host, side), host.isCoverStopped(), stack, coverLookup(host));
+    public static boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount stack, boolean filling) {
+        return allowsFluid(host, side, stack, filling, CoverFilter.DEFAULT);
     }
 
-    public static boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount stack, boolean filling) {
-        return fluidOpen(host, side, filling) && fluidFilter(host, side, stack);
+    static boolean allowsFluid(
+            PanelCoverHost host, Direction side, FluidAmount stack, boolean filling, CoverFilter filter) {
+        return fluidOpen(host, side, filling) && filter.permitsFluid(host, side, stack);
     }
 
     private static boolean fluidOpen(PanelCoverHost host, Direction side, boolean filling) {
@@ -62,17 +87,16 @@ public final class ComponentCoverAccess {
                 && ComponentCoverRuntime.allowsFluid(CoverAdmission.activeCover(host, side), filling);
     }
 
-    private static boolean fluidFilter(PanelCoverHost host, Direction side, FluidAmount stack) {
-        return CoverUtilityBehaviors.fluidFilterPermits(
-                CoverAdmission.activeCover(host, side), host.isCoverStopped(), stack, coverLookup(host));
-    }
-
     private static HolderLookup.Provider coverLookup(PanelCoverHost host) {
         var level = host.coverOwner().getLevel();
         return level != null ? level.registryAccess() : RegistryContext.current();
     }
 
     public static GTItemHandler items(PanelCoverHost host, Direction side, GTItemHandler inner) {
+        return items(host, side, inner, CoverFilter.DEFAULT);
+    }
+
+    static GTItemHandler items(PanelCoverHost host, Direction side, GTItemHandler inner, CoverFilter filter) {
         return new TransferSource.Items() {
             public Object transferOwner() {
                 return TransferSource.ownerOf(inner, host.coverOwner());
@@ -91,7 +115,7 @@ public final class ComponentCoverAccess {
             }
 
             public boolean isItemValid(int slot, ItemStack stack) {
-                return allowsItem(host, side, stack, true) && inner.isItemValid(slot, stack);
+                return allowsItem(host, side, stack, true, filter) && inner.isItemValid(slot, stack);
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -100,12 +124,12 @@ public final class ComponentCoverAccess {
 
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
-                return allowsItem(host, side, stack, true)
+                return allowsItem(host, side, stack, true, filter)
                         ? inner.insertItem(
                                 slot,
                                 stack,
                                 simulate,
-                                () -> bound.getAsBoolean() && allowsItem(host, side, stack, true))
+                                () -> bound.getAsBoolean() && allowsItem(host, side, stack, true, filter))
                         : stack;
             }
 
@@ -113,7 +137,7 @@ public final class ComponentCoverAccess {
                 if (!itemOpen(host, side, false)) return ItemStack.EMPTY;
                 var owner = transferOwner();
                 return owner != null
-                                && allowsItem(host, side, inner.getStackInSlot(slot), false)
+                                && allowsItem(host, side, inner.getStackInSlot(slot), false, filter)
                                 && transferOwner() == owner
                         ? inner.extractItem(slot, amount, simulate)
                         : ItemStack.EMPTY;
@@ -122,7 +146,11 @@ public final class ComponentCoverAccess {
     }
 
     public static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner) {
-        return new CoveredFluids(host, side, inner);
+        return fluids(host, side, inner, CoverFilter.DEFAULT);
+    }
+
+    static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner, CoverFilter filter) {
+        return new CoveredFluids(host, side, inner, filter);
     }
 
     /** NeoForge may recreate the cover on a fresh lookup of the same sided capability. */
@@ -132,7 +160,7 @@ public final class ComponentCoverAccess {
         return FluidAdapters.sameHandler(original, current);
     }
 
-    private record CoveredFluids(PanelCoverHost host, Direction side, GTFluidHandler inner)
+    private record CoveredFluids(PanelCoverHost host, Direction side, GTFluidHandler inner, CoverFilter filter)
             implements TransferSource.Fluids {
         public Object transferOwner() {
             return TransferSource.ownerOf(inner, host.coverOwner());
@@ -163,7 +191,7 @@ public final class ComponentCoverAccess {
         }
 
         public boolean isFluidValid(int tank, FluidAmount stack) {
-            return allowsFluid(host, side, stack, true) && inner.isFluidValid(tank, stack);
+            return allowsFluid(host, side, stack, true, filter) && inner.isFluidValid(tank, stack);
         }
 
         @Override
@@ -177,13 +205,14 @@ public final class ComponentCoverAccess {
 
         @Override
         public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
-            return allowsFluid(host, side, stack, true)
-                    ? inner.fill(stack, action, () -> bound.getAsBoolean() && allowsFluid(host, side, stack, true))
+            return allowsFluid(host, side, stack, true, filter)
+                    ? inner.fill(
+                            stack, action, () -> bound.getAsBoolean() && allowsFluid(host, side, stack, true, filter))
                     : 0;
         }
 
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
-            return allowsFluid(host, side, stack, false) ? inner.drain(stack, action) : FluidAmount.EMPTY;
+            return allowsFluid(host, side, stack, false, filter) ? inner.drain(stack, action) : FluidAmount.EMPTY;
         }
 
         public FluidAmount drain(int amount, FluidAction action) {
@@ -191,7 +220,8 @@ public final class ComponentCoverAccess {
             // A retained casing can resolve a different controller between preview and commit.
             var owner = transferOwner();
             if (owner == null) return FluidAmount.EMPTY;
-            var sample = GTFluidHandler.previewDrain(inner, amount, fluid -> allowsFluid(host, side, fluid, false));
+            var sample =
+                    GTFluidHandler.previewDrain(inner, amount, fluid -> allowsFluid(host, side, fluid, false, filter));
             if (transferOwner() != owner) return FluidAmount.EMPTY;
             return sample.isEmpty() || action.simulate() ? sample : inner.drain(sample, action);
         }

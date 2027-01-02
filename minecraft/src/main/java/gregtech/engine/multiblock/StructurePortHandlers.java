@@ -37,8 +37,20 @@ public final class StructurePortHandlers {
         var entity = machine.trackedEntity();
         var tracker = gregtech.engine.multiblock.tracking.StructureTracking.tracker(entity);
         if (tracker == null || entity.isRemoved() || amount <= 0) return 0;
+        return emitEnergy(machine, tracker.energyOutputs(), type, size, amount, receipt);
+    }
+
+    static long emitEnergy(
+            TrackedMultiblock machine,
+            java.util.List<net.minecraft.core.BlockPos> outputs,
+            EnergyType type,
+            long size,
+            long amount,
+            @javax.annotation.Nullable LongConsumer receipt) {
+        var entity = machine.trackedEntity();
+        if (entity.isRemoved() || amount <= 0) return 0;
         long sent = 0;
-        for (var position : tracker.energyOutputs()) {
+        for (var position : outputs) {
             for (var side : net.minecraft.core.Direction.values()) {
                 long accepted = emitEnergy(machine, position, side, type, size, amount - sent);
                 if (accepted > 0 && receipt != null) receipt.accept(accepted);

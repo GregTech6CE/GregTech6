@@ -120,6 +120,10 @@ routes:
       - "minecraft/src/test/java/gregtech/testjunit/**"
       - "minecraft/src/test/java/gregtech/engine/machine/runtime/RecordingRuntime.java"
       - "minecraft/src/test/java/gregtech/content/material/CraftingItemCompositionsTestAccess.java"
+      - "minecraft/src/test/java/gregtech/engine/machine/MachineAutoIOTestAccess.java"
+      - "minecraft/src/test/java/gregtech/engine/multiblock/StructureOutputsTestAccess.java"
+      - "minecraft/src/test/java/gregtech/content/cover/ComponentCoverAccessTestAccess.java"
+      - "minecraft/src/test/java/gregtech/content/block/machine/FuelGeneratorBlockTestAccess.java"
     packages: [content, engine]
     checks: [junit, format]
 

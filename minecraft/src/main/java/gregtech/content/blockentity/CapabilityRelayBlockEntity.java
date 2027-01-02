@@ -134,12 +134,20 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
                 : null;
     }
     /** Relay operations share the same capability lookup facade across both loaders. */
+    protected @Nullable GTItemHandler lookupItemHandler(BlockEntity entity, Direction side) {
+        return BlockCapabilities.itemHandler(entity, side);
+    }
+
+    protected @Nullable GTFluidHandler lookupFluidHandler(BlockEntity entity, Direction side) {
+        return BlockCapabilities.fluidHandler(entity, side);
+    }
+
     private <R> R forwardItems(Direction side, R unavailable, Function<GTItemHandler, R> operation) {
-        return forward(side, BlockCapabilities::itemHandler, unavailable, operation);
+        return forward(side, this::lookupItemHandler, unavailable, operation);
     }
 
     private <R> R forwardFluids(Direction side, R unavailable, Function<GTFluidHandler, R> operation) {
-        return forward(side, BlockCapabilities::fluidHandler, unavailable, operation);
+        return forward(side, this::lookupFluidHandler, unavailable, operation);
     }
 
     private Object transferOwner(Direction side, BiFunction<BlockEntity, Direction, ?> lookup) {
@@ -175,7 +183,8 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
 
         @Override
         public Object transferOwner() {
-            return CapabilityRelayBlockEntity.this.transferOwner(side, BlockCapabilities::itemHandler);
+            return CapabilityRelayBlockEntity.this.transferOwner(
+                    side, CapabilityRelayBlockEntity.this::lookupItemHandler);
         }
 
         @Override
@@ -202,7 +211,7 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
             return forward(
                     side,
-                    BlockCapabilities::itemHandler,
+                    CapabilityRelayBlockEntity.this::lookupItemHandler,
                     stack,
                     !simulate,
                     (targetHandler, open) -> slot >= 0
@@ -223,7 +232,7 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return extract(
                     side,
-                    BlockCapabilities::itemHandler,
+                    CapabilityRelayBlockEntity.this::lookupItemHandler,
                     ItemStack.EMPTY,
                     !simulate,
                     (targetHandler, open) -> slot >= 0
@@ -264,7 +273,8 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
 
         @Override
         public Object transferOwner() {
-            return CapabilityRelayBlockEntity.this.transferOwner(side, BlockCapabilities::fluidHandler);
+            return CapabilityRelayBlockEntity.this.transferOwner(
+                    side, CapabilityRelayBlockEntity.this::lookupFluidHandler);
         }
 
         @Override
@@ -311,7 +321,7 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
         public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
             return forward(
                     side,
-                    BlockCapabilities::fluidHandler,
+                    CapabilityRelayBlockEntity.this::lookupFluidHandler,
                     0,
                     action.execute(),
                     (targetHandler, open) -> permitsFluid(side, stack) && open.getAsBoolean()
@@ -332,7 +342,7 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
             return supportsFluidExtraction()
                     ? extract(
                             side,
-                            BlockCapabilities::fluidHandler,
+                            CapabilityRelayBlockEntity.this::lookupFluidHandler,
                             FluidAmount.EMPTY,
                             action.execute(),
                             (targetHandler, open) -> permitsFluid(side, stack) && open.getAsBoolean()
@@ -346,7 +356,7 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
             return supportsFluidExtraction()
                     ? extract(
                             side,
-                            BlockCapabilities::fluidHandler,
+                            CapabilityRelayBlockEntity.this::lookupFluidHandler,
                             FluidAmount.EMPTY,
                             action.execute(),
                             (targetHandler, open) -> {

@@ -65,7 +65,7 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
 
         @Override
         protected void invalidatePorts() {
-            invalidateBlockCapabilities();
+            invalidateMachinePorts();
         }
     };
     protected final PartContext context = runtime.context();
@@ -172,6 +172,10 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     public final void refreshPortAccess() {
         if (level instanceof ServerLevel) context.invalidatePorts();
         else super.refreshPortAccess();
+    }
+
+    protected void invalidateMachinePorts() {
+        invalidateBlockCapabilities();
     }
 
     /** Structure outlets can call a neighbour that unloads or replaces the controller synchronously. */

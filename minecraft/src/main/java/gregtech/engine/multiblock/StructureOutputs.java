@@ -21,10 +21,36 @@ import java.util.function.LongConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Active transfers use the same per-cell filters as passive capabilities, without caching neighbors. */
 public final class StructureOutputs {
+    interface Access {
+        Access DEFAULT = new Access() {};
+
+        default @Nullable GTFluidHandler fluidHandler(Level level, BlockPos pos, Direction side) {
+            return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, pos, side);
+        }
+
+        default @Nullable GTItemHandler itemHandler(Level level, BlockPos pos, Direction side) {
+            return gregtech.bridge.capability.BlockCapabilities.itemHandler(level, pos, side);
+        }
+
+        default boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount fluid) {
+            return ComponentCoverAccess.allowsFluid(host, side, fluid, false);
+        }
+
+        default boolean allowsItem(PanelCoverHost host, Direction side, ItemStack stack) {
+            return ComponentCoverAccess.allowsItem(host, side, stack, false);
+        }
+
+        default GTItemHandler wrapItems(PanelCoverHost host, Direction side, GTItemHandler source) {
+            return ComponentCoverAccess.items(host, side, source);
+        }
+    }
+
     private StructureOutputs() {}
 
     public record Outlet(BlockPos target, Direction receiver, PortRule rule, PortRule cellRule) {
@@ -147,14 +173,14 @@ public final class StructureOutputs {
         return found[0];
     }
 
-    public static GTFluidHandler fluidTarget(TrackedMultiblock machine, StructureOutput output) {
-        Outlet outlet = resolve(machine, output);
-        return outlet == null ? null : fluids(machine, outlet);
+    private static GTFluidHandler fluids(TrackedMultiblock machine, Outlet outlet, Access access) {
+        var level = machine.trackedEntity().getLevel();
+        return access.fluidHandler(level, outlet.target(), outlet.receiver());
     }
 
-    private static GTFluidHandler fluids(TrackedMultiblock machine, Outlet outlet) {
-        var level = machine.trackedEntity().getLevel();
-        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
+    public static GTFluidHandler fluidTarget(TrackedMultiblock machine, StructureOutput output) {
+        Outlet outlet = resolve(machine, output);
+        return outlet == null ? null : fluids(machine, outlet, Access.DEFAULT);
     }
 
     static boolean current(BlockEntity controller) {
@@ -167,14 +193,13 @@ public final class StructureOutputs {
                 && level.getBlockEntity(pos) == controller;
     }
 
-    private static boolean permits(Binding binding, int slot, FluidAmount fluid) {
+    private static boolean permits(Binding binding, int slot, FluidAmount fluid, Access access) {
         var outlet = binding.outlet();
         return outlet.slot(slot)
                 && StructurePortHandlers.matches(outlet.rule(), fluid)
                 && StructurePortHandlers.matches(outlet.cellRule(), fluid)
                 && (!(binding.source() instanceof PanelCoverHost host)
-                        || ComponentCoverAccess.allowsFluid(
-                                host, outlet.receiver().getOpposite(), fluid, false));
+                        || access.allowsFluid(host, outlet.receiver().getOpposite(), fluid));
     }
 
     /** Multiple outlets can offer one tank. Only the routed amount spends its shared allowance. */
@@ -183,7 +208,7 @@ public final class StructureOutputs {
         var binding = bind(machine, output);
         return binding != null
                 && FluidNetworkSources.isTarget(binding.receiver())
-                && offerNetwork(machine, output, binding, slot, tank, maximum);
+                && offerNetwork(machine, output, binding, slot, tank, maximum, Access.DEFAULT);
     }
 
     private static boolean offerNetwork(
@@ -192,9 +217,10 @@ public final class StructureOutputs {
             Binding binding,
             int slot,
             FluidTankGT tank,
-            int maximum) {
+            int maximum,
+            Access access) {
         var offer = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
-        if (offer.isEmpty() || !permits(binding, slot, offer)) return false;
+        if (offer.isEmpty() || !permits(binding, slot, offer, access)) return false;
         return FluidNetworkSources.offer(
                 machine.trackedEntity(),
                 binding.receiver(),
@@ -202,7 +228,7 @@ public final class StructureOutputs {
                 tank,
                 offer.amountInt(),
                 offer.amountInt(),
-                () -> binding.open(machine, output) && permits(binding, slot, offer));
+                () -> binding.open(machine, output) && permits(binding, slot, offer, access));
     }
 
     /**
@@ -211,11 +237,31 @@ public final class StructureOutputs {
      */
     public static int fluid(
             TrackedMultiblock machine, StructureOutput output, int tankIndex, GTFluidHandler tank, int maximum) {
-        return firstFluid(machine, output, tankIndex, new GTFluidHandler[] {tank}, maximum);
+        return fluid(machine, output, tankIndex, tank, maximum, Access.DEFAULT);
+    }
+
+    static int fluid(
+            TrackedMultiblock machine,
+            StructureOutput output,
+            int tankIndex,
+            GTFluidHandler tank,
+            int maximum,
+            Access access) {
+        return firstFluid(machine, output, tankIndex, new GTFluidHandler[] {tank}, maximum, access);
     }
 
     public static int firstFluid(
             TrackedMultiblock machine, StructureOutput output, int firstSlot, GTFluidHandler[] tanks, int maximum) {
+        return firstFluid(machine, output, firstSlot, tanks, maximum, Access.DEFAULT);
+    }
+
+    static int firstFluid(
+            TrackedMultiblock machine,
+            StructureOutput output,
+            int firstSlot,
+            GTFluidHandler[] tanks,
+            int maximum,
+            Access access) {
         if (output.channel() != PortChannel.FLUID_OUTPUT) throw new IllegalArgumentException("Not a fluid outlet");
         var binding = bind(machine, output);
         if (binding == null || maximum <= 0) return 0;
@@ -225,15 +271,15 @@ public final class StructureOutputs {
             // Queue at most one physical tank per face. External handlers still deliver synchronously.
             for (int index = 0; index < tanks.length; index++) {
                 if (!(tanks[index] instanceof FluidTankGT tank)) break;
-                if (offerNetwork(machine, output, binding, firstSlot + index, tank, maximum)) return 0;
+                if (offerNetwork(machine, output, binding, firstSlot + index, tank, maximum, access)) return 0;
             }
         }
         int accepted = FluidDelivery.pushFirst(
                 tanks,
                 maximum,
-                () -> fluids(machine, outlet),
+                () -> fluids(machine, outlet, access),
                 () -> binding.open(machine, output),
-                (index, offered) -> permits(binding, firstSlot + index, offered));
+                (index, offered) -> permits(binding, firstSlot + index, offered, access));
         if (accepted > 0 && current(controller)) controller.setChanged();
         return accepted;
     }
@@ -243,6 +289,11 @@ public final class StructureOutputs {
      * reentrant writes through all ports and tools and defer dropping stock until this call returns.
      */
     public static int items(TrackedMultiblock machine, StructureOutput output, GTItemHandler source, int firstSlot) {
+        return items(machine, output, source, firstSlot, Access.DEFAULT);
+    }
+
+    static int items(
+            TrackedMultiblock machine, StructureOutput output, GTItemHandler source, int firstSlot, Access access) {
         if (output.channel() != PortChannel.ITEM_OUTPUT) throw new IllegalArgumentException("Not an item outlet");
         var binding = bind(machine, output);
         if (binding == null) return 0;
@@ -250,9 +301,7 @@ public final class StructureOutputs {
         var controller = machine.trackedEntity();
         var level = controller.getLevel();
         Direction side = outlet.receiver().getOpposite();
-        var gated = binding.source() instanceof PanelCoverHost host
-                ? ComponentCoverAccess.items(host, side, source)
-                : source;
+        var gated = binding.source() instanceof PanelCoverHost host ? access.wrapItems(host, side, source) : source;
         ItemDelivery.Peer target = null;
         int moved = 0;
         for (int slot = firstSlot; slot < source.getSlots(); slot++) {
@@ -269,15 +318,14 @@ public final class StructureOutputs {
                     target = ItemDelivery.Peer.bind(
                             () -> level.hasChunkAt(outlet.target())
                                     && level.getBlockEntity(outlet.target()) == binding.receiver(),
-                            () -> gregtech.bridge.capability.BlockCapabilities.itemHandler(
-                                    level, outlet.target(), outlet.receiver()));
+                            () -> access.itemHandler(level, outlet.target(), outlet.receiver()));
                     if (!current(controller) || target == null) break;
                 }
                 accepted = target.insertStacked(
                         offer,
                         () -> binding.open(machine, output)
                                 && (!(binding.source() instanceof PanelCoverHost host)
-                                        || ComponentCoverAccess.allowsItem(host, side, offer, false)));
+                                        || access.allowsItem(host, side, offer)));
             }
             if (accepted > 0) {
                 // Removal may have closed the cover, but the receiver already owns these items.

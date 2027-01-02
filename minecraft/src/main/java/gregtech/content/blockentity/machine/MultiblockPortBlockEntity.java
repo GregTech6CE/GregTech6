@@ -145,8 +145,12 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
             var tools = ProtocolSlot.FLUID_TOOL.find(host, side);
             if (tools != null) return tools.fluidToolHandler(side, filling);
             // Preserve existing access for controllers whose original tool path is not ported yet.
-            return gregtech.bridge.capability.BlockCapabilities.fluidHandler(this, side);
+            return fallbackFluidToolHandler(side);
         }));
+    }
+
+    protected @Nullable GTFluidHandler fallbackFluidToolHandler(Direction side) {
+        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(this, side);
     }
 
     private @Nullable MultiblockPortOwner toolController() {

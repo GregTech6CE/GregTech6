@@ -41,6 +41,7 @@ import gregtech.engine.tool.PlungerTarget;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -55,6 +56,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -86,8 +88,16 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
     private boolean structureOkay;
 
     public OriginalLargeBoilerControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state, StateFormat.FLAT);
-        variant = ((OriginalLargeBoilerControllerBlock) state.getBlock()).variant();
+        this(
+                GTBlockEntities.ORIGINAL_LARGE_BOILER.get(),
+                pos,
+                state,
+                ((OriginalLargeBoilerControllerBlock) state.getBlock()).variant());
+    }
+
+    OriginalLargeBoilerControllerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Variant variant) {
+        super(type, pos, state, StateFormat.FLAT);
+        this.variant = Objects.requireNonNull(variant, "variant");
         steam = new FluidTankGT(variant.steamCapacity()) {
             // Typed drains also reach this method after the tank has matched the fluid.
             @Override

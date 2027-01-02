@@ -18,6 +18,7 @@ import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.BoundMachinePort;
+import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -40,22 +41,78 @@ public final class MachineAutoIO {
         }
     }
 
+    interface Peers {
+        @Nullable
+        GTItemHandler adjacentItems(BlockEntity entity, Direction face);
+
+        @Nullable
+        GTItemHandler liveItems(BlockEntity entity, Direction face);
+
+        @Nullable
+        GTFluidHandler adjacentFluids(BlockEntity entity, Direction face);
+
+        @Nullable
+        GTFluidHandler liveFluids(BlockEntity entity, Direction face);
+
+        void popResource(BlockEntity owner, ItemStack remainder);
+
+        void dropContents(BlockEntity owner, MachineItemStore items);
+
+        static Peers production(BlockEntity owner) {
+            var items = AdjacentCapabilityCache.items(owner);
+            var fluids = AdjacentCapabilityCache.fluids(owner);
+            return new Peers() {
+                @Override
+                public @Nullable GTItemHandler adjacentItems(BlockEntity entity, Direction face) {
+                    return items.get(entity, face);
+                }
+
+                @Override
+                public @Nullable GTItemHandler liveItems(BlockEntity entity, Direction face) {
+                    return BlockCapabilities.itemHandler(entity, face);
+                }
+
+                @Override
+                public @Nullable GTFluidHandler adjacentFluids(BlockEntity entity, Direction face) {
+                    return fluids.get(entity, face);
+                }
+
+                @Override
+                public @Nullable GTFluidHandler liveFluids(BlockEntity entity, Direction face) {
+                    return BlockCapabilities.fluidHandler(entity, face);
+                }
+
+                @Override
+                public void popResource(BlockEntity host, ItemStack remainder) {
+                    Block.popResource(host.getLevel(), host.getBlockPos(), remainder);
+                }
+
+                @Override
+                public void dropContents(BlockEntity host, MachineItemStore store) {
+                    BlockContents.drop(host, store);
+                }
+            };
+        }
+    }
+
     private final Predicate<Transfer> enabled;
     private final BlockEntity owner;
     private final MachineInventory inventory;
     private final MachinePorts ports;
-    private final AdjacentCapabilityCache<GTItemHandler> adjacentItems;
-    private final AdjacentCapabilityCache<GTFluidHandler> adjacentFluids;
+    private final Peers peers;
     private boolean running;
     private boolean dropPending;
 
     public MachineAutoIO(MachinePorts ports, Predicate<Transfer> enabled) {
-        this.enabled = enabled;
+        this(ports, enabled, Peers.production(ports.owner));
+    }
+
+    MachineAutoIO(MachinePorts ports, Predicate<Transfer> enabled, Peers peers) {
+        this.enabled = Objects.requireNonNull(enabled, "enabled");
         this.owner = ports.owner;
         this.inventory = ports.inventory;
         this.ports = ports;
-        this.adjacentItems = AdjacentCapabilityCache.items(owner);
-        this.adjacentFluids = AdjacentCapabilityCache.fluids(owner);
+        this.peers = Objects.requireNonNull(peers, "peers");
     }
 
     public Routes adjacent() {
@@ -91,7 +148,7 @@ public final class MachineAutoIO {
             dropPending = true;
             return;
         }
-        BlockContents.drop(owner, inventory.items());
+        peers.dropContents(owner, inventory.items());
     }
 
     private void finish() {
@@ -148,7 +205,7 @@ public final class MachineAutoIO {
     // The receiver's adjacent cache shuts down on removal. A refund still has to go through
     // the original neighbour's live sided capability, never through the retired cached handle.
     private @Nullable GTItemHandler itemSource(BlockEntity entity, Direction face) {
-        return owner.isRemoved() ? BlockCapabilities.itemHandler(entity, face) : adjacentItems.get(entity, face);
+        return owner.isRemoved() ? peers.liveItems(entity, face) : peers.adjacentItems(entity, face);
     }
 
     private static boolean sameItemPort(GTItemHandler original, GTItemHandler current) {
@@ -167,7 +224,7 @@ public final class MachineAutoIO {
             if (entity == null) return;
             // Cache by entity and face even at a declared position: vanilla may wrap the same inventory
             // on every native lookup. Loader invalidation, not a fresh wrapper, changes the binding.
-            var source = adjacentItems.get(entity, face);
+            var source = peers.adjacentItems(entity, face);
             if (source == null) return;
             var original = bindSource(entity, source, () -> itemSource(entity, face), MachineAutoIO::sameItemPort);
             if (original == null) return;
@@ -232,7 +289,7 @@ public final class MachineAutoIO {
     private void returnOrDrop(ItemStack leftover, Supplier<GTItemHandler> source) {
         var returned = ItemPipeTransferAdapter.transfer(leftover, source, () -> true);
         var remainder = leftover.copyWithCount(leftover.getCount() - returned.accepted());
-        if (!remainder.isEmpty()) Block.popResource(owner.getLevel(), owner.getBlockPos(), remainder);
+        if (!remainder.isEmpty()) peers.popResource(owner, remainder);
         ports.context.revalidate();
     }
 
@@ -264,7 +321,7 @@ public final class MachineAutoIO {
                 } else {
                     if (target == null) {
                         target = ItemDelivery.Peer.bind(
-                                () -> current(entity), () -> adjacentItems.get(entity, side.getOpposite()));
+                                () -> current(entity), () -> peers.adjacentItems(entity, side.getOpposite()));
                         if (!ports.context.revalidate() || target == null) return;
                     }
                     accepted = target.insertStacked(
@@ -294,9 +351,7 @@ public final class MachineAutoIO {
     }
 
     private @Nullable GTFluidHandler fluidSource(BlockEntity entity, Direction face, boolean declared) {
-        return declared || owner.isRemoved()
-                ? BlockCapabilities.fluidHandler(entity, face)
-                : adjacentFluids.get(entity, face);
+        return declared || owner.isRemoved() ? peers.liveFluids(entity, face) : peers.adjacentFluids(entity, face);
     }
 
     private boolean permitsInput(@Nullable Direction front, Direction side, FluidAmount fluid) {
@@ -408,7 +463,7 @@ public final class MachineAutoIO {
             FluidDelivery.pushFirst(
                     outputs,
                     Integer.MAX_VALUE,
-                    () -> adjacentFluids.get(entity, side.getOpposite()),
+                    () -> peers.adjacentFluids(entity, side.getOpposite()),
                     () -> ports.context.revalidate() && current(entity) && routeOpen(Transfer.FLUID_OUTPUT, null, side),
                     (slot, transfer) -> ports.allowsFluidTraffic(side, transfer, false));
         } finally {

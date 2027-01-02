@@ -162,7 +162,12 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     }
 
     public LargeHeatExchangerControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.LARGE_HEAT_EXCHANGER.get(), pos, state, StateFormat.FLAT);
+        this(GTBlockEntities.LARGE_HEAT_EXCHANGER.get(), pos, state);
+    }
+
+    LargeHeatExchangerControllerBlockEntity(
+            net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state, StateFormat.FLAT);
         exposeAlreadyGuardedFluids(side -> tanks.port());
     }
 
