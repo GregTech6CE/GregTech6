@@ -6,10 +6,10 @@ public final class MultiblockToolRules {
     private MultiblockToolRules() {}
 
     public static final long BUILDER_COST = 10, MAGNIFIER_COST = 1;
-    public static final String FORMED = "Structure is formed already!";
-    public static final String JUST_FORMED = "Structure did form just now!";
-    public static final String INCOMPLETE = "Structure did not form!";
-    public static final String NO_CONTROLLER = "There is no Multiblock Controller for this Block.";
+    public static final String FORMED = "message.gt6ce.multiblock.structure_formed";
+    public static final String JUST_FORMED = "message.gt6ce.multiblock.structure_just_formed";
+    public static final String INCOMPLETE = "message.gt6ce.multiblock.structure_incomplete";
+    public static final String NO_CONTROLLER = "message.gt6ce.multiblock.no_controller";
 
     /** The source checks each axis, not Manhattan distance or the wand material quality. */
     public static boolean inBuilderReach(int dx, int dy, int dz) {

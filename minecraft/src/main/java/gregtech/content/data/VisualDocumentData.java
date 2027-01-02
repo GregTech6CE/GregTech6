@@ -31,7 +31,8 @@ public final class VisualDocumentData {
     public static boolean tooltip(CompoundTag data, List<Component> lines, boolean details) {
         int id = mapId(data);
         if (id >= 0) {
-            lines.add(Component.literal("Map ID: " + id).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("tooltip.gt6ce.visual_document.map_id", id)
+                    .withStyle(ChatFormatting.AQUA));
             return true;
         }
         return false;

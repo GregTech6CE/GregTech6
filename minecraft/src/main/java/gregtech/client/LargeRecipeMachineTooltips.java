@@ -15,14 +15,13 @@ public final class LargeRecipeMachineTooltips {
 
     public static void append(BasicMachineSpec spec, List<Component> lines) {
         if (!GuideMeBridge.isLoaded() || !OriginalLargeRecipeMachineData.handles(spec.machineName())) {
-            add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             for (var key : spec.structureKeys()) add(lines, key, ChatFormatting.WHITE);
         }
         var recipeName = OriginalLargeRecipeMachineData.handles(spec.machineName())
                 ? Component.translatable(OriginalLargeRecipeMachineData.recipeKey(spec.machineName()))
-                : Component.literal(spec.recipeMap().displayName);
-        add(lines, "gt.lang.recipes", ChatFormatting.AQUA)
-                .append(": ")
+                : Component.translatableWithFallback(spec.recipeMap().internalName, spec.recipeMap().displayName);
+        addLabel(lines, "gt.lang.recipes", ChatFormatting.AQUA)
                 .append(recipeName.withStyle(ChatFormatting.WHITE))
                 .append(TooltipHelper.parallel(spec.parallelLimit()).withStyle(ChatFormatting.WHITE));
         boolean timed = spec.energyType().equals("TU");
@@ -33,8 +32,7 @@ public final class LargeRecipeMachineTooltips {
                     .withStyle(ChatFormatting.GOLD));
         int efficiency = spec.processingEfficiency();
         if (efficiency != 10000)
-            add(lines, "gt.lang.efficiency", ChatFormatting.YELLOW)
-                    .append(": ")
+            addLabel(lines, "gt.lang.efficiency", ChatFormatting.YELLOW)
                     .append(Component.literal(efficiency / 100 + "."
                                     + String.format(java.util.Locale.ROOT, "%02d", efficiency % 100) + "%")
                             .withStyle(ChatFormatting.WHITE));
@@ -49,13 +47,12 @@ public final class LargeRecipeMachineTooltips {
                 case "HU" -> ChatFormatting.RED;
                 default -> ChatFormatting.BLUE;
             };
-            add(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
-                    .append(": ")
-                    .append(Component.literal(spec.energyIn() + " ").withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(unit).withStyle(color))
-                    .append(Component.literal("/t (")
-                            .append(TooltipHelper.range(spec.energyInMin(), spec.energyInMax()))
-                            .append(")")
+            addLabel(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
+                    .append(Component.translatable(
+                                    "tooltip.gt6ce.ui.value_unit_per_tick_detail",
+                                    spec.energyIn(),
+                                    Component.translatable(unit).withStyle(color),
+                                    TooltipHelper.range(spec.energyInMin(), spec.energyInMax()))
                             .withStyle(ChatFormatting.WHITE));
         }
         add(lines, "gt.lang.use.screwdriver.to.toggle", ChatFormatting.DARK_GRAY);
@@ -64,6 +61,12 @@ public final class LargeRecipeMachineTooltips {
         add(lines, "gt.lang.use.builder.wand.to.ease.building", ChatFormatting.DARK_GRAY);
         add(lines, "gt.lang.use.magnifyingglass.to.detail", ChatFormatting.DARK_GRAY);
         StorageBlockTooltips.facing(lines);
+    }
+
+    private static MutableComponent addLabel(List<Component> lines, String key, ChatFormatting color) {
+        var line = TooltipHelper.label(key, color);
+        lines.add(line);
+        return line;
     }
 
     private static MutableComponent add(List<Component> lines, String key, ChatFormatting color) {

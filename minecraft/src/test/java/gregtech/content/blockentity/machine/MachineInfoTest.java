@@ -85,9 +85,16 @@ class MachineInfoTest {
         var cold = mock(FluidTankGT.class);
         when(hot.isEmpty()).thenReturn(true);
         when(cold.isEmpty()).thenReturn(true);
-        var lines = new ArrayList<String>();
-        TankInspection.append(hot, cold, line -> lines.add(line.getString()));
-        assertEquals(List.of("Input: Empty", "Output: Empty"), lines);
+        var lines = new ArrayList<Component>();
+        TankInspection.append(hot, cold, lines::add);
+        assertEquals(
+                List.of("message.gt6ce.tank_inspection.input", "message.gt6ce.tank_inspection.output"), keys(lines));
+        for (var line : lines) {
+            var contents = (TranslatableContents) line.getContents();
+            assertEquals(1, contents.getArgs().length);
+            var arg = (Component) contents.getArgs()[0];
+            assertEquals("message.gt6ce.tank_inspection.empty", ((TranslatableContents) arg.getContents()).getKey());
+        }
         verify(hot).isEmpty();
         verify(cold).isEmpty();
         verifyNoMoreInteractions(hot, cold);

@@ -48,6 +48,8 @@ public final class CommonBlockTooltips {
             "tooltip.gt6ce.wire.harvest_tool",
             "gt.lang.harvest.shovel");
     private static final Set<String> FLAME_KEYS = Set.of(FLAMMABLE, "tooltip.gt6ce.flammable");
+    private static final Set<String> GT_LABEL_WRAPPERS =
+            Set.of("tooltip.gt6ce.ui.label_colon", "tooltip.gt6ce.ui.section_header");
 
     public static void append(ItemStack stack, List<Component> lines) {
         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) return;
@@ -56,6 +58,10 @@ public final class CommonBlockTooltips {
                 .getKey(block)
                 .getNamespace()
                 .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return;
+        appendForGregTechBlock(stack, block, lines);
+    }
+
+    static void appendForGregTechBlock(ItemStack stack, Block block, List<Component> lines) {
         boolean flammable = lines.stream().anyMatch(line -> containsAnyKey(line, FLAME_KEYS));
         var state = block.defaultBlockState();
         var ore = gregtech.content.data.OreHostPhysics.itemParams(stack);
@@ -152,9 +158,7 @@ public final class CommonBlockTooltips {
                                     Component.translatable(toolKey).withStyle(ChatFormatting.WHITE))
                             .withStyle(ChatFormatting.DARK_GRAY);
         }
-        MutableComponent row = Component.translatable(HARVEST)
-                .withStyle(ChatFormatting.DARK_GRAY)
-                .append(": ")
+        MutableComponent row = TooltipHelper.label(HARVEST, ChatFormatting.DARK_GRAY)
                 .append(
                         toolKey == null
                                 ? Component.translatable("tooltip.gt6ce.ui.unknown")
@@ -197,8 +201,16 @@ public final class CommonBlockTooltips {
     }
 
     private static boolean containsAnyKey(Component line, Set<String> keys) {
-        if (line.getContents() instanceof TranslatableContents contents && keys.contains(contents.getKey()))
-            return true;
+        if (line.getContents() instanceof TranslatableContents contents) {
+            if (keys.contains(contents.getKey())) return true;
+            // Only unwrap GT's own colon/section label templates so third-party wrappers
+            // (e.g. chat.square_brackets) nesting a GT key are never misclassified as GT rows.
+            if (GT_LABEL_WRAPPERS.contains(contents.getKey())) {
+                for (Object arg : contents.getArgs()) {
+                    if (arg instanceof Component child && containsAnyKey(child, keys)) return true;
+                }
+            }
+        }
         return line.getSiblings().stream().anyMatch(sibling -> containsAnyKey(sibling, keys));
     }
 }

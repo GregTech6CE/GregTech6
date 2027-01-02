@@ -245,6 +245,24 @@ class MachineIoTooltipsTest {
     }
 
     @Test
+    void labelAndSectionHeaderHelpersPreserveKeyDetectionAndDirectionFallback() {
+        Component label = TooltipHelper.label("gt.lang.recipes", ChatFormatting.AQUA);
+        Component header = TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA);
+        assertEquals(List.of("tooltip.gt6ce.ui.label_colon", "gt.lang.recipes"), translationKeys(label));
+        assertEquals(List.of("tooltip.gt6ce.ui.section_header", "gt.lang.structure"), translationKeys(header));
+        assertTrue(CommonBlockTooltips.containsKey(List.of(label), "gt.lang.recipes"));
+        assertTrue(CommonBlockTooltips.containsKey(List.of(header), "gt.lang.structure"));
+
+        assertEquals(List.of("tooltip.gt6ce.ui.direction.unknown"), translationKeys(TooltipHelper.dirComponent(-1)));
+
+        String meta = new String(
+                gregtech.bridge.resource.BuiltInPackResources.packMcmetaBytes(15, "pack.gt6ce.block_loot.description"),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(meta.contains("\"pack_format\":15"));
+        assertTrue(meta.contains("\"description\":{\"translate\":\"pack.gt6ce.block_loot.description\"}"));
+    }
+
+    @Test
     void noAutoTranslationKeyIsRemovedFromBothLocales() throws IOException {
         for (String resource : new String[] {"/assets/gt6ce/lang/en_us.json", "/assets/gt6ce/lang/zh_cn.json"}) {
             var entries = new HashMap<String, String>();

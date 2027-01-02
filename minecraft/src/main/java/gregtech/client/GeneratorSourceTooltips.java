@@ -15,9 +15,7 @@ public final class GeneratorSourceTooltips {
     public static void append(Converter data, List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.output")) return;
         if (!GuideMeBridge.isLoaded()) {
-            lines.add(Component.translatable("gt.lang.structure")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(":"));
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             var keys = data.structureKeys();
             for (int i = 0; i < keys.size(); i++) {
                 var line = Component.translatable(keys.get(i))
@@ -53,9 +51,7 @@ public final class GeneratorSourceTooltips {
                     .append(" (")
                     .append(Component.translatable("gt.lang.face.sides"))
                     .append(", 95%)"));
-        lines.add(Component.translatable("gt.lang.efficiency")
-                .withStyle(ChatFormatting.YELLOW)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.efficiency", ChatFormatting.YELLOW)
                 .append(Component.literal(MachineTooltips.formatEfficiencyPercent(ratings.efficiency()) + "%")
                         .withStyle(ChatFormatting.WHITE)));
         lines.add(Component.translatable("gt.lang.use.builder.wand.to.ease.building")
@@ -75,14 +71,12 @@ public final class GeneratorSourceTooltips {
             String unit,
             ChatFormatting labelColor,
             ChatFormatting unitColor) {
-        lines.add(gregtech.engine.fluid.FluidUnits.text(key)
-                .withStyle(labelColor)
-                .append(": ")
-                .append(Component.literal(rec + " ").withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(unit).withStyle(unitColor))
-                .append(Component.literal("/t (")
-                        .append(TooltipHelper.range(min, max))
-                        .append(")")
+        lines.add(TooltipHelper.label(key, labelColor)
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_detail",
+                                rec,
+                                Component.translatable(unit).withStyle(unitColor),
+                                TooltipHelper.range(min, max))
                         .withStyle(ChatFormatting.WHITE)));
     }
 }

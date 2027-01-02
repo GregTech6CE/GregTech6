@@ -209,10 +209,15 @@ public class ItemPipeBlock extends MaterialPipeBlock
         for (int i = 0; i < pipeEntity.getSlots(); i++) {
             itemCount += pipeEntity.getStackInSlot(i).getCount();
         }
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Item Pipe " + spec.size() + " (" + spec.materialName() + "): " + itemCount
-                        + " items, step=" + spec.stepSize() + ", inv="
-                        + spec.invSize() + ", transferred=" + pipeEntity.getTransferredThisSecond()));
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                "message.gt6ce.item_pipe.debug",
+                net.minecraft.network.chat.Component.translatable(
+                        "message.gt6ce.item_pipe.size." + spec.size().name().toLowerCase(java.util.Locale.ROOT)),
+                gregtech.engine.material.MaterialPresentation.name(spec.material()),
+                itemCount,
+                spec.stepSize(),
+                spec.invSize(),
+                pipeEntity.getTransferredThisSecond()));
     }
 
     @Override

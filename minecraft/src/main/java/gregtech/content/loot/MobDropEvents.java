@@ -141,8 +141,8 @@ public final class MobDropEvents {
         var stack = GTLootTables.stackOf(drop.spec()).copy();
         if (!stack.isEmpty()) {
             stack.setCount(drop.count());
-            if (!drop.name().isEmpty())
-                gregtech.bridge.platform.Mc.setCustomName(stack, Component.literal(drop.name()));
+            if (!drop.nameKey().isEmpty())
+                gregtech.bridge.platform.Mc.setCustomName(stack, Component.translatable(drop.nameKey()));
         }
         return stack;
     }

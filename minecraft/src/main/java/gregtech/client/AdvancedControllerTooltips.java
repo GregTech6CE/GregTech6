@@ -15,9 +15,7 @@ public final class AdvancedControllerTooltips {
     public static void append(BasicMachineSpec spec, List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
         if (!GuideMeBridge.isLoaded()) {
-            lines.add(Component.translatable("gt.lang.structure")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(":"));
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             for (var key : OriginalAdvancedControllerData.structureKeys(spec.machineName()))
                 lines.add(gregtech.engine.fluid.FluidUnits.text(key).withStyle(ChatFormatting.WHITE));
         }

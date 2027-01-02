@@ -26,32 +26,31 @@ public final class BasicMachineSourceTooltips {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
         var map = spec.recipeMap();
         var fc = spec.faceConfig();
-        add(lines, "gt.lang.recipes", ChatFormatting.AQUA)
-                .append(": ")
+        addLabel(lines, "gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(map.internalName).withStyle(ChatFormatting.WHITE))
                 .append(TooltipHelper.parallel(spec.parallelLimit()).withStyle(ChatFormatting.WHITE));
         if (cheap) add(lines, "gt.lang.cheap.overclocking", ChatFormatting.YELLOW);
         if (efficiency != 10000)
-            add(lines, "gt.lang.efficiency", ChatFormatting.YELLOW)
-                    .append(": ")
+            addLabel(lines, "gt.lang.efficiency", ChatFormatting.YELLOW)
                     .append(Component.literal(MachineTooltips.formatEfficiencyPercent(efficiency) + "%")
                             .withStyle(ChatFormatting.WHITE));
         String energy = spec.energyType().equals("TU") ? chargedEnergy : spec.energyType();
         if (!energy.equals("TU")) {
-            var line = add(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
-                    .append(": ")
-                    .append(Component.literal(spec.energyIn() + " ").withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(OriginalBasicMachineRules.unitKey(energy))
-                            .withStyle(energyColor(energy)))
-                    .append(Component.literal("/t").withStyle(ChatFormatting.WHITE));
+            var unit = Component.translatable(OriginalBasicMachineRules.unitKey(energy))
+                    .withStyle(energyColor(energy));
+            var line = addLabel(lines, "gt.lang.energy.input", ChatFormatting.GREEN);
             if (spec.energyIn() != spec.energyInMin() || spec.energyIn() != spec.energyInMax()) {
-                var detail =
-                        Component.literal(" (").append(TooltipHelper.range(spec.energyInMin(), spec.energyInMax()));
+                var detail = TooltipHelper.range(spec.energyInMin(), spec.energyInMax());
                 if ((fc.energyInputs() & 63) != 63)
                     for (int side : OriginalBasicMachineRules.FACE_ORDER)
                         if ((fc.energyInputs() & (1 << side)) != 0)
                             detail.append(", ").append(Component.translatable(OriginalBasicMachineRules.faceKey(side)));
-                line.append(detail.append(")").withStyle(ChatFormatting.WHITE));
+                line.append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_detail", spec.energyIn(), unit, detail)
+                        .withStyle(ChatFormatting.WHITE));
+            } else {
+                line.append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick", spec.energyIn(), unit)
+                        .withStyle(ChatFormatting.WHITE));
             }
         }
         if (!multiblock) {
@@ -109,7 +108,7 @@ public final class BasicMachineSourceTooltips {
     private static void io(List<Component> lines, String key, int slots, int mask, int auto, ChatFormatting color) {
         var row = OriginalBasicMachineRules.io(slots, mask, auto);
         if (row == null) return;
-        var line = add(lines, key, color).append(": ");
+        var line = addLabel(lines, key, color);
         if (row.any()) {
             if (row.faces().isEmpty()) {
                 line.append(Component.translatable("gt.lang.face.any").withStyle(ChatFormatting.WHITE));
@@ -129,6 +128,12 @@ public final class BasicMachineSourceTooltips {
                 if (face.automatic())
                     line.append(Component.translatable("tooltip.gt6ce.ui.auto").withStyle(ChatFormatting.WHITE));
             }
+    }
+
+    private static MutableComponent addLabel(List<Component> lines, String key, ChatFormatting color) {
+        var line = TooltipHelper.label(key, color);
+        lines.add(line);
+        return line;
     }
 
     private static MutableComponent add(List<Component> lines, String key, ChatFormatting color) {

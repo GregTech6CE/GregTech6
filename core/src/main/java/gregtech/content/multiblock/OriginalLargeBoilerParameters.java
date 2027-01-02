@@ -31,11 +31,11 @@ public final class OriginalLargeBoilerParameters {
         return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2 && dz >= -1 && dz <= 1;
     }
 
-    /** MultiTileEntityLargeBoiler.onMagnifyingGlass2 and LH.percent, including two decimal places. */
-    public static String calcificationMessage(int efficiency) {
-        if (efficiency >= 10000) return "No Calcification in this Boiler";
+    /** Two-decimal calcification percentage string (e.g. {@code "12.34"}), or {@code null} when clean. */
+    public static String calcificationPercent(int efficiency) {
+        if (efficiency >= 10000) return null;
         int scale = 10000 - Math.max(0, efficiency);
-        return "Calcification: " + scale / 100 + "." + (scale % 100 < 10 ? "0" : "") + scale % 100 + "%";
+        return scale / 100 + "." + (scale % 100 < 10 ? "0" : "") + scale % 100;
     }
 
     public record Variant(int originalId, String path, int denseWallId, long steamOutput, float hardness) {

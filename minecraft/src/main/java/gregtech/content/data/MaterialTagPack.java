@@ -45,7 +45,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
         addRepositorySource.accept(output -> {
             var pack = BuiltInPackResources.createPack(
                     "gt6ce:material_tags",
-                    Component.literal("GregTech material tags"),
+                    Component.translatable("pack.gt6ce.material_tags.title"),
                     PackType.SERVER_DATA,
                     Pack.Position.BOTTOM,
                     MaterialTagPack::new);
@@ -759,10 +759,10 @@ public final class MaterialTagPack extends BuiltInPackResources {
 
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
-        return () -> new ByteArrayInputStream(("{\"pack\":{\"pack_format\":"
-                        + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
-                        + ",\"description\":\"GregTech material tags\"}}")
-                .getBytes(StandardCharsets.UTF_8));
+        byte[] meta = BuiltInPackResources.packMcmetaBytes(
+                SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA),
+                "pack.gt6ce.material_tags.description");
+        return () -> new ByteArrayInputStream(meta);
     }
 
     public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {

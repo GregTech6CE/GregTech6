@@ -16,9 +16,7 @@ public final class FunctionalBlockTooltips {
 
     public static void appendManual(String id, float resistance, List<Component> lines) {
         var data = OriginalFunctionalTooltipData.manual(id);
-        lines.add(Component.translatable("gt.lang.recipes")
-                .withStyle(ChatFormatting.AQUA)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(data.recipeKey()).withStyle(ChatFormatting.WHITE)));
         if (data.preparationKey() != null) add(lines, data.preparationKey(), ChatFormatting.AQUA);
         add(lines, data.usageKey(), ChatFormatting.AQUA);
@@ -46,9 +44,7 @@ public final class FunctionalBlockTooltips {
 
     public static void appendLargeBoiler(int originalId, int savedEfficiency, float resistance, List<Component> lines) {
         if (!GuideMeBridge.isLoaded()) {
-            lines.add(Component.translatable("gt.lang.structure")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(":"));
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             for (String key : List.of(
                     "gt.tooltip.multiblock.largeboiler.1",
                     "gt.tooltip.multiblock.largeboiler.2",
@@ -106,19 +102,23 @@ public final class FunctionalBlockTooltips {
     }
 
     private static MutableComponent label(String key, ChatFormatting color) {
-        return Component.translatable(key).withStyle(color).append(": ");
+        return TooltipHelper.label(key, color);
     }
 
     private static Component energy(String key, long amount, String unitKey, Component face, ChatFormatting color) {
-        var line = label(key, color)
-                .append(Component.literal(Long.toString(amount) + " ").withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(unitKey)
-                        .withStyle(unitKey.endsWith("heat") ? ChatFormatting.RED : ChatFormatting.GRAY));
-        if (face != null)
-            line.append(Component.literal("/t (").withStyle(ChatFormatting.WHITE))
-                    .append(face.copy().withStyle(ChatFormatting.WHITE))
-                    .append(Component.literal(")").withStyle(ChatFormatting.WHITE));
-        return line;
+        var unit = Component.translatable(unitKey)
+                .withStyle(unitKey.endsWith("heat") ? ChatFormatting.RED : ChatFormatting.GRAY);
+        var line = label(key, color);
+        if (face != null) {
+            return line.append(Component.translatable(
+                            "tooltip.gt6ce.ui.value_unit_per_tick_detail",
+                            amount,
+                            unit,
+                            face.copy().withStyle(ChatFormatting.WHITE))
+                    .withStyle(ChatFormatting.WHITE));
+        }
+        return line.append(Component.literal(Long.toString(amount) + " ").withStyle(ChatFormatting.WHITE))
+                .append(unit);
     }
 
     private static void appendFacingWrench(List<Component> lines) {

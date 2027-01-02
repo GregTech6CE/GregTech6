@@ -22,6 +22,18 @@ public final class TooltipHelper {
                 : Component.translatable("tooltip.gt6ce.ui.range", min, max);
     }
 
+    /** Formats a colored tooltip label followed by a localized colon separator. */
+    public static MutableComponent label(String key, ChatFormatting color) {
+        return Component.translatable("tooltip.gt6ce.ui.label_colon", gregtech.engine.fluid.FluidUnits.text(key))
+                .withStyle(color);
+    }
+
+    /** Formats a colored tooltip section header followed by a localized colon. */
+    public static MutableComponent sectionHeader(String key, ChatFormatting color) {
+        return Component.translatable("tooltip.gt6ce.ui.section_header", gregtech.engine.fluid.FluidUnits.text(key))
+                .withStyle(color);
+    }
+
     private TooltipHelper() {}
 
     /** Keep localized labels colored and their substituted values white, as machine stat rows do. */
@@ -54,7 +66,7 @@ public final class TooltipHelper {
         return dirComponent(dir).getString();
     }
 
-    private static MutableComponent dirComponent(int dir) {
+    static MutableComponent dirComponent(int dir) {
         return switch (dir) {
             case FaceConfig.BOTTOM -> Component.translatable("gt.lang.face.bottom");
             case FaceConfig.TOP -> Component.translatable("gt.lang.face.top");
@@ -62,7 +74,7 @@ public final class TooltipHelper {
             case FaceConfig.RIGHT -> Component.translatable("gt.lang.face.right");
             case FaceConfig.FRONT -> Component.translatable("gt.lang.face.front");
             case FaceConfig.BACK -> Component.translatable("gt.lang.face.back");
-            default -> Component.literal("Unknown");
+            default -> Component.translatable("tooltip.gt6ce.ui.direction.unknown");
         };
     }
 
@@ -91,33 +103,28 @@ public final class TooltipHelper {
     /** "32 HU/t (16 to 64, Bottom)" */
     public static Component energyInLine(long nominal, long min, long max, String unit, String dirLabel) {
         return Component.empty()
-                .append(Component.translatable("gt.lang.energy.input")
-                        .append(": ")
-                        .withStyle(ChatFormatting.GREEN))
-                .append(Component.literal(formatLong(nominal)).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(" " + unit + "/t").withStyle(ChatFormatting.GREEN))
-                .append(Component.literal(" (")
-                        .append(Component.translatable("tooltip.gt6ce.ui.range", formatLong(min), formatLong(max)))
-                        .append(", " + dirLabel + ")")
+                .append(label("gt.lang.energy.input", ChatFormatting.GREEN))
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                                formatLong(nominal),
+                                Component.literal(unit).withStyle(ChatFormatting.GREEN),
+                                Component.translatable("tooltip.gt6ce.ui.range", formatLong(min), formatLong(max)),
+                                dirLabel)
                         .withStyle(ChatFormatting.WHITE));
     }
 
     /** "Energy OUT: 32 HU/t" */
     public static MutableComponent energyOutLine(long amount, String unit) {
         return Component.empty()
-                .append(Component.translatable("gt.lang.energy.output")
-                        .append(": ")
-                        .withStyle(ChatFormatting.RED))
-                .append(Component.literal(formatLong(amount) + " " + unit + "/t")
+                .append(label("gt.lang.energy.output", ChatFormatting.RED))
+                .append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick", formatLong(amount), unit)
                         .withStyle(ChatFormatting.WHITE));
     }
 
     public static Component energyInNone() {
-        return Component.translatable("gt.lang.energy.input")
-                .append(": ")
+        return label("gt.lang.energy.input", ChatFormatting.RED)
                 .append(Component.translatable("tooltip." + MOD + ".machine.none")
-                        .withStyle(ChatFormatting.WHITE))
-                .withStyle(ChatFormatting.RED);
+                        .withStyle(ChatFormatting.WHITE));
     }
 
     // ── I/O direction lines ────────────────────────────────────────────────
@@ -127,17 +134,19 @@ public final class TooltipHelper {
         int selected = mask & 0b111111;
         if (selected == 0) return null;
         MutableComponent title = switch (typeKey) {
-            case "items_in" -> Component.translatable("gt.lang.item.input").append(": ");
-            case "items_out" -> Component.translatable("gt.lang.item.output").append(": ");
-            case "fluids_in" -> Component.translatable("gt.lang.fluid.input").append(": ");
-            case "fluids_out" -> Component.translatable("gt.lang.fluid.output").append(": ");
-            default -> Component.translatable("tooltip." + MOD + ".machine.io." + typeKey);
+            case "items_in" -> label("gt.lang.item.input", color);
+            case "items_out" -> label("gt.lang.item.output", color);
+            case "fluids_in" -> label("gt.lang.fluid.input", color);
+            case "fluids_out" -> label("gt.lang.fluid.output", color);
+            default ->
+                Component.translatable("tooltip." + MOD + ".machine.io." + typeKey)
+                        .withStyle(color);
         };
         if (selected == 0b111111) {
             MutableComponent value = FaceConfig.autoValid(autoMask)
                     ? dirComponent(autoMask).append(Component.translatable("tooltip.gt6ce.ui.auto_any"))
                     : Component.translatable("gt.lang.face.any");
-            return Component.empty().append(title.withStyle(color)).append(value.withStyle(ChatFormatting.WHITE));
+            return Component.empty().append(title).append(value.withStyle(ChatFormatting.WHITE));
         }
         List<MutableComponent> parts = new ArrayList<>();
         for (int d : new int[] {
@@ -157,7 +166,7 @@ public final class TooltipHelper {
             else list = list.append(", ").append(parts.get(i));
         }
         return Component.empty()
-                .append(title.withStyle(color))
+                .append(title)
                 .append(list != null ? list.withStyle(ChatFormatting.WHITE) : Component.literal(""));
     }
 

@@ -487,9 +487,13 @@ public class HopperBlockEntity extends MachineBlockEntity
         }
     }
 
-    public String getModeDescription() {
-        if (mMode <= 0) return mExactMode ? "Emits up to 1 Stack" : "Emits up to 64 Items";
-        return (mExactMode ? "Emits exact Stacksize of: " : "Emits divisible Stacksize of: ") + mMode;
+    public Component getModeDescription() {
+        if (mMode <= 0) {
+            return Component.translatable(
+                    mExactMode ? "message.gt6ce.hopper.emit_one_stack" : "message.gt6ce.hopper.emit_64_items");
+        }
+        return Component.translatable(
+                mExactMode ? "message.gt6ce.hopper.emit_exact" : "message.gt6ce.hopper.emit_divisible", mMode);
     }
 
     // ── Inventory helpers ───────────────────────────────────────────────

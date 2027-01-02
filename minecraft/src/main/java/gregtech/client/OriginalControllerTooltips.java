@@ -16,7 +16,7 @@ public final class OriginalControllerTooltips {
 
     public static void structure(Family family, List<Component> lines) {
         if (GuideMeBridge.isLoaded()) return;
-        add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
+        lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
         var keys = OriginalControllerTooltipData.structureKeys(family);
         for (int i = 0; i < keys.size(); i++)
             add(
@@ -29,8 +29,7 @@ public final class OriginalControllerTooltips {
     public static void basic(BasicMachineSpec spec, List<Component> lines) {
         boolean coke = OriginalControllerTooltipData.basicFamily(spec.machineName()) == Family.COKE_OVEN;
         boolean cryo = OriginalControllerTooltipData.basicFamily(spec.machineName()) == Family.CRYO_DISTILLATION_TOWER;
-        add(lines, "gt.lang.recipes", ChatFormatting.AQUA)
-                .append(": ")
+        addLabel(lines, "gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(
                                 coke
                                         ? "gt.recipe.cokeoven"
@@ -54,14 +53,9 @@ public final class OriginalControllerTooltips {
                     ChatFormatting.RED);
             add(lines, "gt.lang.requirement.ignite.fire", ChatFormatting.GOLD);
         } else {
-            var line = add(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
-                    .append(": ")
-                    .append(Component.literal(spec.energyIn() + " ").withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(cryo ? "gt.td.short.energy.cryo" : "gt.td.short.energy.heat")
-                            .withStyle(cryo ? ChatFormatting.AQUA : ChatFormatting.RED));
-            var detail = Component.literal("/t (")
-                    .append(TooltipHelper.range(0, spec.energyInMax()))
-                    .append(", ");
+            var unit = Component.translatable(cryo ? "gt.td.short.energy.cryo" : "gt.td.short.energy.heat")
+                    .withStyle(cryo ? ChatFormatting.AQUA : ChatFormatting.RED);
+            var faces = Component.empty();
             int index = 0;
             for (var key : List.of(
                     "gt.lang.face.bottom",
@@ -70,10 +64,17 @@ public final class OriginalControllerTooltips {
                     "gt.lang.face.front",
                     "gt.lang.face.right",
                     "gt.lang.face.back")) {
-                if (index++ > 0) detail.append(", ");
-                detail.append(gregtech.engine.fluid.FluidUnits.text(key));
+                if (index++ > 0) faces.append(", ");
+                faces.append(gregtech.engine.fluid.FluidUnits.text(key));
             }
-            line.append(detail.append(")").withStyle(ChatFormatting.WHITE));
+            addLabel(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
+                    .append(Component.translatable(
+                                    "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                                    spec.energyIn(),
+                                    unit,
+                                    TooltipHelper.range(0, spec.energyInMax()),
+                                    faces)
+                            .withStyle(ChatFormatting.WHITE));
             // The tower overrides addToolTipsSided: its six structure rows describe all IO.
         }
         add(lines, "gt.lang.use.screwdriver.to.toggle", ChatFormatting.DARK_GRAY);
@@ -92,25 +93,21 @@ public final class OriginalControllerTooltips {
         structure(family, lines);
         boolean drill = family == Family.BEDROCK_DRILL;
         var energy = gregtech.content.multiblock.OriginalControllerTooltipData.standaloneEnergy(family);
-        add(lines, "gt.lang.energy.input", ChatFormatting.GREEN)
-                .append(": ")
-                .append(TooltipHelper.range(energy.minimum(), energy.maximum())
-                        .append(" ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(energy.unitKey())
-                        .withStyle(drill ? ChatFormatting.GREEN : ChatFormatting.BLUE))
-                .append((drill
-                                ? Component.literal("/t (")
-                                        .append(TooltipHelper.range(0, energy.totalPerTick()))
-                                        .append(" ")
-                                : Component.literal("/t"))
-                        .withStyle(ChatFormatting.WHITE));
+        var rate = TooltipHelper.range(energy.minimum(), energy.maximum());
+        var unit =
+                Component.translatable(energy.unitKey()).withStyle(drill ? ChatFormatting.GREEN : ChatFormatting.BLUE);
+        var line = addLabel(lines, "gt.lang.energy.input", ChatFormatting.GREEN);
         if (drill) {
-            var line = (MutableComponent) lines.get(lines.size() - 1);
-            line.append(Component.translatable("gt.td.short.energy.kinetic_rotation")
-                            .withStyle(ChatFormatting.GREEN))
-                    .append(Component.translatable("tooltip.gt6ce.ui.total_per_tick")
-                            .withStyle(ChatFormatting.WHITE));
+            var total = Component.translatable(
+                    "tooltip.gt6ce.ui.value_unit_per_tick_total",
+                    TooltipHelper.range(0, energy.totalPerTick()),
+                    Component.translatable("gt.td.short.energy.kinetic_rotation")
+                            .withStyle(ChatFormatting.GREEN));
+            line.append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick_detail", rate, unit, total)
+                    .withStyle(ChatFormatting.WHITE));
+        } else {
+            line.append(Component.translatable("tooltip.gt6ce.ui.value_unit_per_tick", rate, unit)
+                    .withStyle(ChatFormatting.WHITE));
         }
         // The GT6 drill is fixed upright (MultiTileEntityBedrockDrill.getValidSides()).
         inherited(lines, !drill);
@@ -123,13 +120,19 @@ public final class OriginalControllerTooltips {
     }
 
     private static void io(List<Component> lines, String key, List<String> faces, int auto, ChatFormatting color) {
-        var line = add(lines, key, color).append(": ");
+        var line = addLabel(lines, key, color);
         for (int i = 0; i < faces.size(); i++) {
             if (i > 0) line.append(Component.literal(", ").withStyle(ChatFormatting.WHITE));
             line.append(Component.translatable(faces.get(i)).withStyle(ChatFormatting.WHITE));
             if (i == auto)
                 line.append(Component.translatable("tooltip.gt6ce.ui.auto").withStyle(ChatFormatting.WHITE));
         }
+    }
+
+    private static MutableComponent addLabel(List<Component> lines, String key, ChatFormatting color) {
+        var line = TooltipHelper.label(key, color);
+        lines.add(line);
+        return line;
     }
 
     private static MutableComponent add(List<Component> lines, String key, ChatFormatting color) {

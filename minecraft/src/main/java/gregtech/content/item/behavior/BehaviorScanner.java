@@ -76,9 +76,9 @@ public final class BehaviorScanner {
      * @return the EU the scan costs, i.e. {@code COST_PER_SECTION} per reported section
      */
     public static long scan(
-            Level level, BlockPos pos, Direction side, int scanLevel, @Nullable Player player, List<String> out) {
+            Level level, BlockPos pos, Direction side, int scanLevel, @Nullable Player player, List<Component> out) {
         if (out == null) return 0L;
-        List<String> lines = new ArrayList<>();
+        List<Component> lines = new ArrayList<>();
         long cost = 0L;
 
         BlockState state = level.getBlockState(pos);
@@ -86,18 +86,30 @@ public final class BehaviorScanner {
         var be = level.getBlockEntity(pos);
 
         // WD — the block-level header, which the original never charges for.
-        lines.add("--- X: " + pos.getX() + " Y: " + pos.getY() + " Z: " + pos.getZ() + " ---");
-        lines.add("Name: " + blockName(level, pos, be) + "  State: " + stateProperties(state));
+        lines.add(Component.translatable("message.gt6ce.scanner.coords", pos.getX(), pos.getY(), pos.getZ()));
+        lines.add(Component.translatable(
+                "message.gt6ce.scanner.name_state", blockName(level, pos, be), stateProperties(state)));
         var id = Mc.blockId(block);
-        lines.add("Registry: " + (id == null ? "unknown" : id.toString()));
+        lines.add(Component.translatable(
+                "message.gt6ce.scanner.registry",
+                id == null
+                        ? Component.translatable("message.gt6ce.scanner.unknown")
+                        : Component.literal(id.toString())));
         if (scanLevel >= CLASS_LEVEL) {
-            lines.add("Block Class: " + block.getClass().getName());
-            if (be != null) lines.add("TileEntity Class: " + be.getClass().getName());
+            lines.add(Component.translatable(
+                    "message.gt6ce.scanner.block_class", block.getClass().getName()));
+            if (be != null)
+                lines.add(Component.translatable(
+                        "message.gt6ce.scanner.tile_class", be.getClass().getName()));
         }
         double resistance = block.getExplosionResistance();
-        lines.add("Hardness: " + state.getDestroySpeed(level, pos) + " - " + blastResistance(resistance));
+        lines.add(Component.translatable(
+                "message.gt6ce.scanner.hardness_blast",
+                state.getDestroySpeed(level, pos),
+                blastResistance(resistance)));
         lines.add(harvestLine(state));
-        if (state.is(BlockTags.BEACON_BASE_BLOCKS)) lines.add("Is usable for Beacon Pyramids");
+        if (state.is(BlockTags.BEACON_BASE_BLOCKS))
+            lines.add(Component.translatable("message.gt6ce.scanner.beacon_base"));
 
         if (be != null) {
             // WD.scan charges each supported state interface separately. This adapter
@@ -106,29 +118,42 @@ public final class BehaviorScanner {
             if (control != null) {
                 if (control.supportsProgress() && control.progressMax() > 0) {
                     cost += COST_PER_SECTION;
-                    lines.add("Progress: " + control.progress() + " / " + control.progressMax());
+                    lines.add(Component.translatable(
+                            "message.gt6ce.scanner.progress", control.progress(), control.progressMax()));
                 }
-                List<String> parts = new ArrayList<>();
                 cost += COST_PER_SECTION;
-                parts.add("State: " + (control.enabled() ? "ON" : "OFF"));
+                Component stateText = Component.translatable(
+                        control.enabled() ? "message.gt6ce.scanner.state.on" : "message.gt6ce.scanner.state.off");
+                cost += COST_PER_SECTION;
+                Component runningText = Component.translatable(
+                        control.active()
+                                ? "message.gt6ce.scanner.running.actively"
+                                : control.running()
+                                        ? "message.gt6ce.scanner.running.passively"
+                                        : "message.gt6ce.scanner.running.not_possible");
                 if (control.supportsMode()) {
                     cost += COST_PER_SECTION;
-                    parts.add("Mode: " + control.mode());
+                    lines.add(Component.translatable(
+                            "message.gt6ce.scanner.control_with_mode", stateText, control.mode(), runningText));
+                } else {
+                    lines.add(Component.translatable("message.gt6ce.scanner.control", stateText, runningText));
                 }
-                cost += COST_PER_SECTION;
-                parts.add("Running: "
-                        + (control.active() ? "Actively" : control.running() ? "Passively" : "Not Possible"));
-                lines.add(String.join(" --- ", parts));
             }
 
             // WD — ITileEntityEnergy.
             if (be instanceof EnergyBlock energy) {
                 cost += COST_PER_SECTION;
                 for (EnergyType type : energy.getEnergyTypes(side)) {
-                    lines.add("Input: " + energy.getEnergySizeInputMin(type, side) + " to "
-                            + energy.getEnergySizeInputMax(type, side) + type.name());
-                    lines.add("Output: " + energy.getEnergySizeOutputMin(type, side) + " to "
-                            + energy.getEnergySizeOutputMax(type, side) + type.name());
+                    lines.add(Component.translatable(
+                            "message.gt6ce.scanner.energy_input",
+                            energy.getEnergySizeInputMin(type, side),
+                            energy.getEnergySizeInputMax(type, side),
+                            type.name()));
+                    lines.add(Component.translatable(
+                            "message.gt6ce.scanner.energy_output",
+                            energy.getEnergySizeOutputMin(type, side),
+                            energy.getEnergySizeOutputMax(type, side),
+                            type.name()));
                 }
             }
             // WD — ITileEntityEnergyDataCapacitor.
@@ -137,8 +162,11 @@ public final class BehaviorScanner {
                 if (!capacitorTypes.isEmpty()) {
                     cost += COST_PER_SECTION;
                     for (EnergyType type : capacitorTypes) {
-                        lines.add("Stored: " + capacitor.getEnergyStored(type, side) + " of "
-                                + capacitor.getEnergyCapacity(type, side) + type.name());
+                        lines.add(Component.translatable(
+                                "message.gt6ce.scanner.energy_stored",
+                                capacitor.getEnergyStored(type, side),
+                                capacitor.getEnergyCapacity(type, side),
+                                type.name()));
                     }
                 }
             }
@@ -151,8 +179,11 @@ public final class BehaviorScanner {
                 cost += COST_PER_SECTION;
                 for (int i = 0; i < handler.getTanks(); i++) {
                     FluidAmount fluid = handler.getFluidInTank(i);
-                    lines.add("Tank " + i + ": " + fluid.amount() + " / " + handler.getTankCapacity(i) + " "
-                            + (fluid.isEmpty() ? "Empty" : fluid.displayName().getString()));
+                    Component fluidName = fluid.isEmpty()
+                            ? Component.translatable("message.gt6ce.scanner.tank_empty")
+                            : fluid.displayName();
+                    lines.add(Component.translatable(
+                            "message.gt6ce.scanner.tank", i, fluid.amount(), handler.getTankCapacity(i), fluidName));
                 }
             }
         }
@@ -180,13 +211,13 @@ public final class BehaviorScanner {
      * <p>{@code IInventory.getInventoryName()} became {@link Nameable#getCustomName()} in 1.20.1;
      * the original's "name is set" test is {@link Nameable#hasCustomName()}.</p>
      */
-    private static String blockName(
+    private static Component blockName(
             Level level, BlockPos pos, @Nullable net.minecraft.world.level.block.entity.BlockEntity be) {
         if (be instanceof Nameable nameable && nameable.hasCustomName()) {
             Component name = nameable.getCustomName();
-            if (name != null && !name.getString().isEmpty()) return name.getString();
+            if (name != null && !name.getString().isEmpty()) return name;
         }
-        return level.getBlockState(pos).getBlock().getName().getString();
+        return level.getBlockState(pos).getBlock().getName();
     }
 
     /**
@@ -211,8 +242,12 @@ public final class BehaviorScanner {
      * <p>The last bracket, {@code "(IC2 Nukes can still go through!)"}, is dropped: it needs
      * {@code COMPAT_IC2.isExplosionWhitelisted(block)}, and the port has no IC2.</p>
      */
-    public static String blastResistance(double resistance) {
-        return gregtech.content.tool.ConsumableRules.blastResistance(resistance);
+    public static Component blastResistance(double resistance) {
+        var info = gregtech.content.tool.ConsumableRules.blastResistanceInfo(resistance);
+        return Component.translatable(
+                "message.gt6ce.scanner.blast_resistance",
+                info.formattedValue(),
+                Component.translatable(info.ratingKey()));
     }
 
     /**
@@ -224,28 +259,31 @@ public final class BehaviorScanner {
      * level come from the port's own two tables: {@link BlockHarvestPolicy#tool} and
      * {@link GTToolHelper#requiredHarvestLevel}.</p>
      */
-    public static String harvestLine(BlockState state) {
+    public static Component harvestLine(BlockState state) {
         BlockHarvestPolicy.Tool tool = BlockHarvestPolicy.tool(state);
-        String name = toolName(tool);
         int level = GTToolHelper.requiredHarvestLevel(state);
         if (!state.requiresCorrectToolForDrops()) {
-            return "Hand-Harvestable, but " + name + " is faster";
+            String toolKey = gregtech.engine.block.OriginalBlockTooltipRules.harvestToolKey(tool.name());
+            return toolKey == null
+                    ? Component.translatable("tooltip.gt6ce.ui.hand_harvest")
+                    : Component.translatable("message.gt6ce.scanner.harvest_hand", toolName(tool));
         }
-        return "Tool to Harvest: " + name + " (" + level + ")";
+        return Component.translatable("message.gt6ce.scanner.harvest_tool", toolName(tool), level);
     }
 
     /** GT6 {@code Code.capitalise(tHarvestTool)} ({@code WD}); {@code HAND} prints as None. */
-    public static String toolName(BlockHarvestPolicy.Tool tool) {
-        return switch (tool) {
-            case PICKAXE -> "Pickaxe";
-            case AXE -> "Axe";
-            case SHOVEL -> "Shovel";
-            case SWORD -> "Sword";
-            case WRENCH -> "Wrench";
-            case CROWBAR -> "Crowbar";
-            case CUTTER -> "Wire Cutter";
-            case SHEARS -> "Shears";
-            case HAND -> "None";
-        };
+    public static Component toolName(BlockHarvestPolicy.Tool tool) {
+        return Component.translatable(
+                switch (tool) {
+                    case PICKAXE -> "message.gt6ce.scanner.tool.pickaxe";
+                    case AXE -> "message.gt6ce.scanner.tool.axe";
+                    case SHOVEL -> "message.gt6ce.scanner.tool.shovel";
+                    case SWORD -> "message.gt6ce.scanner.tool.sword";
+                    case WRENCH -> "message.gt6ce.scanner.tool.wrench";
+                    case CROWBAR -> "message.gt6ce.scanner.tool.crowbar";
+                    case CUTTER -> "message.gt6ce.scanner.tool.cutter";
+                    case SHEARS -> "message.gt6ce.scanner.tool.shears";
+                    case HAND -> "message.gt6ce.scanner.tool.none";
+                });
     }
 }

@@ -60,7 +60,7 @@ public final class ClientPackFacade {
     public static Pack createSharedInventoryPack() {
         return BuiltInPackResources.createPack(
                 SharedInventoryModelPack.PACK_ID,
-                Component.literal("GregTech shared inventory models"),
+                Component.translatable("pack.gt6ce.shared_inventory_models.title"),
                 PackType.CLIENT_RESOURCES,
                 Pack.Position.BOTTOM,
                 SharedInventoryModelPack::new);

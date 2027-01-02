@@ -42,10 +42,8 @@ public final class MachineTooltips {
         Component recipeName = recipeMap != null
                 ? Component.translatableWithFallback(recipeMap.internalName, recipeMap.displayName)
                 : Component.literal(spec.machineName());
-        tooltip.add(Component.translatable("gt.lang.recipes")
-                .append(": ")
-                .append(recipeName.copy().withStyle(ChatFormatting.WHITE))
-                .withStyle(ChatFormatting.AQUA));
+        tooltip.add(TooltipHelper.label("gt.lang.recipes", ChatFormatting.AQUA)
+                .append(recipeName.copy().withStyle(ChatFormatting.WHITE)));
 
         if (spec.cheapOverclocking()) {
             tooltip.add(Component.translatable("gt.lang.cheap.overclocking").withStyle(ChatFormatting.YELLOW));
@@ -123,11 +121,7 @@ public final class MachineTooltips {
         appendEnergyOutHu(spec, tooltip);
 
         // Energy IN: None
-        tooltip.add(Component.translatable("gt.lang.energy.input")
-                .append(": ")
-                .append(Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".machine.none")
-                        .withStyle(ChatFormatting.WHITE))
-                .withStyle(ChatFormatting.RED));
+        tooltip.add(TooltipHelper.energyInNone());
 
         // Burning box specific requirements
         appendRequiresAirFront(tooltip);
@@ -151,30 +145,20 @@ public final class MachineTooltips {
     // ── Shared line helpers ─────────────────────────────────────────────
 
     public static void appendFurnaceFuelRecipes(List<Component> tooltip) {
-        tooltip.add(Component.translatable("gt.lang.recipes")
-                .append(": ")
+        tooltip.add(TooltipHelper.label("gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(
                                 "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".machine.recipes.furnace_fuels")
-                        .withStyle(ChatFormatting.WHITE))
-                .withStyle(ChatFormatting.AQUA));
+                        .withStyle(ChatFormatting.WHITE)));
     }
 
     public static void appendEfficiency(MachineSpec spec, List<Component> tooltip) {
-        tooltip.add(Component.empty()
-                .append(Component.translatable("gt.lang.efficiency")
-                        .append(": ")
-                        .withStyle(ChatFormatting.GREEN))
+        tooltip.add(TooltipHelper.label("gt.lang.efficiency", ChatFormatting.GREEN)
                 .append(Component.literal(formatEfficiencyPercent(spec.efficiency()) + "%")
                         .withStyle(ChatFormatting.WHITE)));
     }
 
     public static void appendEnergyOutHu(MachineSpec spec, List<Component> tooltip) {
-        tooltip.add(Component.empty()
-                .append(Component.translatable("gt.lang.energy.output")
-                        .append(": ")
-                        .withStyle(ChatFormatting.RED))
-                .append(Component.literal(TooltipHelper.formatLong(spec.outputRate()) + " HU/t")
-                        .withStyle(ChatFormatting.WHITE)));
+        tooltip.add(TooltipHelper.energyOutLine(spec.outputRate(), "HU"));
     }
 
     // ── Burning box specific lines ──────────────────────────────────────

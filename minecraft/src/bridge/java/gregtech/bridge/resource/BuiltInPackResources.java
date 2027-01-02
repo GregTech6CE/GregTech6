@@ -1,5 +1,6 @@
 package gregtech.bridge.resource;
 
+import java.nio.charset.StandardCharsets;
 import java.util.function.Function;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.AbstractPackResources;
@@ -97,4 +98,10 @@ public abstract class BuiltInPackResources extends AbstractPackResources {
                 PackSource.BUILT_IN);
     }
 //?}
+
+    public static byte[] packMcmetaBytes(int packFormat, String descriptionKey) {
+        return ("{\"pack\":{\"pack_format\":" + packFormat + ",\"description\":{\"translate\":\"" + descriptionKey
+                        + "\"}}}")
+                .getBytes(StandardCharsets.UTF_8);
+    }
 }

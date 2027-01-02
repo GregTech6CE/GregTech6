@@ -301,18 +301,23 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
             if (efficiency < 10000) {
                 double calcPct = (10000.0 - efficiency) / 100.0;
                 player.displayClientMessage(
-                        Component.literal("Calcification: " + String.format("%.2f", calcPct) + "%")
+                        Component.translatable(
+                                        "message.gt6ce.boiler.calcification",
+                                        String.format(java.util.Locale.ROOT, "%.2f", calcPct))
                                 .withStyle(ChatFormatting.YELLOW),
                         false);
             } else {
                 player.displayClientMessage(
-                        Component.literal("No Calcification in this Boiler").withStyle(ChatFormatting.GREEN), false);
+                        Component.translatable("message.gt6ce.boiler.no_calcification")
+                                .withStyle(ChatFormatting.GREEN),
+                        false);
             }
             if (!waterTank.isEmpty()) {
-                String waterName = waterTank.getFluid().displayName().getString();
                 player.displayClientMessage(
-                        Component.literal("Water: " + waterTank.getAmount() + gregtech.engine.fluid.FluidUnits.unit()
-                                        + " of " + waterName)
+                        gregtech.engine.fluid.FluidUnits.text(
+                                        "message.gt6ce.boiler.water",
+                                        waterTank.getAmount(),
+                                        waterTank.getFluid().displayName())
                                 .withStyle(ChatFormatting.GRAY),
                         false);
             }
@@ -329,8 +334,11 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
         if (!canServiceTanks()) return InteractionResult.PASS;
         boolean steam = waterTank.isEmpty();
         if (PlungerTarget.recover(level, player, hand, tanks.purgeProcessTank(true))) {
-            String message = steam ? "Steam tank emptied." : "Water tank emptied.";
-            player.displayClientMessage(Component.literal(message).withStyle(ChatFormatting.RED), false);
+            player.displayClientMessage(
+                    Component.translatable(
+                                    steam ? "message.gt6ce.boiler.steam_emptied" : "message.gt6ce.boiler.water_emptied")
+                            .withStyle(ChatFormatting.RED),
+                    false);
         }
         return InteractionResult.CONSUME;
     }

@@ -16,7 +16,7 @@ public final class CrucibleTooltips {
 
     public static void appendLargeCrucible(CrucibleSpec spec, List<Component> tooltip) {
         if (!GuideMeBridge.isLoaded()) {
-            tooltip.add(Component.translatable("gt.lang.structure").append(":").withStyle(ChatFormatting.AQUA));
+            tooltip.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             for (String key : List.of(
                     "gt.tooltip.multiblock.crucible.1",
                     "gt.tooltip.multiblock.crucible.2",

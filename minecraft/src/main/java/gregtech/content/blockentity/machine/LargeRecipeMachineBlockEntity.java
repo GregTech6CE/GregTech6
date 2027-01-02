@@ -272,8 +272,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         }
         if (GTToolHelper.matchesTool(context.getItemInHand(), GTToolType.MAGNIFYING_GLASS)) {
             appendMachineInspection(messages);
-            messages.add(Component.literal(MultiblockToolRules.structureMessage(structureFormed, isStructureOk())));
-            if (!structureFormed) MultiblockTools.appendDiagnosis(this, messages);
+            MultiblockTools.appendStructureStatus(this, structureFormed, isStructureOk(), messages);
             return MultiblockToolRules.MAGNIFIER_COST;
         }
         return 0;

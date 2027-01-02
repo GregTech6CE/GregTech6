@@ -1,5 +1,7 @@
 package gregtech.content.tool;
 
+import gregtech.engine.block.OriginalBlockTooltipRules;
+
 /** Counter, ignition-unit cost and original scanner text independent of platform item storage. */
 public final class ConsumableRules {
     private ConsumableRules() {}
@@ -12,15 +14,17 @@ public final class ConsumableRules {
         return (cost + 9999) / 10000;
     }
 
-    public static String blastResistance(double resistance) {
-        String value = (int) resistance + "." + (((int) (resistance * 10)) % 10);
-        String word = resistance < 4
-                ? "(Terrible)"
-                : resistance < 12
-                        ? "(Ghast Proof)"
-                        : resistance < 16
-                                ? "(Creeper Proof)"
-                                : resistance <= 40 ? "(TNT Proof)" : "(Strong Dynamite Proof)";
-        return "Blast Resistance: " + value + " " + word;
+    public record BlastResistanceInfo(String formattedValue, String ratingKey) {}
+
+    public static BlastResistanceInfo blastResistanceInfo(double resistance) {
+        String value = OriginalBlockTooltipRules.blastNumber(resistance);
+        String ratingKey = switch (OriginalBlockTooltipRules.blastRating(resistance)) {
+            case TERRIBLE -> "message.gt6ce.scanner.blast_resistance.terrible";
+            case GHAST -> "message.gt6ce.scanner.blast_resistance.ghast_proof";
+            case CREEPER -> "message.gt6ce.scanner.blast_resistance.creeper_proof";
+            case TNT -> "message.gt6ce.scanner.blast_resistance.tnt_proof";
+            case DYNAMITE, IC2_NUKE_UNPROTECTED -> "message.gt6ce.scanner.blast_resistance.strong_dynamite_proof";
+        };
+        return new BlastResistanceInfo(value, ratingKey);
     }
 }

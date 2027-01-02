@@ -181,7 +181,7 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
                 MultiblockTools.appendDiagnosis(target, messages);
                 return MultiblockToolRules.MAGNIFIER_COST;
             }
-            messages.add(net.minecraft.network.chat.Component.literal(MultiblockToolRules.NO_CONTROLLER));
+            messages.add(net.minecraft.network.chat.Component.translatable(MultiblockToolRules.NO_CONTROLLER));
             return MultiblockToolRules.MAGNIFIER_COST;
         }
         if (host instanceof MultiblockToolTarget tools) {

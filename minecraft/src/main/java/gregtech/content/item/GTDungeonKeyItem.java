@@ -81,8 +81,8 @@ public class GTDungeonKeyItem extends Item implements TooltipItem {
     }
 
     /** GT6's {@code getWithNameAndNBT}'s name part: the vanilla custom name of a stack. */
-    public static ItemStack withName(ItemStack stack, String name) {
-        gregtech.bridge.platform.Mc.setCustomName(stack, Component.literal(name));
+    public static ItemStack withName(ItemStack stack, Component name) {
+        gregtech.bridge.platform.Mc.setCustomName(stack, name);
         return stack;
     }
 
@@ -90,7 +90,7 @@ public class GTDungeonKeyItem extends Item implements TooltipItem {
     public static ItemStack key(Item item, long keyId, int index) {
         ItemStack stack = new ItemStack(item);
         setKeyId(stack, keyId);
-        return withName(stack, "Key #" + (index + 1));
+        return withName(stack, Component.translatable("item.gt6ce.dungeon_key.numbered", index + 1));
     }
 
     /**

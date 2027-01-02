@@ -19,10 +19,10 @@ public final class WireTooltips {
                         ? ChatFormatting.DARK_GREEN
                         : spec.voltage() >= 512 ? ChatFormatting.DARK_AQUA : ChatFormatting.AQUA;
         tooltip.add(Component.translatable("gt.lang.wire.stats.voltage")
-                .append(Component.literal(String.valueOf(spec.voltage())).withStyle(ChatFormatting.WHITE))
-                .append(" EU (")
-                .append(Component.literal(voltageTierName(spec.voltage())).withStyle(voltColor))
-                .append(")")
+                .append(Component.translatable(
+                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".wire.voltage_value",
+                        Component.literal(String.valueOf(spec.voltage())).withStyle(ChatFormatting.WHITE),
+                        Component.literal(voltageTierName(spec.voltage())).withStyle(voltColor)))
                 .withStyle(ChatFormatting.AQUA));
 
         tooltip.add(Component.translatable("gt.lang.wire.stats.amperage")
@@ -30,8 +30,9 @@ public final class WireTooltips {
                 .withStyle(ChatFormatting.AQUA));
 
         tooltip.add(Component.translatable("gt.lang.wire.stats.loss")
-                .append(Component.literal(String.valueOf(spec.lossPerBlock())).withStyle(ChatFormatting.WHITE))
-                .append(" EU/m")
+                .append(Component.translatable(
+                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".wire.loss_value",
+                        Component.literal(String.valueOf(spec.lossPerBlock())).withStyle(ChatFormatting.WHITE)))
                 .withStyle(ChatFormatting.AQUA));
 
         // Insulated / damage warning

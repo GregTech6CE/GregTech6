@@ -46,13 +46,16 @@ public final class TankTooltips {
                             formatLargeNumber(tank.capacity()) + " " + gregtech.engine.fluid.FluidUnits.unit()))
                     .withStyle(ChatFormatting.AQUA));
         } else {
-            tooltip.add(Component.literal(formatLargeNumber(tank.getAmount()) + " "
-                            + gregtech.engine.fluid.FluidUnits.unit() + " of ")
-                    .append(fluid.displayName())
-                    .append(Component.literal(
-                            " (" + (gregtech.engine.fluid.FluidHazards.isGas(fluid.fluid()) ? "Gaseous" : "Liquid")
-                                    + "); Max: " + formatLargeNumber(tank.capacity()) + " "
-                                    + gregtech.engine.fluid.FluidUnits.unit() + ")"))
+            tooltip.add(Component.translatable(
+                            "tooltip.gt6ce.tank.contents",
+                            formatLargeNumber(tank.getAmount()),
+                            gregtech.engine.fluid.FluidUnits.unit(),
+                            fluid.displayName(),
+                            Component.translatable(
+                                    gregtech.engine.fluid.FluidHazards.isGas(fluid.fluid())
+                                            ? "tooltip.gt6ce.tank.state.gaseous"
+                                            : "tooltip.gt6ce.tank.state.liquid"),
+                            formatLargeNumber(tank.capacity()))
                     .withStyle(ChatFormatting.AQUA));
         }
         // TileEntityBase08Barrel includes these for wooden barrels as well.
@@ -69,7 +72,8 @@ public final class TankTooltips {
         if (maxTempK < Long.MAX_VALUE) {
             tooltip.add(Component.empty()
                     .append(Component.translatable("gt.lang.hazard.meltdown").withStyle(ChatFormatting.RED))
-                    .append(Component.literal(" (" + maxTempK + " K)").withStyle(ChatFormatting.WHITE)));
+                    .append(Component.translatable("tooltip.gt6ce.ui.temperature_paren", maxTempK)
+                            .withStyle(ChatFormatting.WHITE)));
         }
 
         // Tool usage hints
@@ -95,8 +99,10 @@ public final class TankTooltips {
         long bandwidth = spec.bandwidthPerTank();
         tooltip.add(Component.empty()
                 .append(Component.translatable("gt.lang.pipe.stats.bandwidth").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(
-                                formatLargeNumber(bandwidth) + " " + gregtech.engine.fluid.FluidUnits.unit() + "/t")
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick",
+                                formatLargeNumber(bandwidth),
+                                gregtech.engine.fluid.FluidUnits.unit())
                         .withStyle(ChatFormatting.WHITE)));
 
         if (spec.tankCount() > 1)
@@ -111,7 +117,8 @@ public final class TankTooltips {
         if (maxTempK < Long.MAX_VALUE) {
             tooltip.add(Component.empty()
                     .append(Component.translatable("gt.lang.hazard.meltdown").withStyle(ChatFormatting.RED))
-                    .append(Component.literal(" (" + maxTempK + " K)").withStyle(ChatFormatting.WHITE)));
+                    .append(Component.translatable("tooltip.gt6ce.ui.temperature_paren", maxTempK)
+                            .withStyle(ChatFormatting.WHITE)));
         }
 
         if (spec.contactDamage()) {
@@ -146,7 +153,8 @@ public final class TankTooltips {
         // Bandwidth (items per second = invSize)
         tooltip.add(Component.empty()
                 .append(Component.translatable("gt.lang.pipe.stats.bandwidth").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(spec.invSize() + "/s").withStyle(ChatFormatting.WHITE)));
+                .append(Component.translatable("tooltip.gt6ce.ui.per_second", spec.invSize())
+                        .withStyle(ChatFormatting.WHITE)));
 
         // Tool usage hints
         tooltip.add(Component.translatable("gt.lang.use.x.to.toggle.connection.pre")

@@ -50,7 +50,9 @@ public final class GTToolTooltips {
                         "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool_melee_damage",
                         Component.literal(String.format(Locale.ROOT, "+%.1f", combat))
                                 .withStyle(ChatFormatting.BLUE),
-                        Component.literal(String.format(Locale.ROOT, "(= %.1f Hearts)", hearts))
+                        Component.translatable(
+                                        "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool_melee_damage.hearts",
+                                        String.format(Locale.ROOT, "%.1f", hearts))
                                 .withStyle(ChatFormatting.RED))
                 .withStyle(ChatFormatting.WHITE));
 

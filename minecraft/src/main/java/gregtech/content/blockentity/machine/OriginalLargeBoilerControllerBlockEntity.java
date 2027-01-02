@@ -285,15 +285,18 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
         boolean previous = structureOkay, formed = isStructureOk();
         if (!previous || !formed) {
             var messages = new java.util.ArrayList<Component>();
-            messages.add(Component.literal(
-                    gregtech.engine.multiblock.MultiblockToolRules.structureMessage(previous, formed)));
-            if (!formed) gregtech.engine.multiblock.MultiblockTools.appendDiagnosis(this, messages);
+            gregtech.engine.multiblock.MultiblockTools.appendStructureStatus(this, previous, formed, messages);
             return List.copyOf(messages);
         }
         // This source override replaces the generic "formed already" line with boiler details.
+        String calcification = OriginalLargeBoilerParameters.calcificationPercent(efficiency);
+        Component calcificationLine = calcification == null
+                ? Component.translatable("message.gt6ce.boiler.no_calcification")
+                : Component.translatable("message.gt6ce.boiler.calcification", calcification);
         return List.of(
-                Component.literal(OriginalLargeBoilerParameters.calcificationMessage(efficiency)),
-                gregtech.engine.multiblock.MultiblockTools.tankContent(water, "WARNING: NO WATER!!!"));
+                calcificationLine,
+                gregtech.engine.multiblock.MultiblockTools.tankContent(
+                        water, Component.translatable("message.gt6ce.large_boiler.no_water")));
     }
 
     private boolean shellLoaded() {

@@ -93,8 +93,7 @@ public class HopperBlock extends CoveredDirectionalBlock
                 if (!level.isClientSide) {
                     hopper.toggleExactMode();
                     GTToolHelper.damageForUse(held, 1, player);
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal(hopper.getModeDescription()), false);
+                    player.displayClientMessage(hopper.getModeDescription(), false);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
@@ -118,8 +117,7 @@ public class HopperBlock extends CoveredDirectionalBlock
                 if (!level.isClientSide) {
                     hopper.cycleMode(player.isCrouching());
                     GTToolHelper.damageForUse(held, 1, player);
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal(hopper.getModeDescription()), false);
+                    player.displayClientMessage(hopper.getModeDescription(), false);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
@@ -134,8 +132,7 @@ public class HopperBlock extends CoveredDirectionalBlock
             // Magnifying glass: show mode info
             if (GTToolHelper.isMagnifyingGlass(held)) {
                 if (!level.isClientSide) {
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal(hopper.getModeDescription()), false);
+                    player.displayClientMessage(hopper.getModeDescription(), false);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }

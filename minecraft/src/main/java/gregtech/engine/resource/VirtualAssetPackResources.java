@@ -296,17 +296,15 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
     /** Lists the palette-synthesized sprites below {@code path}, which is {@code textures*} or empty. */
     protected void listDynamicTextures(String path, ResourceOutput output) {}
 
-    /** Description written into {@code pack.mcmeta}. */
-    protected String packDescription() {
-        return "GregTech shared inventory models";
+    /** Translation key for the description written into {@code pack.mcmeta}. */
+    protected String packDescriptionKey() {
+        return "pack.gt6ce.shared_inventory_models.description";
     }
 
     @Override
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
-        byte[] meta = ("{\"pack\":{\"pack_format\":" + PACK_FORMAT + ",\"description\":"
-                        + JsonEscaper.quote(packDescription()) + "}}")
-                .getBytes(StandardCharsets.UTF_8);
+        byte[] meta = BuiltInPackResources.packMcmetaBytes(PACK_FORMAT, packDescriptionKey());
         return () -> new ByteArrayInputStream(meta);
     }
 

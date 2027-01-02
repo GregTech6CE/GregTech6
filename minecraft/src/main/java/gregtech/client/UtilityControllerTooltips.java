@@ -23,22 +23,16 @@ public final class UtilityControllerTooltips {
     private static void heat(gregtech.engine.multiblock.HeatExchangerRules.Settings settings, List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
         if (!GuideMeBridge.isLoaded()) structure(lines, OriginalUtilityControllerData.HEAT_STRUCTURE, false);
-        lines.add(Component.translatable("gt.lang.recipes")
-                .withStyle(ChatFormatting.AQUA)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(settings.fuelMap()).withStyle(ChatFormatting.WHITE)));
-        lines.add(Component.translatable("gt.lang.efficiency")
-                .withStyle(ChatFormatting.YELLOW)
-                .append(": ")
+        lines.add(TooltipHelper.label("gt.lang.efficiency", ChatFormatting.YELLOW)
                 .append(Component.literal(MachineTooltips.formatEfficiencyPercent(settings.efficiency()) + "%")
                         .withStyle(ChatFormatting.WHITE)));
         // The source min/recommended/max are identical, so LH omits the otherwise supplied top-side suffix.
-        lines.add(Component.translatable("gt.lang.energy.output")
-                .withStyle(ChatFormatting.RED)
-                .append(": ")
-                .append(Component.literal(settings.rate() + " ").withStyle(ChatFormatting.WHITE))
-                .append(heatUnit(settings))
-                .append(Component.literal("/t").withStyle(ChatFormatting.WHITE)));
+        lines.add(TooltipHelper.label("gt.lang.energy.output", ChatFormatting.RED)
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick", settings.rate(), heatUnit(settings))
+                        .withStyle(ChatFormatting.WHITE)));
         var emitted = settings.energyType();
         if (emitted == gregtech.content.data.GregTechTags.Energy.KU)
             lines.add(Component.translatable("gt.lang.emits.redstoneflux.lossy")
@@ -63,50 +57,48 @@ public final class UtilityControllerTooltips {
     public static void lightning(List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.output")) return;
         if (!GuideMeBridge.isLoaded()) structure(lines, OriginalUtilityControllerData.LIGHTNING_STRUCTURE, true);
-        lines.add(Component.translatable("gt.lang.energy.output")
-                .withStyle(ChatFormatting.GREEN)
-                .append(": ")
-                .append(Component.literal(OriginalUtilityControllerData.LIGHTNING_PACKET + " ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
-                .append(Component.literal("/p (up to " + OriginalUtilityControllerData.LIGHTNING_AMPS + " Amps)")
+        lines.add(TooltipHelper.label("gt.lang.energy.output", ChatFormatting.GREEN)
+                .append(Component.translatable(
+                                "tooltip.gt6ce.lightning_rod.packet_output",
+                                OriginalUtilityControllerData.LIGHTNING_PACKET,
+                                Component.translatable("gt.td.short.energy.electricity")
+                                        .withStyle(ChatFormatting.BLUE),
+                                OriginalUtilityControllerData.LIGHTNING_AMPS)
                         .withStyle(ChatFormatting.WHITE)));
-        lines.add(Component.literal(OriginalUtilityControllerData.LIGHTNING_CAPACITY + " ")
-                .withStyle(ChatFormatting.WHITE)
-                .append(Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
-                .append(Component.literal(" per Lightning Strike").withStyle(ChatFormatting.GRAY)));
+        lines.add(Component.translatable(
+                        "tooltip.gt6ce.lightning_rod.per_strike",
+                        Component.literal(Long.toString(OriginalUtilityControllerData.LIGHTNING_CAPACITY))
+                                .withStyle(ChatFormatting.WHITE),
+                        Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
+                .withStyle(ChatFormatting.GRAY));
         parentTools(lines);
     }
 
     public static void vonDaGraagg(List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.input")) return;
         if (!GuideMeBridge.isLoaded()) {
-            lines.add(Component.translatable("gt.lang.structure")
-                    .withStyle(ChatFormatting.AQUA)
-                    .append(":"));
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             var keys = OriginalUtilityControllerData.VON_DA_GRAAGG_STRUCTURE;
             for (int i = 0; i < keys.size(); i++)
                 lines.add(Component.translatable(keys.get(i))
                         .withStyle(i == 3 ? ChatFormatting.AQUA : ChatFormatting.WHITE));
         }
-        lines.add(Component.translatable("gt.lang.energy.input")
-                .withStyle(ChatFormatting.GREEN)
-                .append(": ")
-                .append(Component.literal(gregtech.content.multiblock.VonDaGraaggRules.INPUT_RECOMMENDED + " ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("gt.td.short.energy.electricity").withStyle(ChatFormatting.BLUE))
-                .append(Component.literal("/t (" + gregtech.content.multiblock.VonDaGraaggRules.INPUT_MIN + " to "
-                                + gregtech.content.multiblock.VonDaGraaggRules.CAPACITY + ", ")
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("gt.lang.face.bottom").withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(")").withStyle(ChatFormatting.WHITE)));
+        lines.add(TooltipHelper.label("gt.lang.energy.input", ChatFormatting.GREEN)
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                                gregtech.content.multiblock.VonDaGraaggRules.INPUT_RECOMMENDED,
+                                Component.translatable("gt.td.short.energy.electricity")
+                                        .withStyle(ChatFormatting.BLUE),
+                                TooltipHelper.range(
+                                        gregtech.content.multiblock.VonDaGraaggRules.INPUT_MIN,
+                                        gregtech.content.multiblock.VonDaGraaggRules.CAPACITY),
+                                Component.translatable("gt.lang.face.bottom"))
+                        .withStyle(ChatFormatting.WHITE)));
         parentTools(lines);
     }
 
     private static void structure(List<Component> lines, List<String> keys, boolean lightning) {
-        lines.add(Component.translatable("gt.lang.structure")
-                .withStyle(ChatFormatting.AQUA)
-                .append(":"));
+        lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
         for (int i = 0; i < keys.size(); i++)
             lines.add(Component.translatable(keys.get(i))
                     .withStyle(

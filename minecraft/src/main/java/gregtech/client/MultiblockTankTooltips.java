@@ -25,7 +25,7 @@ public final class MultiblockTankTooltips {
             List<Component> lines,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         if (!GuideMeBridge.isLoaded()) {
-            add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
+            lines.add(TooltipHelper.sectionHeader("gt.lang.structure", ChatFormatting.AQUA));
             for (var key : OriginalTankTooltipData.structureKeys(size)) add(lines, key, ChatFormatting.WHITE);
         }
         long capacity = spec.capacity();
@@ -38,12 +38,16 @@ public final class MultiblockTankTooltips {
                     .append(OriginalTankTooltipData.formatNumber(tank.baseCapacity()) + " "
                             + gregtech.engine.fluid.FluidUnits.unit());
         } else {
-            lines.add(Component.literal(OriginalTankTooltipData.formatNumber(tank.getAmount()) + " "
-                            + gregtech.engine.fluid.FluidUnits.unit() + " of ")
-                    .append(fluid.displayName())
-                    .append(" (" + (FluidHazards.isGas(fluid.fluid()) ? "Gaseous" : "Liquid") + "); Max: "
-                            + OriginalTankTooltipData.formatNumber(tank.capacity()) + " "
-                            + gregtech.engine.fluid.FluidUnits.unit() + ")")
+            lines.add(Component.translatable(
+                            "tooltip.gt6ce.tank.contents",
+                            OriginalTankTooltipData.formatNumber(tank.getAmount()),
+                            gregtech.engine.fluid.FluidUnits.unit(),
+                            fluid.displayName(),
+                            Component.translatable(
+                                    FluidHazards.isGas(fluid.fluid())
+                                            ? "tooltip.gt6ce.tank.state.gaseous"
+                                            : "tooltip.gt6ce.tank.state.liquid"),
+                            OriginalTankTooltipData.formatNumber(tank.capacity()))
                     .withStyle(ChatFormatting.AQUA));
         }
         add(lines, "gt.lang.nogui.funnel.tap.tank", ChatFormatting.GOLD);
@@ -55,7 +59,8 @@ public final class MultiblockTankTooltips {
             if (spec.protections().contains(FluidHazard.PLASMA))
                 add(lines, "gt.lang.proof.plasma", ChatFormatting.GOLD);
             if (spec.protections().contains(FluidHazard.MAGIC)) add(lines, "gt.lang.proof.magic", ChatFormatting.GOLD);
-            add(lines, "gt.lang.hazard.meltdown", ChatFormatting.DARK_RED).append(" (" + spec.meltingPoint() + " K)");
+            add(lines, "gt.lang.hazard.meltdown", ChatFormatting.DARK_RED)
+                    .append(Component.translatable("tooltip.gt6ce.ui.temperature_paren", spec.meltingPoint()));
         }
         add(lines, "gt.lang.use.builder.wand.to.ease.building", ChatFormatting.DARK_GRAY);
         add(lines, "gt.lang.use.magnifyingglass.to.detail", ChatFormatting.DARK_GRAY);

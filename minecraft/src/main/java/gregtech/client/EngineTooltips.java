@@ -130,16 +130,23 @@ public final class EngineTooltips {
 
     private static Component energyRate(boolean output, long nominal, long min, long max, String unit, int faces) {
         var line = label(
-                        output ? "gt.lang.energy.output" : "gt.lang.energy.input",
-                        output ? ChatFormatting.RED : ChatFormatting.GREEN)
-                .append(white(TooltipHelper.formatLong(nominal) + " "))
-                .append(EnergyText.unit(unit))
-                .append(white("/t ("));
+                output ? "gt.lang.energy.output" : "gt.lang.energy.input",
+                output ? ChatFormatting.RED : ChatFormatting.GREEN);
+        var formattedNominal = TooltipHelper.formatLong(nominal);
+        var unitComponent = EnergyText.unit(unit);
+        var faceLabel = TooltipHelper.dirMaskToString(faces);
         if (min != nominal || max != nominal) {
-            line.append(TooltipHelper.range(min, max).withStyle(ChatFormatting.WHITE))
-                    .append(white(", "));
+            return line.append(Component.translatable(
+                            "tooltip.gt6ce.ui.value_unit_per_tick_range_face",
+                            formattedNominal,
+                            unitComponent,
+                            TooltipHelper.range(min, max),
+                            faceLabel)
+                    .withStyle(ChatFormatting.WHITE));
         }
-        return line.append(white(TooltipHelper.dirMaskToString(faces) + ")"));
+        return line.append(Component.translatable(
+                        "tooltip.gt6ce.ui.value_unit_per_tick_detail", formattedNominal, unitComponent, faceLabel)
+                .withStyle(ChatFormatting.WHITE));
     }
 
     private static void appendEfficiency(int efficiency, List<Component> lines) {
@@ -148,7 +155,7 @@ public final class EngineTooltips {
     }
 
     private static MutableComponent label(String key, ChatFormatting color) {
-        return Component.translatable(key).append(": ").withStyle(color);
+        return TooltipHelper.label(key, color);
     }
 
     private static MutableComponent white(String text) {
