@@ -74,7 +74,7 @@ public final class PortableFluidContainerItem extends GTBlockItem
         if (fluid == null || fluid.isEmpty()) return false;
         var target = fluid.fluid();
         if (FluidHazards.isPowerConducting(target)) return false;
-        long temperature = FluidHazards.temperature(target, FluidCompat.temperature(fluid));
+        long temperature = FluidHazards.temperature(fluid);
         return spec.accepts(
                 (int) Math.min(Integer.MAX_VALUE, temperature),
                 FluidHazards.isGas(target),

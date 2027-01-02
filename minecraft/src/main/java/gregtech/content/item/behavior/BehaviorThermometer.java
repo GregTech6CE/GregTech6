@@ -49,7 +49,6 @@ public final class BehaviorThermometer {
     /** GT6 {@code FL.temperature}: returns the stored fluid's kelvin temperature, or 293 K when empty. */
     private static long fluidTemperature(gregtech.engine.fluid.FluidAmount fluid) {
         if (fluid.isEmpty()) return gregtech.content.data.GregTechConstants.DEF_ENV_TEMP;
-        return gregtech.engine.fluid.FluidHazards.temperature(
-                fluid.fluid(), gregtech.bridge.fluid.FluidCompat.temperature(fluid));
+        return gregtech.engine.fluid.FluidHazards.temperature(fluid);
     }
 }

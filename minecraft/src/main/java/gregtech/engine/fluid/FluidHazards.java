@@ -113,6 +113,16 @@ public final class FluidHazards {
         return entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.POWER_CONDUCTING);
     }
 
+    /**
+     * GT6 {@code FL.temperature}: registered GT6 temperature, only falling back to a native
+     * {@code FluidStack} query when the fluid is not in {@link GTFluids}.
+     */
+    public static long temperature(@Nullable FluidAmount fluid) {
+        if (fluid == null || fluid.isEmpty()) return 0L;
+        RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid.fluid());
+        return entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
+    }
+
     /** GT6 {@code FL.temperature}: registered GT6 temperature, falling back to the loader FluidType value. */
     public static long temperature(Fluid fluid, long fallbackTemperature) {
         RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid);

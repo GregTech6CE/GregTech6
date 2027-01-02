@@ -1,6 +1,5 @@
 package gregtech.engine.fluid;
 
-import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.block.machine.TankBlock;
 import gregtech.engine.machine.TankSpec;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +48,7 @@ public final class PortableTankHandler implements GTFluidHandlerItem {
 
     private boolean acceptsFluid(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return false;
-        long temp = FluidHazards.temperature(fluid.fluid(), FluidCompat.temperature(fluid));
+        long temp = FluidHazards.temperature(fluid);
         return FluidHazards.acceptsTankFluid(spec, fluid.fluid(), temp);
     }
 

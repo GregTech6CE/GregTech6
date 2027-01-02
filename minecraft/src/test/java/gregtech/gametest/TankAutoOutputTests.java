@@ -446,6 +446,10 @@ public final class TankAutoOutputTests {
 
                     // 3. Rebuild 3x3x3 wood tank for lava meltdown verification.
                     second[0] = placeWoodTank(helper, centre, valvePos);
+                    // Keep flammable support outside the valve so fire at valvePos can always survive
+                    // even when random shell burnout turns all adjacent wall cells into fire.
+                    level.setBlockAndUpdate(
+                            valvePos.north(), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
                     level.setBlockAndUpdate(
                             carpetPos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
                     level.setBlockAndUpdate(

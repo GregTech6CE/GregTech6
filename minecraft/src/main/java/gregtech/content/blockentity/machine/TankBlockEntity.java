@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.TankBlock;
 import gregtech.content.data.GregTechConstants;
@@ -157,7 +156,7 @@ public class TankBlockEntity extends MachineBlockEntity
         FluidAmount fluid = tank.getFluid();
         if (!fluid.isEmpty()) {
             // GT6 TileEntityBase08Barrel#onTick2 checks the stored fluid's own temperature first.
-            if (fluidTemperature(fluid) >= spec.maxTemperature()) {
+            if (FluidHazards.temperature(fluid) >= spec.maxTemperature()) {
                 meltdown(fluid);
                 return;
             }
@@ -325,11 +324,6 @@ public class TankBlockEntity extends MachineBlockEntity
     public boolean isFluidValid(int t, @NotNull FluidAmount stack) {
         if (t != 0 || !permitsWorldTransfer(false)) return false;
         return tank.isFluidValid(stack);
-    }
-
-    /** GT6 {@code FL.temperature}: use its registered temperature before Forge's fluid fallback. */
-    private static long fluidTemperature(FluidAmount stack) {
-        return FluidHazards.temperature(stack.fluid(), FluidCompat.temperature(stack));
     }
 
     @Override

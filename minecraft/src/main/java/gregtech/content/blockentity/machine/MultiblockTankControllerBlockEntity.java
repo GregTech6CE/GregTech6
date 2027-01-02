@@ -114,7 +114,7 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
 
     /** Checks existing contents once per formed server tick before automatic output. */
     private boolean processHazard(FluidAmount fluid) {
-        if (FluidHazards.temperature(fluid.fluid(), FluidCompat.temperature(fluid)) >= valveSpec.meltingPoint()) {
+        if (FluidHazards.temperature(fluid) >= valveSpec.meltingPoint()) {
             meltDown(fluid);
             return true;
         }
