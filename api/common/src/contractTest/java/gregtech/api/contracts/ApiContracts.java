@@ -286,10 +286,10 @@ public final class ApiContracts {
     private static void expectAssertionError(Runnable action, String message) {
         try {
             action.run();
-            throw new AssertionError(message + " (expected AssertionError)");
         } catch (AssertionError expected) {
-            // Expected.
+            return;
         }
+        throw new AssertionError(message + " (expected AssertionError)");
     }
 
     private static void reject(Runnable action) {
