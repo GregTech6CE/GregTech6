@@ -25,8 +25,11 @@ public final class ItemMaterialRuntimeFacts {
 
     private ItemMaterialRuntimeFacts() {}
 
-    public static void install(StoredContentsPolicy policy) {
-        storedContents = Objects.requireNonNull(policy, "policy");
+    public static StoredContentsPolicy install(StoredContentsPolicy policy) {
+        StoredContentsPolicy next = Objects.requireNonNull(policy, "policy");
+        StoredContentsPolicy previous = storedContents;
+        storedContents = next;
+        return previous;
     }
 
     public static boolean hasStoredContents(ItemStack stack) {

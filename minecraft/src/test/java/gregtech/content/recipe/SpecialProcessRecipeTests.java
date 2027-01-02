@@ -15,6 +15,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.ItemMaterialRuntimeFacts;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
@@ -523,6 +524,9 @@ public final class SpecialProcessRecipeTests {
 
             var customNbt = input.copy();
             StackData.putInt(customNbt, "custom_tag", 1);
+            helper.assertTrue(
+                    !StackData.hasOnlyCosmeticData(customNbt) && !ItemMaterialRegistry.hasStoredContents(customNbt),
+                    "custom data fixture must isolate non-cosmetic guard: " + customNbt);
             helper.assertFalse(
                     map.containsInput(customNbt),
                     "generifier admission must reject non-cosmetic custom data: " + customNbt);
@@ -532,6 +536,55 @@ public final class SpecialProcessRecipeTests {
             helper.assertFalse(
                     renamedRow.matchesItemInput(0, customNbt),
                     "generifier input guard must reject non-cosmetic custom data: " + customNbt);
+
+            var storedOnly = renamed.copy();
+            helper.assertTrue(
+                    StackData.hasOnlyCosmeticData(storedOnly) && !ItemMaterialRegistry.hasStoredContents(storedOnly),
+                    "baseline cosmetic stack must not report stored contents: " + storedOnly);
+            var previousPolicy = new ItemMaterialRuntimeFacts.StoredContentsPolicy[1];
+            previousPolicy[0] = ItemMaterialRuntimeFacts.install(new ItemMaterialRuntimeFacts.StoredContentsPolicy() {
+                @Override
+                public boolean hasStoredContents(ItemStack stack) {
+                    var previous = previousPolicy[0];
+                    return ItemStack.matches(stack, storedOnly)
+                            || (previous != null && previous.hasStoredContents(stack));
+                }
+
+                @Override
+                public boolean hasInvalidPayload(ItemStack stack) {
+                    var previous = previousPolicy[0];
+                    return previous != null && previous.hasInvalidPayload(stack);
+                }
+
+                @Override
+                public ItemMaterialRuntimeFacts.Durability compositionDurability(ItemStack stack) {
+                    var previous = previousPolicy[0];
+                    return previous == null ? null : previous.compositionDurability(stack);
+                }
+            });
+            try {
+                helper.assertTrue(
+                        StackData.hasOnlyCosmeticData(storedOnly) && ItemMaterialRegistry.hasStoredContents(storedOnly),
+                        "stored-contents fixture must remain cosmetic-only: " + storedOnly);
+                helper.assertTrue(
+                        map.containsInput(input),
+                        "generifier must keep admitting unmarked stacks while stored-contents policy is active: "
+                                + input);
+                helper.assertFalse(
+                        map.containsInput(storedOnly),
+                        "generifier admission must reject cosmetic-only stack with stored contents: " + storedOnly);
+                helper.assertTrue(
+                        map.findRecipe(List.of(storedOnly), List.of(), false, 1, 1) == null,
+                        "generifier lookup must reject cosmetic-only stack with stored contents: " + storedOnly);
+                helper.assertFalse(
+                        renamedRow.matchesItemInput(0, storedOnly),
+                        "generifier input guard must reject cosmetic-only stack with stored contents: " + storedOnly);
+            } finally {
+                ItemMaterialRuntimeFacts.install(previousPolicy[0]);
+            }
+            helper.assertTrue(
+                    !ItemMaterialRegistry.hasStoredContents(storedOnly) && map.containsInput(storedOnly),
+                    "restored stored-contents policy must re-admit cosmetic-only stack: " + storedOnly);
 
             var stored = input.copy();
             var items = new ListTag();
