@@ -453,4 +453,142 @@ public final class EnergyDeviceBehaviorTests {
         level.setBlockAndUpdate(posB, Blocks.AIR.defaultBlockState());
         helper.succeed();
     }
+
+    @GameTest(template = "test_empty")
+    public static void creativeTabsOrderEnergyDevicesAndEmitChargedStacks(GameTestHelper helper) {
+        var voltageTiers = java.util.List.of("ulv", "lv", "mv", "hv", "ev", "iv", "luv", "zpm", "uv", "puv1", "xv");
+        var transformerSteps =
+                java.util.List.of("ulv_lv", "lv_mv", "mv_hv", "hv_ev", "ev_iv", "iv_luv", "luv_zpm", "zpm_uv", "uv_xv");
+        var voltagePattern = java.util.regex.Pattern.compile("^(.+)_(ulv|lv|mv|hv|ev|iv|luv|zpm|uv|puv1|xv)$");
+        var txPattern = java.util.regex.Pattern.compile(
+                "^(transformer)_(ulv_lv|lv_mv|mv_hv|hv_ev|ev_iv|iv_luv|luv_zpm|zpm_uv|uv_xv)$");
+        var trailingNumber = java.util.regex.Pattern.compile("^(.+)_([0-9]+)$");
+        var usbPattern = java.util.regex.Pattern.compile("^usb([0-9]+)_(.+)$");
+
+        // Rule scan across every live creative page: voltage-tiered and numeric series must stay strictly ascending.
+        for (String family : gregtech.content.creative.CreativeTabCatalog.FAMILIES) {
+            var paths = creativePaths(family);
+            var lastRank = new java.util.HashMap<String, Integer>();
+            var lastPath = new java.util.HashMap<String, String>();
+            for (String path : paths) {
+                if (path.startsWith("long_dist_transformer_")) continue;
+                var tx = txPattern.matcher(path);
+                if (tx.matches()) {
+                    assertRankNonDecreasing(
+                            helper, family, "tx:" + tx.group(1), path, transformerSteps.indexOf(tx.group(2)), lastRank, lastPath);
+                    continue;
+                }
+                var volt = voltagePattern.matcher(path);
+                if (volt.matches()) {
+                    assertRankNonDecreasing(
+                            helper, family, "v:" + volt.group(1), path, voltageTiers.indexOf(volt.group(2)), lastRank, lastPath);
+                }
+                var num = trailingNumber.matcher(path);
+                if (num.matches()
+                        && (path.startsWith("integrated_circuit_") || path.startsWith("axle_"))) {
+                    assertRankNonDecreasing(
+                            helper, family, "n:" + num.group(1), path, Integer.parseInt(num.group(2)), lastRank, lastPath);
+                }
+                var usb = usbPattern.matcher(path);
+                if (usb.matches()) {
+                    assertRankNonDecreasing(
+                            helper, family, "u:" + usb.group(2), path, Integer.parseInt(usb.group(1)), lastRank, lastPath);
+                }
+            }
+        }
+
+        // Runtime interleaving of battery boxes and crystal chargers per voltage tier.
+        var expectedBoxes = new java.util.ArrayList<String>();
+        var expectedChargers = new java.util.ArrayList<String>();
+        for (String tier : gregtech.content.energy.BatteryBoxDefinitions.TIERS) {
+            expectedBoxes.add("battery_box_" + tier);
+            expectedBoxes.add("energy_storage_" + tier);
+            expectedChargers.add("crystal_charger_" + tier);
+            expectedChargers.add("large_crystal_charger_" + tier);
+        }
+        helper.assertTrue(
+                expectedBoxes.equals(creativePaths("battery_boxes")),
+                "battery_boxes must interleave regular/large ULV..XV, got " + creativePaths("battery_boxes"));
+        helper.assertTrue(
+                expectedChargers.equals(creativePaths("crystal_chargers")),
+                "crystal_chargers must interleave regular/large ULV..XV, got " + creativePaths("crystal_chargers"));
+
+        // Runtime charged-stack invariants: ZPM and rechargeable scanners must carry full charge.
+        var zpmStacks = java.util.List.copyOf(
+                gregtech.bootstrap.registration.OriginCreativeContents.contents("zpm"));
+        var zpmPaths = zpmStacks.stream()
+                .map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).getPath())
+                .toList();
+        helper.assertTrue(
+                java.util.List.of("zpm_discharger_basic", "zpm_discharger_advanced", "zpm").equals(zpmPaths),
+                "zpm tab must order dischargers before zpm, got " + zpmPaths);
+        helper.assertTrue(
+                gregtech.content.energy.ZpmEnergy.stored(zpmStacks.get(2))
+                        == gregtech.content.energy.ZpmEnergy.CAPACITY,
+                "creative ZPM must carry full charge, got "
+                        + gregtech.content.energy.ZpmEnergy.stored(zpmStacks.get(2)));
+
+        boolean sawChargedScanner = false;
+        boolean sawChargedCropnalyzer = false;
+        for (var stack : gregtech.bootstrap.registration.OriginCreativeContents.contents("equipment")) {
+            if (stack.getItem() instanceof gregtech.content.item.ScannerItem scanner && !scanner.spec().debug()) {
+                String path = BuiltInRegistries.ITEM.getKey(scanner).getPath();
+                long stored = scanner.getEnergyStored(stack, GregTechTags.Energy.EU);
+                helper.assertTrue(
+                        stored == scanner.spec().capacity(),
+                        "creative scanner " + path + " must be fully charged, got " + stored);
+                if (path.equals("portable_scanner")) sawChargedScanner = true;
+                if (path.equals("portable_cropnalyzer")) sawChargedCropnalyzer = true;
+            }
+        }
+        helper.assertTrue(
+                sawChargedScanner && sawChargedCropnalyzer,
+                "equipment tab must contain fully charged portable_scanner and portable_cropnalyzer");
+
+        // Runtime family()-routing boundary checks that pure core JUnit cannot exercise.
+        helper.assertTrue(
+                creativePaths("axles").contains("engine_rotation_wood")
+                        && creativePaths("axles").contains("engine_rotation_tungsten_steel")
+                        && creativePaths("engines").stream().noneMatch(p -> p.startsWith("engine_rotation_")),
+                "engine_rotation_* must route to axles, not engines");
+        helper.assertTrue(
+                creativePaths("multiblocks").contains("magnalium_steam_turbine_main_housing")
+                        && creativePaths("multiblocks").contains("fusion_reactor_main")
+                        && creativePaths("multiblocks").contains("heat_exchanger_main")
+                        && creativePaths("turbines").stream().noneMatch(p -> p.endsWith("_turbine_main_housing"))
+                        && !creativePaths("basic_machines").contains("fusion_reactor_main")
+                        && !creativePaths("heat_exchangers").contains("heat_exchanger_main"),
+                "multiblock controllers and large turbine housings must route to multiblocks");
+        helper.assertTrue(
+                creativePaths("technology").contains("pressure_value")
+                        && creativePaths("technology").contains("progress_sensor")
+                        && creativePaths("technology").contains("usb1_cable")
+                        && !creativePaths("basic_machines").contains("pressure_value")
+                        && !creativePaths("redstone_wires").contains("usb1_cable"),
+                "pressure_value, progress_sensor and usb*_cable must route to technology");
+        helper.succeed();
+    }
+
+    private static java.util.List<String> creativePaths(String family) {
+        return gregtech.bootstrap.registration.OriginCreativeContents.contents(family).stream()
+                .map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).getPath())
+                .toList();
+    }
+
+    private static void assertRankNonDecreasing(
+            GameTestHelper helper,
+            String family,
+            String key,
+            String path,
+            int rank,
+            java.util.Map<String, Integer> lastRank,
+            java.util.Map<String, String> lastPath) {
+        Integer prev = lastRank.get(key);
+        helper.assertTrue(
+                prev == null || rank >= prev,
+                "out-of-order series in creative tab " + family + ": " + path + " (rank " + rank + ") appeared after "
+                        + lastPath.get(key) + " (rank " + prev + ")");
+        lastRank.put(key, rank);
+        lastPath.put(key, path);
+    }
 }
