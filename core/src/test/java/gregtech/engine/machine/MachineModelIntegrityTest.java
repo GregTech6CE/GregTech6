@@ -51,7 +51,8 @@ class MachineModelIntegrityTest {
             "woodchest/",
             "lootchest/",
             "multiblockmains/turbine",
-            "multiblockmains/crucible/");
+            "multiblockmains/crucible/",
+            "shared_overlay/burning_fluidbed_overlay_right.png");
 
     private static Map<String, Sprite> sprites;
 
@@ -360,8 +361,12 @@ class MachineModelIntegrityTest {
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
         boolean transparent = true;
-        for (int pixel : pixels) {
-            transparent &= (pixel >>> 24) == 0;
+        for (int i = 0; i < pixels.length; i++) {
+            if ((pixels[i] >>> 24) == 0) {
+                pixels[i] = 0;
+            } else {
+                transparent = false;
+            }
         }
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

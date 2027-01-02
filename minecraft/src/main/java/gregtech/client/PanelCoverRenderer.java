@@ -45,19 +45,23 @@ public final class PanelCoverRenderer {
             }
             int count = CoverUtilityBehaviors.designCount(id);
             if (count > 0) {
+                int design = Math.floorMod(CoverUtilityBehaviors.design(stack), count);
+                if (CoverUtilityBehaviors.BLANK_COVER.equals(id) && design == 0) {
+                    return List.of("base");
+                }
                 String folder = switch (id) {
                     case CoverUtilityBehaviors.BLANK_COVER -> "blank/";
                     case CoverUtilityBehaviors.CRAFTING_TABLE -> "crafting/";
                     default -> "warning/";
                 };
-                return List.of(folder + Math.floorMod(CoverUtilityBehaviors.design(stack), count));
+                return List.of(folder + design);
             }
             return List.of();
         }
         int value = PanelCoverRuntime.value(stack), style = PanelCoverRuntime.style(stack);
         return switch (panel) {
             case MANUAL -> List.of("manualselector/underlay", "manualselector/" + (value & 15));
-            case REDSTONE -> List.of("redstoneselector/underlay", "redstoneselector/" + (value & 15));
+            case REDSTONE -> List.of("redstoneselector/underlay", "redstoneemitter/" + (value & 15));
             case BUTTONS ->
                 List.of("buttonselector/" + BUTTON_STYLES[Math.floorMod(style, 8)], "buttonselector/" + (value & 15));
             case EMITTER -> List.of("redstoneemitter/underlay", "redstoneemitter/" + (value & 15));
@@ -98,14 +102,15 @@ public final class PanelCoverRenderer {
             // Network signal is server-only; POWER is the synchronized wire state.
             boolean powered = wire.getBlockState().getValue(gregtech.content.block.energy.SignalWireBlock.POWER) > 0;
             boolean lit = torch ? !powered : powered;
-            String path = "block/machines/covers/" + (torch ? "redstonetorch/" : "redstonerepeater/")
-                    + (lit ? "on/" : "off/");
+            String state = lit ? "on/" : "off/";
+            String sidePath = "block/machines/covers/" + (torch ? "redstonetorch/" : "redstonerepeater/") + state;
+            String frontPath = "block/machines/covers/redstonetorch/" + state;
             CoverSurfaceRenderer.torch(
                     pose,
                     buffers.getBuffer(RenderType.cutout()),
                     side,
-                    ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", path + "side")),
-                    ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", path + "front")),
+                    ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", sidePath + "side")),
+                    ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", frontPath + "front")),
                     lit ? LightTexture.FULL_BRIGHT : light);
             return true;
         }
@@ -126,10 +131,10 @@ public final class PanelCoverRenderer {
                     ? "block/machines/covers/drain/"
                     : "block/machines/covers/vent/";
             var front = ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", folder + "front"));
-            var back = ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", folder + "back"));
-            var sides = ArmRenderHelper.getSprite(ResourceLocation.fromNamespaceAndPath("gt6ce", folder + "sides"));
+            var casing = ArmRenderHelper.getSprite(
+                    ResourceLocation.fromNamespaceAndPath("gt6ce", "block/machines/covers/drain/back"));
             var vertices = buffers.getBuffer(RenderType.cutout());
-            CoverSurfaceRenderer.attachment(owner, side, pose, vertices, front, back, sides, light, -1);
+            CoverSurfaceRenderer.attachment(owner, side, pose, vertices, front, casing, casing, light, -1);
             CoverSurfaceRenderer.draw(owner, pose, vertices, side, front, light, 0);
             return true;
         }

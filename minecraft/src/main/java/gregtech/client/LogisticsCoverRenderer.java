@@ -54,12 +54,21 @@ public final class LogisticsCoverRenderer<T extends BlockEntity & LogisticsCover
                     case CPU_CONVERSION -> "cpu_conversion";
                     default -> throw new IllegalStateException("Unknown CPU display " + type);
                 };
-                String prefix = "block/machines/covers/logistics/display/" + name + "/";
-                drawSurface(blockEntity, pose, vertices, side, prefix + "underlay", surfaceOffset + .0006, light);
+                drawSurface(
+                        blockEntity,
+                        pose,
+                        vertices,
+                        side,
+                        "block/machines/covers/logistics/display/cpu_logic/underlay",
+                        surfaceOffset + .0006,
+                        light);
                 // Frame 0 is the empty meter: the underlay already draws it, so skip the blank plate.
                 int visual = host.logisticsCovers().displayVisual(side);
                 if (visual != 0) {
-                    drawSurface(blockEntity, pose, vertices, side, prefix + visual, surfaceOffset + .0008, light);
+                    String framePrefix = type == LogisticsCoverType.CPU_LOGIC
+                            ? "block/machines/covers/energydisplay/"
+                            : "block/machines/covers/logistics/display/" + name + "/";
+                    drawSurface(blockEntity, pose, vertices, side, framePrefix + visual, surfaceOffset + .0008, light);
                 }
             } else {
                 drawSurface(blockEntity, pose, vertices, side, busTexture(type), surfaceOffset + .0006, light);

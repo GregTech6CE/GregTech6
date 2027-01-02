@@ -45,7 +45,7 @@ public enum StoneVariant {
 
     /** Texture file name under {@code textures/block/stones/{folder}/}. */
     public String textureName() {
-        return suffix;
+        return this == BRICKS_REDSTONE ? BRICKS.suffix : suffix;
     }
 
     /** GT6 {@code BlockStones.JUSTSTONE}: every variant but reinforced and redstone bricks. */

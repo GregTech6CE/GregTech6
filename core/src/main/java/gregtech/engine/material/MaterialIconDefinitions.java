@@ -12,6 +12,22 @@ import org.jspecify.annotations.Nullable;
 
 /** Shared original material icon selection and resource paths, without client classes. */
 public final class MaterialIconDefinitions {
+    /** Prefixes that intentionally have no magnetic spark overlay in GT6. */
+    private static final Set<String> MAGNETIC_NO_OVERLAY = Set.of("oreraw", "toolheadbuilderwand");
+
+    /** Prefixes that share the chunk-shaped magnetic spark overlay. */
+    private static final Set<String> MAGNETIC_CHUNK_OVERLAY = Set.of(
+            "chunkgt",
+            "toolheadchisel",
+            "toolheadfile",
+            "toolheadrawchisel",
+            "toolheadrawsaw",
+            "toolheadsaw",
+            "toolheadscrewdriver");
+
+    private static final String MAGNETIC_DEFAULT_OVERLAY = "item/material_icons/magnetic/default_overlay";
+    private static final String MAGNETIC_CHUNK_SHARED_OVERLAY = "item/material_icons/magnetic/chunkgt_overlay";
+
     private MaterialIconDefinitions() {}
 
     public static MaterialTextureSet resolveTextureSet(GTMaterial material) {
@@ -142,6 +158,32 @@ public final class MaterialIconDefinitions {
     }
 
     /**
+     * Item overlay sprite path (relative to {@code gt6ce:}), checking exact per-prefix art along
+     * the inheritance chain first so resource packs can still override any individual prefix before
+     * falling back to a shared set overlay.
+     */
+    @Nullable
+    public static String resolveItemOverlayTexturePath(
+            MaterialTextureSet set, MaterialPrefix prefix, Predicate<String> resourceExists) {
+        MaterialTextureSet owner = resolveItemTextureOwner(set, prefix, true, resourceExists);
+        if (owner != null) {
+            return texturePath(owner, prefix, true);
+        }
+        if (set == MaterialTextureSet.MAGNETIC) {
+            String name = prefix.getTextureFileName();
+            if (!MAGNETIC_NO_OVERLAY.contains(name)) {
+                String shared = MAGNETIC_CHUNK_OVERLAY.contains(name)
+                        ? MAGNETIC_CHUNK_SHARED_OVERLAY
+                        : MAGNETIC_DEFAULT_OVERLAY;
+                if (resourceExists.test("textures/" + shared + ".png")) {
+                    return shared;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * Shared item model JSON for one set and prefix, or {@code null} when no set in the chain ships
      * the base sprite. The overlay layer is emitted only when the chain ships a detail sprite.
      */
@@ -150,10 +192,9 @@ public final class MaterialIconDefinitions {
             MaterialTextureSet set, MaterialPrefix prefix, Predicate<String> resourceExists) {
         MaterialTextureSet baseOwner = resolveItemTextureOwner(set, prefix, false, resourceExists);
         if (baseOwner == null) return null;
-        MaterialTextureSet overlayOwner = resolveItemTextureOwner(set, prefix, true, resourceExists);
+        String overlayPath = resolveItemOverlayTexturePath(set, prefix, resourceExists);
         return generatedModelJson(
-                "gt6ce:" + texturePath(baseOwner, prefix, false),
-                overlayOwner == null ? null : "gt6ce:" + texturePath(overlayOwner, prefix, true));
+                "gt6ce:" + texturePath(baseOwner, prefix, false), overlayPath == null ? null : "gt6ce:" + overlayPath);
     }
 
     private static String generatedModelJson(String layer0, @Nullable String layer1) {

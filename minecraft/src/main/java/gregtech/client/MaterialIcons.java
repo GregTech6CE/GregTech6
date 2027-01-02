@@ -46,8 +46,13 @@ public final class MaterialIcons {
 
     /** Sprite location for this set, following the inheritance chain to the set that ships it. */
     public static ResourceLocation resolveTexture(MaterialTextureSet set, MaterialPrefix prefix, boolean overlay) {
-        MaterialTextureSet owner = resolveItemTextureOwner(set, prefix, overlay);
-        return texture(owner == null ? set : owner, prefix, overlay);
+        if (overlay) {
+            String path =
+                    MaterialIconDefinitions.resolveItemOverlayTexturePath(set, prefix, MaterialIcons::resourceExists);
+            return path == null ? texture(set, prefix, true) : Mc.gregtechId(path);
+        }
+        MaterialTextureSet owner = resolveItemTextureOwner(set, prefix, false);
+        return texture(owner == null ? set : owner, prefix, false);
     }
 
     @Nullable

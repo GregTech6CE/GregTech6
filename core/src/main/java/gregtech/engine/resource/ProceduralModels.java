@@ -866,6 +866,10 @@ public final class ProceduralModels {
     private static String batteryBlockJson(ChemicalBatterySpec spec, int level) {
         int inset = spec.inset();
         String base = "gt6ce:" + spec.texture();
+        long voltage = spec.voltage();
+        String standard = "gt6ce:block/machines/batteries/eu/standard/" + voltage;
+        String sharedEnd = (voltage == 8 || voltage == 32) ? "gt6ce:block/machines/batteries/eu/standard/8" : standard;
+        String bottom = (spec.chemistry().advanced && voltage > 128) ? base + "/bottom" : sharedEnd + "/bottom";
         List<Object> elements = new ArrayList<>(2);
         Map<String, Object> shellFaces = object(
                 "north", object("texture", "#sides"),
@@ -890,10 +894,10 @@ public final class ProceduralModels {
                     "faces", barFaces));
         }
         Map<String, Object> textures = object(
-                "bottom", base + "/bottom",
-                "top", base + "/top",
+                "bottom", bottom,
+                "top", sharedEnd + "/top",
                 "sides", base + "/sides",
-                "bar", base + "/bar",
+                "bar", standard + "/bar",
                 "particle", base + "/sides");
         return toJson(
                 object("parent", BLOCK_PARENT, "render_type", CUTOUT, "textures", textures, "elements", elements));

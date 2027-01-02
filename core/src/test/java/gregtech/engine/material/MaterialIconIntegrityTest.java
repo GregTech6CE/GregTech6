@@ -220,8 +220,7 @@ class MaterialIconIntegrityTest {
                     missing.add(label);
                     continue;
                 }
-                MaterialTextureSet overlayOwner =
-                        MaterialIconDefinitions.resolveItemTextureOwner(set, prefix, true, EXISTS);
+                String overlayPath = MaterialIconDefinitions.resolveItemOverlayTexturePath(set, prefix, EXISTS);
                 String model = MaterialIconDefinitions.sharedModelJson(set, prefix, EXISTS);
                 if (model == null) {
                     missing.add(label);
@@ -232,11 +231,9 @@ class MaterialIconIntegrityTest {
                     mismatched.add(label + " layer0 does not name " + base);
                 }
                 boolean declaresOverlay = model.contains("\"layer1\"");
-                if (declaresOverlay != (overlayOwner != null)) {
-                    mismatched.add(label + " layer1=" + declaresOverlay + " overlay=" + (overlayOwner != null));
-                } else if (overlayOwner != null
-                        && !model.contains(
-                                "\"gt6ce:" + MaterialIconDefinitions.texturePath(overlayOwner, prefix, true) + "\"")) {
+                if (declaresOverlay != (overlayPath != null)) {
+                    mismatched.add(label + " layer1=" + declaresOverlay + " overlay=" + (overlayPath != null));
+                } else if (overlayPath != null && !model.contains("\"gt6ce:" + overlayPath + "\"")) {
                     mismatched.add(label + " layer1 does not name its overlay sprite");
                 }
                 if (!model.contains("\"parent\": \"minecraft:item/generated\"")) {
@@ -384,6 +381,27 @@ class MaterialIconIntegrityTest {
         assertTrue(unmountedProbe.test(dullIngot));
         assertNotNull(MaterialIconDefinitions.resolveItemTextureOwner(
                 MaterialTextureSet.SHINY, MaterialPrefix.ingot, false, unmountedProbe));
+    }
+
+    @Test
+    void magneticOverlayUsesSharedArtAndHonorsPerPrefixOverride() {
+        assertEquals(
+                "item/material_icons/magnetic/default_overlay",
+                MaterialIconDefinitions.resolveItemOverlayTexturePath(
+                        MaterialTextureSet.MAGNETIC, MaterialPrefix.ingot, EXISTS));
+        assertEquals(
+                "item/material_icons/magnetic/chunkgt_overlay",
+                MaterialIconDefinitions.resolveItemOverlayTexturePath(
+                        MaterialTextureSet.MAGNETIC, MaterialPrefix.toolHeadSaw, EXISTS));
+        assertNull(MaterialIconDefinitions.resolveItemOverlayTexturePath(
+                MaterialTextureSet.MAGNETIC, MaterialPrefix.oreRaw, EXISTS));
+
+        String customIngotOverlay = "textures/item/material_icons/magnetic/ingot_overlay.png";
+        Predicate<String> overridden = path -> path.equals(customIngotOverlay) || EXISTS.test(path);
+        assertEquals(
+                "item/material_icons/magnetic/ingot_overlay",
+                MaterialIconDefinitions.resolveItemOverlayTexturePath(
+                        MaterialTextureSet.MAGNETIC, MaterialPrefix.ingot, overridden));
     }
 
     @Test

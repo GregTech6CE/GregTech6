@@ -64,9 +64,9 @@
     },
     "overlay": {
       "textures": {
-        "north": "gt6ce:block/machines/pipelines/fluid/overlay/front",
+        "north": "gt6ce:block/machines/shared_overlay/buzzsaw_overlay_bottom",
         "east": "gt6ce:block/machines/pipelines/fluid/overlay/side",
-        "south": "gt6ce:block/machines/pipelines/fluid/overlay/back",
+        "south": "gt6ce:block/machines/shared_overlay/autoclave_overlay_back",
         "west": "gt6ce:block/machines/pipelines/fluid/overlay/side",
         "up": "gt6ce:block/machines/pipelines/fluid/overlay/side",
         "down": "gt6ce:block/machines/pipelines/fluid/overlay/side"

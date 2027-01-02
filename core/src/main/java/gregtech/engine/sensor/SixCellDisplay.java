@@ -66,7 +66,7 @@ public final class SixCellDisplay {
         for (int i = 1; i < 5; i++) {
             String name;
             if (full) name = new String[] {"1", "0", "0", "percent"}[i - 1];
-            else if (hex) name = "0x" + Integer.toHexString((value >> ((4 - i) * 4)) & 15);
+            else if (hex) name = Integer.toHexString((value >> ((4 - i) * 4)) & 15);
             else name = Integer.toString(value / (int) Math.pow(10, 4 - i) % 10);
             cells[i] = glyph(name, full ? 0xC00000 : 0xFFFFFF);
         }
