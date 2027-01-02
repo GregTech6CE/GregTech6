@@ -431,15 +431,20 @@ public final class ManualToolCraftingFamilyTests {
         var beforeInputInvalidate = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
         helper.assertFalse(beforeInvalidate.isEmpty(), "live manager resolves bronze sword");
         helper.assertFalse(beforeInputInvalidate.isEmpty(), "live manager resolves gold nugget input");
+        // Seed a stale index so a no-op invalidateCache() cannot satisfy the assertion.
+        family.staticEmiSpecs(manager, List.of());
+        helper.assertTrue(
+                family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager).isEmpty(),
+                "the empty catalog has no nugget recipes");
         family.invalidateCache();
-        family.staticEmiSpecs(manager, sharedCatalog);
-        var afterInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
         var afterInputInvalidate = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
+        var afterInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
         helper.assertTrue(
                 beforeInvalidate.specs().size() == afterInvalidate.specs().size(), "post-invalidate lookup");
         helper.assertTrue(
-                beforeInputInvalidate.specs().size() == afterInputInvalidate.specs().size(),
-                "post-invalidate input lookup");
+                beforeInputInvalidate.specs().stream().map(CraftingDisplaySpec::id).toList()
+                        .equals(afterInputInvalidate.specs().stream().map(CraftingDisplaySpec::id).toList()),
+                "input lookup rebuilds the same gold nugget recipes without an EMI reload");
         helper.succeed();
     }
 

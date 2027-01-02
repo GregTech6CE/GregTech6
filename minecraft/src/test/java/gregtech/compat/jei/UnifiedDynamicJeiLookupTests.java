@@ -3,7 +3,6 @@ package gregtech.compat.jei;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.compat.dynamic.CycleSpec;
 import gregtech.compat.dynamic.DynamicLookupRegistry;
 import gregtech.compat.dynamic.FocusQuery;
@@ -57,10 +56,9 @@ public final class UnifiedDynamicJeiLookupTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
-        var manualFamily = new ManualToolCraftingFamily();
-        manualFamily.staticEmiSpecs(manager, MaterialAtlasTestFixtures.sharedCatalog());
+        // JEI can be the only viewer installed: the first input lookup must build its own index.
         var registry = new DynamicLookupRegistry();
-        registry.registerFamily(manualFamily);
+        registry.registerFamily(new ManualToolCraftingFamily());
         registry.registerFamily(new ElectricToolCraftingFamily());
 
         // Exercise the live UnifiedDynamicJeiPlugin.Lookup entry point (isHandledInput + getRecipesForInput)

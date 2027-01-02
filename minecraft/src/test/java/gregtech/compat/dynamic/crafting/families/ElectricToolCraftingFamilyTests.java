@@ -183,24 +183,41 @@ public final class ElectricToolCraftingFamilyTests {
             helper.assertTrue(spec.shape() instanceof GridShape.Shapeless, "headless chainsaw uses modular shapeless");
         }
 
-        var battery = assembly.defaultBattery();
-        var batteries = family.lookup(FocusQuery.inputItem(new ItemStack(battery)), manager);
-        helper.assertTrue(batteries.replaceStaticSummaries(), "a specific battery narrows the summaries");
-        helper.assertFalse(batteries.specs().isEmpty(), "battery summaries");
-        for (var spec : batteries.specs()) {
-            assertSummary(helper, spec, true);
-            helper.assertTrue(
-                    spec.indexOutputs().isEmpty(),
-                    "dynamic battery-focused summary must not pack 100+ index outputs into getOutputs(): " + spec.id());
-            helper.assertTrue(
-                    spec.inputs().stream()
-                            .anyMatch(slot -> slot instanceof SlotSpec.Exact exact
-                                    && exact.stack().getItem() == battery),
-                    "focused battery uses an exact static slot without cycling badge: " + spec.id());
-            var frames = (CycleSpec.CorrelatedFrames) spec.cycle();
-            for (var frame : frames.frames()) {
-                helper.assertTrue(frame.inputAt(1).getItem() == battery, "battery column holds only " + battery);
+        var expected = new HashSet<ElectricToolItem>();
+        for (var target : ElectricToolAssembly.values()) {
+            if (target.definition().tier() == 1 && !target.validMaterials().isEmpty()) expected.add(target.item());
+        }
+        helper.assertFalse(expected.isEmpty(), "LV tools must be registered");
+        var liCo = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
+        for (var battery : List.of(liCo, assembly.defaultBattery())) {
+            var batteries = family.lookup(FocusQuery.inputItem(new ItemStack(battery)), manager);
+            helper.assertTrue(batteries.replaceStaticSummaries(), "a specific battery narrows the summaries");
+            var modular = new HashSet<ElectricToolItem>();
+            var direct = new HashSet<ElectricToolItem>();
+            for (var spec : batteries.specs()) {
+                assertSummary(helper, spec, true);
+                helper.assertTrue(
+                        spec.indexOutputs().isEmpty(),
+                        "dynamic battery-focused summary must not pack 100+ index outputs into getOutputs(): " + spec.id());
+                helper.assertTrue(
+                        spec.inputs().stream()
+                                .anyMatch(slot -> slot instanceof SlotSpec.Exact exact
+                                        && exact.stack().getItem() == battery),
+                        "focused battery uses an exact static slot without cycling badge: " + spec.id());
+                var tool = (ElectricToolItem) spec.output().getItem();
+                var path = spec.shape() instanceof GridShape.Shapeless ? modular : direct;
+                helper.assertTrue(path.add(tool), "duplicate battery-focused path: " + spec.id());
+                var frames = (CycleSpec.CorrelatedFrames) spec.cycle();
+                for (var frame : frames.frames()) {
+                    helper.assertTrue(
+                            frame.inputAt(1).getItem() == battery
+                                    && frame.output().is(tool)
+                                    && tool.batteryItem(frame.output()) == battery,
+                            "input and output must preserve the focused battery in " + spec.id());
+                }
             }
+            helper.assertTrue(modular.equals(expected), "missing modular paths for " + battery + " on LV tools");
+            helper.assertTrue(direct.equals(expected), "missing direct paths for " + battery + " on LV tools");
         }
 
         ItemStack fixed = ItemStack.EMPTY;
@@ -236,7 +253,8 @@ public final class ElectricToolCraftingFamilyTests {
         }
 
         helper.assertTrue(
-                family.lookup(FocusQuery.inputItems(List.of(fixed, new ItemStack(battery))), manager).isEmpty(),
+                family.lookup(FocusQuery.inputItems(List.of(fixed, new ItemStack(assembly.defaultBattery()))), manager)
+                        .isEmpty(),
                 "ingredient-wide focuses stay on the summaries");
         helper.assertTrue(family.lookup(FocusQuery.empty(FocusQuery.Role.INPUT), manager).isEmpty(), "empty focus");
         helper.succeed();

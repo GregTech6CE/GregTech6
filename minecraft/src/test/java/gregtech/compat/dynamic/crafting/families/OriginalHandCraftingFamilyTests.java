@@ -511,7 +511,6 @@ public final class OriginalHandCraftingFamilyTests {
         helper.assertTrue(
                 wireRecipe != null && wireRecipe.getIngredients().get(0).test(copperPlate),
                 "wire template native slot 0 ingredient must accept copper plate");
-        int checkedTemplateEntries = 0;
         var displayToolCache = new HashMap<OriginalHandCraftingRules.SlotMatcher.Tool, Ingredient>();
         var displayTagCache = new HashMap<TagKey<Item>, Ingredient>();
         var keyMaterials = java.util.Set.of(
@@ -545,29 +544,34 @@ public final class OriginalHandCraftingFamilyTests {
             for (int i = 0; i < expectedSize; i++) {
                 CraftingRecipeCompat.remainingItemAt(recipe, sampleGrid, i);
             }
-            int lastIdx = templateEntries.size() - 1;
+            boolean hasEnabledEntry = false;
+            boolean checkedSlot = false;
             for (int idx = 0; idx < templateEntries.size(); idx++) {
                 var entry = templateEntries.get(idx);
-                if (idx != 0 && idx != lastIdx && !keyMaterials.contains(entry.material().resolve())) continue;
                 if (recipe.isMaterialDisabled(entry.material())) continue;
+                hasEnabledEntry = true;
+                // Keep looking for a usable first sample if the first entry was disabled or had no display.
+                if (checkedSlot && idx != templateEntries.size() - 1 && !keyMaterials.contains(entry.material().resolve())) {
+                    continue;
+                }
                 var display = OriginalHandCraftingRules.displayRecipe(entry, displayToolCache, displayTagCache);
                 if (display == null) continue;
                 var concrete = display.getIngredients();
                 for (int i = 0; i < expectedSize; i++) {
-                    if (concrete.get(i).isEmpty()) continue;
+                    if (entry.slots().get(i) instanceof OriginalHandCraftingRules.SlotMatcher.Empty) continue;
                     var choices = concrete.get(i).getItems();
                     if (choices.length == 0) continue;
                     helper.assertTrue(
                             ingredients.get(i).test(choices[0]),
                             "template " + templateEntry.getKey() + " slot " + i + " must accept "
                                     + choices[0] + " for entry " + entry.path());
+                    checkedSlot = true;
                 }
-                checkedTemplateEntries++;
             }
+            helper.assertTrue(
+                    !hasEnabledEntry || checkedSlot,
+                    "no occupied slot verified for enabled template " + templateEntry.getKey());
         }
-        helper.assertTrue(
-                checkedTemplateEntries >= OriginalHandCraftingRules.activeTemplates(manager).size(),
-                "verified native ingredients across every active template, checked " + checkedTemplateEntries);
 
         // 5) Transient viewer recipe for reinforced wooden chest uses CraftingToolIngredient on its
         // electric-capable tool slots so AE2 '+' encoding skips 0-EU electric wrenches.
