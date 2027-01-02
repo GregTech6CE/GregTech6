@@ -6,6 +6,7 @@ import gregtech.content.block.machine.CrucibleFaucetBlock;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.block.machine.MoldBasinBlock;
 import gregtech.content.block.machine.MoldBlock;
+import gregtech.content.block.machine.OriginalLargeBoilerControllerBlock;
 import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
 import gregtech.content.blockentity.machine.PistonEngineBlockEntity;
@@ -138,7 +139,10 @@ public final class MachineClientRegistration {
         for (var holder : GTBoilers.all()) {
             if (!holder.isPresent()) continue;
             var block = holder.get();
-            colors.registerRgb(block.spec().material().getColor(), block);
+            int tint = block.spec().material().getColor();
+            colors.registerRgb(
+                    (stack, layer) -> layer == 0 ? tint : layer == 1 ? BoilerBarometerRenderer.NEEDLE_RGB : 0xFFFFFF,
+                    block);
         }
         for (var holder : GTSmeltery.crucibles()) {
             if (!holder.isPresent()) continue;
@@ -156,7 +160,15 @@ public final class MachineClientRegistration {
         for (var holder : GTMultiblocks.texturedBlocks()) {
             if (holder == null || !holder.isPresent()) continue;
             Block block = holder.get();
-            colors.registerRgb(GTMultiblocks.tintOf(block), block);
+            int tint = GTMultiblocks.tintOf(block);
+            if (block instanceof OriginalLargeBoilerControllerBlock) {
+                colors.registerRgb(
+                        (stack, layer) ->
+                                layer == 0 ? tint : layer == 1 ? BoilerBarometerRenderer.NEEDLE_RGB : 0xFFFFFF,
+                        block);
+            } else {
+                colors.registerRgb(tint, block);
+            }
         }
         for (var holder : GTHeatExchangers.all()) {
             var block = holder.get();

@@ -132,21 +132,10 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
     public short efficiency() {
         return efficiency;
     }
-    /** Client-side smoothed gauge frame (0–31). Used by {@code BoilerBarometerRenderer}
-     *  to prevent needle oscillation near the 50 % output threshold. */
-    transient float smoothBarometerFrame;
 
     public int barometerValue() {
         if (level != null && level.isClientSide && clientBarometer >= 0) return clientBarometer;
         return gregtech.content.energy.BoilerHazards.pressure(steamTank.getAmount(), steamTank.capacity());
-    }
-
-    /** Exponential-moving-average smoothed frame for the barometer needle.
-     *  Call every render frame; returns a damped 0–31 value. */
-    public int smoothBarometerFrame(float speed) {
-        float target = barometerValue();
-        smoothBarometerFrame += (target - smoothBarometerFrame) * speed;
-        return Math.round(Math.min(31, smoothBarometerFrame));
     }
 
     // ── Tick ─────────────────────────────────────────────────────────────────

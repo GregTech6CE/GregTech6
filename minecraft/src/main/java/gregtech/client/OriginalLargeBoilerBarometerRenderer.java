@@ -58,36 +58,38 @@ public final class OriginalLargeBoilerBarometerRenderer
         }
         pose.translate(-.5, -.5, -.5);
         PoseStack.Pose last = pose.last();
-        draw(last, consumer, base, -.005f, packedLight, packedOverlay);
-        draw(last, consumer, needle, -.006f, packedLight, packedOverlay);
+        draw(last, consumer, base, -.005f, 1f, 1f, 1f, packedLight, packedOverlay);
+        draw(
+                last,
+                consumer,
+                needle,
+                -.006f,
+                BoilerBarometerRenderer.NEEDLE_R,
+                BoilerBarometerRenderer.NEEDLE_G,
+                BoilerBarometerRenderer.NEEDLE_B,
+                packedLight,
+                packedOverlay);
         pose.popPose();
     }
 
     private static void draw(
-            PoseStack.Pose pose, VertexConsumer consumer, TextureAtlasSprite sprite, float z, int light, int overlay) {
-        float low = 1f / 16f, high = 15f / 16f;
+            PoseStack.Pose pose,
+            VertexConsumer consumer,
+            TextureAtlasSprite sprite,
+            float z,
+            float r,
+            float g,
+            float b,
+            int light,
+            int overlay) {
+        float low = 0f, high = 1f;
         VertexCompat.vertex(
-                consumer, pose, high, low, z, 1f, 1f, 1f, 1f, sprite.getU0(), sprite.getV1(), overlay, light, 0, 0, -1);
+                consumer, pose, high, low, z, r, g, b, 1f, sprite.getU0(), sprite.getV1(), overlay, light, 0, 0, -1);
         VertexCompat.vertex(
-                consumer, pose, low, low, z, 1f, 1f, 1f, 1f, sprite.getU1(), sprite.getV1(), overlay, light, 0, 0, -1);
+                consumer, pose, low, low, z, r, g, b, 1f, sprite.getU1(), sprite.getV1(), overlay, light, 0, 0, -1);
         VertexCompat.vertex(
-                consumer, pose, low, high, z, 1f, 1f, 1f, 1f, sprite.getU1(), sprite.getV0(), overlay, light, 0, 0, -1);
+                consumer, pose, low, high, z, r, g, b, 1f, sprite.getU1(), sprite.getV0(), overlay, light, 0, 0, -1);
         VertexCompat.vertex(
-                consumer,
-                pose,
-                high,
-                high,
-                z,
-                1f,
-                1f,
-                1f,
-                1f,
-                sprite.getU0(),
-                sprite.getV0(),
-                overlay,
-                light,
-                0,
-                0,
-                -1);
+                consumer, pose, high, high, z, r, g, b, 1f, sprite.getU0(), sprite.getV0(), overlay, light, 0, 0, -1);
     }
 }

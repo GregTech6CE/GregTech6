@@ -31,17 +31,20 @@ public class BoilerBarometerRenderer implements BlockEntityRenderer<BoilerTankBl
         }
     }
 
-    // Gauge covers 14 px of the 16-px block face, 1 px margin on each side
-    private static final float X0 = 1f / 16f, X1 = 15f / 16f;
-    private static final float Y0 = 1f / 16f, Y1 = 15f / 16f;
+    /** Original GT6 needle tint ({@code CS.CA_RED_64} = {@code {64, 0, 0, 255}}). */
+    static final int NEEDLE_RGB = 0x400000;
+
+    static final float NEEDLE_R = 64f / 255f;
+    static final float NEEDLE_G = 0f;
+    static final float NEEDLE_B = 0f;
+
+    // Full 16x16 face; barometer/base.png carries its own 2-px transparent margin.
+    private static final float X0 = 0f, X1 = 1f;
+    private static final float Y0 = 0f, Y1 = 1f;
 
     // Base at z=-0.005, needle at z=-0.006 just in front of the block face.
     private static final float BASE_Z = -0.005f;
     private static final float NEEDLE_Z = -0.006f;
-
-    // Exponential-moving-average speed — per-frame approach toward the raw target.
-    // 0.20 works well for typical tick rates (20 tps) with minimal overshoot.
-    private static final float SMOOTH_SPEED = 0.20f;
 
     public BoilerBarometerRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -58,9 +61,7 @@ public class BoilerBarometerRenderer implements BlockEntityRenderer<BoilerTankBl
         long cap = tank.getCapacity();
         if (cap <= 0) return;
 
-        // Exponential moving average prevents needle oscillation when steam
-        // hovers near the 50 % output threshold.
-        int frame = be.smoothBarometerFrame(SMOOTH_SPEED);
+        int frame = be.barometerValue();
 
         TextureAtlasSprite base = Minecraft.getInstance()
                 .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
@@ -102,7 +103,7 @@ public class BoilerBarometerRenderer implements BlockEntityRenderer<BoilerTankBl
                 packedLight,
                 packedOverlay);
 
-        // Needle — rendered on top of the gauge face
+        // Needle — rendered on top of the gauge face with GT6 CA_RED_64 tint
         faceNorthZ(
                 pose,
                 vc,
@@ -115,9 +116,9 @@ public class BoilerBarometerRenderer implements BlockEntityRenderer<BoilerTankBl
                 needle.getV0(),
                 needle.getU1(),
                 needle.getV1(),
-                1,
-                1,
-                1,
+                NEEDLE_R,
+                NEEDLE_G,
+                NEEDLE_B,
                 packedLight,
                 packedOverlay);
 
