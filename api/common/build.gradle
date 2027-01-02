@@ -57,16 +57,18 @@ publishing {
     }
 }
 
-// Exercise the delivered JAR as an external consumer, without main classes or core.
-sourceSets.test {
-    compileClasspath = files(tasks.named('jar')) + configurations.testCompileClasspath
-    runtimeClasspath = output + compileClasspath + configurations.testRuntimeClasspath
+// Exercise the delivered JAR as a dependency-free external consumer, without main classes or core.
+sourceSets {
+    contractTest {
+        compileClasspath = files(tasks.named('jar')) + configurations.contractTestCompileClasspath
+        runtimeClasspath = output + compileClasspath + configurations.contractTestRuntimeClasspath
+    }
 }
 def apiContracts = tasks.register('apiContracts', JavaExec) {
-    description = 'Checks the standalone API JAR and machine energy contracts.'
+    description = 'Checks the delivered API JAR as a dependency-free external consumer.'
     group = 'verification'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
+    dependsOn tasks.named('contractTestClasses')
+    classpath = sourceSets.contractTest.runtimeClasspath
     mainClass = 'gregtech.api.contracts.ApiContracts'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
 }

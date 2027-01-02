@@ -12,6 +12,40 @@ import org.junit.jupiter.api.Test;
 
 class MachineRecipeDocumentsTest {
     @Test
+    void buildsAndSerializesAdditionAndRemovalDocuments() {
+        assertEquals("gt6ce:machine", MachineRecipeType.ADDITION);
+        assertEquals("gt6ce:machine_removal", MachineRecipeType.REMOVAL);
+
+        MachineRecipeDocument addition = MachineRecipeDocuments.addition(Map.of(
+                "map",
+                "gt.recipe.crusher",
+                "item_inputs",
+                List.of(Map.of("material", "Steel", "form", "ingot", "count", 2L)),
+                "item_outputs",
+                List.of(Map.of("tag", "forge:gravel", "chance", 5000L)),
+                "fluid_outputs",
+                List.of(Map.of("tag", "forge:steam", "amount", 100L)),
+                "eu_per_tick",
+                16L,
+                "duration",
+                20L));
+        assertEquals("Steel", addition.itemInputs().get(0).material());
+        assertEquals("forge:gravel", addition.itemOutputs().get(0).tag());
+        assertEquals("forge:steam", addition.fluidOutputs().get(0).tag());
+        String canonical = MachineRecipeDocuments.canonical(addition);
+        assertTrue(canonical.contains("\"material\":\"Steel\",\"form\":\"ingot\""));
+        assertTrue(canonical.contains("\"tag\":\"forge:gravel\""));
+
+        MachineRecipeRemovalDocument removal = MachineRecipeDocuments.removal(Map.of(
+                "map",
+                "gt.recipe.crusher",
+                "item_outputs",
+                List.of(Map.of("tag", "forge:gravel"))));
+        assertEquals("forge:gravel", removal.itemOutputs().get(0).tag());
+        assertTrue(MachineRecipeDocuments.canonical(removal).contains("\"tag\":\"forge:gravel\""));
+    }
+
+    @Test
     void exactIntegerValuesSurviveDifferentNumericRepresentations() {
         assertEquals(Long.MAX_VALUE, priority(Long.MAX_VALUE));
         assertEquals(Long.MAX_VALUE, priority(new BigInteger("9223372036854775807")));
@@ -38,12 +72,19 @@ class MachineRecipeDocumentsTest {
 
     private static long priority(Number value) {
         return MachineRecipeDocuments.addition(Map.of(
-                "map", "gt.recipe.crusher",
-                "item_inputs", List.of(Map.of("item", "minecraft:stone")),
-                "item_outputs", List.of(Map.of("item", "minecraft:gravel")),
-                "eu_per_tick", 16,
-                "duration", 20,
-                "priority", value)).priority();
+                        "map",
+                        "gt.recipe.crusher",
+                        "item_inputs",
+                        List.of(Map.of("item", "minecraft:stone")),
+                        "item_outputs",
+                        List.of(Map.of("item", "minecraft:gravel")),
+                        "eu_per_tick",
+                        16,
+                        "duration",
+                        20,
+                        "priority",
+                        value))
+                .priority();
     }
 
     /** Emulates JSON libraries that expose a token-backed Number. */
@@ -54,10 +95,29 @@ class MachineRecipeDocumentsTest {
             this.token = token;
         }
 
-        @Override public int intValue() { return (int) longValue(); }
-        @Override public long longValue() { return new BigDecimal(token).longValue(); }
-        @Override public float floatValue() { return Float.parseFloat(token); }
-        @Override public double doubleValue() { return Double.parseDouble(token); }
-        @Override public String toString() { return token; }
+        @Override
+        public int intValue() {
+            return (int) longValue();
+        }
+
+        @Override
+        public long longValue() {
+            return new BigDecimal(token).longValue();
+        }
+
+        @Override
+        public float floatValue() {
+            return Float.parseFloat(token);
+        }
+
+        @Override
+        public double doubleValue() {
+            return Double.parseDouble(token);
+        }
+
+        @Override
+        public String toString() {
+            return token;
+        }
     }
 }

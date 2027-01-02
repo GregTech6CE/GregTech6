@@ -1,13 +1,13 @@
 package gregtech.api.machine;
 
-import java.util.Set;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 class MachineFaceMasksTest {
     @Test
@@ -18,6 +18,15 @@ class MachineFaceMasksTest {
         assertEquals(3, MachineFace.FRONT.index());
         assertEquals(4, MachineFace.LEFT.index());
         assertEquals(5, MachineFace.BACK.index());
+    }
+
+    @Test
+    void blockFaceOfPreservesDirectionOrdinalAndRejectsOutOfRange() {
+        for (int index = 0; index < 6; index++) {
+            assertEquals(index, BlockFace.of(index).index());
+        }
+        assertThrows(IllegalArgumentException.class, () -> BlockFace.of(-1));
+        assertThrows(IllegalArgumentException.class, () -> BlockFace.of(6));
     }
 
     @Test
@@ -48,21 +57,25 @@ class MachineFaceMasksTest {
     void allSidesEnablesEveryFaceForInputAndOutput() {
         assertEquals(Set.copyOf(MachineFace.all()), MachineFaceMasks.ALL_SIDES.itemInputs());
         assertEquals(Set.copyOf(MachineFace.all()), MachineFaceMasks.ALL_SIDES.itemOutputs());
+        assertEquals(Set.copyOf(MachineFace.all()), MachineFaceMasks.ALL_SIDES.energyInputs());
         assertNull(MachineFaceMasks.ALL_SIDES.itemAutoInput());
     }
 
     @Test
     void builderRejectsNullFaces() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> MachineFaceMasks.builder().itemIn((MachineFace) null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> MachineFaceMasks.builder().energyOut((MachineFace[]) null));
     }
 
     @Test
     void autoFacesAreNullableMachineFaces() {
         assertNull(MachineFaceMasks.builder().itemAutoIn(null).build().itemAutoInput());
-        assertEquals(MachineFace.LEFT,
+        assertEquals(
+                MachineFace.LEFT,
                 MachineFaceMasks.builder().fluidAutoOut(MachineFace.LEFT).build().fluidAutoOutput());
     }
 }

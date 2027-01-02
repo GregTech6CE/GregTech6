@@ -8,9 +8,15 @@ dimensions:
 
 routes:
   # API 模块
-  - paths: ["api/common/src/**"]
+  - paths: ["api/common/src/main/**"]
     packages: [api]
     checks: [junit, api-contracts, format]
+  - paths: ["api/common/src/test/**"]
+    packages: [api]
+    checks: [junit, format]
+  - paths: ["api/common/src/contractTest/**"]
+    packages: [api]
+    checks: [api-contracts, format]
   - paths: ["api/minecraft/src/**"]
     packages: [api]
     checks: [junit, compile, format]

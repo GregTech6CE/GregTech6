@@ -1,5 +1,11 @@
 package gregtech.api.material;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.process.FuelRule;
 import gregtech.api.material.process.MaterialProcessKeys;
@@ -9,12 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GTMaterialTest {
     @Test
@@ -51,6 +51,22 @@ class GTMaterialTest {
         assertTrue(material.hasComposition());
         assertEquals(1, material.getCompositionComponents().size());
         assertEquals(1, material.getCompositionDivider());
+    }
+
+    @Test
+    void defaultToolProfileAndNullValidationContractsHold() {
+        GTMaterial material = new GTMaterial(1, "Test", "Test", 0xFFFFFF);
+        assertEquals(new MaterialToolProfile(0, 1F, 0, 0), material.tool());
+        assertThrows(IllegalArgumentException.class, () -> material.setTooltipChemical(null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new GregTechMaterials.StackComposition(null, List.of()));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new GregTechMaterials.StackComposition("", null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GregTechMaterials.StackComposition.of(null, List.of()));
     }
 
     @Test

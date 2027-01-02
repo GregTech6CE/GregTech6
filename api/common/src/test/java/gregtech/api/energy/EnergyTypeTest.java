@@ -1,9 +1,5 @@
 package gregtech.api.energy;
 
-import gregtech.api.addon.machine.FuelGenerator;
-import gregtech.api.addon.machine.FuelOutput;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -11,11 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.api.addon.machine.FuelGenerator;
+import gregtech.api.addon.machine.FuelOutput;
+import org.junit.jupiter.api.Test;
+
 class EnergyTypeTest {
     @Test
     void knownNamesAreCanonicalized() {
         assertSame(EnergyType.EU, EnergyType.of("eu"));
         assertSame(EnergyType.STEAM, EnergyType.of("steam"));
+        assertSame(EnergyType.STEAM, EnergyType.known("steam"));
         assertSame(EnergyType.ORDO, EnergyType.of("ordo"));
         assertSame(EnergyType.AER, EnergyType.of("AER"));
     }
@@ -39,13 +40,19 @@ class EnergyTypeTest {
 
     @Test
     void knownRejectsCustomNamesAndWildcards() {
-        assertThrows(IllegalArgumentException.class, () -> EnergyType.known("Custom"));
-        assertThrows(IllegalArgumentException.class, () -> EnergyType.known("*"));
-        assertThrows(IllegalArgumentException.class, () -> EnergyType.known((String) null));
+        for (String invalid : new String[] {null, "", "*", "Custom", " EU", "SU"}) {
+            assertThrows(IllegalArgumentException.class, () -> EnergyType.known(invalid));
+        }
         assertThrows(IllegalArgumentException.class, () -> EnergyType.known((EnergyType) null));
         assertSame(EnergyType.EU, EnergyType.known("eu"));
-        assertThrows(IllegalArgumentException.class,
-                () -> EnergyType.known(EnergyType.of("Custom")));
+        assertThrows(IllegalArgumentException.class, () -> EnergyType.known(EnergyType.of("Custom")));
+    }
+
+    @Test
+    void voltageTierTableExposesSixteenGt6Tiers() {
+        assertEquals(16, GTVoltageTiers.tierCount());
+        assertEquals(32L, GTVoltageTiers.tierVoltage(1));
+        assertEquals("LV", GTVoltageTiers.tierName(1));
     }
 
     @Test
@@ -75,9 +82,14 @@ class EnergyTypeTest {
         assertEquals(behind, FuelOutput.builder(EnergyType.EU, 32).behind(3).build());
         assertNotEquals(behind, FuelOutput.builder(EnergyType.EU, 32).behind(2).build());
 
-        assertThrows(IllegalArgumentException.class, () -> FuelOutput.builder(EnergyType.EU, 32).behind(0).build());
-        assertThrows(IllegalArgumentException.class,
-                () -> FuelOutput.builder(EnergyType.EU, 32).behind(FuelGenerator.MAX_BEHIND + 1).build());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FuelOutput.builder(EnergyType.EU, 32).behind(0).build());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FuelOutput.builder(EnergyType.EU, 32)
+                        .behind(FuelGenerator.MAX_BEHIND + 1)
+                        .build());
     }
 
     @Test

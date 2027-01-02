@@ -335,15 +335,17 @@ project(':core') {
 
 def checkTestHygiene = tasks.register('checkTestHygiene') {
     group = 'verification'
-    description = 'Verifies test tier isolation: GameTest/testcompat/SPI stay free of JUnit/Mockito, JUnit classes stay free of GameTest/Mod annotations, and no @Test/@ParameterizedTest class is silently skipped by singular *Test.java naming.'
+    description = 'Verifies test tier isolation: GameTest/testcompat/SPI and API contractTest stay free of JUnit/Mockito, JUnit classes stay free of GameTest/Mod annotations, and no @Test/@ParameterizedTest class is silently skipped by singular *Test.java naming.'
     def versionsRoot = file('minecraft/versions')
     def nodeDirs = (versionsRoot.isDirectory() ? versionsRoot.listFiles() : new File[0])
             .findAll { it.isDirectory() }
             .sort { it.name }
+    def apiContractTestJava = file('api/common/src/contractTest/java')
     def sharedMinecraftTestJava = file('minecraft/src/test/java')
     def sharedMinecraftTestRes = file('minecraft/src/test/resources')
     def allTestJavaRoots = [
             file('api/common/src/test/java'),
+            apiContractTestJava,
             file('api/minecraft/src/test/java'),
             file('core/src/test/java'),
             file('tools/buildtools/src/test/java'),
@@ -385,6 +387,7 @@ def checkTestHygiene = tasks.register('checkTestHygiene') {
         }
 
         allTestJavaRoots.eachWithIndex { File rootDir, int idx ->
+            boolean isContractTest = (rootDir == apiContractTestJava)
             boolean isMinecraftTest = (rootDir == sharedMinecraftTestJava) ||
                     nodeDirs.any { new File(it, 'src/test/java') == rootDir }
             allTestJavaTrees[idx].files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
@@ -396,8 +399,8 @@ def checkTestHygiene = tasks.register('checkTestHygiene') {
                 boolean inGametestPkg = isMinecraftTest && relFromRoot.startsWith('gregtech/gametest/')
                 boolean inTestCompatPkg = isMinecraftTest && relFromRoot.startsWith('gregtech/testcompat/')
                 boolean isSpiFixture = isMinecraftTest && spiClassRelPaths.contains(relFromRoot)
-                boolean mustStayFreeOfJUnitAndMockito = isMinecraftTest &&
-                        (isPluralTests || inGametestPkg || inTestCompatPkg || isSpiFixture)
+                boolean mustStayFreeOfJUnitAndMockito = isContractTest || (isMinecraftTest &&
+                        (isPluralTests || inGametestPkg || inTestCompatPkg || isSpiFixture))
 
                 if (inGametestPkg && isSingularTest) {
                     violations << "${repoRel} [GAMETEST_PKG_SINGULAR_NAME] Files in gregtech/gametest/ are excluded from JUnit and must not use singular *Test.java naming"
@@ -410,7 +413,9 @@ def checkTestHygiene = tasks.register('checkTestHygiene') {
                     if (mustStayFreeOfJUnitAndMockito &&
                             (forbiddenGameTestDep.matcher(line).find()
                                     || (!commentLine.matcher(line).find() && forbiddenGameTestFqn.matcher(line).find()))) {
-                        violations << "${repoRel}:${lineNo} [GAMETEST_FORBIDDEN_TEST_DEP] GameTest/testcompat/SPI must not reference JUnit or Mockito: ${line.trim()}"
+                        String code = isContractTest ? 'CONTRACT_TEST_FORBIDDEN_TEST_DEP' : 'GAMETEST_FORBIDDEN_TEST_DEP'
+                        String scope = isContractTest ? 'API contractTest' : 'GameTest/testcompat/SPI'
+                        violations << "${repoRel}:${lineNo} [${code}] ${scope} must not reference JUnit or Mockito: ${line.trim()}"
                     }
                     if (isSingularTest && forbiddenJUnitAnnotation.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [JUNIT_FORBIDDEN_GAMETEST_ANNOTATION] JUnit *Test.java must not carry GameTest/Mod annotations: ${line.trim()}"
@@ -419,8 +424,8 @@ def checkTestHygiene = tasks.register('checkTestHygiene') {
                         hasJUnitTestMethod = true
                     }
                 }
-                if (hasJUnitTestMethod && (!isSingularTest || inGametestPkg)) {
-                    violations << "${repoRel} [SILENTLY_SKIPPED_JUNIT] File declares @Test/@ParameterizedTest but does not use singular *Test.java outside gregtech/gametest/"
+                if (hasJUnitTestMethod && (isContractTest || !isSingularTest || inGametestPkg)) {
+                    violations << "${repoRel} [SILENTLY_SKIPPED_JUNIT] File declares @Test/@ParameterizedTest but does not use singular *Test.java in a JUnit test source set outside gregtech/gametest/"
                 }
             }
         }

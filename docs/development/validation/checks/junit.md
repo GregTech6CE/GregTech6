@@ -6,14 +6,14 @@ JUnit 5 测试覆盖不依赖 Minecraft 运行时的规则与静态数据：公�
 
 | 模块 | 测试位置 | 负责 |
 | --- | --- | --- |
-| `:api` | `api/common/src/test` | 公共契约、能源、机器、材料、多方块、附属声明 |
+| `:api` | `api/common/src/test` | 公共契约、能源、机器、材料、多方块、附属声明（L1a，直接面向 `main.output`） |
 | `:api-platform` | `api/minecraft/src/test` | 含游戏类型的 API 契约与平台适配 |
 | `:core` | `core/src/test` | 配方表、材料事实、流体与配方引擎等平台无关逻辑 |
 | `:minecraft` | `minecraft/src/test`（`*Test.java`） | 含 MC / Jade 等平台类型的薄 Seam（L1b）与受控原版 `Bootstrap`（L1c）单元测试（双节点 `1.20.1-forge` / `1.21.1-neoforge`） |
 | `:buildtools` | `tools/buildtools/src/test` | 1.21.1 配方与标签转换（构建输入，不随模组发布） |
 | `:worldgen-tools` | `tools/worldgen/src/test` | 世界生成离线采样、存档扫描与对比工具（不随模组发布） |
 
-core 测试不得引入 Minecraft、Forge、NeoForge 类型。API 测试优先使用打包后的 API JAR，不借用 main 或 core 输出。
+`:api` 与 `:core` 测试不得引入 Minecraft、Forge、NeoForge 类型。`:api:test`（L1a）直接针对 `sourceSets.main.output` 运行纯单元测试，不依赖打包 JAR；面向最终打包产物 `gt6ce-api.jar` 的外部消费者 E2E 校验位于独立源集 `api/common/src/contractTest`，由 [api-contracts](api-contracts.md)（`:api:apiContracts`）执行。
 
 ## 验证原理
 

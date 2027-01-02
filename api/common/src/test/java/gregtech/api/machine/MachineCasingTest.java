@@ -1,17 +1,24 @@
 package gregtech.api.machine;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Test;
 
 class MachineCasingTest {
     @Test
     void builderValidatesTheIdAndMaterial() {
         assertThrows(IllegalArgumentException.class, () -> MachineCasing.builder("Bad ID", "iron").build());
-        assertThrows(IllegalArgumentException.class, () -> MachineCasing.builder("test_machine", " ").build());
-        assertThrows(IllegalArgumentException.class,
-                () -> MachineCasing.builder("test_machine", "iron").machineType("Bad Type!").build());
+        for (String badMaterial : new String[] {" ", "iron ingot", "gt:iron", ""}) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> MachineCasing.builder("test_machine", badMaterial).build());
+        }
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> MachineCasing.builder("test_machine", "iron")
+                        .machineType("Bad Type!")
+                        .build());
     }
 
     @Test
