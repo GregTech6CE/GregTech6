@@ -15,13 +15,11 @@ import gregtech.engine.material.PackFormOverrides;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -205,6 +203,12 @@ public final class ViewerPreparationCacheTests {
                         if (first == null) {
                             assertUnmodifiableList(helper, slotList, "Expanded tool list for " + toolKind);
                             helper.assertTrue(!slotList.isEmpty(), "Tool list for " + toolKind + " must be non-empty");
+                            var seen = StackCompat.createTypeAndDataSet();
+                            for (var candidate : slotList) {
+                                helper.assertTrue(
+                                        !candidate.isEmpty() && seen.add(candidate),
+                                        "Empty or duplicate candidate for " + toolKind + ": " + candidate);
+                            }
                         } else {
                             helper.assertTrue(
                                     sameStacks(first, slotList),
@@ -241,12 +245,10 @@ public final class ViewerPreparationCacheTests {
 
     private static boolean sameStacks(List<ItemStack> left, List<ItemStack> right) {
         if (left.size() != right.size()) return false;
-        var seen = new HashSet<Item>();
         for (int i = 0; i < left.size(); i++) {
             if (!ItemStack.matches(left.get(i), right.get(i))) return false;
-            seen.add(left.get(i).getItem());
         }
-        return !seen.isEmpty();
+        return true;
     }
 
     private static void assertUnmodifiableList(GameTestHelper helper, List<ItemStack> list, String label) {
