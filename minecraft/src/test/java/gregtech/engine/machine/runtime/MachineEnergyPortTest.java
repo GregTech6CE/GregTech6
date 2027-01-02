@@ -29,6 +29,7 @@ import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.multiblock.BoundMachinePort;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -52,7 +53,7 @@ class MachineEnergyPortTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @BeforeEach

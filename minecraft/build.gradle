@@ -117,5 +117,6 @@ tasks.named('test', Test).configure {
 // Shared sources are formatted once in :minecraft, so every node checks them too.
 tasks.named('check').configure {
     dependsOn ':api:check', ':core:check', ':minecraft:spotlessCheck',
-            rootProject.tasks.named('checkBridgeBoundaries')
+            rootProject.tasks.named('checkBridgeBoundaries'),
+            rootProject.tasks.named('checkTestHygiene')
 }

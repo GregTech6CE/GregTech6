@@ -11,6 +11,7 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -26,7 +27,7 @@ import org.junit.jupiter.api.Test;
 final class SyntheticRecipeFactoryTest {
     @BeforeAll
     static void init() {
-        DynamicTestBootstrap.ensureBootstrapped();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

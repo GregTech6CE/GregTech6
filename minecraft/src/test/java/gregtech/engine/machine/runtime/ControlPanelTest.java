@@ -16,6 +16,7 @@ import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,7 +40,7 @@ class ControlPanelTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

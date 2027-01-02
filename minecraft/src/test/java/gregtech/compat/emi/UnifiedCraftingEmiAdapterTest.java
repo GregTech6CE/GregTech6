@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mockStatic;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackData;
@@ -17,53 +16,27 @@ import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-*///?} else {
-import net.minecraftforge.network.NetworkHooks;
-//?}
 
 /**
  * Behavioral unit tests for EMI crafting adapter helpers, transfer slot alignment, GuideBook
  * backing recipes, and dynamic batch fault isolation without requiring the EMI runtime jar.
  */
 final class UnifiedCraftingEmiAdapterTest {
-    private static volatile boolean bootstrapped;
-
     private record FakeEmiRow(ResourceLocation id, String familyId, boolean staticSummary) {}
 
     @BeforeAll
     static void initBootstrap() {
-        if (bootstrapped) {
-            return;
-        }
-        synchronized (UnifiedCraftingEmiAdapterTest.class) {
-            if (bootstrapped) {
-                return;
-            }
-            SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-            /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-                Bootstrap.bootStrap();
-            }
-*///?} else {
-            try (var ignored = mockStatic(NetworkHooks.class)) {
-                Bootstrap.bootStrap();
-            }
-//?}
-            bootstrapped = true;
-        }
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test
@@ -74,10 +47,9 @@ final class UnifiedCraftingEmiAdapterTest {
         var goldSword = new ItemStack(Items.GOLDEN_SWORD);
         var diamondSword = new ItemStack(Items.DIAMOND_SWORD);
 
-        var cycle = new CycleSpec.CorrelatedFrames(
-                List.of(
-                        new CycleSpec.CorrelatedFrames.Frame(List.of(iron), ironSword),
-                        new CycleSpec.CorrelatedFrames.Frame(List.of(gold), goldSword)));
+        var cycle = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron), ironSword),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(gold), goldSword)));
         var summarySpec = new CraftingDisplaySpec(
                 Mc.gregtechId("/test/drill_summary"),
                 "electric_tools",
@@ -212,8 +184,7 @@ final class UnifiedCraftingEmiAdapterTest {
                 null);
 
         // If every spec throws during construction, all static summaries stay intact.
-        var allFailBatch = new DynamicLookupRegistry.CraftingLookupBatch(
-                List.of(brokenSpec), Set.of("manual_tools"));
+        var allFailBatch = new DynamicLookupRegistry.CraftingLookupBatch(List.of(brokenSpec), Set.of("manual_tools"));
         List<FakeEmiRow> allFailResult = EmiDynamicSupport.applyCraftingBatch(
                 current,
                 allFailBatch,
@@ -299,8 +270,8 @@ final class UnifiedCraftingEmiAdapterTest {
                 null,
                 null,
                 mergeSummaryId);
-        var batch = new DynamicLookupRegistry.CraftingLookupBatch(
-                List.of(splitDynamic, mergeDynamic), Set.of("wire_size"));
+        var batch =
+                new DynamicLookupRegistry.CraftingLookupBatch(List.of(splitDynamic, mergeDynamic), Set.of("wire_size"));
 
         // Filtered EMI state with only merge summary surviving: split must not be resurrected.
         List<FakeEmiRow> mergeOnly = EmiDynamicSupport.applyCraftingBatch(

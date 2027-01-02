@@ -11,9 +11,9 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.compat.common.dynamic.DynamicTestBootstrap;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.FluidUnits;
+import gregtech.testjunit.VanillaTestBootstrap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +31,7 @@ class FluidVesselJadeProviderTest {
 
     @BeforeAll
     static void bootstrap() {
-        DynamicTestBootstrap.ensureBootstrapped();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @ParameterizedTest

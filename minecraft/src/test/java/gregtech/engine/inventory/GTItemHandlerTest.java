@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,17 +17,16 @@ import gregtech.engine.inventory.menu.GTItemSlot;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -36,13 +34,11 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-import net.neoforged.neoforge.items.IItemHandler;
+/*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 *///?} else {
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.network.NetworkHooks;
 //?}
 
 /**
@@ -54,16 +50,7 @@ class GTItemHandlerTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-        /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-            Bootstrap.bootStrap();
-        }
-*///?} else {
-        try (var ignored = mockStatic(NetworkHooks.class)) {
-            Bootstrap.bootStrap();
-        }
-//?}
+        VanillaTestBootstrap.ensureBootstrapped();
         lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 

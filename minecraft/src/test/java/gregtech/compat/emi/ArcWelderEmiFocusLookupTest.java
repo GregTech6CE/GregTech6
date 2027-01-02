@@ -4,54 +4,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mockStatic;
 
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
-import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-*///?} else {
-import net.minecraftforge.network.NetworkHooks;
-//?}
 
 /** Unit tests for {@link ArcWelderEmiFocusLookup} concrete recipe replacement and filter respect. */
 final class ArcWelderEmiFocusLookupTest {
-    private static volatile boolean bootstrapped;
-
     private record FakeRecipe(String label, boolean template) {}
 
     @BeforeAll
     static void initBootstrap() {
-        if (bootstrapped) {
-            return;
-        }
-        synchronized (ArcWelderEmiFocusLookupTest.class) {
-            if (bootstrapped) {
-                return;
-            }
-            SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-            /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-                Bootstrap.bootStrap();
-            }
-*///?} else {
-            try (var ignored = mockStatic(NetworkHooks.class)) {
-                Bootstrap.bootStrap();
-            }
-//?}
-            bootstrapped = true;
-        }
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static Recipe weldRecipe(ItemStack input, ItemStack output, long ticks, long eut) {
@@ -70,8 +43,7 @@ final class ArcWelderEmiFocusLookupTest {
     void concreteWeldableFocusReplacesCyclingTemplatesAndRespectsFilteredCategories() {
         Recipe ironCo2 = weldRecipe(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.IRON_BLOCK), 160, 16);
         Recipe ironInert = weldRecipe(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.IRON_BLOCK), 80, 16);
-        Recipe copperCo2 =
-                weldRecipe(new ItemStack(Items.COPPER_INGOT, 2), new ItemStack(Items.COPPER_BLOCK), 120, 16);
+        Recipe copperCo2 = weldRecipe(new ItemStack(Items.COPPER_INGOT, 2), new ItemStack(Items.COPPER_BLOCK), 120, 16);
 
         var lookup = new ArcWelderEmiFocusLookup<>(
                 FakeRecipe.class,
@@ -118,8 +90,7 @@ final class ArcWelderEmiFocusLookupTest {
         // Focused shielding gas fluid replaces cycling templates with matching gas recipes.
         List<FakeRecipe> onFluid = registry.applyCategoryLookups(
                 FocusQuery.inputFluid(FluidAmount.of(Fluids.WATER, 1000)), null, FakeRecipe.class, current);
-        assertEquals(
-                List.of(crafting, staticWall, new FakeRecipe("concrete:160t@16#0", false), furnace), onFluid);
+        assertEquals(List.of(crafting, staticWall, new FakeRecipe("concrete:160t@16#0", false), furnace), onFluid);
 
         // Resource pack filtered out all Arc Welder templates: must NOT re-inject dynamic pages.
         List<FakeRecipe> templatesFilteredOut = List.of(crafting, staticWall, furnace);

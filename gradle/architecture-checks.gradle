@@ -333,6 +333,110 @@ project(':core') {
     }
 }
 
+def checkTestHygiene = tasks.register('checkTestHygiene') {
+    group = 'verification'
+    description = 'Verifies test tier isolation: GameTest/testcompat/SPI stay free of JUnit/Mockito, JUnit classes stay free of GameTest/Mod annotations, and no @Test/@ParameterizedTest class is silently skipped by singular *Test.java naming.'
+    def versionsRoot = file('minecraft/versions')
+    def nodeDirs = (versionsRoot.isDirectory() ? versionsRoot.listFiles() : new File[0])
+            .findAll { it.isDirectory() }
+            .sort { it.name }
+    def sharedMinecraftTestJava = file('minecraft/src/test/java')
+    def sharedMinecraftTestRes = file('minecraft/src/test/resources')
+    def allTestJavaRoots = [
+            file('api/common/src/test/java'),
+            file('api/minecraft/src/test/java'),
+            file('core/src/test/java'),
+            file('tools/buildtools/src/test/java'),
+            file('tools/worldgen/src/test/java'),
+            sharedMinecraftTestJava
+    ] + nodeDirs.collect { new File(it, 'src/test/java') }
+    def allTestJavaTrees = allTestJavaRoots.collect { File dir ->
+        fileTree(dir) { include '**/*.java' }
+    }
+    def serviceTrees = ([sharedMinecraftTestRes] + nodeDirs.collect { new File(it, 'src/test/resources') })
+            .collect { File dir ->
+                fileTree(new File(dir, 'META-INF/services')) { include '**/*' }
+            }
+    def stampFile = layout.buildDirectory.file('reports/architecture/test-hygiene.txt')
+
+    inputs.files(allTestJavaTrees).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(serviceTrees).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(stampFile)
+
+    doLast {
+        def forbiddenGameTestDep = ~/^\s*(?:\/\*)?\s*import\s+(?:static\s+)?(?:org\.junit|org\.mockito)\./
+        def forbiddenGameTestFqn = ~/\b(?:org\.junit|org\.mockito)\./
+        def forbiddenJUnitAnnotation = ~/^\s*(?:\/\*)?\s*@(?:[\w.]*\.)?(?:GameTestHolder|GameTest|EventBusSubscriber|Mod)\b/
+        def junitTestMethodAnnotation = ~/^\s*(?:\/\*)?\s*@(?:[\w.]*\.)?(?:Test|ParameterizedTest)\b/
+        def commentLine = ~/^\s*(?:\/\/|\*)/
+        def violations = []
+        int scanned = 0
+
+        def spiClassRelPaths = new LinkedHashSet<String>()
+        serviceTrees.each { tree ->
+            tree.files.each { File serviceFile ->
+                serviceFile.eachLine('UTF-8') { String raw ->
+                    String line = raw.replaceFirst(/#.*/, '').trim()
+                    if (!line.isEmpty()) {
+                        spiClassRelPaths << (line.replace('.', '/') + '.java')
+                    }
+                }
+            }
+        }
+
+        allTestJavaRoots.eachWithIndex { File rootDir, int idx ->
+            boolean isMinecraftTest = (rootDir == sharedMinecraftTestJava) ||
+                    nodeDirs.any { new File(it, 'src/test/java') == rootDir }
+            allTestJavaTrees[idx].files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
+                scanned++
+                String relFromRoot = normalizeRel(rootDir, sourceFile)
+                String repoRel = normalizeRel(rootProject.projectDir, sourceFile)
+                boolean isSingularTest = sourceFile.name.endsWith('Test.java')
+                boolean isPluralTests = sourceFile.name.endsWith('Tests.java')
+                boolean inGametestPkg = isMinecraftTest && relFromRoot.startsWith('gregtech/gametest/')
+                boolean inTestCompatPkg = isMinecraftTest && relFromRoot.startsWith('gregtech/testcompat/')
+                boolean isSpiFixture = isMinecraftTest && spiClassRelPaths.contains(relFromRoot)
+                boolean mustStayFreeOfJUnitAndMockito = isMinecraftTest &&
+                        (isPluralTests || inGametestPkg || inTestCompatPkg || isSpiFixture)
+
+                if (inGametestPkg && isSingularTest) {
+                    violations << "${repoRel} [GAMETEST_PKG_SINGULAR_NAME] Files in gregtech/gametest/ are excluded from JUnit and must not use singular *Test.java naming"
+                }
+
+                int lineNo = 0
+                boolean hasJUnitTestMethod = false
+                sourceFile.eachLine('UTF-8') { String line ->
+                    lineNo++
+                    if (mustStayFreeOfJUnitAndMockito &&
+                            (forbiddenGameTestDep.matcher(line).find()
+                                    || (!commentLine.matcher(line).find() && forbiddenGameTestFqn.matcher(line).find()))) {
+                        violations << "${repoRel}:${lineNo} [GAMETEST_FORBIDDEN_TEST_DEP] GameTest/testcompat/SPI must not reference JUnit or Mockito: ${line.trim()}"
+                    }
+                    if (isSingularTest && forbiddenJUnitAnnotation.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [JUNIT_FORBIDDEN_GAMETEST_ANNOTATION] JUnit *Test.java must not carry GameTest/Mod annotations: ${line.trim()}"
+                    }
+                    if (junitTestMethodAnnotation.matcher(line).find()) {
+                        hasJUnitTestMethod = true
+                    }
+                }
+                if (hasJUnitTestMethod && (!isSingularTest || inGametestPkg)) {
+                    violations << "${repoRel} [SILENTLY_SKIPPED_JUNIT] File declares @Test/@ParameterizedTest but does not use singular *Test.java outside gregtech/gametest/"
+                }
+            }
+        }
+
+        if (!violations.isEmpty()) {
+            def sample = violations.take(50).join('\n  ')
+            def extra = violations.size() > 50 ? "\n  ... and ${violations.size() - 50} more" : ''
+            throw new GradleException(
+                    "checkTestHygiene failed with ${violations.size()} violation(s):\n  ${sample}${extra}")
+        }
+        File out = stampFile.get().asFile
+        out.parentFile.mkdirs()
+        out.setText("verified=${scanned} test java files, 0 violations\n", 'UTF-8')
+    }
+}
+
 // Check compiled type dependencies, not names in comments, literals or method calls.
 // Use each node's compiler JDK so the Gradle JVM need not read newer class files.
 def checkMaterialIndexes = tasks.register('checkMaterialIndexes') {

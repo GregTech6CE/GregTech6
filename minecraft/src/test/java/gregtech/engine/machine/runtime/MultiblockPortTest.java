@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.multiblock.tracking.StructureTracking;
@@ -53,7 +54,7 @@ class MultiblockPortTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static Wall energyInput(Level level) {

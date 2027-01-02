@@ -20,6 +20,7 @@ import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineInspection;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -39,7 +40,7 @@ import snownee.jade.api.IWailaCommonRegistration;
 class BasicMachineJadeProviderTest {
     @BeforeAll
     static void bootstrapRegistries() {
-        gregtech.testcompat.TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

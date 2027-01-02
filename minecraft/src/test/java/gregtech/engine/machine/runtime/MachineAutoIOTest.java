@@ -58,6 +58,7 @@ import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.StructurePortHandlers;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.util.GTItemDrops;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -114,7 +115,7 @@ class MachineAutoIOTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @BeforeEach

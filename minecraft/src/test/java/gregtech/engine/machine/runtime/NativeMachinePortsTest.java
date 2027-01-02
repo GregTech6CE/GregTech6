@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.FluidAmount;
@@ -52,7 +53,7 @@ class NativeMachinePortsTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

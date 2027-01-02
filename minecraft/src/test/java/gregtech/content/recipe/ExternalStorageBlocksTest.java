@@ -8,7 +8,7 @@ import gregtech.api.material.GTValues;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.ItemComposition;
-import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.NonNullList;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class ExternalStorageBlocksTest {
     @BeforeAll
     static void bootstrap() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static Map<Item, Integer> units(CraftingRecipe... recipes) {

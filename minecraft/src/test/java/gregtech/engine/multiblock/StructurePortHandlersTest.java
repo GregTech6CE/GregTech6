@@ -19,7 +19,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.MachineTanks;
-import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,7 +37,7 @@ class StructurePortHandlersTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private StructurePortHandlers.View view(StructurePorts rules) {

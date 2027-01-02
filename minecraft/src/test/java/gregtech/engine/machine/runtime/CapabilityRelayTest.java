@@ -27,6 +27,7 @@ import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.StructurePortHandlers;
+import gregtech.testjunit.VanillaTestBootstrap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +50,7 @@ class CapabilityRelayTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static BlockEntityType<?> validType() {

@@ -28,6 +28,7 @@ import gregtech.engine.machine.MachineItemStore;
 import gregtech.engine.machine.MachinePorts;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.Direction;
@@ -54,7 +55,7 @@ class MachinePortsTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     MachinePortsTest() {

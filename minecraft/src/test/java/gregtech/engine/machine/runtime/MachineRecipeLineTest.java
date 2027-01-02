@@ -21,6 +21,7 @@ import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineRecipeLine;
+import gregtech.testjunit.VanillaTestBootstrap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +48,7 @@ class MachineRecipeLineTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private MachineEnergyPort newEnergyPort() {

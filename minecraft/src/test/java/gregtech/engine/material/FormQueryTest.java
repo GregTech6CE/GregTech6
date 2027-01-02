@@ -8,7 +8,7 @@ import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.engine.material.form.FormIndex;
-import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class FormQueryTest {
     @Test
     void theLedgerChangesAdmissionButNeverIdentifiesTheStack() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
         MaterialPrefixes.bootstrap();
         var iron = new GTMaterial(1, "Iron", "Iron", 0xFFFFFF);
         var other = new GTMaterial(2, "Copper", "Copper", 0xFFFFFF);

@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 
 import gregtech.bridge.recipe.CraftingRecipeCompat.PlainIngredientKind;
 import gregtech.bridge.stack.StackData;
-import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class CraftingRecipeCompatTest {
     @BeforeAll
     static void bootstrap() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

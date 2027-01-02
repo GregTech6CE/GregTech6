@@ -19,7 +19,7 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -43,7 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class GarbageDataTest {
     @BeforeAll
     static void bootstrapRegistries() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static final class Bin extends GarbageData {

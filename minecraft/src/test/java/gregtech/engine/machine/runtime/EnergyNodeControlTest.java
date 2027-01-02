@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.api.mod.ModData;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.energy.EnergyNodeBlock;
@@ -29,7 +30,6 @@ import gregtech.engine.energy.EnergyNodeSpec.Kind;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -62,7 +62,7 @@ class EnergyNodeControlTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
         // Converter controls consult material properties even with a mocked node specification.
         try {
             ModData.bindPresence(id -> false);

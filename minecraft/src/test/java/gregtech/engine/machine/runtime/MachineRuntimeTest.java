@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -53,7 +54,7 @@ class MachineRuntimeTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        gregtech.testcompat.TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     static ServerLevel serverLevel(BlockEntity owner) {

@@ -3,6 +3,7 @@ package gregtech.compat.common.dynamic;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.testjunit.VanillaTestBootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 final class ViewerSubtypeSpecsTest {
     @BeforeAll
     static void init() {
-        DynamicTestBootstrap.ensureBootstrapped();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

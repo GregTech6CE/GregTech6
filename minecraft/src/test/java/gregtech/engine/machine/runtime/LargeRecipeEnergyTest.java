@@ -19,6 +19,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -96,7 +97,7 @@ class LargeRecipeEnergyTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     static Controller controller(EnergyType auxiliary, boolean declared) {

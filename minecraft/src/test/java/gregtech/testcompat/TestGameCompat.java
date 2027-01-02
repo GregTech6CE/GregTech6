@@ -1,7 +1,5 @@
 package gregtech.testcompat;
 
-import static org.mockito.Mockito.mockStatic;
-
 import com.mojang.authlib.GameProfile;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
@@ -9,7 +7,6 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
@@ -20,7 +17,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -38,20 +34,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class TestGameCompat {
     private TestGameCompat() {}
-
-    public static void bootstrapRegistries() {
-        // ServerLevel's static weather providers initialize the vanilla registries.
-        SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-        /*try (var ignored = mockStatic(net.neoforged.neoforge.common.util.flag.FeatureFlagLoader.class)) {
-            Bootstrap.bootStrap();
-        }
-*///?} else {
-        try (var ignored = mockStatic(net.minecraftforge.network.NetworkHooks.class)) {
-            Bootstrap.bootStrap();
-        }
-//?}
-    }
 
     public static FluidAmount taggedWater(String value) {
         var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);

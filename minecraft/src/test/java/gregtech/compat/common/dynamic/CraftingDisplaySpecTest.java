@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 final class CraftingDisplaySpecTest {
     @BeforeAll
     static void init() {
-        DynamicTestBootstrap.ensureBootstrapped();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static CraftingDisplaySpec buildShapeless(TransferPolicy policy, boolean allowBom, boolean exposeOutput) {

@@ -26,6 +26,7 @@ import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -49,11 +50,9 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.recipe.transfer.RecipeTransferResult;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
@@ -67,36 +66,11 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-*///?} else {
-import net.minecraftforge.network.NetworkHooks;
-//?}
 
 final class UnifiedDynamicJeiAdapterTest {
-    private static volatile boolean bootstrapped;
-
     @BeforeAll
     static void initBootstrap() {
-        if (bootstrapped) {
-            return;
-        }
-        synchronized (UnifiedDynamicJeiAdapterTest.class) {
-            if (bootstrapped) {
-                return;
-            }
-            SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-            /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-                Bootstrap.bootStrap();
-            }
-*///?} else {
-            try (var ignored = mockStatic(NetworkHooks.class)) {
-                Bootstrap.bootStrap();
-            }
-//?}
-            bootstrapped = true;
-        }
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test
@@ -133,15 +107,16 @@ final class UnifiedDynamicJeiAdapterTest {
                 null,
                 null);
 
-        var cycle = new CycleSpec.CorrelatedFrames(
-                List.of(
-                        new CycleSpec.CorrelatedFrames.Frame(List.of(iron, stick), sword),
-                        new CycleSpec.CorrelatedFrames.Frame(List.of(copper, stick), new ItemStack(Items.GOLD_INGOT))));
+        var cycle = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron, stick), sword),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(copper, stick), new ItemStack(Items.GOLD_INGOT))));
         var summarySpec = new CraftingDisplaySpec(
                 Mc.gregtechId("test/display_only_summary"),
                 "test",
                 GridShape.shapeless(2),
-                List.of(new SlotSpec.Cycled(0, List.of(iron, copper), false), new SlotSpec.Cycled(1, List.of(stick), false)),
+                List.of(
+                        new SlotSpec.Cycled(0, List.of(iron, copper), false),
+                        new SlotSpec.Cycled(1, List.of(stick), false)),
                 sword,
                 List.of(sword),
                 TransferPolicy.DISPLAY_ONLY,
@@ -176,7 +151,8 @@ final class UnifiedDynamicJeiAdapterTest {
         assertTrue(lookup.getAllRecipes().isEmpty());
         assertFalse(lookup.isHandledInput(null));
         assertFalse(lookup.isHandledOutput(null));
-        assertTrue(UnifiedDynamicJeiPlugin.lookup(registry, FocusQuery.empty(FocusQuery.Role.OUTPUT), null).isEmpty());
+        assertTrue(UnifiedDynamicJeiPlugin.lookup(registry, FocusQuery.empty(FocusQuery.Role.OUTPUT), null)
+                .isEmpty());
 
         @SuppressWarnings("unchecked")
         ITypedIngredient<ItemStack> swordFocus = mock(ITypedIngredient.class);
@@ -189,7 +165,8 @@ final class UnifiedDynamicJeiAdapterTest {
         assertEquals(3, entries.size());
         assertInstanceOf(ShapedRecipe.class, entries.get(0).recipe());
         assertInstanceOf(ShapelessRecipe.class, entries.get(1).recipe());
-        var summary = assertInstanceOf(DynamicSummaryJeiRecipe.class, entries.get(2).recipe());
+        var summary =
+                assertInstanceOf(DynamicSummaryJeiRecipe.class, entries.get(2).recipe());
         assertEquals(summarySpec.id(), summary.specId());
         assertFalse(summary.onMatches(null, null));
         assertTrue(summary.onAssemble(null, null).isEmpty());
@@ -210,8 +187,7 @@ final class UnifiedDynamicJeiAdapterTest {
         var guard = new UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard<>(helper, delegate);
         var slotsView = mock(IRecipeSlotsView.class);
         assertEquals(
-                internalError,
-                guard.transferRecipe(mock(CraftingMenu.class), summary, slotsView, null, false, true));
+                internalError, guard.transferRecipe(mock(CraftingMenu.class), summary, slotsView, null, false, true));
     }
 
     @Test
@@ -224,10 +200,9 @@ final class UnifiedDynamicJeiAdapterTest {
         var ironSword = new ItemStack(Items.IRON_SWORD);
         var goldSword = new ItemStack(Items.GOLDEN_SWORD);
 
-        var cycle = new CycleSpec.CorrelatedFrames(
-                List.of(
-                        new CycleSpec.CorrelatedFrames.Frame(List.of(iron, redstone), ironSword),
-                        new CycleSpec.CorrelatedFrames.Frame(List.of(gold, glowstone), goldSword)));
+        var cycle = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron, redstone), ironSword),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(gold, glowstone), goldSword)));
 
         var spec = new CraftingDisplaySpec(
                 Mc.gregtechId("test/cycled_2slot"),
@@ -402,11 +377,15 @@ final class UnifiedDynamicJeiAdapterTest {
         var slot = mock(IRecipeSlotBuilder.class);
         when(builder.addSlot(RecipeIngredientRole.INPUT, 0, 0)).thenReturn(slot);
         try (var unification = mockStatic(MaterialUnification.class)) {
-            unification.when(() -> MaterialUnification.canonical(any(ItemStack.class))).thenReturn(preferred);
+            unification
+                    .when(() -> MaterialUnification.canonical(any(ItemStack.class)))
+                    .thenReturn(preferred);
             category.indexRecipes(() -> category.setRecipe(builder, recipe, mock(IFocusGroup.class)));
         }
-        verify(slot).addItemStacks(argThat(items -> items.size() == 2
-                && ItemStack.matches(items.get(0), preferred) && ItemStack.matches(items.get(1), alias)));
+        verify(slot)
+                .addItemStacks(argThat(items -> items.size() == 2
+                        && ItemStack.matches(items.get(0), preferred)
+                        && ItemStack.matches(items.get(1), alias)));
     }
 
     @Test
@@ -431,7 +410,9 @@ final class UnifiedDynamicJeiAdapterTest {
                         new SlotSpec.Cycled(0, List.of(iron, gold), false),
                         new SlotSpec.Candidates(List.of(hammerA, hammerB, hammerA.copy()), true),
                         new SlotSpec.Tag(
-                                net.minecraft.tags.ItemTags.PLANKS, List.of(oakPlanks, oakPlanks.copy(), sprucePlanks), false)),
+                                net.minecraft.tags.ItemTags.PLANKS,
+                                List.of(oakPlanks, oakPlanks.copy(), sprucePlanks),
+                                false)),
                 ironSword,
                 List.of(ironSword, goldSword),
                 TransferPolicy.DISPLAY_ONLY,
@@ -491,11 +472,9 @@ final class UnifiedDynamicJeiAdapterTest {
         var stickIngs = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STICK));
 
         var matched = new RecipeLookupCompat.CraftingEntry(
-                matchedId,
-                RecipeLookupCompat.shapeless(matchedId, "", CraftingBookCategory.MISC, stick, swordIngs));
+                matchedId, RecipeLookupCompat.shapeless(matchedId, "", CraftingBookCategory.MISC, stick, swordIngs));
         var hidden = new RecipeLookupCompat.CraftingEntry(
-                hiddenId,
-                RecipeLookupCompat.shapeless(hiddenId, "", CraftingBookCategory.MISC, stick, swordIngs));
+                hiddenId, RecipeLookupCompat.shapeless(hiddenId, "", CraftingBookCategory.MISC, stick, swordIngs));
         var unrelated = new RecipeLookupCompat.CraftingEntry(
                 unrelatedId,
                 RecipeLookupCompat.shapeless(unrelatedId, "", CraftingBookCategory.MISC, sword, stickIngs));
@@ -523,8 +502,8 @@ final class UnifiedDynamicJeiAdapterTest {
             }
         });
 
-        var uses = UnifiedDynamicJeiPlugin.chargedFallbackUses(
-                registry, sword, List.of(matched, hidden, unrelated), null);
+        var uses =
+                UnifiedDynamicJeiPlugin.chargedFallbackUses(registry, sword, List.of(matched, hidden, unrelated), null);
         assertEquals(1, uses.size());
         assertEquals(matchedId, uses.get(0).id());
     }
@@ -550,13 +529,14 @@ final class UnifiedDynamicJeiAdapterTest {
         var delegateCalls = new AtomicInteger();
         IRecipeTransferHandler<InventoryMenu, Object> delegate = mock(IRecipeTransferHandler.class);
         when(delegate.getRecipeType()).thenReturn((mezz.jei.api.recipe.RecipeType) RecipeTypes.CRAFTING);
-        when(delegate.transferRecipe(any(IRecipeTransferContext.class), eq(true))).thenAnswer(inv -> {
-            IRecipeTransferContext<Object, InventoryMenu> ctx = inv.getArgument(0);
-            capturedFiltered.set(ctx.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT));
-            ctx.completeRecipeTransfer(RecipeTransferResult.SUCCESS);
-            delegateCalls.incrementAndGet();
-            return null;
-        });
+        when(delegate.transferRecipe(any(IRecipeTransferContext.class), eq(true)))
+                .thenAnswer(inv -> {
+                    IRecipeTransferContext<Object, InventoryMenu> ctx = inv.getArgument(0);
+                    capturedFiltered.set(ctx.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT));
+                    ctx.completeRecipeTransfer(RecipeTransferResult.SUCCESS);
+                    delegateCalls.incrementAndGet();
+                    return null;
+                });
 
         var guard = new UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard<>(helper, delegate);
         var summarySpec = new CraftingDisplaySpec(

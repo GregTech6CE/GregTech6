@@ -34,6 +34,7 @@ import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.util.GTItemDrops;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +60,7 @@ import org.junit.jupiter.api.Test;
 class MachineContentLifecycleTest {
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static BlockEntityType<?> validType() {

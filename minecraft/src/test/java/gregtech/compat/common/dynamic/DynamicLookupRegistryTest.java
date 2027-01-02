@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test;
 final class DynamicLookupRegistryTest {
     @BeforeAll
     static void init() {
-        DynamicTestBootstrap.ensureBootstrapped();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private static CraftingDisplaySpec spec(String path, String familyId) {

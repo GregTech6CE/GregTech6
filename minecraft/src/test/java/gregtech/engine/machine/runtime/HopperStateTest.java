@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.HopperBlock;
 import gregtech.content.block.machine.QueueHopperBlock;
@@ -41,7 +42,7 @@ class HopperStateTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
         lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 

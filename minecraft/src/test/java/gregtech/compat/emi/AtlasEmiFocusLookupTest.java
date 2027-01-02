@@ -2,7 +2,6 @@ package gregtech.compat.emi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.Mockito.mockStatic;
 
 import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
@@ -10,10 +9,9 @@ import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.emi.AtlasEmiFocusLookup.PageKey;
 import gregtech.compat.emi.AtlasEmiFocusLookup.PageSource;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,39 +19,14 @@ import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-*///?} else {
-import net.minecraftforge.network.NetworkHooks;
-//?}
 
 /** Unit tests for {@link AtlasEmiFocusLookup} primary-ore reordering and filter preservation. */
 final class AtlasEmiFocusLookupTest {
-    private static volatile boolean bootstrapped;
-
     private record FakeRecipe(String id, @Nullable PageKey atlasPage) {}
 
     @BeforeAll
     static void initBootstrap() {
-        if (bootstrapped) {
-            return;
-        }
-        synchronized (AtlasEmiFocusLookupTest.class) {
-            if (bootstrapped) {
-                return;
-            }
-            SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-            /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-                Bootstrap.bootStrap();
-            }
-*///?} else {
-            try (var ignored = mockStatic(NetworkHooks.class)) {
-                Bootstrap.bootStrap();
-            }
-//?}
-            bootstrapped = true;
-        }
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test
@@ -168,19 +141,16 @@ final class AtlasEmiFocusLookupTest {
         // Glowstone ore page was filtered out by a resource pack: must NOT be re-injected.
         List<FakeRecipe> filtered = List.of(machine, redstoneOreRecipe);
         assertSame(
-                filtered,
-                lookup.transform(FocusQuery.outputItem(new ItemStack(Items.GLOWSTONE_DUST)), null, filtered));
+                filtered, lookup.transform(FocusQuery.outputItem(new ItemStack(Items.GLOWSTONE_DUST)), null, filtered));
 
         // All ore pages filtered out: list stays untouched.
         List<FakeRecipe> noAtlas = List.of(machine);
         assertSame(
-                noAtlas,
-                lookup.transform(FocusQuery.outputItem(new ItemStack(Items.GLOWSTONE_DUST)), null, noAtlas));
+                noAtlas, lookup.transform(FocusQuery.outputItem(new ItemStack(Items.GLOWSTONE_DUST)), null, noAtlas));
 
         // INPUT and empty queries leave list untouched.
         assertSame(
-                filtered,
-                lookup.transform(FocusQuery.inputItem(new ItemStack(Items.GLOWSTONE_DUST)), null, filtered));
+                filtered, lookup.transform(FocusQuery.inputItem(new ItemStack(Items.GLOWSTONE_DUST)), null, filtered));
         assertSame(filtered, lookup.transform(FocusQuery.empty(FocusQuery.Role.OUTPUT), null, filtered));
     }
 }

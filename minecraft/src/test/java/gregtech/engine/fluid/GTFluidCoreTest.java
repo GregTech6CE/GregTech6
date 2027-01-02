@@ -11,21 +11,19 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
@@ -35,7 +33,6 @@ import org.junit.jupiter.api.Test;
 //? if >=1.21.1 {
 /*import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -47,7 +44,6 @@ import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
-import net.minecraftforge.network.NetworkHooks;
 //?}
 
 /**
@@ -59,16 +55,7 @@ class GTFluidCoreTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-        /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-            Bootstrap.bootStrap();
-        }
-*///?} else {
-        try (var ignored = mockStatic(NetworkHooks.class)) {
-            Bootstrap.bootStrap();
-        }
-//?}
+        VanillaTestBootstrap.ensureBootstrapped();
         lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 

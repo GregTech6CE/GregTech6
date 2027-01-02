@@ -42,6 +42,7 @@ import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import gregtech.util.GTItemDrops;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -70,7 +71,7 @@ class StructureOutputSettlementTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @BeforeEach

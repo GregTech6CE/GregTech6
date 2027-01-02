@@ -8,7 +8,7 @@ import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.MaterialForm;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefixes;
-import gregtech.testcompat.TestGameCompat;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -42,7 +42,7 @@ class PackFormOverridesTest {
         }
         MaterialPrefixes.bootstrap();
         GTMaterialRegistry.init();
-        TestGameCompat.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test

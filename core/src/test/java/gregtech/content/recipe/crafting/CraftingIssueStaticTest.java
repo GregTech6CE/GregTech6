@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 /** Targeted static regressions for fixed crafting-table issues; see docs/development/validation/checks/junit.md. */
-final class CraftingIssueStaticTests {
+final class CraftingIssueStaticTest {
     private static final Path RECIPE_ROOT = recipeRoot();
 
     // Runs every targeted row and reports all mismatches in one pass.
@@ -253,7 +253,7 @@ final class CraftingIssueStaticTests {
 
     // Loads the tab-separated case table from test resources.
     private static List<Case> readCases() throws IOException {
-        var stream = CraftingIssueStaticTests.class.getResourceAsStream("/gregtech/crafting-issue-static-cases.tsv");
+        var stream = CraftingIssueStaticTest.class.getResourceAsStream("/gregtech/crafting-issue-static-cases.tsv");
         assertNotNull(stream, "case table resource");
         var cases = new ArrayList<Case>();
         try (var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {

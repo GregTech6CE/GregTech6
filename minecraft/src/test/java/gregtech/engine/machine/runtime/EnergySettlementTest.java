@@ -25,6 +25,7 @@ import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.RotationEngineSpec;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -40,7 +41,7 @@ import org.junit.jupiter.api.Test;
 class EnergySettlementTest {
     @BeforeAll
     static void bootstrap() {
-        MachineRuntimeTest.bootstrapRegistries();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     private final MachineBlockEntity source =

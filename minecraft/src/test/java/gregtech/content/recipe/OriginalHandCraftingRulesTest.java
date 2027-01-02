@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.Mc;
-import gregtech.compat.common.dynamic.DynamicTestBootstrap;
+import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 final class OriginalHandCraftingRulesTest {
     @BeforeAll
     static void init() {
-        DynamicTestBootstrap.ensureBootstrapped();
+        VanillaTestBootstrap.ensureBootstrapped();
     }
 
     @Test
