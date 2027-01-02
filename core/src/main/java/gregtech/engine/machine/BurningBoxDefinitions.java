@@ -123,14 +123,6 @@ public final class BurningBoxDefinitions {
                 12.5F,
                 12.5F));
         values.add(entry(
-                "burning_box_solid_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.SOLID,
-                9000,
-                256,
-                12.5F,
-                12.5F));
-        values.add(entry(
                 "burning_box_solid_dense_lead",
                 gregtech.content.material.generated.ElementMaterials.Lead,
                 BurningBoxFuelType.SOLID,
@@ -235,30 +227,6 @@ public final class BurningBoxDefinitions {
                 12.5F,
                 12.5F));
         values.add(entry(
-                "burning_box_solid_dense_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.SOLID,
-                9000,
-                1024,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_liquid_lead",
-                gregtech.content.material.generated.ElementMaterials.Lead,
-                BurningBoxFuelType.LIQUID,
-                5000,
-                16,
-                4.0F,
-                4.0F));
-        values.add(entry(
-                "burning_box_liquid_bismuth",
-                gregtech.content.material.generated.ElementMaterials.Bismuth,
-                BurningBoxFuelType.LIQUID,
-                4500,
-                20,
-                4.0F,
-                4.0F));
-        values.add(entry(
                 "burning_box_liquid_bronze",
                 gregtech.content.material.generated.CompoundMaterials.Bronze,
                 BurningBoxFuelType.LIQUID,
@@ -347,30 +315,6 @@ public final class BurningBoxDefinitions {
                 12.5F,
                 12.5F));
         values.add(entry(
-                "burning_box_liquid_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.LIQUID,
-                9000,
-                256,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_gas_lead",
-                gregtech.content.material.generated.ElementMaterials.Lead,
-                BurningBoxFuelType.GAS,
-                5000,
-                16,
-                4.0F,
-                4.0F));
-        values.add(entry(
-                "burning_box_gas_bismuth",
-                gregtech.content.material.generated.ElementMaterials.Bismuth,
-                BurningBoxFuelType.GAS,
-                4500,
-                20,
-                4.0F,
-                4.0F));
-        values.add(entry(
                 "burning_box_gas_bronze",
                 gregtech.content.material.generated.CompoundMaterials.Bronze,
                 BurningBoxFuelType.GAS,
@@ -455,14 +399,6 @@ public final class BurningBoxDefinitions {
                 gregtech.content.material.generated.CompoundMaterials.TantalumHafniumCarbide,
                 BurningBoxFuelType.GAS,
                 10000,
-                256,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_gas_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.GAS,
-                9000,
                 256,
                 12.5F,
                 12.5F));
@@ -571,30 +507,6 @@ public final class BurningBoxDefinitions {
                 12.5F,
                 12.5F));
         values.add(entry(
-                "burning_box_fluidbed_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.FLUIDIZED_BED,
-                9000,
-                1024,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_liquid_dense_lead",
-                gregtech.content.material.generated.ElementMaterials.Lead,
-                BurningBoxFuelType.LIQUID,
-                5000,
-                64,
-                4.0F,
-                4.0F));
-        values.add(entry(
-                "burning_box_liquid_dense_bismuth",
-                gregtech.content.material.generated.ElementMaterials.Bismuth,
-                BurningBoxFuelType.LIQUID,
-                4500,
-                80,
-                4.0F,
-                4.0F));
-        values.add(entry(
                 "burning_box_liquid_dense_bronze",
                 gregtech.content.material.generated.CompoundMaterials.Bronze,
                 BurningBoxFuelType.LIQUID,
@@ -683,30 +595,6 @@ public final class BurningBoxDefinitions {
                 12.5F,
                 12.5F));
         values.add(entry(
-                "burning_box_liquid_dense_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.LIQUID,
-                9000,
-                1024,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_gas_dense_lead",
-                gregtech.content.material.generated.ElementMaterials.Lead,
-                BurningBoxFuelType.GAS,
-                5000,
-                64,
-                4.0F,
-                4.0F));
-        values.add(entry(
-                "burning_box_gas_dense_bismuth",
-                gregtech.content.material.generated.ElementMaterials.Bismuth,
-                BurningBoxFuelType.GAS,
-                4500,
-                80,
-                4.0F,
-                4.0F));
-        values.add(entry(
                 "burning_box_gas_dense_bronze",
                 gregtech.content.material.generated.CompoundMaterials.Bronze,
                 BurningBoxFuelType.GAS,
@@ -791,14 +679,6 @@ public final class BurningBoxDefinitions {
                 gregtech.content.material.generated.CompoundMaterials.TantalumHafniumCarbide,
                 BurningBoxFuelType.GAS,
                 10000,
-                1024,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_gas_dense_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.GAS,
-                9000,
                 1024,
                 12.5F,
                 12.5F));
@@ -903,14 +783,6 @@ public final class BurningBoxDefinitions {
                 gregtech.content.material.generated.CompoundMaterials.TantalumHafniumCarbide,
                 BurningBoxFuelType.FLUIDIZED_BED,
                 10000,
-                4096,
-                12.5F,
-                12.5F));
-        values.add(entry(
-                "burning_box_fluidbed_dense_ultimet",
-                gregtech.content.material.generated.CompoundMaterials.Ultimet,
-                BurningBoxFuelType.FLUIDIZED_BED,
-                9000,
                 4096,
                 12.5F,
                 12.5F));
