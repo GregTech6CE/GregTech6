@@ -1,5 +1,6 @@
 package gregtech.content.data;
 
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.bridge.stack.LootCompat;
@@ -57,6 +58,10 @@ public final class BlockLootPack extends BuiltInPackResources {
         var result = new HashMap<ResourceLocation, byte[]>();
         var tags = new TreeMap<String, Set<String>>();
         var addons = GTBlocks.addonBlockIds().collect(java.util.stream.Collectors.toSet());
+        var namespaces = new HashSet<String>();
+        namespaces.add(GregTechIdentity.REGISTRY_NAMESPACE);
+        for (var addonId : addons) namespaces.add(addonId.getNamespace());
+        var shippedTables = LoaderHooks.listModDataResources(namespaces, LOOT_ROOT + "/blocks", ".json");
         for (var block : Mc.blocks()) {
             var id = Mc.blockId(block);
             if (id == null || block instanceof net.minecraft.world.level.block.LiquidBlock) continue;
@@ -65,9 +70,9 @@ public final class BlockLootPack extends BuiltInPackResources {
 
             if (block.asItem() == Items.AIR && !(block instanceof BlockDrops.Dynamic)) continue;
             var path = LOOT_ROOT + "/blocks/" + id.getPath() + ".json";
+            var tableId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path);
             // Both loaders can select this bottom pack after mod data packs. Never shadow a shipped table.
-            if (BlockLootPack.class.getClassLoader().getResource("data/" + id.getNamespace() + "/" + path) != null)
-                continue;
+            if (shippedTables.contains(tableId)) continue;
             var pools = block instanceof CFoamBlock foam && foam.fresh()
                     ? List.of()
                     : List.of(Map.of(
@@ -75,7 +80,7 @@ public final class BlockLootPack extends BuiltInPackResources {
                             "entries", List.of(entry(block, id)),
                             "conditions", List.of(Map.of("condition", "minecraft:survives_explosion"))));
             result.put(
-                    ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path),
+                    tableId,
                     gson.toJson(Map.of("type", "minecraft:block", "pools", pools))
                             .getBytes(StandardCharsets.UTF_8));
         }

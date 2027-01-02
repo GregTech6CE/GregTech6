@@ -1,9 +1,20 @@
 package gregtech.bridge.platform;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -125,5 +136,76 @@ public final class LoaderHooks {
 *///?} else {
         return ForgeHooks.getBurnTime(stack, recipeType);
 //?}
+    }
+
+    /**
+     * Lists shipped server-data resources under {@code data/<namespace>/<directory>/**<suffix>}
+     * across all loaded mod files in a single directory walk per matching mod root.
+     * Returns an empty set when {@link ModList} is unavailable (for example in standalone unit tests).
+     */
+    public static Set<ResourceLocation> listModDataResources(
+            @Nullable Collection<String> namespaces, @Nullable String directory, @Nullable String suffix) {
+        var mods = ModList.get();
+        if (mods == null || namespaces == null || namespaces.isEmpty()) return Set.of();
+        String[] dirSegments = splitPathSegments(directory);
+        if (dirSegments.length == 0) return Set.of();
+        String normalizedSuffix = suffix == null ? "" : suffix;
+        String normalizedPrefix = String.join("/", dirSegments) + "/";
+        var seenFiles = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        var found = new HashSet<ResourceLocation>();
+        for (var modFileInfo : mods.getModFiles()) {
+            if (modFileInfo == null) continue;
+            var modFile = modFileInfo.getFile();
+            if (modFile == null || !seenFiles.add(modFile)) continue;
+            for (String namespace : namespaces) {
+                if (namespace == null || namespace.isEmpty()) continue;
+                String[] segments = new String[2 + dirSegments.length];
+                segments[0] = "data";
+                segments[1] = namespace;
+                System.arraycopy(dirSegments, 0, segments, 2, dirSegments.length);
+                Path root = modFile.findResource(segments);
+                collectRelativeDataResources(root, namespace, normalizedPrefix, normalizedSuffix, found);
+            }
+        }
+        return found;
+    }
+
+    static String[] splitPathSegments(@Nullable String directory) {
+        if (directory == null || directory.isEmpty()) return new String[0];
+        var parts = new ArrayList<String>();
+        for (String raw : directory.split("/")) {
+            if (!raw.isEmpty()) parts.add(raw);
+        }
+        return parts.toArray(String[]::new);
+    }
+
+    static void collectRelativeDataResources(
+            @Nullable Path root,
+            String namespace,
+            String normalizedPrefix,
+            String suffix,
+            Set<ResourceLocation> out) {
+        if (root == null || !Files.isDirectory(root)) return;
+        try (Stream<Path> walk = Files.walk(root)) {
+            walk.filter(Files::isRegularFile).forEach(file -> {
+                String rel = toForwardSlashPath(root.relativize(file));
+                if (rel.isEmpty() || (!suffix.isEmpty() && !rel.endsWith(suffix))) return;
+                ResourceLocation id = ResourceLocation.tryBuild(namespace, normalizedPrefix + rel);
+                if (id != null) out.add(id);
+            });
+        } catch (IOException | UncheckedIOException e) {
+            Mc.logger().warn("Failed to scan mod data resources under {} ({})", root, namespace, e);
+        }
+    }
+
+    private static String toForwardSlashPath(Path relative) {
+        int count = relative.getNameCount();
+        if (count == 0) return "";
+        var sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            if (i > 0) sb.append('/');
+            sb.append(relative.getName(i).toString());
+        }
+        return sb.toString();
     }
 }
