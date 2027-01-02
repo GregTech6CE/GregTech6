@@ -136,7 +136,9 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
                 if (!context.revalidate()) return;
                 if (source != null) {
                     tMovedItems += delivery.pull(
-                            source, this, getSlotLimitFor(0) - inventory.get(0).getCount());
+                            source,
+                            filterItems(Direction.UP, itemPort(Direction.UP)),
+                            getSlotLimitFor(0) - inventory.get(0).getCount());
                 } else if (canSuckWorldItems()) {
                     suckWorldItems();
                 }

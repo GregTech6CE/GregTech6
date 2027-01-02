@@ -127,7 +127,8 @@ public class HopperBlockEntity extends MachineBlockEntity
             var source = delivery.neighbor(Direction.UP, true);
             if (!context.revalidate()) return;
             if (source != null) {
-                tMovedItems += delivery.pull(source, this, Integer.MAX_VALUE);
+                tMovedItems +=
+                        delivery.pull(source, filterItems(Direction.UP, itemPort(Direction.UP)), Integer.MAX_VALUE);
             } else {
                 suckWorldItems();
             }

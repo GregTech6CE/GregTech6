@@ -12,6 +12,7 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.DieselEngineSpec;
 import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.machine.LiquidFuelCycle;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.tool.PlungerTarget;
@@ -255,15 +256,19 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         Direction rear = facing().getOpposite();
         BlockPos targetPos = worldPosition.relative(rear);
         if (!level.hasChunkAt(targetPos)) return;
-        if (FluidNetworkSources.offer(
-                this, level.getBlockEntity(targetPos), rear.getOpposite(), exhaustTank, exhaustTank.getAmount()))
+        var open = FluidDelivery.outlet(this, rear, exhaustTank, () -> facing().getOpposite() == rear);
+        long amount = exhaustTank.getAmount();
+        if (!open.getAsBoolean()
+                || FluidNetworkSources.offer(
+                        this, level.getBlockEntity(targetPos), rear.getOpposite(), exhaustTank, amount, amount, open))
             return;
         GTFluidHandler target =
                 gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, targetPos, rear.getOpposite());
         if (target != null) {
-            tanks.pushOutput(target);
+            tanks.pushOutput(target, open);
             if (!canMutate()) return;
         }
+        if (!context.revalidate() || !open.getAsBoolean()) return;
         FluidAmount exhaust = exhaustTank.getFluid();
         if (!exhaust.isEmpty()
                 && gregtech.engine.fluid.FluidHazards.isGas(exhaust.fluid())

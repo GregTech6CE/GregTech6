@@ -5,12 +5,15 @@ import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.item.behavior.BehaviorDuctTape;
+import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.MassStorageMaterialForms;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -359,25 +362,41 @@ public class MassStorageBlockEntity extends CoveredBlockEntity
         if (!autoOutput() && (!emitsOverflow() || stored() <= baseCapacity())) return;
         BlockPos below = worldPosition.below();
         if (!level.hasChunkAt(below)) return;
+        var receiver = level.getBlockEntity(below);
         GTItemHandler target = gregtech.bridge.capability.BlockCapabilities.itemHandler(level, below, Direction.UP);
+        var bottom = filterItems(Direction.DOWN, bottomHandler);
         if (target == null) {
-            ejectIntoSpaceBelow(below);
+            ejectIntoSpaceBelow(below, bottom);
             return;
         }
         do {
-            int amount = (int) Math.min(64, autoOutput() ? stored() : stored() - baseCapacity());
-            ItemStack offered = extract(amount, true);
-            if (offered.isEmpty()
-                    || !gregtech.content.cover.ComponentCoverAccess.allowsItem(this, Direction.DOWN, offered, false))
-                return;
-            ItemStack rest = GTItemHandlers.insertItem(target, offered.copy(), true);
+            boolean automatic = autoOutput();
+            ItemStack offered = bottom.extractItem(0, outputLimit(), true);
+            if (offered.isEmpty()) return;
+            BooleanSupplier open = () -> !isPacked()
+                    && automatic == autoOutput()
+                    && (automatic || emitsOverflow())
+                    && level.hasChunkAt(below)
+                    && level.getBlockEntity(below) == receiver
+                    && ComponentCoverAccess.allowsItem(this, Direction.DOWN, offered, false);
+            ItemStack rest = GTItemHandlers.insertItem(target, offered.copy(), true, open);
             int accepted = offered.getCount() - rest.getCount();
-            if (accepted <= 0) return;
-            ItemStack removed = extract(accepted, false);
-            ItemStack returned = GTItemHandlers.insertItem(target, removed, false);
-            if (!returned.isEmpty()) insert(returned, false);
-            if (returned.getCount() >= accepted || autoOutput()) return;
+            if (accepted <= 0 || !open.getAsBoolean() || !StackCompat.sameItem(template(), offered)) return;
+            ItemStack removed = bottom.extractItem(0, Math.min(accepted, outputLimit()), false);
+            if (removed.isEmpty()) return;
+            ItemStack returned = GTItemHandlers.insertItem(target, removed, false, open);
+            if (!returned.isEmpty()) {
+                int restored = isRemoved() ? 0 : insert(returned);
+                if (restored < returned.getCount())
+                    BlockContents.drop(this, returned.copyWithCount(returned.getCount() - restored));
+            }
+            if (returned.getCount() >= removed.getCount() || automatic || !open.getAsBoolean()) return;
         } while (stored() > baseCapacity());
+    }
+
+    private int outputLimit() {
+        long available = autoOutput() ? stored() : emitsOverflow() ? stored() - baseCapacity() : 0;
+        return (int) Math.min(64, Math.max(0, available));
     }
 
     /**
@@ -385,15 +404,10 @@ public class MassStorageBlockEntity extends CoveredBlockEntity
      * of the block below unless that block has a collision shape. Lava and fire are not special-cased;
      * the dropped entity burns like any other.
      */
-    private void ejectIntoSpaceBelow(BlockPos below) {
+    private void ejectIntoSpaceBelow(BlockPos below, GTItemHandler bottom) {
         if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return;
         do {
-            int amount = (int) Math.min(64, autoOutput() ? stored() : stored() - baseCapacity());
-            ItemStack preview = extract(amount, true);
-            if (preview.isEmpty()
-                    || !gregtech.content.cover.ComponentCoverAccess.allowsItem(this, Direction.DOWN, preview, false))
-                return;
-            ItemStack stack = extract(amount, false);
+            ItemStack stack = bottom.extractItem(0, outputLimit(), false);
             if (stack.isEmpty()) return;
             gregtech.util.GTItemDrops.dropItemStack(
                     level, below.getX() + 0.5, below.getY() + 0.5, below.getZ() + 0.5, stack);

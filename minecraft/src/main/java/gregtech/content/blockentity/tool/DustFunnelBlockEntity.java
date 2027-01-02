@@ -204,7 +204,7 @@ public class DustFunnelBlockEntity extends MachineBlockEntity implements BlockCo
         inventoryChanged = false;
         if (transfer && buffer.getStackInSlot(0).isEmpty()) {
             var above = delivery.neighbor(Direction.UP, false);
-            if (above != null) delivery.pullFirst(above, buffer);
+            if (above != null) delivery.pullFirst(above, filterItems(Direction.UP, itemPort(Direction.UP)));
             if (!context.revalidate()) return;
         }
         ItemStack stack = buffer.stock(0);
