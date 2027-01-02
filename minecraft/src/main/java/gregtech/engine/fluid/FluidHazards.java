@@ -135,7 +135,10 @@ public final class FluidHazards {
         return hasUnprotectedPhysicalHazard(fluid, protections) || (!protections.contains(MAGIC) && isMagic(fluid));
     }
 
-    /** Shared GT6 barrel/tank acceptance policy for both placed tanks and portable tank items. */
+    /**
+     * GT6 {@code TileEntityBase08Barrel#fill} handheld {@code IFluidContainerItem} acceptance
+     * policy. Placed barrels accept incompatible fluids and resolve hazards on their server tick.
+     */
     public static boolean acceptsTankFluid(gregtech.engine.machine.TankSpec spec, Fluid fluid, long fluidTemperature) {
         if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return false;
         if (fluidTemperature >= spec.maxTemperature()) return false;

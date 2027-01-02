@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
 
-/** The pipe's WD.burn(..., false, false), separate from player igniter permissions. */
+/** GT6 {@code WD.burn(..., false, false)} neighbor ignition shared by pipes and melting tanks. */
 public final class PipeIgnition {
     private PipeIgnition() {}
 
@@ -24,6 +24,7 @@ public final class PipeIgnition {
     public static void igniteNeighbors(Level level, BlockPos source) {
         for (Direction direction : Direction.values()) {
             BlockPos target = source.relative(direction);
+            if (!level.hasChunkAt(target)) continue;
             var state = level.getBlockState(target);
             Block block = state.getBlock();
             boolean excluded =

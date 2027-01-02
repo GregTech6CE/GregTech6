@@ -57,15 +57,7 @@ public record TankSpec(
             boolean simpleOnly,
             float hardness,
             float blastResistance) {
-        return new TankSpec(
-                id,
-                material,
-                type,
-                capacity,
-                protections,
-                simpleOnly,
-                hardness,
-                blastResistance,
-                Math.round(material.getMeltingPoint() * 1.25D));
+        return new TankSpec(id, material, type, capacity, protections, simpleOnly, hardness, blastResistance, (long)
+                (material.getMeltingPoint() * 1.25D));
     }
 }

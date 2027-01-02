@@ -2,13 +2,13 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.blockentity.WithMachineEnergy;
-import gregtech.content.data.RegisteredFluids;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.PipeIgnition;
 import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
 import gregtech.engine.multiblock.tracking.StructureLink;
@@ -114,8 +114,7 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
 
     /** Checks existing contents once per formed server tick before automatic output. */
     private boolean processHazard(FluidAmount fluid) {
-        var entry = gregtech.content.registry.GTFluids.entryForFluid(fluid.fluid());
-        if (temperature(fluid, entry) >= valveSpec.meltingPoint()) {
+        if (FluidHazards.temperature(fluid.fluid(), FluidCompat.temperature(fluid)) >= valveSpec.meltingPoint()) {
             meltDown(fluid);
             return true;
         }
@@ -132,17 +131,13 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
         }
         if ((!protections.contains(FluidHazard.PLASMA) && FluidHazards.isPlasma(fluid.fluid()))
                 || (!protections.contains(FluidHazard.GAS) && FluidHazards.isGas(fluid.fluid()))
-                || (entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.POWER_CONDUCTING))
+                || FluidHazards.isPowerConducting(fluid.fluid())
                 || (valveSpec.simpleOnly() && !FluidHazards.isSimple(fluid.fluid()))) {
             tank.setEmpty();
             fizz();
             return true;
         }
         return false;
-    }
-
-    private static int temperature(FluidAmount fluid, @Nullable RegisteredFluids.FluidEntry entry) {
-        return entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
     }
 
     private void fizz() {
@@ -161,13 +156,14 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
         for (int x = -radius; x <= radius; x++)
             for (int y = -radius; y <= radius; y++)
                 for (int z = -radius; z <= radius; z++) {
-                    if (world.random.nextInt(3) == 0) world.setBlock(centre.offset(x, y, z), replacement, 3);
+                    BlockPos cell = centre.offset(x, y, z);
+                    if (world.hasChunkAt(cell) && world.random.nextInt(3) == 0) world.setBlock(cell, replacement, 3);
                 }
         // The original always removes/replaces the valve even when its random roll misses.
         world.setBlock(worldPosition, replacement, 3);
     }
 
-    /** GT6 Tank3x3x3/Tank5x5x5 meltdown traverses the entire hollow cube and its neighbours. */
+    /** GT6 {@code MultiTileEntityTank3x3x3#meltdown}/{@code MultiTileEntityTank5x5x5#meltdown} ignition. */
     private void meltDown(FluidAmount fluid) {
         if (level == null) return;
         Level world = level;
@@ -175,25 +171,19 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
         BlockPos centre = worldPosition.relative(facing().getOpposite(), radius);
         boolean vanillaLava = fluid.fluid() == Fluids.LAVA || fluid.fluid() == Fluids.FLOWING_LAVA;
         boolean enoughLava = tank.getAmount() >= 1_000;
+        tank.setEmpty();
         for (int x = -radius; x <= radius; x++)
             for (int y = -radius; y <= radius; y++)
                 for (int z = -radius; z <= radius; z++) {
                     BlockPos cell = centre.offset(x, y, z);
-                    for (Direction side : Direction.values()) {
-                        BlockPos neighbour = cell.relative(side);
-                        if (!world.hasChunkAt(neighbour)) continue;
-                        BlockState neighbourState = world.getBlockState(neighbour);
-                        if (!neighbourState.is(Blocks.FIRE)
-                                && neighbourState.getFluidState().isEmpty()
-                                && neighbourState
-                                        .getCollisionShape(world, neighbour)
-                                        .isEmpty()) world.setBlock(neighbour, Blocks.FIRE.defaultBlockState(), 3);
-                    }
+                    if (!world.hasChunkAt(cell)) continue;
+                    PipeIgnition.igniteNeighbors(world, cell);
                     if (world.random.nextInt(4) == 0) world.setBlock(cell, Blocks.FIRE.defaultBlockState(), 3);
                 }
         // GT6's lava-pool special case exists only on the 3x3x3 tank.
-        if (trackedSize() == 3 && vanillaLava && enoughLava) world.setBlock(centre, Blocks.LAVA.defaultBlockState(), 3);
-        tank.setEmpty();
+        if (trackedSize() == 3 && vanillaLava && enoughLava && world.hasChunkAt(centre)) {
+            world.setBlock(centre, Blocks.LAVA.defaultBlockState(), 3);
+        }
         world.setBlock(worldPosition, Blocks.FIRE.defaultBlockState(), 3);
     }
 

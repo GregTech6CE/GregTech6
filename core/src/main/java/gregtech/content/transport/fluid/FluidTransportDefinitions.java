@@ -210,16 +210,22 @@ public final class FluidTransportDefinitions {
                 false),
     };
 
-    private record WoodDef(String id, GTMaterial material, long capacity, Set<FluidHazard> protections) {}
+    private record WoodDef(
+            String id, GTMaterial material, long capacity, Set<FluidHazard> protections, long maxTemperature) {}
 
     private static final WoodDef[] WOODS = {
         new WoodDef(
-                "wood_barrel_treated", gregtech.content.material.generated.WoodMaterials.WoodTreated, 16000, Set.of()),
+                "wood_barrel_treated",
+                gregtech.content.material.generated.WoodMaterials.WoodTreated,
+                16000,
+                Set.of(),
+                340),
         new WoodDef(
                 "wood_barrel_ironwood",
                 gregtech.content.material.generated.CompoundMaterials.Ironwood,
                 32000,
-                Set.of(MAGIC)),
+                Set.of(MAGIC),
+                0),
     };
 
     private record DrumDef(String id, GTMaterial material, long capacity, Set<FluidHazard> protections) {}
@@ -230,7 +236,7 @@ public final class FluidTransportDefinitions {
                 "drum_efrine",
                 gregtech.content.material.generated.CompoundMaterials.Efrine,
                 64000,
-                Set.of(GAS, ACID, PLASMA, MAGIC)),
+                Set.of(GAS, PLASMA, MAGIC)),
         new DrumDef("drum_invar", gregtech.content.material.generated.CompoundMaterials.Invar, 64000, Set.of(GAS)),
         new DrumDef("drum_steel", gregtech.content.material.generated.CompoundMaterials.Steel, 64000, Set.of(GAS)),
         new DrumDef(
@@ -244,10 +250,7 @@ public final class FluidTransportDefinitions {
                 64000,
                 Set.of(GAS, ACID, MAGIC)),
         new DrumDef(
-                "drum_titanium",
-                gregtech.content.material.generated.ElementMaterials.Titanium,
-                128000,
-                Set.of(GAS, ACID, PLASMA)),
+                "drum_titanium", gregtech.content.material.generated.ElementMaterials.Titanium, 128000, Set.of(GAS)),
         new DrumDef(
                 "drum_netherite",
                 gregtech.content.material.generated.CompoundMaterials.Netherite,
@@ -257,17 +260,17 @@ public final class FluidTransportDefinitions {
                 "drum_tungsten_steel",
                 gregtech.content.material.generated.CompoundMaterials.Tungstensteel,
                 256000,
-                Set.of(GAS, ACID, PLASMA, MAGIC)),
+                Set.of(GAS, MAGIC)),
         new DrumDef(
                 "drum_tungsten",
                 gregtech.content.material.generated.ElementMaterials.Tungsten,
                 256000,
-                Set.of(GAS, ACID, PLASMA, MAGIC)),
+                Set.of(GAS, ACID, MAGIC)),
         new DrumDef(
                 "drum_tantalum_hafnium_carbide",
                 gregtech.content.material.generated.CompoundMaterials.TantalumHafniumCarbide,
                 512000,
-                Set.of(GAS, ACID, PLASMA, MAGIC)),
+                Set.of(GAS, MAGIC)),
         new DrumDef(
                 "drum_adamantium",
                 gregtech.content.material.generated.ElementMaterials.Adamantium,
@@ -307,8 +310,8 @@ public final class FluidTransportDefinitions {
     public static List<TankSpec> tanks() {
         var result = new ArrayList<TankSpec>();
         for (var cheap : CheapWoodBarrelCatalog.ENTRIES) result.add(cheap.spec());
-        for (var wood : WOODS)
-            result.add(TankSpec.of(
+        for (var wood : WOODS) {
+            var spec = TankSpec.of(
                     wood.id,
                     wood.material,
                     TankSpec.TankType.WOOD_BARREL,
@@ -316,16 +319,19 @@ public final class FluidTransportDefinitions {
                     wood.protections,
                     true,
                     FLUID_CONTAINER_HARDNESS,
-                    3F));
+                    3F);
+            result.add(wood.maxTemperature > 0 ? spec.withMaxTemperature(wood.maxTemperature) : spec);
+        }
         result.add(TankSpec.of(
-                "plastic_canister",
-                gregtech.content.material.generated.CompoundMaterials.Plastic,
-                TankSpec.TankType.PLASTIC_CANISTER,
-                32000,
-                Set.of(GAS),
-                false,
-                FLUID_CONTAINER_HARDNESS,
-                5F));
+                        "plastic_canister",
+                        gregtech.content.material.generated.CompoundMaterials.Plastic,
+                        TankSpec.TankType.PLASTIC_CANISTER,
+                        32000,
+                        Set.of(GAS),
+                        false,
+                        FLUID_CONTAINER_HARDNESS,
+                        5F)
+                .withMaxTemperature(370));
         for (var drum : DRUMS) {
             float resistance = drum.material.getToolDurability() > 0 ? 7F + drum.material.getToolQuality() * 1.5F : 6F;
             result.add(TankSpec.of(

@@ -12,6 +12,7 @@ import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.PipeIgnition;
 import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.machine.TankSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -28,10 +29,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -153,12 +156,9 @@ public class TankBlockEntity extends MachineBlockEntity
         // Check for fluid incompatibility
         FluidAmount fluid = tank.getFluid();
         if (!fluid.isEmpty()) {
-            // GT6 TileEntityBase08Barrel checks the stored fluid's own temperature, not the
-            // ambient temperature of the block entity. This also handles an over-hot fluid
-            // restored from NBT or inserted through a nonstandard integration.
+            // GT6 TileEntityBase08Barrel#onTick2 checks the stored fluid's own temperature first.
             if (fluidTemperature(fluid) >= spec.maxTemperature()) {
-                SmelteryBlockEntityHelper.meltdown(this);
-                tank.setFluid(FluidAmount.EMPTY);
+                meltdown(fluid);
                 return;
             }
 
@@ -183,11 +183,23 @@ public class TankBlockEntity extends MachineBlockEntity
     // ── Fluid hazards (GT6 TileEntityBase08Barrel) ───────────────────────────
 
     /**
-     * GT6 {@code TileEntityBase08Barrel}: a barrel holding an incompatible fluid loses the whole
-     * content at once and fizzes; unprotected acid or magic also destroys the barrel itself
+     * GT6 {@code TileEntityBase08Barrel#meltdown}: vanilla lava with at least 1,000 mB turns the
+     * barrel into a lava source; any other overheated fluid (or smaller lava volume) sets the
+     * barrel block to fire. Both cases ignite eligible adjacent blocks via {@link PipeIgnition}.
+     */
+    private void meltdown(FluidAmount fluid) {
+        if (level == null) return;
+        boolean placeLava =
+                (fluid.fluid() == Fluids.LAVA || fluid.fluid() == Fluids.FLOWING_LAVA) && tank.getAmount() >= 1_000L;
+        tank.setEmpty();
+        level.setBlock(worldPosition, placeLava ? Blocks.LAVA.defaultBlockState() : Blocks.FIRE.defaultBlockState(), 3);
+        PipeIgnition.igniteNeighbors(level, worldPosition);
+    }
+
+    /**
+     * GT6 {@code TileEntityBase08Barrel#onTick2}: a barrel holding an incompatible fluid loses the
+     * whole content at once and fizzes; unprotected acid or magic also destroys the barrel itself
      * (GT6 replaces magic spills with Thaumcraft Flux when present, falling back to clearing).
-     *
-     * <p>The port's temperature meltdown above uses a separate lava/heat helper.
      */
     private void corrode(FluidAmount fluid) {
         tank.setEmpty();
@@ -199,6 +211,7 @@ public class TankBlockEntity extends MachineBlockEntity
                 && FluidHazards.isAcid(fluid.fluid());
         if (destructiveMagic || destructiveAcid) {
             level.removeBlock(worldPosition, false);
+            return;
         }
         setChanged();
     }
@@ -311,10 +324,6 @@ public class TankBlockEntity extends MachineBlockEntity
     @Override
     public boolean isFluidValid(int t, @NotNull FluidAmount stack) {
         if (t != 0 || !permitsWorldTransfer(false)) return false;
-        if (stack.isEmpty()) return tank.isFluidValid(stack);
-        if (!FluidHazards.acceptsTankFluid(spec, stack.fluid(), fluidTemperature(stack))) {
-            return false;
-        }
         return tank.isFluidValid(stack);
     }
 
@@ -325,11 +334,10 @@ public class TankBlockEntity extends MachineBlockEntity
 
     @Override
     public int fill(FluidAmount resource, FluidAction action) {
-        // Sealed vessels reject both directions, matching the original barrel's lock.
+        // Sealed vessels reject both directions, matching GT6 TileEntityBase08Barrel.
+        // Placed barrels accept incompatible fluids and resolve meltdown/corrosion on tickServer.
         if (pushing || softHammerState) return 0;
-        // Enforce the current validation policy here as well: callers need not consult
-        // isFluidValid before invoking fill. Original block/item policies differ (see above).
-        if (resource.isEmpty() || !isFluidValid(0, resource) || !permitsWorldTransfer(action.execute())) return 0;
+        if (resource.isEmpty() || !permitsWorldTransfer(action.execute())) return 0;
         return tank.fill(resource, action);
     }
 

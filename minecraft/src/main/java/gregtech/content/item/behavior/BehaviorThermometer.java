@@ -34,9 +34,10 @@ public final class BehaviorThermometer {
                             : blockEntity instanceof MoldBasinBlockEntity basin
                                     ? basin.getTemperature()
                                     : blockEntity instanceof TankBlockEntity tank
-                                            ? tank.getTemperature()
+                                            ? fluidTemperature(tank.getFluidInTank(0))
                                             : blockEntity instanceof MultiblockTankControllerBlockEntity tank
-                                                    ? fluidTemperature(tank)
+                                                    ? fluidTemperature(
+                                                            tank.fluidHandler().getFluidInTank(0))
                                                     : null;
             if (temperature == null) return ItemBehaviors.Outcome.refused(stack);
             message = Component.translatable("jade.gt6ce.crucible.temperature", temperature);
@@ -45,10 +46,10 @@ public final class BehaviorThermometer {
         return ItemBehaviors.Outcome.acted(stack);
     }
 
-    private static long fluidTemperature(MultiblockTankControllerBlockEntity tank) {
-        var fluid = tank.fluidHandler().getFluidInTank(0);
-        if (fluid.isEmpty()) return 293;
-        var fluidEntry = gregtech.content.registry.GTFluids.entryForFluid(fluid.fluid());
-        return fluidEntry == null ? gregtech.bridge.fluid.FluidCompat.temperature(fluid) : fluidEntry.temperature();
+    /** GT6 {@code FL.temperature}: returns the stored fluid's kelvin temperature, or 293 K when empty. */
+    private static long fluidTemperature(gregtech.engine.fluid.FluidAmount fluid) {
+        if (fluid.isEmpty()) return gregtech.content.data.GregTechConstants.DEF_ENV_TEMP;
+        return gregtech.engine.fluid.FluidHazards.temperature(
+                fluid.fluid(), gregtech.bridge.fluid.FluidCompat.temperature(fluid));
     }
 }
