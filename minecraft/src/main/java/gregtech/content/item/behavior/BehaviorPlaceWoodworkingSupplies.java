@@ -89,12 +89,7 @@ public final class BehaviorPlaceWoodworkingSupplies {
             var target = new BlockPlaceContext(placement).getClickedPos();
             if (!level.hasChunkAt(target) || !ManualToolBehaviorAccess.mayEdit(level, player, target))
                 return InteractionResult.PASS;
-            // The nested transaction owns the torch copy; the outer transaction owns only the drill.
-            // Commit inventory stock only after the torch's placement event accepted the world change.
-            var result = copy.useOn(placement);
-            if (result.consumesAction() && !player.getAbilities().instabuild) stock.shrink(1 - copy.getCount());
-            player.getInventory().setChanged();
-            return result;
+            return ManualToolBehaviorAccess.placeFromInventory(stock, placement);
         }
         return InteractionResult.PASS;
     }

@@ -3,8 +3,10 @@ package gregtech.content.item.behavior;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,6 +82,20 @@ public final class ManualToolBehaviorAccess {
     public static boolean mayEdit(Level level, @Nullable Player player, BlockPos pos) {
         if (player == null) return true;
         return player.mayBuild() && level.mayInteract(player, pos);
+    }
+
+    /** The copy owns the loader's placement transaction. Debit stock only after any event rollback. */
+    static InteractionResult placeFromInventory(ItemStack stock, UseOnContext placement) {
+        var player = placement.getPlayer();
+        var copy = placement.getItemInHand();
+        int before = copy.getCount();
+        var result = copy.useOn(placement);
+        int used = before - copy.getCount();
+        if (result.consumesAction() && used > 0 && !creative(player)) {
+            stock.shrink(used);
+            player.getInventory().setChanged();
+        }
+        return result;
     }
 
     /**

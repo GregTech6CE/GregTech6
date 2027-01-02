@@ -43,6 +43,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -259,6 +260,96 @@ public final class ElectricJackHammerTests {
                             && level.getBlockState(leakFloor.above()).is(Blocks.COBBLESTONE)
                             && player.getInventory().getItem(2).getCount() == 1,
                     "right-clicking next to water plugs the leak with expendable cobblestone");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void miningDrillChecksTheReplacedCellBeforeFallingBackToTorches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var assembly = ElectricToolAssembly.MINING_DRILL;
+        var drill = assembly.item().assembledCharged(Materials.Steel, assembly.defaultBattery());
+        var target = helper.absolutePos(new BlockPos(2, 2, 2));
+        var client = new ClientTestLevel(level) {
+            boolean allowed;
+
+            @Override
+            public boolean mayInteract(Player who, BlockPos pos) {
+                helper.assertTrue(pos.equals(target), "expected permission check at " + target + ", got " + pos);
+                return allowed;
+            }
+
+            @Override
+            public void sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags) {
+                helper.fail("client prediction must not place a block");
+            }
+        };
+        try {
+            var hand = InteractionHand.MAIN_HAND;
+            player.setItemInHand(hand, drill);
+            var inventory = player.getInventory();
+            inventory.setItem(1, new ItemStack(Items.TORCH, 2));
+            inventory.setItem(2, new ItemStack(Blocks.COBBLESTONE, 2));
+            level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(target, Blocks.SNOW.defaultBlockState());
+            level.setBlockAndUpdate(target.east(), Blocks.WATER.defaultBlockState());
+
+            var hit = new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false);
+            var preview = new UseOnContext(client, player, hand, drill, hit);
+            int changes = inventory.getTimesChanged();
+            helper.assertTrue(drill.useOn(preview) == InteractionResult.PASS,
+                    "a protected snow layer cannot be plugged");
+            client.allowed = true;
+            helper.assertTrue(drill.useOn(preview).consumesAction()
+                            && level.getBlockState(target).is(Blocks.SNOW)
+                            && inventory.getTimesChanged() == changes
+                            && inventory.getItem(1).getCount() == 2 && inventory.getItem(2).getCount() == 2,
+                    "the client claims a valid plug without placing or spending either supply");
+            helper.assertTrue(player.gameMode.useItemOn(player, level, drill, hand, hit).consumesAction()
+                            && level.getBlockState(target).is(Blocks.COBBLESTONE)
+                            && inventory.getTimesChanged() > changes
+                            && inventory.getItem(1).getCount() == 2 && inventory.getItem(2).getCount() == 1,
+                    "water beside the snow layer permits a plug even when the cell above is dry");
+
+            level.setBlockAndUpdate(target, Blocks.SNOW.defaultBlockState());
+            level.setBlockAndUpdate(target.east(), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(target.east().above(), Blocks.WATER.defaultBlockState());
+            helper.assertTrue(drill.useOn(preview) == InteractionResult.PASS
+                            && player.gameMode.useItemOn(player, level, drill, hand, hit).consumesAction()
+                            && level.getBlockState(target).is(Blocks.TORCH)
+                            && inventory.getItem(1).getCount() == 1 && inventory.getItem(2).getCount() == 1,
+                    "water only beside the offset cell must not turn a dry torch placement into a plug");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void blockedLeakAndTorchLeaveInventoryClean(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var assembly = ElectricToolAssembly.JACKHAMMER_HV;
+        var hammer = assembly.item().assembledCharged(Materials.Steel, assembly.defaultBattery());
+        try {
+            var hand = InteractionHand.MAIN_HAND;
+            player.setItemInHand(hand, hammer);
+            var inventory = player.getInventory();
+            inventory.setItem(1, new ItemStack(Items.TORCH));
+            inventory.setItem(2, new ItemStack(Blocks.COBBLESTONE));
+            var base = helper.absolutePos(new BlockPos(2, 1, 2));
+            level.setBlockAndUpdate(base, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(base.above(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(base.above().east(), Blocks.WATER.defaultBlockState());
+            var hit = new BlockHitResult(Vec3.atCenterOf(base), Direction.UP, base, false);
+            int changes = inventory.getTimesChanged();
+            helper.assertTrue(!player.gameMode.useItemOn(player, level, hammer, hand, hit).consumesAction()
+                            && inventory.getTimesChanged() == changes
+                            && inventory.getItem(1).getCount() == 1 && inventory.getItem(2).getCount() == 1,
+                    "failed plug and torch placements must not dirty inventory or debit stock");
         } finally {
             player.discard();
         }
