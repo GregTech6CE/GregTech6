@@ -2,9 +2,9 @@
 
 ## 验证方式
 
-GameTest 在真实 Minecraft 世界中验证运行时行为：配方加载、`RecipeManager` 查找、合成网格匹配与产出、`RecipeMap` 注册与删除、机器 tick 与状态、多方块成形、管道/线缆网络与能力交互等。它补足 JUnit 无法覆盖的游戏对象、注册表与资源加载；不依赖真实 Minecraft 服务器或注册表的纯规则与可 Mock 逻辑应优先写成 [junit](junit.md) 的 `*Test.java` 单元测试，不要为纯逻辑启动 GameTest 服务器。
+GameTest 在真实 Minecraft 世界中验证运行时行为：仅承接命中[测试分级与准入指南](../testing-tiers.md)五类白名单的场景（跨加载器 Capability、真实 `ServerLevel` 方块与多方块拓扑、真实 `HolderLookup`/`DataComponents` 持久化与迁移、启动态 `RecipeManager` 与绑定 `TagKey` 集成、原版物理/实体/玩家交互）。未命中白名单的纯规则与可经薄 Seam 验证的逻辑应退回 [junit](junit.md) 的 `*Test.java` 单元测试，不要为纯逻辑启动 GameTest 服务器。
 
-GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTestServer` 运行。修改配方加载、匹配、产出与重载，方块实体、机器 tick、输入消耗、输出阻塞与能量状态，多方块成形与结构追踪，管道/线缆调度，或基础方块交互时执行。
+GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTestServer` 运行。修改启动态配方加载、匹配与产出，方块实体、机器 tick、输入消耗、输出阻塞与能量状态，多方块成形与结构追踪，管道/线缆调度，或基础方块交互时执行。
 
 ## 验证原理
 
@@ -172,7 +172,8 @@ GameTest 只保留一份 canonical 模板 `minecraft/src/test/templates/test_emp
 - 不新增 per-issue JavaExec 任务；不为每个 issue 建类、namespace 或 NBT。
 - 平台脚本只保留 `gameTestServer` 所需的最小接线，不改现有 mods 注入。
 - 生产 `jar`/`distributionJar` 不得包含测试类、NBT 或 TSV。
-- GameTest 类（`*Tests.java`）与 `META-INF/services/*` 测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`；JUnit 单元测试（`*Test.java`）不得携带 `@GameTestHolder`、`@EventBusSubscriber` 或 `@Mod`。
+- GameTest 类（`*Tests.java`）、`gregtech.testcompat` 共享桥与 `META-INF/services/*` 测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`；JUnit 单元测试（`*Test.java`）不得携带 `@GameTestHolder`、`@EventBusSubscriber` 或 `@Mod`。
+- 遵循“1 条接线冒烟 + N 条 JUnit 分支”：多条件组合矩阵留在 `*Test.java`，`*Tests.java` 只保留端到端世界接线验证，禁止在 GameTest 中展开分支笛卡尔积；触及零世界依赖的存量 `*Tests.java` 时优先抽 Seam 下放至 `*Test.java`。
 - 共享测试放 `minecraft/src/test`；只有 loader API 差异才放版本节点。
 - 禁止在 GameTest 中调用 `server.reloadResources`（`/reload`）或反复触发全量 `MachineRecipeOverlay` / `RecipePublication` 重建；多分支状态用独立测试探针物品在启动态一次性覆盖，完整 `/reload` 回归按人工验收执行。
 - 禁止在 GameTest 中生成完整常规主世界或跨数百 tick 空等生产节拍：双平台 `runGameTestServer` 均运行于超平坦世界并关闭随机刻/刷怪/火焰蔓延/天气循环，周期性检查（如 600-tick 环境灾害）在测试期通过定向相位覆盖在数 tick 内完成。

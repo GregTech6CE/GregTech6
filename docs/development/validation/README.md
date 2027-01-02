@@ -7,6 +7,9 @@
 | 路径 | 用途 |
 | --- | --- |
 | [routes.yaml](routes.yaml) | 改动路径到 package 与检查的路由 |
+| [testing-tiers.md](testing-tiers.md) | 测试分级总览（Layer 0 / Prohibited / L1 / L2 / L3）、准入白名单、运行时红线与跨版本策略 |
+| [testing-methodology.md](testing-methodology.md) | 跨层测试编写方法论、独立预言机、Seam/Fake、Stonecutter 卫生与评审自检清单 |
+| [testing-anti-patterns.md](testing-anti-patterns.md) | 常见失效测试反例、分级判定与正例改写方案 |
 | [checks/](checks/) | 各检查的验证方式、注意事项与运行命令 |
 | `overrides/` | 少数路径的特例，出现时创建 |
 
@@ -14,7 +17,7 @@
 
 ## 工作流程
 
-修改代码、资源或构建脚本后按以下流程选择检查。package 的 `## 验收` 与检查文档的 `## 注意事项` 必须逐条满足；`## 运行命令` 必须通过，任一命令失败即停止后续检查。
+修改代码、资源或构建脚本后按以下流程选择检查。新增、修改或评审测试前，先按[测试分级与准入指南](testing-tiers.md)确定层级并排除 `Prohibited` 用例，再按[测试编写与评审方法论](testing-methodology.md)组织输入与断言。package 的 `## 验收` 与检查文档的 `## 注意事项` 必须逐条满足；`## 运行命令` 必须通过，任一命令失败即停止后续检查。
 
 1. 列出改动文件：`git status --short` 或 `git diff --name-only`。
 2. 运行 `python tools/validation/route.py route --changed <路径>...`，得到命中的 package 与检查；安装、输出字段与 `check` 用法见[工具文档](../../../tools/validation/README.md)。

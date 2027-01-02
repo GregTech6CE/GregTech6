@@ -2,14 +2,14 @@
 
 ## 验证方式
 
-JUnit 5 测试覆盖不依赖 Minecraft 运行时的规则与静态数据：公共 API 契约消费者、配方 JSON 与目录表、材料与成分、能源与流体计算。它证明“纯规则在 JVM 内成立”，不证明游戏内加载、注册或世界行为。
+JUnit 5 测试覆盖不依赖 Minecraft 运行时的规则与静态数据：公共 API 契约、配方 JSON 与目录表、材料与成分、能源与流体计算，以及 `:minecraft` 下的薄 Seam 与受控原版 `Bootstrap` 单测。具体分级边界（L1a / L1b / L1c）与编写方法论见[测试分级与准入指南](../testing-tiers.md)与[测试编写与评审方法论](../testing-methodology.md)；它证明规则在 JVM 内成立，不证明游戏内加载、模组注册或世界行为。
 
 | 模块 | 测试位置 | 负责 |
 | --- | --- | --- |
 | `:api` | `api/common/src/test` | 公共契约、能源、机器、材料、多方块、附属声明 |
 | `:api-platform` | `api/minecraft/src/test` | 含游戏类型的 API 契约与平台适配 |
 | `:core` | `core/src/test` | 配方表、材料事实、流体与配方引擎等平台无关逻辑 |
-| `:minecraft` | `minecraft/src/test`（`*Test.java`） | 含 MC / Jade 等平台类型的纯规则与 Mockito 单元测试（双节点 `1.20.1-forge` / `1.21.1-neoforge`） |
+| `:minecraft` | `minecraft/src/test`（`*Test.java`） | 含 MC / Jade 等平台类型的薄 Seam（L1b）与受控原版 `Bootstrap`（L1c）单元测试（双节点 `1.20.1-forge` / `1.21.1-neoforge`） |
 | `:buildtools` | `tools/buildtools/src/test` | 1.21.1 配方与标签转换（构建输入，不随模组发布） |
 | `:worldgen-tools` | `tools/worldgen/src/test` | 世界生成离线采样、存档扫描与对比工具（不随模组发布） |
 
@@ -35,8 +35,11 @@ issue  source  kind  target  expected
 ## 注意事项
 
 - 按修改范围运行对应模块，不要只跑一个空测试任务来证明覆盖。
-- `:minecraft:<node>:test` 运行 `minecraft/src/test` 下的 JUnit 5 + Mockito 单元测试（仅包含 `*Test.class`，排除 `gregtech/gametest/**`）；单元测试类不得标注 `@GameTestHolder`、`@EventBusSubscriber`、`@Mod` 或登记到 `META-INF/services/*`，并应避免触发需 `Bootstrap` 的静态注册表（如 `BlockState`、`ItemStack`、`Block`、`Item`），优先通过 `:core` 规则、值对象与接口 Seam + Mockito 验证。
-- 需要真实 Minecraft 服务器、世界、能力或注册表的运行时行为仍归 [gametest](gametest.md)（`*Tests.java`，通过 `runGameTestServer` 运行），且 GameTest 类与测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`。
+- `:minecraft:<node>:test` 运行 `minecraft/src/test` 下的 JUnit 5 单元测试（仅包含 `*Test.class`，排除 `gregtech/gametest/**`）；单元测试类不得标注 `@GameTestHolder`、`@EventBusSubscriber`、`@Mod` 或登记到 `META-INF/services/*`。
+- 原版 `Bootstrap` 分级红线：优先零 `Bootstrap`（L1a 纯 `:core` 或 L1b 薄 Seam + 轻量内存 Fake）；确需原版静态对象（`Items.*`/`Blocks.*`/`Fluids.*`/`ItemStack`/`CompoundTag`/`RegistryAccess.EMPTY`）时，仅允许通过唯一收口的 `gregtech.testjunit.VanillaTestBootstrap.ensureBootstrapped()` 触发原版 `Bootstrap.bootStrap()`（L1c），严禁复制引导代码、反射改写 `Bootstrap` 标志、解冻/修改全局注册表或同名遮蔽 `net.minecraft.*`；凡依赖 GT6CE 模组注册项（`GTBlocks`/`GTItems`/`GTBlockEntities`）、已绑定 `TagKey`、真实 `RecipeManager` 或 1.21.1 `HolderLookup.Provider` 的场景一律上移 [gametest](gametest.md)。
+- 薄 Seam 与内存 Fake 优先于 Mockito：严禁连环 Mock `Level -> Chunk -> BlockState -> BlockEntity`，原则禁止新增 `mockStatic`、`CALLS_REAL_METHODS` 半 Mock、`verifyNoMoreInteractions` 与 `inOrder` 调用序锁；局部需要材料桩时优先直接构造最小 `GTMaterial`，不在 `:minecraft` 单测中触发全局材料或流体目录初始化。
+- 严守 `Prohibited` 红线：禁止墓碑断言、静态表/文案复读、可变集合精确 `size()` 硬编码与公式复刻，豁免边界见[测试分级与准入指南](../testing-tiers.md)。
+- 需要真实 Minecraft 服务器、世界、能力或注册表的运行时行为仍归 [gametest](gametest.md)（`*Tests.java`，通过 `runGameTestServer` 运行），且 GameTest 类、`gregtech.testcompat` 共享桥与测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`。
 - core JUnit 随 `:core:check` 执行。从 IDE 直接运行 `MaterialCatalogIntegrityTest` 时，将[生成清单](../../../architecture/resources.md#内置材料维护)所在的资源根加入类路径，工作目录设为 `core/` 或用 `gt6ce.materialRoot` 指定材料源码目录。
 - 配方根目录由 `core/build.gradle` 的 `gt6ce.recipeRoot` 系统属性提供；从 IDE 直接运行时回退到 `core/src/main/resources/data/gt6ce/recipes`。
 - 材料、机器、虚拟资源目录与动态贴图资源完整性测试（`MaterialIconIntegrityTest`、`MachineModelIntegrityTest`、`VirtualResourcesIntegrityTest`、`TexturePaletteAndBucketVisualTest`）由 `core/build.gradle` 的 `gt6ce.coreAssets`、`gt6ce.minecraftAssets`、`gt6ce.forgeAssets`、`gt6ce.neoforgeAssets` 系统属性提供各模块资产目录。

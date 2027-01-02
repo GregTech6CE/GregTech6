@@ -8,6 +8,7 @@
 - **先查后改**：修改前先检索同类实现、调用方、注册入口与跨版本差异，基于代码事实做局部改动。
 - **遵循风格与真实输入**：沿用所在文件的缩进、命名与组织方式；直接修改源码、配置与资源等真实输入，绕开构建生成副本。面对带有生成声明的已提交源码时，先核实生成工具与原始输入是否存在。
 - **保持兼容与边界**：修改公开契约、注册标识、持久化格式、网络协议或加载器依赖前，先按[版本与存档兼容](docs/compatibility/README.md)确认边界；是否需要新增旧版向后兼容由提案者与作者按影响面自行权衡，但凡新增向后兼容垫片均须同步留档至垫片台账并标明最多兼容至哪个版本（例如 `v1.1`，超过版本时直接移除），且不为未发布中间格式、重置前存档、跨 MC 版本存档升级或低于下界的加载器编写兼容分支；保持服务端权威、前后端隔离以及可选依赖的加载隔离。
+- **按分级编写与维护测试**：新增或调整测试前先查阅[测试分级与准入指南](docs/development/validation/testing-tiers.md)与[测试编写与评审方法论](docs/development/validation/testing-methodology.md)，剔除 `Prohibited` 类噪音测试；优先将纯规则下沉 `:core`/纯 JVM 单测（L1a）或 `:minecraft` 薄 Seam 单元测试（L1b/L1c），仅在命中五类运行时白名单时编写最小化 GameTest（L2），并遵守零 `/reload`、超平坦世界、禁百 tick 空等与禁万行穷举红线。
 - **同步文档与诚实交付**：仅在用户明确要求时执行提交、推送或外部发布操作；本地构建与验证命令可直接执行。改动涉及规范、命令、包职责或行为变更时同步更新对应文档，并在结束时按“执行且通过”“执行但失败或阻塞”“尚未执行”三类如实汇报实际验证范围。
 
 ## 必读领域文档
@@ -16,7 +17,7 @@
 - [开发上手](docs/development/getting-started.md)：环境工具链、Gradle 构建入口与排错顺序。
 - [文件与产物归属](docs/development/repository-layout.md)：源码、测试、工具、文档与临时产物的存放位置。
 - [架构总览](docs/architecture/README.md)：源码分层、依赖方向与模块职责。
-- [验证与验收](docs/development/validation/README.md)：按改动路径计算检查项、验收要求与交付标准。
+- [验证与验收](docs/development/validation/README.md) · [测试分级与准入指南](docs/development/validation/testing-tiers.md) · [测试编写与评审方法论](docs/development/validation/testing-methodology.md)：按改动路径计算检查项、测试分层准入、编写方法论与交付标准。
 
 ## 可选领域文档
 

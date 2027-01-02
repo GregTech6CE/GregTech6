@@ -30,7 +30,7 @@ routes:
     checks: [junit, assemble, format]
 
   # 文档及路由表使用验证与验收说明中的文档校验流程
-  - paths: ["docs/**/*.md", "docs/development/validation/routes.yaml", "tools/validation/**"]
+  - paths: ["AGENTS.md", "docs/**/*.md", "docs/development/validation/routes.yaml", "tools/validation/**"]
 
   # core：内容、执行与启动
   - paths:
@@ -108,12 +108,36 @@ routes:
   - paths: ["minecraft/src/main/resources/**"]
     packages: [content]
     checks: [assemble, format]
-  - paths: ["minecraft/src/test/**"]
+  # minecraft 共享测试：JUnit 单元测试与纯 JUnit 辅助（不触发 GameTest）
+  - paths:
+      - "minecraft/src/test/java/**/*Test.java"
+      - "minecraft/src/test/java/gregtech/testjunit/**"
+      - "minecraft/src/test/java/gregtech/engine/machine/runtime/RecordingRuntime.java"
+    packages: [content, engine]
+    checks: [junit, format]
+
+  # minecraft 共享测试桥与双层共用夹具（同时被 JUnit 与 GameTest 引用）
+  - paths:
+      - "minecraft/src/test/java/gregtech/testcompat/**"
+      - "minecraft/src/test/java/gregtech/content/blockentity/inventory/IsolatedGarbageDump.java"
     packages: [content, engine]
     checks: [junit, gametest, format]
+
+  # minecraft 共享 GameTest 及专用夹具、案例表、SPI 与空结构模板
+  - paths:
+      - "minecraft/src/test/java/**/*Tests.java"
+      - "minecraft/src/test/java/gregtech/gametest/**"
+      - "minecraft/src/test/java/gregtech/compat/common/MaterialAtlasTestFixtures.java"
+      - "minecraft/src/test/java/gregtech/content/blockentity/machine/TankTestAccess.java"
+      - "minecraft/src/test/resources/**"
+      - "minecraft/src/test/templates/**"
+    packages: [content, engine]
+    checks: [gametest, format]
+
+  # 版本节点专属测试（当前全部为 GameTest 与测试数据包）
   - paths: ["minecraft/versions/*/src/test/**"]
     packages: [content, engine]
-    checks: [junit, gametest, format]
+    checks: [gametest, format]
 
   # 版本节点：基础编译、组装与格式检查
   - paths: ["minecraft/versions/*/src/main/**"]
