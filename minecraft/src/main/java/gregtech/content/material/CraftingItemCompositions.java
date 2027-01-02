@@ -30,9 +30,10 @@ import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UnitConversion;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,7 @@ import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -76,6 +78,12 @@ public final class CraftingItemCompositions {
     private final Map<Item, List<Row>> rows = new HashMap<>();
     private final Map<Item, ItemComposition> resolved = new HashMap<>();
     private final Map<Item, Map<GTMaterial, Long>> resolvedAmounts = new HashMap<>();
+
+    // Ephemeral per-rebuild caches; discarded as soon as derive() returns.
+    private final Map<Item, Optional<ItemComposition>> baseCache = new IdentityHashMap<>();
+    private final Map<Item, Map<GTMaterial, Long>> baseAmountsCache = new IdentityHashMap<>();
+    private final Map<Ingredient, List<ItemStack>> ingredientChoicesCache = new IdentityHashMap<>();
+    private final Map<TagKey<Item>, List<ItemStack>> tagChoicesCache = new HashMap<>();
 
     private CraftingItemCompositions(Function<Item, Optional<ItemComposition>> baseCompositions) {
         this.baseCompositions = baseCompositions;
@@ -184,7 +192,7 @@ public final class CraftingItemCompositions {
         }
         for (var routes : rows.values()) routes.sort(Comparator.comparing(Row::id));
         for (var item : tracked) {
-            if (baseCompositions.apply(item).isPresent()) continue;
+            if (baseComposition(item).isPresent()) continue;
             if (rows.containsKey(item)
                     || aliases.containsKey(item)
                     || !RecipeCompositionItems.originalInputs(item).isEmpty()) {
@@ -193,11 +201,26 @@ public final class CraftingItemCompositions {
         }
         // Greatest fixed point over cyclic tags (e.g. reinforced chests in #forge:chests/wooden,
         // processor units in #gt6ce:circuits_tier_6_plus): unreached items start at TOP and tighten
-        // monotonically as finite derivations settle.
-        boolean changed = true;
-        for (int round = 0; round < MAX_FIXED_POINT_ROUNDS && changed; round++) {
+        // monotonically as finite derivations settle. Track reverse dependencies so each round
+        // re-evaluates only items whose upstream inputs actually changed while preserving exact
+        // Gauss-Seidel evaluation order.
+        var prodList = new ArrayList<>(hasProduction);
+        int prodCount = prodList.size();
+        var prodIndex = new IdentityHashMap<Item, Integer>(prodCount * 2);
+        for (int i = 0; i < prodCount; i++) prodIndex.put(prodList.get(i), i);
+        @SuppressWarnings("unchecked")
+        List<Integer>[] dependents = new List[prodCount];
+        buildDependencyGraph(prodList, prodIndex, dependents);
+
+        var curDirty = new BitSet(prodCount);
+        var nextDirty = new BitSet(prodCount);
+        curDirty.set(0, prodCount);
+        boolean changed = false;
+        for (int round = 0; round < MAX_FIXED_POINT_ROUNDS && !curDirty.isEmpty(); round++) {
+            nextDirty.clear();
             changed = false;
-            for (var item : hasProduction) {
+            for (int i = curDirty.nextSetBit(0); i >= 0; i = curDirty.nextSetBit(i + 1)) {
+                var item = prodList.get(i);
                 var next = evaluate(item);
                 if (next == null) continue;
                 var nextAmounts = amounts(next);
@@ -206,10 +229,21 @@ public final class CraftingItemCompositions {
                     resolved.put(item, next);
                     resolvedAmounts.put(item, nextAmounts);
                     changed = true;
+                    var deps = dependents[i];
+                    if (deps != null) {
+                        for (int k = 0; k < deps.size(); k++) {
+                            int depIdx = deps.get(k);
+                            if (depIdx > i) curDirty.set(depIdx);
+                            else nextDirty.set(depIdx);
+                        }
+                    }
                 }
             }
+            var tmp = curDirty;
+            curDirty = nextDirty;
+            nextDirty = tmp;
         }
-        if (changed) {
+        if (changed && !curDirty.isEmpty()) {
             for (var item : hasProduction) {
                 var next = evaluate(item);
                 if (next == null) continue;
@@ -228,11 +262,73 @@ public final class CraftingItemCompositions {
         return candidates;
     }
 
-    private static List<ItemStack> choices(Ingredient ingredient) {
-        return Arrays.stream(ingredient.getItems())
-                .filter(stack -> !stack.isEmpty() && (!stack.is(Items.BARRIER) || ingredient.test(stack)))
-                .map(stack -> stack.getCount() == 1 ? stack : stack.copyWithCount(1))
-                .toList();
+    private void buildDependencyGraph(List<Item> prodList, Map<Item, Integer> prodIndex, List<Integer>[] dependents) {
+        for (int i = 0; i < prodList.size(); i++) {
+            var item = prodList.get(i);
+            var alias = aliases.get(item);
+            if (alias != null) {
+                addDependent(prodIndex, dependents, alias, i);
+                continue;
+            }
+            var routes = rows.get(item);
+            if (routes != null) {
+                for (var row : routes) {
+                    if (row.inputs() == null) continue;
+                    for (var choices : row.inputs()) {
+                        for (var stack : choices) {
+                            addDependent(prodIndex, dependents, stack.getItem(), i);
+                        }
+                    }
+                }
+            } else {
+                for (var stack : RecipeCompositionItems.originalInputs(item)) {
+                    addDependent(prodIndex, dependents, stack.getItem(), i);
+                }
+            }
+        }
+    }
+
+    private static void addDependent(
+            Map<Item, Integer> prodIndex, List<Integer>[] dependents, Item upstream, int downstreamIdx) {
+        Integer upstreamIdx = prodIndex.get(upstream);
+        if (upstreamIdx == null) return;
+        int idx = upstreamIdx;
+        var list = dependents[idx];
+        if (list == null) {
+            list = new ArrayList<>(4);
+            dependents[idx] = list;
+        } else if (list.get(list.size() - 1) == downstreamIdx) {
+            return;
+        }
+        list.add(downstreamIdx);
+    }
+
+    private List<ItemStack> choices(Ingredient ingredient) {
+        var cached = ingredientChoicesCache.get(ingredient);
+        if (cached != null) return cached;
+        var result = computeChoices(ingredient);
+        ingredientChoicesCache.put(ingredient, result);
+        return result;
+    }
+
+    private static List<ItemStack> computeChoices(Ingredient ingredient) {
+        var items = ingredient.getItems();
+        if (items.length == 0) return List.of();
+        if (items.length == 1) {
+            var stack = items[0];
+            if (stack.isEmpty() || (stack.is(Items.BARRIER) && !ingredient.test(stack))) return List.of();
+            return List.of(stack.getCount() == 1 ? stack : stack.copyWithCount(1));
+        }
+        var list = new ArrayList<ItemStack>(items.length);
+        for (var stack : items) {
+            if (stack.isEmpty() || (stack.is(Items.BARRIER) && !ingredient.test(stack))) continue;
+            list.add(stack.getCount() == 1 ? stack : stack.copyWithCount(1));
+        }
+        return list.isEmpty() ? List.of() : List.copyOf(list);
+    }
+
+    private List<ItemStack> tagChoices(TagKey<Item> tag) {
+        return tagChoicesCache.computeIfAbsent(tag, key -> computeChoices(Ingredient.of(key)));
     }
 
     public static List<RecipeMap> machineMaps() {
@@ -277,17 +373,17 @@ public final class CraftingItemCompositions {
         }
     }
 
-    private static List<ItemStack> originalHandChoices(OriginalHandCraftingRules.SlotMatcher slot) {
+    private List<ItemStack> originalHandChoices(OriginalHandCraftingRules.SlotMatcher slot) {
         if (slot instanceof OriginalHandCraftingRules.SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? List.of() : List.of(new ItemStack(exact.item()));
         }
         if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Tag tag) {
-            return choices(Ingredient.of(tag.tag()));
+            return tagChoices(tag.tag());
         }
         if (slot instanceof OriginalHandCraftingRules.SlotMatcher.TagWithExtras tagWithExtras) {
             var seen = new LinkedHashSet<Item>();
             var list = new ArrayList<ItemStack>();
-            for (var stack : choices(Ingredient.of(tagWithExtras.tag()))) {
+            for (var stack : tagChoices(tagWithExtras.tag())) {
                 if (seen.add(stack.getItem())) list.add(stack);
             }
             for (var extra : tagWithExtras.extraItems()) {
@@ -369,7 +465,9 @@ public final class CraftingItemCompositions {
             sources.add(row.id());
         }
         if (alternatives.isEmpty()) return null;
-        var source = String.join(", ", sources.stream().distinct().toList());
+        var source = sources.size() == 1
+                ? sources.get(0)
+                : String.join(", ", sources.stream().distinct().toList());
         try {
             return ReversibleCraftingData.perItem(components(common(alternatives)), 1, source);
         } catch (ArithmeticException overflow) {
@@ -383,15 +481,23 @@ public final class CraftingItemCompositions {
         var inputs = new ArrayList<>(row.incorporated());
         try {
             for (var choices : row.inputs()) {
-                if (row.craftingTools() && choices.stream().anyMatch(CraftingItemCompositions::craftingTool)) continue;
-                var alternatives = new ArrayList<Map<GTMaterial, Long>>();
+                if (row.craftingTools() && hasCraftingTool(choices)) continue;
+                var alternatives = new ArrayList<Map<GTMaterial, Long>>(choices.size());
+                boolean emptyAlternative = false;
                 for (var stack : choices) {
                     var amount = inputAmounts(stack);
                     if (amount == null) continue;
+                    if (amount.isEmpty()) {
+                        // Any empty alternative forces the slot's common intersection to empty.
+                        emptyAlternative = true;
+                        break;
+                    }
                     alternatives.add(amount);
                 }
+                if (emptyAlternative) continue;
                 if (alternatives.isEmpty()) return null;
                 var shared = common(alternatives);
+                if (shared.isEmpty()) continue;
                 if (row.firesClay()) {
                     for (var entry : shared.entrySet()) {
                         var material = entry.getKey();
@@ -412,6 +518,13 @@ public final class CraftingItemCompositions {
         }
     }
 
+    private static boolean hasCraftingTool(List<ItemStack> choices) {
+        for (var stack : choices) {
+            if (craftingTool(stack)) return true;
+        }
+        return false;
+    }
+
     private static boolean fixedKubeRecipe(CraftingRecipe recipe) {
         var serializer = BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer());
         return serializer != null
@@ -423,27 +536,67 @@ public final class CraftingItemCompositions {
         return stack.getItem() instanceof ElectricToolItem || GTToolHelper.craftDamage(stack) > 0;
     }
 
+    /** Read-only view of a stack's per-stack material amounts; callers must never mutate the returned map. */
     private Map<GTMaterial, Long> inputAmounts(ItemStack stack) {
         if (stack.isEmpty() || stack.hasCraftingRemainingItem() || ItemMaterialRegistry.hasStoredContents(stack))
             return Map.of();
         var item = stack.getItem();
         if (!stack.isDamageableItem() && ItemMaterialRuntimeFacts.compositionDurability(stack) != null) return Map.of();
-        var data = baseOrResolved(item);
-        if (data == null) return null;
-        if (data.components().isEmpty()) return Map.of();
+        var baseOrRes = baseOrResolvedAmounts(item);
+        if (baseOrRes == null) return null;
+        if (baseOrRes.isEmpty()) return Map.of();
         // A recipe can accept worn armor. Its last usable point is the guaranteed contribution.
-        var composition = stack.isDamageableItem() ? ItemCompositionScaling.scale(data, 1, stack.getMaxDamage()) : data;
-        var amount = amounts(composition);
-        try {
-            amount.replaceAll((material, value) -> Math.multiplyExact(value, stack.getCount()));
+        if (stack.isDamageableItem()) {
+            var data = baseOrResolved(item);
+            var composition = ItemCompositionScaling.scale(data, 1, stack.getMaxDamage());
+            var amount = amounts(composition);
+            if (stack.getCount() != 1) {
+                try {
+                    int count = stack.getCount();
+                    amount.replaceAll((material, value) -> Math.multiplyExact(value, count));
+                } catch (ArithmeticException overflow) {
+                    return Map.of();
+                }
+            }
             return amount;
+        }
+        int count = stack.getCount();
+        if (count == 1) return baseOrRes;
+        var scaled = new HashMap<GTMaterial, Long>(baseOrRes.size() * 2);
+        try {
+            for (var entry : baseOrRes.entrySet()) {
+                scaled.put(entry.getKey(), Math.multiplyExact(entry.getValue(), count));
+            }
+            return scaled;
         } catch (ArithmeticException overflow) {
             return Map.of();
         }
     }
 
+    private Optional<ItemComposition> baseComposition(Item item) {
+        var cached = baseCache.get(item);
+        if (cached != null) return cached;
+        var loaded = baseCompositions.apply(item);
+        baseCache.put(item, loaded);
+        return loaded;
+    }
+
+    /** Read-only cached amounts for base or currently resolved items; callers must never mutate it. */
+    private Map<GTMaterial, Long> baseOrResolvedAmounts(Item item) {
+        var base = baseComposition(item);
+        if (base.isPresent()) {
+            var cached = baseAmountsCache.get(item);
+            if (cached != null) return cached;
+            var map = amounts(base.get());
+            baseAmountsCache.put(item, map);
+            return map;
+        }
+        if (!hasProduction.contains(item)) return Map.of();
+        return resolvedAmounts.get(item);
+    }
+
     private ItemComposition baseOrResolved(Item item) {
-        var base = baseCompositions.apply(item);
+        var base = baseComposition(item);
         if (base.isPresent()) return base.get();
         if (!hasProduction.contains(item)) return EMPTY_COMPOSITION;
         return resolved.get(item);
@@ -471,7 +624,7 @@ public final class CraftingItemCompositions {
         if (unit.alternatives().isEmpty()) return null;
         GTMaterial target = null;
         for (var stack : unit.alternatives()) {
-            var data = baseCompositions.apply(stack.getItem()).orElse(null);
+            var data = baseComposition(stack.getItem()).orElse(null);
             if (data == null || data.components().size() != 1) return null;
             var material = data.components().get(0).material().resolve();
             if (target == null) target = material;
@@ -480,18 +633,25 @@ public final class CraftingItemCompositions {
         return target;
     }
 
+    /** Read-only shared minimum across alternatives; callers must never mutate the returned map. */
     private Map<GTMaterial, Long> common(List<Map<GTMaterial, Long>> alternatives) {
+        if (alternatives.isEmpty()) return Map.of();
+        if (alternatives.size() == 1) return alternatives.get(0);
         Map<GTMaterial, Long> exact = null;
-        for (var option : alternatives) exact = minimum(exact, option);
+        for (var option : alternatives) {
+            if (option.isEmpty()) return Map.of();
+            exact = minimum(exact, option);
+        }
         if (exact == null) return Map.of();
-        if (alternatives.size() == 1 || alternatives.stream().anyMatch(Map::isEmpty)) return exact;
         var remainders = new ArrayList<Map<GTMaterial, Long>>(alternatives.size());
         for (var option : alternatives) {
+            if (option.size() == exact.size() && option.equals(exact)) return exact;
             var remainder = new HashMap<GTMaterial, Long>();
             for (var entry : option.entrySet()) {
                 long amount = entry.getValue() - exact.getOrDefault(entry.getKey(), 0L);
                 if (amount > 0) remainder.put(entry.getKey(), amount);
             }
+            if (remainder.isEmpty()) return exact;
             remainders.add(remainder);
         }
         mergeGrouped(exact, remainders, specificCommonMaterials);

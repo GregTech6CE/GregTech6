@@ -375,6 +375,100 @@ class CraftingItemCompositionsRebuildTest {
         assertEquals(expectedTotalUnits, recoveredUnits, "total recovered material units");
     }
 
+    @Test
+    void reverseOrderedChainAndAliasConvergeIdenticallyToForwardOrder() {
+        var iron = Materials.Iron.resolve();
+        var base = Map.of(Items.IRON_INGOT, new ItemComposition(iron, GTValues.U));
+        var working = CraftingRecipeCompat.newScratchRecipeManager(RegistryAccess.EMPTY);
+        var batch = RecipeLookupCompat.MutableBatch.empty();
+        // Chain: iron -> blankMold -> shapedMold -> controlItem, plus alias aliasedMold -> controlItem.
+        batch.add(BLANK_RECIPE_ID, shapeless(BLANK_RECIPE_ID, new ItemStack(blankMold, 1), Items.IRON_INGOT));
+        batch.add(SHAPED_RECIPE_ID, shapeless(SHAPED_RECIPE_ID, new ItemStack(shapedMold, 1), blankMold, blankMold));
+        batch.add(CONTROL_RECIPE_ID, shapeless(CONTROL_RECIPE_ID, new ItemStack(controlItem, 1), shapedMold));
+        batch.replaceUnique(working);
+
+        var aliases = Map.of(aliasedMold, controlItem);
+        var forward = CraftingItemCompositionsTestAccess.derive(
+                working,
+                RegistryAccess.EMPTY,
+                new java.util.LinkedHashSet<>(List.of(blankMold, shapedMold, controlItem, aliasedMold)),
+                aliases,
+                item -> Optional.ofNullable(base.get(item)));
+        var reverse = CraftingItemCompositionsTestAccess.derive(
+                working,
+                RegistryAccess.EMPTY,
+                new java.util.LinkedHashSet<>(List.of(aliasedMold, controlItem, shapedMold, blankMold)),
+                aliases,
+                item -> Optional.ofNullable(base.get(item)));
+
+        for (var result : List.of(forward, reverse)) {
+            assertComposition(result, blankMold, iron, GTValues.U);
+            assertComposition(result, shapedMold, iron, 2 * GTValues.U);
+            assertComposition(result, controlItem, iron, 2 * GTValues.U);
+            assertComposition(result, aliasedMold, iron, 2 * GTValues.U);
+        }
+    }
+
+    @Test
+    void selfLoopingCycleConvergesToGreatestFixedPoint() {
+        var iron = Materials.Iron.resolve();
+        var base = Map.of(Items.IRON_INGOT, new ItemComposition(iron, GTValues.U));
+        var working = CraftingRecipeCompat.newScratchRecipeManager(RegistryAccess.EMPTY);
+        var batch = RecipeLookupCompat.MutableBatch.empty();
+        // blankMold has a finite 1U iron route plus a cyclic route using [iron, blankMold] + iron (2U).
+        // Greatest fixed point must settle at the minimum 1U iron without oscillating.
+        batch.add(BLANK_RECIPE_ID, shapeless(BLANK_RECIPE_ID, new ItemStack(blankMold, 1), Items.IRON_INGOT));
+        var cyclicId = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/cyclic_mold");
+        var cyclicInputs = NonNullList.of(
+                Ingredient.EMPTY,
+                Ingredient.of(new ItemStack(Items.IRON_INGOT), new ItemStack(blankMold)),
+                Ingredient.of(Items.IRON_INGOT));
+        batch.add(
+                cyclicId,
+                RecipeLookupCompat.shapeless(
+                        cyclicId, "", CraftingBookCategory.MISC, new ItemStack(blankMold, 1), cyclicInputs));
+        batch.replaceUnique(working);
+
+        var derived = CraftingItemCompositionsTestAccess.derive(
+                working,
+                RegistryAccess.EMPTY,
+                Set.of(blankMold),
+                Map.of(),
+                item -> Optional.ofNullable(base.get(item)));
+        assertComposition(derived, blankMold, iron, GTValues.U);
+    }
+
+    @Test
+    void emptyAlternativeShortCircuitAndCountScalingPreserveCachedBaseAmounts() {
+        var iron = Materials.Iron.resolve();
+        var base = Map.of(Items.IRON_INGOT, new ItemComposition(iron, GTValues.U));
+        var working = CraftingRecipeCompat.newScratchRecipeManager(RegistryAccess.EMPTY);
+        var batch = RecipeLookupCompat.MutableBatch.empty();
+        // Slot 0 has an untracked empty-composition item (Items.STICK) alongside iron -> slot contributes 0,
+        // while slot 1 contributes 2U iron via count=2 stack.
+        var mixedInputs = NonNullList.of(
+                Ingredient.EMPTY,
+                Ingredient.of(new ItemStack(Items.STICK), new ItemStack(Items.IRON_INGOT)),
+                Ingredient.of(Items.IRON_INGOT),
+                Ingredient.of(Items.IRON_INGOT));
+        batch.add(
+                BLANK_RECIPE_ID,
+                RecipeLookupCompat.shapeless(
+                        BLANK_RECIPE_ID, "", CraftingBookCategory.MISC, new ItemStack(blankMold, 1), mixedInputs));
+        // Second item reuses the same cached base iron entry at count=1 to verify no in-place mutation.
+        batch.add(CONTROL_RECIPE_ID, shapeless(CONTROL_RECIPE_ID, new ItemStack(controlItem, 1), Items.IRON_INGOT));
+        batch.replaceUnique(working);
+
+        var derived = CraftingItemCompositionsTestAccess.derive(
+                working,
+                RegistryAccess.EMPTY,
+                Set.of(blankMold, controlItem),
+                Map.of(),
+                item -> Optional.ofNullable(base.get(item)));
+        assertComposition(derived, blankMold, iron, 2 * GTValues.U);
+        assertComposition(derived, controlItem, iron, GTValues.U);
+    }
+
     private static ItemComposition dustUnitValue(Item dustItem) {
         var iron = Materials.Iron.resolve();
         var gold = Materials.Gold.resolve();
