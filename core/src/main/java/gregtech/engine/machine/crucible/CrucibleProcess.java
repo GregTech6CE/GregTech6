@@ -88,6 +88,58 @@ public final class CrucibleProcess {
         return new PhaseResult(fizzCount, vapors, false, 0);
     }
 
+    /**
+     * Whether a queued solid item must unpack into {@code content} at {@code temperature}
+     * because a component reached its melting point or triggered a phase/hazard threshold.
+     */
+    public static boolean shouldUnpackDirectly(List<CrucibleMaterialStack> parts, long temperature, boolean acidProof) {
+        for (CrucibleMaterialStack part : parts) {
+            if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) continue;
+            GTMaterial material = part.material.resolve();
+            if (temperature >= material.getMeltingPoint()) return true;
+            if (material.getDensity() <= 0.0012F) return true;
+            if (temperature >= material.getBoilingPoint()) return true;
+            if (temperature > GregTechConstants.C + 40
+                    && material.has(MaterialProperty.FLAMMABLE)
+                    && !material.hasAny(MaterialProperty.UNBURNABLE, MaterialProperty.MELTING)) return true;
+            if (!acidProof && material.has(MaterialProperty.ACID)) return true;
+        }
+        return false;
+    }
+
+    /** Whether any component of a queued solid item has reached its melting point at {@code temperature}. */
+    public static boolean hasMeltedComponent(List<CrucibleMaterialStack> parts, long temperature) {
+        for (CrucibleMaterialStack part : parts) {
+            if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) continue;
+            if (temperature >= part.material.resolve().getMeltingPoint()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Unpacks an already-in-crucible solid into {@code content} at the crucible's current temperature
+     * without remixing temperature. Settles existing content before syncing {@code previousTemperatureK}
+     * so self-target smelting yields apply once.
+     */
+    public static ThermalState unpackSolid(
+            List<CrucibleMaterialStack> content, List<CrucibleMaterialStack> parts, ThermalState thermal) {
+        long temperature = thermal.temperatureK();
+        List<CrucibleMaterialStack> merged = new ArrayList<>();
+        for (CrucibleMaterialStack stack : content) {
+            if (stack == null || stack.amount <= 0) continue;
+            var converted = selfMelt(stack, thermal, temperature);
+            (converted == null ? stack : converted).addToList(merged);
+        }
+        for (CrucibleMaterialStack part : parts) {
+            if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) continue;
+            var converted = temperature >= part.material.resolve().getMeltingPoint() ? phaseTarget(part, true) : null;
+            (converted == null ? part : converted).addToList(merged);
+        }
+        content.clear();
+        content.addAll(merged);
+        return new ThermalState(temperature, temperature, thermal.energyHU(), thermal.cooldownTicks());
+    }
+
     /** Make the yield visible to molds and pipes as soon as the charge reaches its melting point. */
     public static ThermalState settleHeating(List<CrucibleMaterialStack> content, ThermalState thermal) {
         if (thermal.temperatureK() <= thermal.previousTemperatureK()) return thermal;

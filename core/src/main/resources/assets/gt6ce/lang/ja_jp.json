@@ -10307,7 +10307,7 @@
   "jade.gt6ce.crucible.cache": "キャッシュ枠：%1$s x%2$s",
   "jade.gt6ce.crucible.content": "内容物：%1$s",
   "jade.gt6ce.crucible.display": "表示：%1$s (%2$s)",
-  "jade.gt6ce.crucible.fill": "充填量：%1$s%%",
+  "jade.gt6ce.crucible.fill": "充填量：%1$s / %2$s",
   "jade.gt6ce.crucible.melt_limit": "メルトダウン温度：%1$s K",
   "jade.gt6ce.crucible.state.molten": "溶融",
   "jade.gt6ce.crucible.state.solid": "固体",

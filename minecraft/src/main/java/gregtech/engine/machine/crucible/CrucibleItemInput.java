@@ -19,18 +19,6 @@ import net.minecraft.world.item.ItemStack;
 public final class CrucibleItemInput {
     private CrucibleItemInput() {}
 
-    /** Loose feed can react while solid. Other items stay intact until one component reaches its melting point. */
-    public static List<CrucibleMaterialStack> parseReady(ItemStack stack, long temperatureK) {
-        var parts = parse(stack);
-        if (parts.isEmpty()) return parts;
-        for (var part : parts) {
-            if (temperatureK >= part.material.getMeltingPoint()) return parts;
-        }
-        var form = MaterialEquivalence.processingForm(stack);
-        if (form != null && form.prefix() == MaterialPrefix.scrapGt) return parts;
-        return isDust(stack, form) ? parts : List.of();
-    }
-
     public static boolean isDust(ItemStack stack) {
         return isDust(stack, MaterialEquivalence.processingForm(stack));
     }

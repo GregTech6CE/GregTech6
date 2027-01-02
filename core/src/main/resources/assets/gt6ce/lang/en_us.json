@@ -10334,7 +10334,7 @@
   "jade.gt6ce.crucible.cache": "Cache slot: %1$s x%2$s",
   "jade.gt6ce.crucible.content": "Contents: %1$s",
   "jade.gt6ce.crucible.display": "Render: %1$s (%2$s)",
-  "jade.gt6ce.crucible.fill": "Fill level: %1$s%%",
+  "jade.gt6ce.crucible.fill": "Fill level: %1$s / %2$s",
   "jade.gt6ce.crucible.melt_limit": "Meltdown at: %1$s K",
   "jade.gt6ce.crucible.state.molten": "molten",
   "jade.gt6ce.crucible.state.solid": "solid",

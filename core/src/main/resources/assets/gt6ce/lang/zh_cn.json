@@ -10334,7 +10334,7 @@
   "jade.gt6ce.crucible.cache": "缓存槽：%1$s ×%2$s",
   "jade.gt6ce.crucible.content": "内容物：%1$s",
   "jade.gt6ce.crucible.display": "显示：%1$s（%2$s）",
-  "jade.gt6ce.crucible.fill": "填充量：%1$s%%",
+  "jade.gt6ce.crucible.fill": "填充量：%1$s / %2$s",
   "jade.gt6ce.crucible.melt_limit": "熔毁点：%1$s K",
   "jade.gt6ce.crucible.state.molten": "熔融",
   "jade.gt6ce.crucible.state.solid": "固态",

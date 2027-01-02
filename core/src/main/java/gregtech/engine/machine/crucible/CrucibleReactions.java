@@ -294,30 +294,61 @@ public final class CrucibleReactions {
         names.sort(String::compareTo);
         return removal.output().getName() + " from " + String.join(", ", names);
     }
-    /** One winning reaction per tick, with at most one solid ingredient, as in GT6. */
-    public static boolean react(List<CrucibleMaterialStack> content, long temperature) {
-        if (content.isEmpty()) return false;
-        Reaction best = null;
-        long bestCount = 0, bestOutput = 0;
+
+    private record BestReaction(Reaction reaction, long count, long output) {}
+
+    private static BestReaction findBest(List<CrucibleMaterialStack> pool, long temperature) {
+        if (pool.isEmpty()) return null;
+        BestReaction best = null;
         for (Reaction r : allRecipes()) {
             if (temperature < r.requiredTemperature()) continue;
             long count = Long.MAX_VALUE;
             for (Part p : r.parts()) {
                 long available = 0;
-                for (var stack : content) if (stack.material == p.material().resolve()) available += stack.amount;
+                for (var stack : pool)
+                    if (stack != null
+                            && stack.material.resolve() == p.material().resolve()) available += stack.amount;
                 count = Math.min(count, available / p.ratio());
             }
             if (count <= 0 || count == Long.MAX_VALUE) continue;
             long output = Math.multiplyExact(count, r.yield());
-            if (output > bestOutput) {
-                best = r;
-                bestCount = count;
-                bestOutput = output;
+            if (best == null || output > best.output()) {
+                best = new BestReaction(r, count, output);
             }
         }
+        return best;
+    }
+
+    /**
+     * Returns per-material deficits that must be unpacked from {@code queued} solids into
+     * {@code content} for the winning reaction on {@code content + queued} at {@code temperature}.
+     */
+    public static Map<GTMaterial, Long> winningReactionDeficit(
+            List<CrucibleMaterialStack> content, List<CrucibleMaterialStack> queued, long temperature) {
+        if (queued.isEmpty()) return Map.of();
+        List<CrucibleMaterialStack> combined = new ArrayList<>();
+        for (var stack : content) if (stack != null && stack.amount > 0) stack.addToList(combined);
+        for (var stack : queued) if (stack != null && stack.amount > 0) stack.addToList(combined);
+        BestReaction best = findBest(combined, temperature);
+        if (best == null) return Map.of();
+        Map<GTMaterial, Long> deficit = new HashMap<>();
+        for (Part p : best.reaction().parts()) {
+            GTMaterial material = p.material().resolve();
+            long needed = Math.multiplyExact(p.ratio(), best.count());
+            long inContent = 0;
+            for (var stack : content)
+                if (stack != null && stack.material.resolve() == material) inContent += stack.amount;
+            if (needed > inContent) deficit.put(material, needed - inContent);
+        }
+        return deficit;
+    }
+
+    /** One winning reaction per tick, with at most one solid ingredient, as in GT6. */
+    public static boolean react(List<CrucibleMaterialStack> content, long temperature) {
+        BestReaction best = findBest(content, temperature);
         if (best == null) return false;
-        for (Part p : best.parts()) {
-            long remaining = p.ratio() * bestCount;
+        for (Part p : best.reaction().parts()) {
+            long remaining = Math.multiplyExact(p.ratio(), best.count());
             for (CrucibleMaterialStack s : content)
                 if (s.material == p.material().resolve()) {
                     long take = Math.min(s.amount, remaining);
@@ -326,7 +357,7 @@ public final class CrucibleReactions {
                 }
         }
         content.removeIf(s -> s.amount <= 0);
-        CrucibleMaterialStack.of(best.output(), bestOutput).addToList(content);
+        CrucibleMaterialStack.of(best.reaction().output(), best.output()).addToList(content);
         return true;
     }
 }

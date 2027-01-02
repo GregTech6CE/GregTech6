@@ -5,6 +5,8 @@ import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.bridge.stack.HandlerNbt;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
@@ -40,6 +42,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,13 +69,12 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     @Override
     public double weightKilograms(BlockFace side) {
-        return CrucibleMaterialStack.weight(content);
+        return totalContentMassKg();
     }
 
     @Override
     public long gibblValue(BlockFace side) {
-        return gregtech.engine.machine.crucible.CrucibleMath.units(
-                CrucibleMaterialStack.total(content), GTValues.U9, 1000, true);
+        return gregtech.engine.machine.crucible.CrucibleMath.units(getCrucibleContentAmount(), GTValues.U9, 1000, true);
     }
 
     @Override
@@ -80,7 +82,41 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         return gregtech.engine.machine.crucible.CrucibleMath.units(maxMaterialAmount(), GTValues.U9, 1000, true);
     }
 
+    /** Admitted in-crucible solid stack awaiting melting/hazard/reaction unpacking into {@code content}. */
+    private static final class QueuedSolid {
+        final ItemStack stack;
+        final List<CrucibleMaterialStack> perItemParts;
+        final long perItemUnits;
+        final double perItemMassKg;
+
+        QueuedSolid(
+                ItemStack stack, List<CrucibleMaterialStack> perItemParts, long perItemUnits, double perItemMassKg) {
+            this.stack = stack;
+            this.perItemParts = perItemParts;
+            this.perItemUnits = perItemUnits;
+            this.perItemMassKg = perItemMassKg;
+        }
+
+        long totalUnits() {
+            return Math.multiplyExact(perItemUnits, stack.getCount());
+        }
+
+        double totalMassKg() {
+            return perItemMassKg * stack.getCount();
+        }
+
+        List<CrucibleMaterialStack> scaledParts(int count) {
+            if (count == 1) return perItemParts;
+            List<CrucibleMaterialStack> scaled = new ArrayList<>(perItemParts.size());
+            for (CrucibleMaterialStack part : perItemParts) {
+                scaled.add(CrucibleMaterialStack.of(part.material, Math.multiplyExact(part.amount, count)));
+            }
+            return scaled;
+        }
+    }
+
     private final List<CrucibleMaterialStack> content = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<QueuedSolid> solidQueue = new java.util.concurrent.CopyOnWriteArrayList<>();
     private boolean pouring;
     /** Client-facing snapshot; renderers run on chunk-build threads and must not read {@code content}. */
     private byte displayedHeight;
@@ -182,6 +218,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
     /** GT6 {@code MultiTileEntitySmeltery.removedByPlayer}: a crucible at lava's melting point melts down. */
     public void meltDownOnBreak() {
         content.clear();
+        solidQueue.clear();
         updateDisplayState();
         playFizz();
         gregtech.content.blockentity.machine.SmelteryFireHelper.crucibleMeltdown(
@@ -271,7 +308,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         return displayedMolten;
     }
 
-    /** Recompute the render snapshot on the thread that owns {@code content}. */
+    /** Recompute the render snapshot on the thread that owns {@code content} and {@code solidQueue}. */
     private void updateDisplayState() {
         CrucibleMaterialStack lightest = null;
         CrucibleMaterialStack lightestSolid = null;
@@ -286,6 +323,20 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                     && (lightestSolid == null || stack.material.getDensity() < lightestSolid.material.getDensity()))
                 lightestSolid = stack;
             totalAmount += stack.amount;
+        }
+        for (QueuedSolid entry : solidQueue) {
+            int count = entry.stack.getCount();
+            if (count <= 0) continue;
+            for (CrucibleMaterialStack part : entry.perItemParts) {
+                if (part == null
+                        || part.material == Materials.Invalid
+                        || part.material == Materials.Air
+                        || part.amount <= 0) continue;
+                if (lightest == null || part.material.getDensity() < lightest.material.getDensity()) lightest = part;
+                if (lightestSolid == null || part.material.getDensity() < lightestSolid.material.getDensity())
+                    lightestSolid = part;
+                totalAmount += Math.multiplyExact(part.amount, count);
+            }
         }
         displayedHeight = (byte) CrucibleMath.scale(totalAmount, maxMaterialAmount(), 255, false);
         if (totalAmount <= 0) {
@@ -355,8 +406,9 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             boolean execute,
             gregtech.engine.fluid.MoltenMaterialUnits.Ratio ratio) {
         if (!canTransferMaterial(execute)) return 0;
+        long contentCapacity = Math.max(0L, maxMaterialAmount() - queuedSolidUnits());
         int accepted = gregtech.engine.fluid.MoltenFluidPlans.fillAmount(
-                content, maxMaterialAmount(), material, requested, incomingTemperature, ratio);
+                content, contentCapacity, material, requested, incomingTemperature, ratio);
         if (accepted <= 0) return 0;
         var destination = execute
                 ? content
@@ -366,8 +418,8 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                 destination,
                 List.of(CrucibleMaterialStack.of(
                         material, gregtech.engine.fluid.MoltenFluidPlans.toUnits(accepted, ratio))),
-                maxMaterialAmount(),
-                thermalMassKg(),
+                contentCapacity,
+                thermalMassKg() + queuedSolidMassKg(),
                 thermal,
                 incomingTemperature);
         if (mixed == null) return 0;
@@ -444,6 +496,46 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         return content.stream().map(CrucibleMaterialStack::copy).toList();
     }
 
+    public List<ItemStack> getSolidQueueView() {
+        return solidQueue.stream()
+                .filter(entry -> !entry.stack.isEmpty())
+                .map(entry -> entry.stack.copy())
+                .toList();
+    }
+
+    private long queuedSolidUnits() {
+        long total = 0;
+        for (QueuedSolid entry : solidQueue) {
+            if (!entry.stack.isEmpty()) total += entry.totalUnits();
+        }
+        return total;
+    }
+
+    private double queuedSolidMassKg() {
+        double total = 0;
+        for (QueuedSolid entry : solidQueue) {
+            if (!entry.stack.isEmpty()) total += entry.totalMassKg();
+        }
+        return total;
+    }
+
+    private double totalContentMassKg() {
+        return CrucibleMaterialStack.weight(content) + queuedSolidMassKg();
+    }
+
+    private double totalThermalMassKg() {
+        return thermalMassKg() + totalContentMassKg();
+    }
+
+    private int solidQueueSignature() {
+        int hash = solidQueue.size();
+        for (QueuedSolid entry : solidQueue) {
+            hash = 31 * hash + Item.getId(entry.stack.getItem());
+            hash = 31 * hash + entry.stack.getCount();
+        }
+        return hash;
+    }
+
     public int getDisplayFillPercent() {
         return (getDisplayedHeight() & 255) * 100 / 255;
     }
@@ -477,17 +569,133 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     public boolean addMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature) {
         if (pouring) return false;
+        long contentCapacity = Math.max(0L, maxMaterialAmount() - queuedSolidUnits());
         ThermalState mixed = CrucibleProcess.admit(
-                content, incoming, maxMaterialAmount(), thermalMassKg(), thermal, incomingTemperature);
+                content,
+                incoming,
+                contentCapacity,
+                thermalMassKg() + queuedSolidMassKg(),
+                thermal,
+                incomingTemperature);
         if (mixed == null) return false;
         thermal = mixed;
         setChanged();
         return true;
     }
 
+    private boolean admitFromCache(ItemStack stack, long incomingTemperature) {
+        if (pouring || stack.isEmpty()) return false;
+        ItemStack single = stack.copyWithCount(1);
+        List<CrucibleMaterialStack> parts = CrucibleItemInput.parse(single);
+        if (parts.isEmpty()) return false;
+        long itemUnits = 0;
+        try {
+            for (CrucibleMaterialStack part : parts) {
+                if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) return false;
+                itemUnits = Math.addExact(itemUnits, part.amount);
+            }
+            if (Math.addExact(getCrucibleContentAmount(), itemUnits) > maxMaterialAmount()) return false;
+            double incomingMass = CrucibleMaterialStack.weight(parts);
+            long mixed = ThermalStep.mixTemperature(
+                    thermal.temperatureK(), incomingTemperature, totalThermalMassKg(), incomingMass);
+            if (!content.isEmpty() && thermal.temperatureK() > thermal.previousTemperatureK()) {
+                thermal = CrucibleProcess.settleHeating(content, thermal);
+            }
+            thermal = new ThermalState(mixed, mixed, thermal.energyHU(), thermal.cooldownTicks());
+            enqueueSolid(single, parts, itemUnits, incomingMass);
+            setChanged();
+            return true;
+        } catch (IllegalArgumentException | ArithmeticException invalidInput) {
+            return false;
+        }
+    }
+
+    private void enqueueSolid(
+            ItemStack single, List<CrucibleMaterialStack> parts, long perItemUnits, double perItemMassKg) {
+        if (!solidQueue.isEmpty()) {
+            QueuedSolid tail = solidQueue.get(solidQueue.size() - 1);
+            if (!tail.stack.isEmpty()
+                    && StackCompat.sameItem(tail.stack, single)
+                    && tail.stack.getCount() < tail.stack.getMaxStackSize()) {
+                tail.stack.grow(1);
+                return;
+            }
+        }
+        List<CrucibleMaterialStack> frozen =
+                parts.stream().map(CrucibleMaterialStack::copy).toList();
+        solidQueue.add(new QueuedSolid(single, frozen, perItemUnits, perItemMassKg));
+    }
+
+    private void unpackDirectSolids(boolean meltingOnly) {
+        for (int i = 0; i < solidQueue.size(); ) {
+            QueuedSolid entry = solidQueue.get(i);
+            int count = entry.stack.getCount();
+            if (count <= 0) {
+                solidQueue.remove(i);
+                continue;
+            }
+            boolean ready = meltingOnly
+                    ? CrucibleProcess.hasMeltedComponent(entry.perItemParts, getTemperature())
+                    : CrucibleProcess.shouldUnpackDirectly(entry.perItemParts, getTemperature(), spec.acidProof());
+            if (ready) {
+                thermal = CrucibleProcess.unpackSolid(content, entry.scaledParts(count), thermal);
+                solidQueue.remove(i);
+                continue;
+            }
+            i++;
+        }
+    }
+
+    private void unpackForReaction() {
+        if (solidQueue.isEmpty()) return;
+        List<CrucibleMaterialStack> queuedTotals = new ArrayList<>();
+        for (QueuedSolid entry : solidQueue) {
+            int count = entry.stack.getCount();
+            if (count <= 0) continue;
+            for (CrucibleMaterialStack part : entry.perItemParts) {
+                CrucibleMaterialStack.of(part.material, Math.multiplyExact(part.amount, count))
+                        .addToList(queuedTotals);
+            }
+        }
+        var rawDeficit = CrucibleReactions.winningReactionDeficit(content, queuedTotals, getTemperature());
+        if (rawDeficit.isEmpty()) return;
+        var deficit = new java.util.HashMap<>(rawDeficit);
+        for (int i = 0; i < solidQueue.size() && !deficit.isEmpty(); ) {
+            QueuedSolid entry = solidQueue.get(i);
+            while (!entry.stack.isEmpty() && contributesToDeficit(entry, deficit)) {
+                thermal = CrucibleProcess.unpackSolid(content, entry.perItemParts, thermal);
+                entry.stack.shrink(1);
+                for (CrucibleMaterialStack part : entry.perItemParts) {
+                    var material = part.material.resolve();
+                    Long remaining = deficit.get(material);
+                    if (remaining == null) continue;
+                    long next = remaining - part.amount;
+                    if (next <= 0) deficit.remove(material);
+                    else deficit.put(material, next);
+                }
+            }
+            if (entry.stack.isEmpty()) solidQueue.remove(i);
+            else i++;
+        }
+    }
+
+    private static boolean contributesToDeficit(
+            QueuedSolid entry, java.util.Map<gregtech.api.material.GTMaterial, Long> deficit) {
+        for (CrucibleMaterialStack part : entry.perItemParts) {
+            if (deficit.getOrDefault(part.material.resolve(), 0L) > 0L) return true;
+        }
+        return false;
+    }
+
     @Override
     protected void tickServer(ServerLevel level) {
         int before = content.hashCode();
+        int beforeQueue = solidQueueSignature();
+        byte previousHeight = displayedHeight;
+        int previousMaterialId = displayedMaterialId;
+        boolean previousMolten = displayedMolten;
+        boolean previousWarning = isMeltDownWarning();
+        boolean cacheWasEmpty = getCacheStack().isEmpty();
         if (getBlockState().getBlock() instanceof gregtech.content.block.machine.SmeltingCrucibleBlock) {
             long rain = gregtech.content.blockentity.machine.SmallCrucibleRain.amount(level, worldPosition);
             if (rain > 0)
@@ -504,19 +712,19 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             }
         }
         ItemStack item = getCacheStack();
-        if (!item.isEmpty()) {
-            var incoming = CrucibleItemInput.parseReady(item, getTemperature());
-            if (!incoming.isEmpty() && addMaterialStacks(incoming, environmentTemperature())) {
-                item.shrink(1);
-                if (item.isEmpty()) cache.setStackInSlot(0, ItemStack.EMPTY);
-            }
+        if (!item.isEmpty() && admitFromCache(item, environmentTemperature())) {
+            item.shrink(1);
+            if (item.isEmpty()) cache.setStackInSlot(0, ItemStack.EMPTY);
         }
+        unpackDirectSolids(false);
+        unpackForReaction();
         var phase = CrucibleProcess.process(content, thermal, spec.acidProof());
         if (phase.fizzCount() > 0) playFizz();
         for (var vapor : phase.vapors())
             gregtech.content.blockentity.machine.SmelteryFireHelper.vaporize(
                     level, worldPosition, hazardProfile(), vapor);
         if (phase.explosiveAmount() > 0) {
+            solidQueue.clear();
             int strength = CrucibleHazards.explosionPower(hazardProfile(), phase.explosiveAmount());
             gregtech.content.cover.CoverDrops.withoutDrops(this, () -> level.removeBlock(worldPosition, false));
             level.explode(
@@ -529,20 +737,32 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             return;
         }
         if (phase.acidDestroyedHull()) {
+            solidQueue.clear();
             level.removeBlock(worldPosition, false);
             return;
         }
-        thermal = ThermalStep.advance(
-                thermal, environmentTemperature(), thermalMassKg() + CrucibleMaterialStack.weight(content));
+        thermal = ThermalStep.advance(thermal, environmentTemperature(), totalThermalMassKg());
+        boolean heated = thermal.temperatureK() > thermal.previousTemperatureK();
         thermal = CrucibleProcess.settleHeating(content, thermal);
+        if (heated && !solidQueue.isEmpty()) {
+            unpackDirectSolids(true);
+        }
         updateDisplayState();
         if (getTemperature() > getMeltDownLimitK()) {
             content.clear();
+            solidQueue.clear();
             updateDisplayState();
             meltdown();
             return;
         }
-        if (before != content.hashCode() || level.getGameTime() % 20 == 0) sync();
+        if (before != content.hashCode()
+                || beforeQueue != solidQueueSignature()
+                || displayedHeight != previousHeight
+                || displayedMaterialId != previousMaterialId
+                || displayedMolten != previousMolten
+                || isMeltDownWarning() != previousWarning
+                || cacheWasEmpty != getCacheStack().isEmpty()
+                || level.getGameTime() % 20 == 0) sync();
         setChanged();
     }
 
@@ -553,7 +773,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     @Override
     public long getCrucibleContentAmount() {
-        return CrucibleMaterialStack.total(content);
+        return CrucibleMaterialStack.total(content) + queuedSolidUnits();
     }
 
     @Override
@@ -603,31 +823,119 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         }
 
         ItemStack held = player.getItemInHand(hand);
+        ItemStack cached = getCacheStack();
         if (GTToolHelper.isCrucibleScrapeShovel(held)) {
+            if (!cached.isEmpty()) {
+                giveItemPreferMainHand(player, cached.copy());
+                cache.setStackInSlot(0, ItemStack.EMPTY);
+                GTToolHelper.damageCrucibleScrape(held, 1, player, hand);
+                sync();
+                player.swing(hand, true);
+                return InteractionResult.CONSUME;
+            }
+            ItemStack topSolid = popTopSolidStack();
+            if (!topSolid.isEmpty()) {
+                giveItemPreferMainHand(player, topSolid);
+                GTToolHelper.damageCrucibleScrape(held, 1, player, hand);
+                sync();
+                player.swing(hand, true);
+                return InteractionResult.CONSUME;
+            }
             return scrapeSolidContent(player, hand, held);
         }
 
-        boolean pincers = GTToolHelper.matchesTool(held, GTToolType.PINCERS);
-        if (!pincers && !canHandScrape(player, hand)) return InteractionResult.PASS;
+        if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)) {
+            EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            if (!cached.isEmpty()) {
+                giveItemPreferMainHand(player, cached.copy());
+                cache.setStackInSlot(0, ItemStack.EMPTY);
+                GTToolHelper.damageForUse(held, 1, player, slot);
+                sync();
+                player.swing(hand, true);
+                return InteractionResult.CONSUME;
+            }
+            ItemStack topSolid = popTopSolidStack();
+            if (!topSolid.isEmpty()) {
+                giveItemPreferMainHand(player, topSolid);
+                GTToolHelper.damageForUse(held, 1, player, slot);
+                sync();
+                player.swing(hand, true);
+                return InteractionResult.CONSUME;
+            }
+            return InteractionResult.PASS;
+        }
 
-        ItemStack cached = getCacheStack();
-        if ((pincers || held.isEmpty()) && !cached.isEmpty()) {
+        if (!cached.isEmpty()) {
+            if (!canHandTakeCache(player, hand)) return InteractionResult.PASS;
             giveItemPreferMainHand(player, cached.copy());
             cache.setStackInSlot(0, ItemStack.EMPTY);
-            if (pincers) {
-                GTToolHelper.damageForUse(
-                        held,
-                        1,
-                        player,
-                        hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-            } else {
-                GTEntityHelper.applyTemperatureDamage(player, getTemperature(), 1.0F, 5.0F);
-            }
+            GTEntityHelper.applyTemperatureDamage(player, getTemperature(), 1.0F, 5.0F);
             sync();
             player.swing(hand, true);
             return InteractionResult.CONSUME;
         }
-        return pincers ? InteractionResult.PASS : handScrapeSolidContent(player, hand);
+
+        if (!solidQueue.isEmpty()) {
+            if (!canHandTakeSolid(player, hand)) return InteractionResult.PASS;
+            ItemStack one = popOneTopSolid();
+            if (one.isEmpty()) return InteractionResult.PASS;
+            giveScrapToPlayer(player, hand, one);
+            GTEntityHelper.applyTemperatureDamage(player, getTemperature(), 1.0F, 5.0F);
+            sync();
+            player.swing(hand, true);
+            return InteractionResult.CONSUME;
+        }
+
+        if (!canHandScrape(player, hand)) return InteractionResult.PASS;
+        return handScrapeSolidContent(player, hand);
+    }
+
+    @Nullable
+    private QueuedSolid peekTopSolid() {
+        for (int i = solidQueue.size() - 1; i >= 0; i--) {
+            QueuedSolid entry = solidQueue.get(i);
+            if (!entry.stack.isEmpty()) return entry;
+        }
+        return null;
+    }
+
+    private ItemStack popTopSolidStack() {
+        for (int i = solidQueue.size() - 1; i >= 0; i--) {
+            QueuedSolid entry = solidQueue.remove(i);
+            if (!entry.stack.isEmpty()) return entry.stack.copy();
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private ItemStack popOneTopSolid() {
+        for (int i = solidQueue.size() - 1; i >= 0; i--) {
+            QueuedSolid entry = solidQueue.get(i);
+            if (entry.stack.isEmpty()) {
+                solidQueue.remove(i);
+                continue;
+            }
+            ItemStack single = entry.stack.copyWithCount(1);
+            entry.stack.shrink(1);
+            if (entry.stack.isEmpty()) solidQueue.remove(i);
+            return single;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private boolean canHandTakeCache(Player player, InteractionHand hand) {
+        if (!player.getItemInHand(hand).isEmpty()) return false;
+        return hand == InteractionHand.MAIN_HAND || player.getMainHandItem().isEmpty();
+    }
+
+    private boolean canHandTakeSolid(Player player, InteractionHand hand) {
+        QueuedSolid top = peekTopSolid();
+        if (top == null) return false;
+        if (!isHandAllowedForSolid(player.getItemInHand(hand), top.stack)) return false;
+        return hand == InteractionHand.MAIN_HAND || isHandAllowedForSolid(player.getMainHandItem(), top.stack);
+    }
+
+    private static boolean isHandAllowedForSolid(ItemStack held, ItemStack topSolid) {
+        return held.isEmpty() || (StackCompat.sameItem(held, topSolid) && held.getCount() < held.getMaxStackSize());
     }
 
     /**
@@ -657,26 +965,28 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             return false;
         }
         ItemStack expected = GTItems.getStack(MaterialPrefix.scrapGt, lightest.material, 1);
-        return !expected.isEmpty()
-                && gregtech.bridge.stack.StackCompat.sameItem(held, expected)
-                && held.getCount() < held.getMaxStackSize();
+        return !expected.isEmpty() && StackCompat.sameItem(held, expected) && held.getCount() < held.getMaxStackSize();
     }
 
     private boolean wouldHandleUse(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (GTToolHelper.isCrucibleScrapeShovel(held)) {
-            return findLightestSolidStack() != null;
+            return !getCacheStack().isEmpty() || peekTopSolid() != null || findLightestSolidStack() != null;
         }
-        if (GTToolHelper.matchesTool(held, GTToolType.PINCERS))
-            return !getCacheStack().isEmpty();
+        if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)) {
+            return !getCacheStack().isEmpty() || peekTopSolid() != null;
+        }
+        if (!getCacheStack().isEmpty()) {
+            return canHandTakeCache(player, hand);
+        }
+        if (peekTopSolid() != null) {
+            return canHandTakeSolid(player, hand);
+        }
         if (!canHandScrape(player, hand)) {
             return false;
         }
         if (!held.isEmpty()) {
             return isMatchingSolidScrap(held);
-        }
-        if (!cache.getStackInSlot(0).isEmpty()) {
-            return true;
         }
         return findLightestSolidStack() != null;
     }
@@ -838,6 +1148,16 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
     @Override
     public void dropContents() {
         BlockContents.drop(this, cache);
+        if (!solidQueue.isEmpty()) {
+            List<ItemStack> drops = new ArrayList<>(solidQueue.size());
+            for (QueuedSolid entry : solidQueue) {
+                if (!entry.stack.isEmpty()) drops.add(entry.stack.copy());
+            }
+            solidQueue.clear();
+            for (ItemStack drop : drops) {
+                BlockContents.drop(this, drop);
+            }
+        }
     }
 
     @Override
@@ -856,6 +1176,40 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             var material = gregtech.engine.material.StoredMaterial.readStackMaterial(entry);
             long amount = entry.getLong("amount");
             if (material.isValid() && amount > 0) content.add(CrucibleMaterialStack.of(material, amount));
+        }
+        solidQueue.clear();
+        if (tag.contains("gt.solids", Tag.TAG_LIST)) {
+            ListTag solids = tag.getList("gt.solids", Tag.TAG_COMPOUND);
+            for (int i = 0; i < solids.size(); i++) {
+                ItemStack loaded = NbtCompat.readItem(solids.getCompound(i), lookup);
+                if (loaded.isEmpty()) continue;
+                List<CrucibleMaterialStack> parts = CrucibleItemInput.parse(loaded.copyWithCount(1));
+                if (parts.isEmpty()) continue;
+                long units = 0;
+                boolean valid = true;
+                try {
+                    for (CrucibleMaterialStack part : parts) {
+                        if (part == null || part.material == null || !part.material.isValid() || part.amount <= 0) {
+                            valid = false;
+                            break;
+                        }
+                        units = Math.addExact(units, part.amount);
+                    }
+                } catch (ArithmeticException overflow) {
+                    valid = false;
+                }
+                if (!valid || units <= 0) continue;
+                List<CrucibleMaterialStack> frozen =
+                        parts.stream().map(CrucibleMaterialStack::copy).toList();
+                double mass = CrucibleMaterialStack.weight(frozen);
+                int maxStack = Math.max(1, loaded.getMaxStackSize());
+                int remaining = loaded.getCount();
+                while (remaining > 0) {
+                    int chunk = Math.min(remaining, maxStack);
+                    solidQueue.add(new QueuedSolid(loaded.copyWithCount(chunk), frozen, units, mass));
+                    remaining -= chunk;
+                }
+            }
         }
         if (tag.contains("gt.cache")) HandlerNbt.load(cache, tag.getCompound("gt.cache"), lookup);
         else cache.setStackInSlot(0, ItemStack.EMPTY);
@@ -877,6 +1231,14 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             list.add(entry);
         }
         tag.put("gt.materials", list);
+        if (!solidQueue.isEmpty()) {
+            ListTag solids = new ListTag();
+            for (QueuedSolid entry : solidQueue) {
+                if (entry.stack.isEmpty()) continue;
+                solids.add(NbtCompat.saveItem(entry.stack, lookup));
+            }
+            tag.put("gt.solids", solids);
+        }
         tag.put("gt.cache", gregtech.bridge.stack.HandlerNbt.save(cache, lookup));
     }
 
