@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.BeforeAll;
@@ -58,12 +57,9 @@ class MachineRuntimeTest {
     }
 
     static ServerLevel serverLevel(BlockEntity owner) {
-        ServerLevel level = mock(ServerLevel.class);
-        MinecraftServer server = mock(MinecraftServer.class);
+        var level = RecordingRuntime.serverLevel();
         when(owner.getLevel()).thenReturn(level);
         when(owner.getBlockPos()).thenReturn(BlockPos.ZERO);
-        when(level.getServer()).thenReturn(server);
-        when(server.isSameThread()).thenReturn(true);
         when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(owner);
         return level;

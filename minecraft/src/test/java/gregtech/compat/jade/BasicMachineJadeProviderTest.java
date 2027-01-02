@@ -29,9 +29,8 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -138,10 +137,7 @@ class BasicMachineJadeProviderTest {
                 new FusionReactorControllerBlockEntity(hostType, BlockPos.ZERO, hostState, testSpec));
         assertFalse(MachineInspection.class.isInstance(controller));
 
-        var level = mock(ServerLevel.class);
-        var server = mock(MinecraftServer.class);
-        when(level.getServer()).thenReturn(server);
-        when(server.isSameThread()).thenReturn(true);
+        var level = mock(Level.class);
         when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(controller);
         controller.setLevel(level);

@@ -8,8 +8,12 @@ import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.multiblock.VonDaGraaggSpawnInhibitor;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
+import gregtech.engine.multiblock.tracking.ClientFormedSync;
+import gregtech.engine.multiblock.tracking.Footprint;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
 import gregtech.engine.multiblock.tracking.StructurePlan;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
@@ -21,10 +25,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
@@ -62,6 +68,144 @@ public final class ControllerLifecycleTests {
             machine.recipeMap().removeAll(List.of(row));
         }
         helper.succeed();
+    }
+
+    private static final StructureDefinition EMPTY_STRUCTURE = new StructureDefinition.Custom() {
+        @Override
+        public ClaimPolicy claimPolicy() {
+            return ClaimPolicy.ATOMIC;
+        }
+
+        @Override
+        public Footprint watchFootprint(TrackedMultiblock machine) {
+            return Footprint.EMPTY;
+        }
+
+        @Override
+        public Footprint declaredFootprint(TrackedMultiblock machine) {
+            return Footprint.EMPTY;
+        }
+    };
+
+    private static final class PassiveController extends MachineBlockEntity implements TrackedMultiblock {
+        Runnable onInvalidate = () -> {};
+
+        PassiveController(BlockPos pos) {
+            super(BlockEntityType.BARREL, pos, Blocks.BARREL.defaultBlockState(), StateFormat.FLAT_LOCAL);
+            var tank = new FluidTankGT(1000);
+            exposeFluids(side -> tank);
+            installStructure(this);
+            seal();
+        }
+
+        @Override
+        protected void invalidateMachinePorts() {
+            var callback = onInvalidate;
+            onInvalidate = () -> {};
+            callback.run();
+            super.invalidateMachinePorts();
+        }
+
+        @Override
+        public StructureDefinition structureDefinition() {
+            return EMPTY_STRUCTURE;
+        }
+
+        @Override
+        public boolean scanStructure() {
+            return true;
+        }
+    }
+
+    private static void install(GameTestHelper helper, PassiveController host) {
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(host.getBlockPos(), host.getBlockState());
+        // Publish the chunk entry without firing onLoad: these tests control the loader callback explicitly.
+        level.getChunkAt(host.getBlockPos()).setBlockEntity(host);
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle")
+    public static void passiveControllerRetriesPublicationAndOnlyMirrorsFormation(GameTestHelper helper) {
+        var host = new PassiveController(helper.absolutePos(new BlockPos(1, 1, 1)));
+        host.setLevel(helper.getLevel());
+        host.onLoad();
+        helper.assertTrue(StructureTracking.tracker(host) == null, "Do not attach before the chunk publishes the host");
+        install(helper, host);
+        helper.assertTrue(!StructureTracking.query(host) && host.canMutate(),
+                "First query after publication must attach the passive host before its first scan");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(host), "Passive host must form"))
+                .thenExecute(() -> {
+                    var tag = new CompoundTag();
+                    host.writeUpdateTag(tag, helper.getLevel().registryAccess());
+                    helper.assertTrue(tag.size() == 1 && tag.getBoolean(ClientFormedSync.KEY),
+                            "A local controller must only publish its formed state");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle")
+    public static void unloadingDuringResumeSuspendsTrackingAndRetainedPorts(GameTestHelper helper) {
+        var host = new PassiveController(helper.absolutePos(new BlockPos(1, 1, 1)));
+        install(helper, host);
+        host.onLoad();
+        var original = StructureTracking.tracker(host);
+        var pipe = host.resolveGTFluidCapability(null);
+        host.onChunkUnloaded();
+        helper.assertTrue(original != null && original.unloading(), "Unload must suspend tracking");
+        host.onInvalidate = host::onChunkUnloaded;
+        host.onLoad();
+        helper.assertTrue(!host.canMutate() && host.resolveGTFluidCapability(null) == null && pipe.getTanks() == 0,
+                "Unload during resume must revoke both held and new views");
+        helper.assertTrue(StructureTracking.tracker(host) == original && original.unloading(),
+                "An interrupted resume must leave the old tracker suspended");
+        host.onLoad();
+        var resumed = StructureTracking.tracker(host);
+        helper.assertTrue(resumed != null && resumed != original && !resumed.unloading()
+                        && host.canMutate() && pipe.getTanks() == 1,
+                "A later load must resume the shell and retained port together");
+        host.onLoad();
+        helper.assertTrue(StructureTracking.tracker(host) == resumed, "A repeated load must not replace live tracking");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle")
+    public static void suspendedControllerRequiresLoadAndNestedResumePublishesOnce(GameTestHelper helper) {
+        var host = new PassiveController(helper.absolutePos(new BlockPos(1, 1, 1)));
+        var placed = new PassiveController(helper.absolutePos(new BlockPos(2, 1, 1)));
+        install(helper, placed);
+        helper.assertTrue(!StructureTracking.query(placed) && StructureTracking.tracker(placed) != null,
+                "A first query before load must register the placed controller for scanning");
+        install(helper, host);
+        host.onInvalidate = host::onChunkUnloaded;
+        host.onLoad();
+        helper.assertTrue(StructureTracking.tracker(host) == null && !StructureTracking.query(host),
+                "Lazy access must not publish an interrupted initial load");
+        StructureTracking.invalidate(host);
+        helper.assertTrue(StructureTracking.tracker(host) == null && host.resolveGTFluidCapability(null) == null
+                        && !host.canMutate(), "Invalidation cannot resume a suspended controller");
+        host.onLoad();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(placed) && StructureTracking.query(host)
+                                && host.canMutate(), "Both lazy placement and explicit resume must form"))
+                .thenExecute(() -> {
+                    var previous = StructureTracking.tracker(host);
+                    host.onChunkUnloaded();
+                    host.onInvalidate = () -> {
+                        host.onChunkUnloaded();
+                        host.onLoad();
+                        helper.assertTrue(!StructureTracking.query(host) && StructureTracking.tracker(host) == previous,
+                                "Nested load must not publish a partially resumed controller");
+                    };
+                    host.onLoad();
+                    var resumed = StructureTracking.tracker(host);
+                    helper.assertTrue(resumed != null && resumed != previous && host.canMutate(),
+                            "Outermost load must publish the new tracker");
+                    host.tick();
+                    helper.assertTrue(StructureTracking.tracker(host) == resumed, "Tick must not attach a second tracker");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(host), "Resumed controller must reform"))
+                .thenSucceed();
     }
 
     @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 100)

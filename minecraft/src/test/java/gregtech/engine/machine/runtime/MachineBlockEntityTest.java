@@ -2,15 +2,14 @@ package gregtech.engine.machine.runtime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
@@ -33,19 +32,11 @@ import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
-import gregtech.engine.multiblock.tracking.Footprint;
-import gregtech.engine.multiblock.tracking.StructureDefinition;
-import gregtech.engine.multiblock.tracking.StructureLevelData;
-import gregtech.engine.multiblock.tracking.StructureScheduler;
-import gregtech.engine.multiblock.tracking.StructureTracking;
-import gregtech.engine.multiblock.tracking.StructureWatchIndex;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.sensor.ProgressSources;
 import gregtech.testjunit.VanillaTestBootstrap;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 import javax.annotation.Nullable;
@@ -53,13 +44,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerChunkCache;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -130,47 +118,13 @@ class MachineBlockEntityTest {
         }
     }
 
-    private static final StructureDefinition EMPTY_STRUCTURE = new StructureDefinition.Custom() {
-        @Override
-        public ClaimPolicy claimPolicy() {
-            return ClaimPolicy.ATOMIC;
-        }
-
-        @Override
-        public Footprint watchFootprint(TrackedMultiblock machine) {
-            return Footprint.EMPTY;
-        }
-
-        @Override
-        public Footprint declaredFootprint(TrackedMultiblock machine) {
-            return Footprint.EMPTY;
-        }
-    };
-
-    private static final class Controller extends Host implements TrackedMultiblock {
-        Controller() {
+    private static final class ClientController extends Host implements TrackedMultiblock {
+        ClientController() {
             super(StateFormat.FLAT_LOCAL);
-            installStructure(this);
-        }
-
-        CompoundTag update() {
-            var tag = new CompoundTag();
-            writeUpdateTag(tag, null);
-            return tag;
         }
 
         void receive(CompoundTag tag) {
             readUpdateTag(tag, null);
-        }
-
-        @Override
-        public StructureDefinition structureDefinition() {
-            return EMPTY_STRUCTURE;
-        }
-
-        @Override
-        public boolean scanStructure() {
-            return true;
         }
     }
 
@@ -224,11 +178,10 @@ class MachineBlockEntityTest {
 
     private static final class StubMachineControl implements MachineControl {
         private final long progress;
-        private final List<String> events;
+        private boolean enabled = true;
 
-        StubMachineControl(long progress, @Nullable List<String> events) {
+        StubMachineControl(long progress) {
             this.progress = progress;
-            this.events = events;
         }
 
         @Override
@@ -243,12 +196,12 @@ class MachineBlockEntityTest {
 
         @Override
         public boolean enabled() {
-            return true;
+            return enabled;
         }
 
         @Override
         public boolean setEnabled(boolean value) {
-            if (events != null && value) events.add("enable");
+            enabled = value;
             return true;
         }
 
@@ -344,40 +297,13 @@ class MachineBlockEntityTest {
         VanillaTestBootstrap.ensureBootstrapped();
     }
 
-    private static ServerLevel mockServerLevel(BlockEntity entity) {
-        var level = mock(ServerLevel.class);
-        var server = mock(MinecraftServer.class);
-        when(level.getServer()).thenReturn(server);
-        when(server.isSameThread()).thenReturn(true);
-        when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
-        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(entity);
-        return level;
-    }
-
     private static void attach(Host machine) {
         machine.seal();
-        var level = mockServerLevel(machine);
+        var level = RecordingRuntime.serverLevel();
+        when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(machine);
         machine.setLevel(level);
         machine.onLoad();
-    }
-
-    private static Controller controller() {
-        var host = new Controller();
-        host.seal();
-        var level = mock(ServerLevel.class, withSettings().extraInterfaces(StructureLevelData.class));
-        var server = mock(MinecraftServer.class);
-        when(level.getServer()).thenReturn(server);
-        when(server.isSameThread()).thenReturn(true);
-        var source = mock(ServerChunkCache.class);
-        var chunk = mock(LevelChunk.class);
-        when(level.getChunkSource()).thenReturn(source);
-        when(source.getChunkNow(0, 0)).thenReturn(chunk);
-        when(chunk.getBlockEntities()).thenReturn(Map.of(BlockPos.ZERO, host));
-        when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
-        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(host);
-        when(((StructureLevelData) level).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
-        host.setLevel(level);
-        return host;
     }
 
     @Test
@@ -467,7 +393,7 @@ class MachineBlockEntityTest {
     }
 
     private static final class HostWithControl extends Host implements MachineControl.Provider {
-        final MachineControl control = new StubMachineControl(12L, null);
+        final MachineControl control = new StubMachineControl(12L);
 
         @Override
         public MachineControl machineControl(Direction side) {
@@ -476,14 +402,10 @@ class MachineBlockEntityTest {
     }
 
     @Test
-    void localControllersOnlyMirrorFormationAndNeverReloadTheSave() {
-        var host = controller();
-        host.onLoad();
-        StructureScheduler.tick(host.getLevel());
-        var tag = host.update();
-        assertEquals(1, tag.size());
-        assertTrue(tag.getBoolean(ClientFormedSync.KEY));
-        var client = new Controller();
+    void localControllersApplyTheFormationMirrorWithoutReloadingTheSave() {
+        var tag = new CompoundTag();
+        tag.putBoolean(ClientFormedSync.KEY, true);
+        var client = new ClientController();
         client.onRead = () -> {
             throw new AssertionError("Partial update read as a save");
         };
@@ -499,19 +421,6 @@ class MachineBlockEntityTest {
         LocalHost() {
             super(StateFormat.FLAT_LOCAL);
         }
-    }
-
-    @Test
-    void passiveControllerRetriesWhenTheChunkBecomesAvailableAfterLoad() {
-        var host = controller();
-        when(host.getLevel().hasChunkAt(BlockPos.ZERO)).thenReturn(false);
-        host.onLoad();
-        assertNull(StructureTracking.tracker(host));
-        when(host.getLevel().hasChunkAt(BlockPos.ZERO)).thenReturn(true);
-        assertFalse(StructureTracking.query(host));
-        assertTrue(host.partContext().canMutate());
-        StructureScheduler.tick(host.getLevel());
-        assertTrue(StructureTracking.query(host));
     }
 
     @Test
@@ -582,93 +491,12 @@ class MachineBlockEntityTest {
 
     @Test
     void addonControlsNeedOnlyThePublicProviderAndAreNotFoundAfterRemoval() {
-        var control = new StubMachineControl(0L, null);
+        var control = new StubMachineControl(0L);
         var entity = new TestControlProvider(control);
         assertSame(control, MachineControl.find(entity, Direction.NORTH));
         assertNull(MachineControl.find(entity, Direction.SOUTH));
         entity.setRemoved();
         assertNull(MachineControl.find(entity, Direction.NORTH));
-    }
-
-    @Test
-    void unloadingDuringResumeLeavesTrackingAndPortsSuspendedUntilTheNextLoad() {
-        var host = controller();
-        host.onLoad();
-        var original = StructureTracking.tracker(host);
-        var pipe = host.resolveGTFluidCapability(null);
-        host.onChunkUnloaded();
-        assertTrue(original.unloading());
-
-        host.onInvalidate = () -> {
-            host.onInvalidate = () -> {};
-            host.onChunkUnloaded();
-        };
-        host.onLoad();
-        assertFalse(host.partContext().canMutate());
-        assertNull(host.resolveGTFluidCapability(null));
-        assertEquals(0, pipe.getTanks());
-        assertSame(original, StructureTracking.tracker(host));
-        assertTrue(original.unloading());
-
-        host.onLoad();
-        var resumed = StructureTracking.tracker(host);
-        assertNotSame(original, resumed);
-        assertFalse(resumed.unloading());
-        assertTrue(host.partContext().canMutate());
-        assertEquals(1, pipe.getTanks());
-        host.onLoad();
-        assertSame(resumed, StructureTracking.tracker(host));
-    }
-
-    @Test
-    void firstPlacementCanAttachLazilyButSuspensionWithoutATrackerCannot() {
-        var placed = controller();
-        assertFalse(StructureTracking.query(placed));
-        StructureScheduler.tick(placed.getLevel());
-        assertTrue(StructureTracking.query(placed));
-
-        var host = controller();
-        host.onInvalidate = () -> {
-            host.onInvalidate = () -> {};
-            host.onChunkUnloaded();
-        };
-        host.onLoad();
-        assertNull(StructureTracking.tracker(host));
-        assertFalse(StructureTracking.query(host));
-        StructureTracking.invalidate(host);
-        StructureScheduler.tick(host.getLevel());
-        assertNull(StructureTracking.tracker(host));
-        assertNull(host.resolveGTFluidCapability(null));
-        assertFalse(host.partContext().canMutate());
-
-        host.onLoad();
-        StructureScheduler.tick(host.getLevel());
-        assertTrue(StructureTracking.query(host));
-        assertTrue(host.partContext().canMutate());
-    }
-
-    @Test
-    void nestedLoadDuringPublicationResumesTheShellWithTheRuntimeOnlyOnce() {
-        var host = controller();
-        host.onLoad();
-        StructureScheduler.tick(host.getLevel());
-        var previous = StructureTracking.tracker(host);
-        host.onChunkUnloaded();
-        host.onInvalidate = () -> {
-            host.onInvalidate = () -> {};
-            host.onChunkUnloaded();
-            host.onLoad();
-            assertFalse(StructureTracking.query(host));
-            assertSame(previous, StructureTracking.tracker(host));
-        };
-        host.onLoad();
-        StructureScheduler.tick(host.getLevel());
-        assertTrue(host.partContext().canMutate());
-        assertTrue(StructureTracking.query(host));
-        var resumed = StructureTracking.tracker(host);
-        assertNotSame(previous, resumed);
-        host.tick();
-        assertSame(resumed, StructureTracking.tracker(host));
     }
 
     @Test
@@ -729,86 +557,62 @@ class MachineBlockEntityTest {
 
     @Test
     void recipeBlockFinishesReplacementAndPreservesTheFirstFailure() {
-        var steps = new ArrayList<String>();
         var machine = mock(BasicMachineBlockEntity.class);
-        var control = new StubMachineControl(0L, steps);
+        var control = new StubMachineControl(0L);
+        control.setEnabled(false);
         when(machine.machineControl(null)).thenReturn(control);
-        var level = mockServerLevel(machine);
+        var level = mock(Level.class);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(machine);
         var block = Blocks.STONE;
-        var state = block.defaultBlockState();
         var listener = new IllegalArgumentException("listener");
         var drop = new IllegalStateException("drop");
         var removal = new IllegalStateException("remove");
         doAnswer(call -> {
-                    steps.add("replaced");
+                    assertTrue(control.enabled(), "Release adjacent sources before closing the ports");
                     throw listener;
                 })
                 .when(machine)
                 .replaced();
+        doThrow(drop).when(machine).dropContents();
+        var signals = new AtomicInteger();
         doAnswer(call -> {
-                    steps.add("drop");
-                    throw drop;
-                })
-                .when(machine)
-                .dropContents();
-        doAnswer(call -> {
-                    steps.add("signal");
+                    signals.incrementAndGet();
                     return null;
                 })
                 .when(level)
                 .updateNeighbourForOutputSignal(BlockPos.ZERO, block);
-        doAnswer(call -> {
-                    steps.add("remove");
-                    throw removal;
-                })
-                .when(level)
-                .removeBlockEntity(BlockPos.ZERO);
 
         var failure = assertThrows(
                 IllegalArgumentException.class,
                 () -> FuelGeneratorBlockTestAccess.removeBasicMachine(
-                        state,
-                        level,
-                        BlockPos.ZERO,
-                        Blocks.AIR.defaultBlockState(),
-                        block,
-                        () -> level.removeBlockEntity(BlockPos.ZERO)));
+                        block.defaultBlockState(), level, BlockPos.ZERO, Blocks.AIR.defaultBlockState(), block, () -> {
+                            throw removal;
+                        }));
         assertSame(listener, failure);
         assertEquals(2, failure.getSuppressed().length);
         assertSame(drop, failure.getSuppressed()[0]);
         assertSame(removal, failure.getSuppressed()[1]);
-        assertEquals(List.of("enable", "replaced", "drop", "signal", "remove"), steps);
+        assertEquals(1, signals.get(), "An exception must not skip comparator updates");
     }
 
     @Test
     void fuelBlockStillRemovesItsEntityWhenReplacementThrows() {
-        var steps = new ArrayList<String>();
         var generator = mock(FuelGeneratorBlockEntity.class);
-        var level = mockServerLevel(generator);
-        var state = Blocks.STONE.defaultBlockState();
+        var level = mock(Level.class);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(generator);
         var listener = new IllegalArgumentException("listener");
-        doAnswer(call -> {
-                    steps.add("replaced");
-                    throw listener;
-                })
-                .when(generator)
-                .replaced();
-        doAnswer(call -> {
-                    steps.add("remove");
-                    return null;
-                })
-                .when(level)
-                .removeBlockEntity(BlockPos.ZERO);
+        doThrow(listener).when(generator).replaced();
+        var removals = new AtomicInteger();
         assertSame(
                 listener,
                 assertThrows(
                         IllegalArgumentException.class,
                         () -> FuelGeneratorBlockTestAccess.removeFuelGenerator(
-                                state,
+                                Blocks.STONE.defaultBlockState(),
                                 level,
                                 BlockPos.ZERO,
                                 Blocks.AIR.defaultBlockState(),
-                                () -> level.removeBlockEntity(BlockPos.ZERO))));
-        assertEquals(List.of("replaced", "remove"), steps);
+                                removals::incrementAndGet)));
+        assertEquals(1, removals.get());
     }
 }
