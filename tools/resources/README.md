@@ -24,17 +24,21 @@ PNG 以 `processResources` 过滤后的文件为准，不与源码贴图比较�
 
 ## check_png_metadata.py
 
-审计 PNG 的块结构与透明像素覆盖，可指向发行 JAR、处理后资源目录或源码目录：
+审计 PNG 块结构、源码树资产卫生与视觉重复贴图，可指向源码目录、处理后资源目录或发行 JAR（规范细则见[美术与贴图资产规范](../../docs/architecture/asset-standards.md)）：
 
 ```powershell
+# 源码树无状态全量门禁（与 CI verify 作业一致）
+python tools/resources/check_png_metadata.py --source-tree --strict core/src/main/resources minecraft/src/main/resources
+
 # 发行产物必须零元数据、零尾随字节、零保留块 CRC 错误
 python tools/resources/check_png_metadata.py minecraft/versions/1.21.1-neoforge/build/libs/gt6ce-neoforge-1.21.1-<version>.jar --strict
 python tools/resources/check_png_metadata.py core/build/resources/main minecraft/versions/1.21.1-neoforge/build/resources/main --strict
 
-# 源码树允许保留编辑器元数据：给出基线即变成只对未登记文件报错
-python tools/resources/check_png_metadata.py core/src/main/resources --baseline work/png-baseline.txt
+# 按需扫描像素级视觉重复贴图（参考输出，退出码恒为 0）
+python tools/resources/check_png_metadata.py --duplicates core/src/main/resources
 
-# 只读巡检：列出发现但不因元数据失败
+# 兼容旧基线模式或只读巡检
+python tools/resources/check_png_metadata.py core/src/main/resources --baseline work/png-baseline.txt
 python tools/resources/check_png_metadata.py core/src/main/resources
 ```
 
@@ -42,12 +46,36 @@ python tools/resources/check_png_metadata.py core/src/main/resources
 
 - 8 字节 PNG 签名、`IHDR` 必须位于首块、`IEND` 必须存在、块长度不得越过文件末尾。
 - 块类型集合必须为 `IHDR`、`PLTE`、`tRNS`、`IDAT`、`IEND`；其余块（`pHYs`、`tIME`、`iCCP`、`tEXt` 等）报告为元数据。
-- 保留块的 CRC32 校验与 `IEND` 之后的尾随字节。保留块 CRC 错误、签名缺失、结构截断始终失败：这些块会原样进入发行包，客户端无法解码。
-- 被丢弃块的 CRC 错误与元数据一起列为可豁免项：源码树里已有若干贴图的 `iCCP` 校验错误，构建会整块删除，不影响产物。
+- 保留块的 CRC32 校验与 `IEND` 之后的尾随字节。保留块 CRC 错误、签名缺失、结构截断始终失败。
+- `--source-tree` 额外检查 `interlace == 0`、`IDAT` 可解压性、`assets/` 路径命名（`^[a-z0-9/._-]+$`）、`textures/` 扩展名白名单（仅 `.png` 与 `.png.mcmeta`）、`.mcmeta` 配对/JSON/动画帧整除与索引范围，以及未登记在 `SOURCE_TRANSPARENT_ALLOWLIST` 中的全透明贴图。
 - `--transparent` 额外用标准库解码 IDAT 并反过滤，报告全透明（无可见像素）贴图。
-- `--baseline` 逐行读取允许列表，支持 `#` 注释与 shell 通配；未命中的发现即失败，用于源码审计。
-- `--strict` 与 `--baseline` 互斥，要求零元数据、零尾随字节、零 CRC 错误，用于打包产物。
+- `--duplicates` 先按 `(width, height, has_mcmeta)` 分桶，再按 `alpha == 0` 归一化像素与配套 `.mcmeta` 计算 SHA-256，列出像素级重复贴图供人工排查。
+- `--baseline` 逐行读取允许列表，支持 `#` 注释与 shell 通配；未命中的发现即失败。
+- `--strict` 与 `--baseline` 互斥，要求零元数据、零尾随字节、零 CRC 错误。
 
-`-PdirectCoreResources=true` 跳过 core 的 `processResources`，PNG 块过滤不生效。检查 `build/resources/main` 或发行 JAR 时保持默认配置。
+## sanitize_png.py
+
+面向贴图贡献者的无损 PNG 清洗脚本（Python 3 标准库）：
+
+```powershell
+# 仅清洗当前 git 工作树中新增/修改的 PNG（默认只剥离元数据块与尾随字节，不重编码 IDAT）
+python tools/resources/sanitize_png.py --changed
+
+# 清洗指定文件或目录（支持 --dry-run 预览）
+python tools/resources/sanitize_png.py core/src/main/resources minecraft/src/main/resources
+
+# 可选：对 256 色以内非隔行贴图尝试无损 1/2/4/8-bit 索引色压缩（强制 RGBA 往返校验，仅更小时写回）
+python tools/resources/sanitize_png.py --changed --optimize
+```
+
+## test_png_tools.py
+
+使用 `unittest` 覆盖 `check_png_metadata.py` 与 `sanitize_png.py` 的正反合成用例（CI `verify` 作业自动执行）：
+
+```powershell
+python tools/resources/test_png_tools.py
+```
+
+`-PdirectCoreResources=true` 跳过 core 的 `processResources`，构建期 PNG 块过滤不生效。检查 `build/resources/main` 或发行 JAR 时保持默认配置。
 
 本工具不替代游戏内渲染及资源包重载验证。

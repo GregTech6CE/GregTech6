@@ -41,6 +41,13 @@
 ./gradlew :minecraft:1.21.1-neoforge:addonSdk
 ```
 
+源码树资产卫生检查（见[美术与贴图资产规范](../../../architecture/asset-standards.md)）：
+
+```bash
+python tools/resources/test_png_tools.py
+python tools/resources/check_png_metadata.py --source-tree --strict core/src/main/resources minecraft/src/main/resources
+```
+
 资源 JAR 检查：
 
 ```bash

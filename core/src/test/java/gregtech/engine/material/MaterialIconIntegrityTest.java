@@ -540,6 +540,11 @@ class MaterialIconIntegrityTest {
             throw new IOException("unreadable image " + file);
         }
         int[] argb = image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+        for (int i = 0; i < argb.length; i++) {
+            if ((argb[i] >>> 24) == 0) {
+                argb[i] = 0;
+            }
+        }
         return image.getWidth() + "x" + image.getHeight() + ":" + Arrays.hashCode(argb);
     }
 

@@ -39,6 +39,7 @@ API 独立编译，不依赖实现；core 不依赖 Minecraft。content 定义�
 - [动态配方查看器框架](dynamic-recipe-viewers.md)：EMI/JEI 统一动态展示四层架构、三档契约、`EmiFocusHookMixin` 治理边界与家族接入清单。
 - [矿物与岩石生成](worldgen.md)：世界生成管线、核心不变量、三端共享入口、服务端配置与快照同步。
 - [资源与生成内容](resources.md)：区分生产资源、维护的生成表与可再生构建输出。
+- [美术与贴图资产规范](asset-standards.md)：PNG 块约束、命名与 `.mcmeta` 校验、提交流程与 CI 门禁。
 - [跨版本要求与入口](versions.md)：双平台节点的一致性要求与修改流程。
 - [Stonecutter 跨版本维护](stonecutter/README.md)：裁决原则、隔离选型、构建守卫、稳定契约白名单与易碎 API 清单。
 - [Mixin 准入与兼容规范](mixin/README.md)：0-Mixin 优先阶梯、外部模组特例护栏、MixinExtras 规范、冲突避让与[白名单台账](mixin/whitelist.md)。

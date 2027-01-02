@@ -56,6 +56,11 @@ jobs:
             if [[ "${{ github.event.before }}" =~ ^0+$ ]]; then range="HEAD^..HEAD"; fi
           fi
           python tools/comments/check_comment_refs.py --diff "$range"
+      - name: Asset hygiene
+        run: |
+          set -euo pipefail
+          python tools/resources/test_png_tools.py
+          python tools/resources/check_png_metadata.py --source-tree --strict core/src/main/resources minecraft/src/main/resources
       - name: JUnit and formatting
         run: ./gradlew --no-daemon --stacktrace :api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck
 

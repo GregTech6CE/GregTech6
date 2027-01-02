@@ -60,5 +60,5 @@ GT6CE 属于大规模参数化内容模组：数百种材料与上百种形态�
 - **门禁与验证**：
   - `:core:test` 校验虚拟资源语法、引用闭合与双加载器输出一致；
   - `tools/recipes/audit_recipes.py --strict` 校验配方引用与虚拟/静态模型目录闭环；
-  - `tools/resources/check_packaged_resources.py` 与 `tools/resources/check_png_metadata.py --strict` 在 CI 中锁定静态模型/方块状态数量上限（默认 `450`）、无 `compactModelJson` 残留与零 PNG 元数据。
-- **关联文档**：同步维护[资源、生成内容与来源](../architecture/resources.md)、[发行资源检查](../../tools/resources/README.md)与[开发上手](../development/getting-started.md)。
+  - `tools/resources/check_packaged_resources.py` 与 `tools/resources/check_png_metadata.py --source-tree --strict` / `--strict` 在 CI 中锁定静态模型/方块状态数量上限（默认 `450`）、无 `compactModelJson` 残留以及源码树与发行产物的零 PNG 元数据与 `.mcmeta` 完整性。
+- **关联文档**：同步维护[资源、生成内容与来源](../architecture/resources.md)、[美术与贴图资产规范](../architecture/asset-standards.md)、[发行资源检查](../../tools/resources/README.md)与[开发上手](../development/getting-started.md)。
