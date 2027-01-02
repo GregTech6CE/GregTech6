@@ -22,7 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 
-/** Requires the optional EMI runtime (-PemiSmoke=true), not just its compile-only API. */
+/** Requires the optional EMI runtime (-PemiRuntime=true), not just its compile-only API. */
 @EnabledIf("emiAvailable")
 final class EmiCatalogRepairTest {
     static boolean emiAvailable() {

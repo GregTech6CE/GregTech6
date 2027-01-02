@@ -131,6 +131,15 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     }
 }
 
+def runtimeFlag = { String name, boolean defaultValue ->
+    def raw = project.findProperty(name)
+    if (raw == null) return defaultValue
+    def text = raw.toString().trim()
+    if (text.equalsIgnoreCase('true')) return true
+    if (text.equalsIgnoreCase('false')) return false
+    throw new GradleException("Invalid boolean value for -P${name}: '${raw}' (expected true or false)")
+}
+
 dependencies {
     implementation project(':api')
     implementation project(platformApi.path)
@@ -143,24 +152,28 @@ dependencies {
 
     modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     modCompileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
-    if (project.findProperty('emiOnlySmoke') != 'true') {
+    if (runtimeFlag('jeiRuntime', true)) {
         modRuntimeOnly "mezz.jei:jei-${minecraft_version}-forge:${jei_version}"
     }
     modCompileOnly 'dev.emi:emi-forge:1.1.24+1.20.1:api'
-    if (project.findProperty('emiSmoke') == 'true') {
+    if (runtimeFlag('emiRuntime', false)) {
         modRuntimeOnly 'dev.emi:emi-forge:1.1.24+1.20.1'
     }
 
     modCompileOnly "maven.modrinth:jade:${jade_version}"
-    modRuntimeOnly "maven.modrinth:jade:${jade_version}"
+    if (runtimeFlag('jadeRuntime', true)) {
+        modRuntimeOnly "maven.modrinth:jade:${jade_version}"
+    }
     // GuideME 1.20.1 :api is already Mojang-mapped; only the runtime mod jar is SRG-reobfuscated.
     compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
-    modRuntimeOnly "maven.modrinth:guideme:${guideme_version}"
+    if (runtimeFlag('guidemeRuntime', true)) {
+        modRuntimeOnly "maven.modrinth:guideme:${guideme_version}"
+    }
     // KubeJS stays off the production jar. The classes are loaded only when KubeJS reads kubejs.plugins.txt.
     modCompileOnly "dev.latvian.mods:kubejs-forge:${kubejs_forge_version}"
     modCompileOnly "dev.latvian.mods:rhino-forge:${rhino_forge_version}"
     modCompileOnly "dev.architectury:architectury-forge:${architectury_forge_version}"
-    if (project.findProperty('kubejsRuntime')?.toString() == 'true') {
+    if (runtimeFlag('kubejsRuntime', false)) {
         modRuntimeOnly "dev.latvian.mods:kubejs-forge:${kubejs_forge_version}"
         modRuntimeOnly "dev.latvian.mods:rhino-forge:${rhino_forge_version}"
         modRuntimeOnly "dev.architectury:architectury-forge:${architectury_forge_version}"
