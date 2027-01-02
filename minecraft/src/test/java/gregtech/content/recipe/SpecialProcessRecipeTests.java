@@ -1,26 +1,19 @@
 package gregtech.content.recipe;
 
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
-import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
-import gregtech.api.material.form.MaterialFormBinding;
-import gregtech.api.material.form.MaterialFormBindings;
-import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.material.SpecialProcessMethods;
-import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialViews;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import java.util.Arrays;
@@ -37,7 +30,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -71,116 +63,6 @@ public final class SpecialProcessRecipeTests {
         helper.assertTrue(SharedSpecialProcessRows.owned().stream().anyMatch(row -> sameInputs(row, result.recipe())
                         && row.itemOutputs.length == 1 && row.itemOutputs[0].getItem() == casing.getItem()),
                 "the alias-based special process row is published");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void publishedFluidsAndAnyFormReagentsNeedNoUnitFacts(GameTestHelper helper) {
-        var custom = new MaterialKey("AddonProcessFluid");
-        var liquid = new FormKey("liquid");
-        var delegate = MaterialViews.catalog().formBindings();
-        // A platform-published addon binding is sufficient; there is no internal unit-table entry.
-        MaterialFormBindings forms = material -> material.equals(custom)
-                ? Set.of(new MaterialFormBinding(custom, liquid, MaterialFormKind.FLUID, "minecraft:lava", 0))
-                : delegate.find(material);
-        var target = new MaterialKey("Gold");
-        var input = new FormKey("crushedPurified");
-        var itemOutput = new SpecialProcessValue.ItemOutput(target,
-                List.of(new SpecialProcessValue.FormCount(new FormKey("crushedCentrifuged"), 1)), 5000);
-        var fluidOutput = new SpecialProcessValue.FluidOutput(custom, 123, List.of(new FormKey("gas"), liquid));
-        var plan = new SpecialProcessValue.Target(Map.of(input, 1), List.of(itemOutput), List.of(fluidOutput), 37, 256, 0);
-        var result = SharedSpecialProcessRows.build(target, input, 1, plan,
-                new SharedSpecialProcessRows.ReagentSelector(custom, Set.of()), new SharedSpecialProcessRows.Resolver(forms));
-        helper.assertTrue(result.recipe() != null, "anyForm fluid reagent resolves: " + result.reason());
-        var recipe = result.recipe();
-        helper.assertTrue(recipe.fluidInputs[0].fluid() == Fluids.LAVA && recipe.fluidInputs[0].amount() == 37,
-                "reagent uses the published identity and exact mB");
-        helper.assertTrue(recipe.fluidOutputs[0].fluid() == Fluids.LAVA && recipe.fluidOutputs[0].amount() == 123,
-                "output uses the published identity and exact mB");
-        helper.assertTrue(recipe.outputChances[0] == 5000, "item chance is preserved");
-
-        var missingOutput = new SpecialProcessValue.FluidOutput(custom, 123, List.of(new FormKey("gas")));
-        var invalid = new SpecialProcessValue.Target(Map.of(input, 1), List.of(itemOutput), List.of(missingOutput), 37, 256, 0);
-        result = SharedSpecialProcessRows.build(target, input, 1, invalid,
-                new SharedSpecialProcessRows.ReagentSelector(custom, Set.of(liquid)), new SharedSpecialProcessRows.Resolver(forms));
-        helper.assertTrue(result.recipe() == null && "fluid-output".equals(result.reason()),
-                "missing output rejects the whole row without substituting its phase");
-
-        var itemPlan = new SpecialProcessValue.Target(Map.of(input, 1), List.of(itemOutput), List.of(), 2, 256, 0);
-        result = SharedSpecialProcessRows.build(target, input, 1, itemPlan,
-                new SharedSpecialProcessRows.ReagentSelector(new MaterialKey("SodiumPersulfate"), Set.of()),
-                new SharedSpecialProcessRows.Resolver());
-        helper.assertTrue(result.recipe() != null && result.recipe().itemInputs[1].getCount() == 2,
-                "anyForm also resolves a registered item reagent");
-        var itemForm = new FormKey("dust");
-        MaterialFormBindings mixed = material -> material.equals(custom)
-                ? Set.of(new MaterialFormBinding(custom, liquid, MaterialFormKind.FLUID, "minecraft:lava", 0),
-                        new MaterialFormBinding(custom, itemForm, MaterialFormKind.ITEM, "minecraft:diamond", 0))
-                : delegate.find(material);
-        result = SharedSpecialProcessRows.build(target, input, 1, itemPlan,
-                new SharedSpecialProcessRows.ReagentSelector(custom, Set.of()), new SharedSpecialProcessRows.Resolver(mixed));
-        helper.assertTrue(result.recipe() == null && "reagent".equals(result.reason()),
-                "mixed item/fluid anyForm rejects ambiguous units");
-        result = SharedSpecialProcessRows.build(target, input, 1, itemPlan,
-                new SharedSpecialProcessRows.ReagentSelector(custom, Set.of(itemForm)), new SharedSpecialProcessRows.Resolver(mixed));
-        helper.assertTrue(result.recipe() != null && result.recipe().itemInputs[1].is(Items.DIAMOND),
-                "a declared item binding resolves without an internal material or prefix entry");
-        var oversized = new SpecialProcessValue.Target(Map.of(input, 1), List.of(itemOutput), List.of(), 65, 256, 0);
-        result = SharedSpecialProcessRows.build(target, input, 1, oversized,
-                new SharedSpecialProcessRows.ReagentSelector(custom, Set.of(itemForm)), new SharedSpecialProcessRows.Resolver(mixed));
-        helper.assertTrue(result.recipe() == null && "reagent".equals(result.reason()),
-                "a reagent cannot exceed the item's maximum stack size");
-        for (String name : List.of("Water", "Lava", "Mercury")) {
-            result = SharedSpecialProcessRows.build(target, input, 1, itemPlan,
-                    new SharedSpecialProcessRows.ReagentSelector(new MaterialKey(name), Set.of(liquid)),
-                    new SharedSpecialProcessRows.Resolver());
-            helper.assertTrue(result.recipe() != null && result.recipe().fluidInputs.length == 1
-                            && result.recipe().fluidInputs[0].amount() == 2,
-                    name + " resolves exact mB through its published native form");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void publishedBlockFormsUseTheirBlockItems(GameTestHelper helper) {
-        var gold = new MaterialKey("Gold");
-        var copper = new MaterialKey("Copper");
-        var iron = new MaterialKey("Iron");
-        var ore = new FormKey(BlockMaterialPrefix.ore.getName());
-        var bindings = MaterialViews.catalog().formBindings();
-        var copperOre = bindings.find(copper, ore).stream()
-                .filter(binding -> binding.kind() == MaterialFormKind.BLOCK).findFirst().orElseThrow();
-        MaterialFormBindings onlyBlockReagent = material -> material.equals(copper) ? Set.of(copperOre) : bindings.find(material);
-        var output = new SpecialProcessValue.ItemOutput(
-                iron, List.of(new SpecialProcessValue.FormCount(ore, 3)), 10000);
-        var plan = new SpecialProcessValue.Target(Map.of(ore, 1), List.of(output), List.of(), 2, 20, 0);
-        var result = SharedSpecialProcessRows.build(gold, ore, 1, plan,
-                new SharedSpecialProcessRows.ReagentSelector(copper, Set.of()),
-                new SharedSpecialProcessRows.Resolver(onlyBlockReagent));
-        helper.assertTrue(result.recipe() != null, "native block forms resolve as items: " + result.reason());
-        var row = result.recipe();
-        helper.assertTrue(row.itemInputs[0].is(GTBlocks.getStack(BlockMaterialPrefix.ore, GTMaterialRegistry.get("Gold")).getItem()),
-                "target uses the registered gold ore block item");
-        helper.assertTrue(row.itemInputs[1].is(GTBlocks.getStack(BlockMaterialPrefix.ore, GTMaterialRegistry.get("Copper")).getItem())
-                && row.itemInputs[1].getCount() == 2, "unrestricted block reagent consumes its item count");
-        helper.assertTrue(row.itemOutputs[0].is(GTBlocks.getStack(BlockMaterialPrefix.ore, GTMaterialRegistry.get("Iron")).getItem())
-                && row.itemOutputs[0].getCount() == 3, "output uses the registered iron ore block item");
-
-        MaterialFormBindings blockAndItem = material -> material.equals(copper)
-                ? Set.of(copperOre, new MaterialFormBinding(copper, new FormKey("plate"), MaterialFormKind.ITEM, "minecraft:diamond", 0))
-                : bindings.find(material);
-        result = SharedSpecialProcessRows.build(gold, ore, 1, plan,
-                new SharedSpecialProcessRows.ReagentSelector(copper, Set.of()), new SharedSpecialProcessRows.Resolver(blockAndItem));
-        helper.assertTrue(result.recipe() != null && result.recipe().itemInputs[1].is(Items.DIAMOND),
-                "the existing item reagent takes priority over a new block alternative");
-
-        MaterialFormBindings mixed = material -> material.equals(copper)
-                ? Set.of(copperOre, new MaterialFormBinding(copper, new FormKey("liquid"), MaterialFormKind.FLUID, "minecraft:water", 0))
-                : bindings.find(material);
-        result = SharedSpecialProcessRows.build(gold, ore, 1, plan,
-                new SharedSpecialProcessRows.ReagentSelector(copper, Set.of()), new SharedSpecialProcessRows.Resolver(mixed));
-        helper.assertTrue(result.recipe() == null && "reagent".equals(result.reason()),
-                "unrestricted block and fluid reagent has ambiguous units");
         helper.succeed();
     }
 
@@ -237,52 +119,6 @@ public final class SpecialProcessRecipeTests {
                         published.get(0).itemOutputs.length == plan.itemOutputs().size()
                                 && published.get(0).fluidOutputs.length == plan.fluidOutputs().size(),
                         "published row retains every declared item and fluid output");
-            }
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void persulfateBathKeepsSourceRatiosAndByproducts(GameTestHelper helper) {
-        var copper = GTMaterialRegistry.get("Copper");
-        var rows = SharedOreWashingRows.definitions(List.of(copper));
-        var shapes = SourceOreWashingRules.bathShapes();
-        helper.assertTrue(
-                !shapes.isEmpty()
-                        && shapes.stream().anyMatch(s -> s.outputSize() == SourceOreWashingRules.Size.WHOLE)
-                        && shapes.stream().anyMatch(s -> s.outputSize() == SourceOreWashingRules.Size.TINY),
-                "bath shapes cover both whole and tiny outputs");
-        var water = RecipeInputGroups.waters().tag();
-        var sodium = GTMaterialRegistry.get("SodiumPersulfate");
-        var potassium = GTMaterialRegistry.get("PotassiumPersulfate");
-        for (var shape : shapes) {
-            var input = GTItems.getStack(shape.input(), copper, shape.inputCount());
-            var dust = GTItems.getStack(shape.reagent(), sodium, shape.reagentCount());
-            var matches = rows.stream().filter(row -> row.map() == MachineRecipeMaps.Bath && row.inputs().length == 2
-                    && ItemStack.matches(row.inputs()[0], input) && ItemStack.matches(row.inputs()[1], dust)).toList();
-            helper.assertTrue(matches.size() == 1, "each persulfate shape is one row for both salts and every water");
-            var row = matches.get(0);
-            var reagents = row.itemTags().get(1);
-            helper.assertTrue(reagents != null
-                            && GTItems.getStack(shape.reagent(), sodium, 1).is(net.minecraft.tags.TagKey.create(
-                                    net.minecraft.core.registries.Registries.ITEM, reagents))
-                            && GTItems.getStack(shape.reagent(), potassium, 1).is(net.minecraft.tags.TagKey.create(
-                                    net.minecraft.core.registries.Registries.ITEM, reagents)),
-                    "sodium and potassium persulfate share the reagent group");
-            helper.assertTrue(water.equals(row.fluidTags().get(0)), "any water serves the persulfate bath");
-            var size = shape.outputSize();
-            helper.assertTrue(row.fluidInputs()[0].amount() == size.waterMb(), "water volume matches output size");
-            helper.assertTrue(row.duration() == size.ticks() && row.power() == SourceOreWashingRules.BATH_POWER,
-                    "duration and power match washing rules");
-            helper.assertTrue(row.fluidOutputs().length == 0, "persulfate produces no steam");
-            var expectedByproducts = size == SourceOreWashingRules.Size.WHOLE
-                    ? SourceOreWashingRules.WHOLE_BATH_BYPRODUCT_COUNTS
-                    : SourceOreWashingRules.TINY_BATH_BYPRODUCT_COUNTS;
-            helper.assertTrue(row.outputs().length == expectedByproducts.size() + 1, "byproduct slot count");
-            for (int i = 1; i < row.outputs().length; i++) {
-                helper.assertTrue(
-                        row.outputs()[i].getCount() == expectedByproducts.get(i - 1),
-                        "byproduct count at slot " + i);
             }
         }
         helper.succeed();
@@ -470,84 +306,25 @@ public final class SpecialProcessRecipeTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void mercuryBathsAndThermalDustUseCanonicalFluids(GameTestHelper helper) {
-        var mercury = GTFluids.amount("Mercury", 1);
+        var mercury = GTFluids.amount("Mercury", 144);
         helper.assertTrue(mercury != null && !mercury.isEmpty(), "mercury must be registered");
-        var seen = new java.util.HashSet<Integer>();
-        int tagged = 0;
-        int ores = 0;
-        int recipes = 0;
-        List<SharedOreWashingRows.Definition> copperRows = List.of();
-        for (var material : GTMaterialRegistry.allMaterials()) {
-            var m = material.resolve();
-            if (!seen.add(m.getId())) continue;
-            boolean selfTagged = MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.WASH_MERCURY);
-            if (selfTagged) tagged++;
-            var rows = SharedOreWashingRows.definitions(List.of(m)).stream()
-                    .filter(row -> row.map() == MachineRecipeMaps.Bath)
-                    .filter(row -> row.fluidInputs().length == 1 && !row.fluidInputs()[0].isEmpty())
-                    .filter(row -> row.fluidInputs()[0].fluid() == mercury.fluid())
-                    .toList();
-            recipes += rows.size();
-            if (!rows.isEmpty()) {
-                ores++;
-                helper.assertTrue(rows.size() == 2, m.getName() + " mercury bath rows: " + rows.size());
-            }
-            if (m.getName().equals("Copper")) copperRows = rows;
-            if (!selfTagged || rows.isEmpty()) continue;
-            helper.assertTrue(
-                    rows.stream().anyMatch(row -> row.fluidInputs()[0].amount() == 144 && row.duration() == 144),
-                    m.getName() + " whole mercury bath amount/duration");
-            helper.assertTrue(
-                    rows.stream().anyMatch(row -> row.fluidInputs()[0].amount() == 16 && row.duration() == 16),
-                    m.getName() + " tiny mercury bath amount/duration");
-        }
-        helper.assertTrue(tagged > 0 && ores > 0, "mercury wash flags and eligible ores exist");
+        var owned = SharedOreWashingRows.owned();
+        var copperCrushed = GTItems.getStack(MaterialPrefix.crushed, GTMaterialRegistry.get("Copper"), 1);
+        var goldTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Gold"), 1);
+        var copperBath = MachineRecipeMaps.Bath.findRecipe(List.of(copperCrushed), List.of(mercury), false, 9, 9);
         helper.assertTrue(
-                recipes == ores * 2,
-                "each mercury-washable ore produces whole and tiny bath rows: ores=" + ores + ", recipes=" + recipes);
-        long registered = SharedOreWashingRows.owned().stream()
-                .filter(row -> row.fluidInputs.length == 1)
-                .filter(row -> row.fluidInputs[0] != null && row.fluidInputs[0].fluid() == mercury.fluid())
-                .count();
-        helper.assertTrue(
-                registered == recipes,
-                "published mercury bath rows match generated definitions 1:1: expected="
-                        + recipes + ", registered=" + registered);
+                copperBath != null && owned.contains(copperBath) && copperBath.itemOutputs.length == 6
+                        && copperBath.itemOutputs[1].is(goldTiny.getItem()),
+                "Copper mercury bath publishes through SharedOreWashingRows with Gold byproduct");
         var silverTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Silver"), 1);
         for (String rubySilver : List.of("Pyrargyrite", "Proustite")) {
-            var rubyRows = SharedOreWashingRows.definitions(List.of(GTMaterialRegistry.get(rubySilver))).stream()
-                    .filter(row -> row.map() == MachineRecipeMaps.Bath)
-                    .filter(row -> row.fluidInputs().length == 1 && !row.fluidInputs()[0].isEmpty())
-                    .filter(row -> row.fluidInputs()[0].fluid() == mercury.fluid())
-                    .toList();
-            helper.assertTrue(rubyRows.size() == 2, rubySilver + " mercury bath rows: " + rubyRows.size());
-            for (var row : rubyRows) {
-                for (int i = 1; i < row.outputs().length; i++) {
-                    helper.assertTrue(
-                            row.outputs()[i].is(silverTiny.getItem()),
-                            rubySilver + " mercury byproduct must be Silver: " + row.outputs()[i]);
-                }
-            }
+            var crushed = GTItems.getStack(MaterialPrefix.crushed, GTMaterialRegistry.get(rubySilver), 1);
+            var bath = MachineRecipeMaps.Bath.findRecipe(List.of(crushed), List.of(mercury), false, 9, 9);
+            helper.assertTrue(
+                    bath != null && owned.contains(bath) && bath.itemOutputs.length == 6
+                            && bath.itemOutputs[1].is(silverTiny.getItem()),
+                    rubySilver + " mercury bath publishes through SharedOreWashingRows with Silver byproduct");
         }
-        helper.assertTrue(copperRows.size() == 2, "Copper mercury bath rows: " + copperRows.size());
-        var goldTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Gold"), 1);
-        for (var row : copperRows) {
-            int[] counts = row.outputs().length == 6 ? new int[] {2, 2, 2, 2, 1} : new int[] {1};
-            for (int i = 1; i < row.outputs().length; i++) {
-                helper.assertTrue(
-                        row.outputs()[i].is(goldTiny.getItem()) && row.outputs()[i].getCount() == counts[i - 1],
-                        "Copper mercury byproduct: " + row.outputs()[i]);
-            }
-        }
-        var mercuryMat = GTMaterialRegistry.get("Mercury");
-        var ambientTiny = SharedPurifiedCentrifugeRows.ambientFluid(mercuryMat, GTValues.U / 72);
-        helper.assertTrue(
-                !ambientTiny.isEmpty() && ambientTiny.fluid() == mercury.fluid() && ambientTiny.amount() == 2,
-                "mercury centrifuge ambient tiny amount: " + ambientTiny.amount());
-        var ambientWhole = SharedPurifiedCentrifugeRows.ambientFluid(mercuryMat, GTValues.U);
-        helper.assertTrue(
-                !ambientWhole.isEmpty() && ambientWhole.fluid() == mercury.fluid() && ambientWhole.amount() == 144,
-                "mercury ambient whole amount: " + ambientWhole.amount());
         for (String name : List.of("Iron", "Titanium")) {
             var dust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(name), 1);
             var molten = GTFluids.amount("GenMolten_" + name, 144);

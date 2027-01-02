@@ -8,19 +8,13 @@ import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.bridge.stack.NbtCompat;
-import gregtech.bridge.stack.StackData;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,8 +29,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
 /**
- * Lookup index and admission contracts of {@link RecipeLookupTable} and {@link RecipeMap}.
- * Each test uses an isolated scratch map and unregisters it on exit.
+ * Bound-tag and mod-registry lookup contracts of {@link RecipeLookupTable} and {@link RecipeMap}.
+ * Pure in-memory lookup, collision, guard, and unbound-tag cases live in {@code RecipeLookupTableTest}.
  */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
@@ -46,65 +40,6 @@ public final class RecipeLookupTableTests {
     private static final FluidAmount[] NO_FLUIDS = new FluidAmount[0];
 
     private RecipeLookupTableTests() {}
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void exactAndFluidLookupUsesIndexAndTracksFlags(GameTestHelper helper) {
-        String name = "gt.test.lookup.exact_fluid";
-        var map = map(helper, name);
-        try {
-            var singleItem = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            var pairItem = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1), stack(Items.COAL, 1)}, NO_FLUIDS);
-            var pureFluid = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 100)});
-            var presenceFluid = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.LAVA, 1)}).withPresenceFluidInputs(0);
-            var emptyOutput = row(new ItemStack[] {stack(Items.DIAMOND, 1)}, NO_FLUIDS);
-            emptyOutput.needsEmptyOutput = true;
-
-            helper.assertTrue(map.addRecipe(singleItem) == singleItem, "single-item row registered");
-            helper.assertTrue(map.addRecipe(pairItem) == pairItem, "pair-item row registered");
-            helper.assertTrue(map.addRecipe(pureFluid) == pureFluid, "pure-fluid row registered");
-            helper.assertTrue(map.addRecipe(presenceFluid) == presenceFluid, "presence-fluid row registered");
-            helper.assertTrue(map.addRecipe(emptyOutput) == emptyOutput, "empty-output row registered");
-
-            helper.assertTrue(map.hasLiveItemPredicates(), "unbuilt map reports conservative live-predicate flag");
-            helper.assertTrue(map.hasEmptyOutputRows(), "unbuilt map reports conservative empty-output flag");
-
-            var waterCandidates = map.fluidInputCandidates(fluid(Fluids.WATER, 100));
-            helper.assertTrue(
-                    waterCandidates != null && waterCandidates.contains(pureFluid) && waterCandidates.size() == 1,
-                    "fluidInputCandidates lazily builds the index and finds pure-fluid rows: " + waterCandidates);
-            var lavaCandidates = map.fluidInputCandidates(fluid(Fluids.LAVA, 100));
-            helper.assertTrue(
-                    lavaCandidates != null && lavaCandidates.contains(presenceFluid) && lavaCandidates.size() == 1,
-                    "fluidInputCandidates includes presence-only fluid rows: " + lavaCandidates);
-
-            helper.assertFalse(map.hasLiveItemPredicates(), "built map with no guards/predicates reports false");
-            helper.assertTrue(map.hasEmptyOutputRows(), "built map with needsEmptyOutput row reports true");
-
-            helper.assertTrue(
-                    map.findRecipe(List.of(stack(Items.IRON_INGOT, 1)), List.of(), false, 9, 9) == singleItem,
-                    "single-item row matches");
-            helper.assertTrue(
-                    map.findRecipe(List.of(stack(Items.COAL, 1), stack(Items.COPPER_INGOT, 1)), List.of(), false, 9, 9)
-                            == pairItem,
-                    "multi-input row matches regardless of slot order");
-            helper.assertTrue(
-                    map.findRecipe(List.of(), List.of(fluid(Fluids.WATER, 100)), false, 9, 9) == pureFluid,
-                    "pure-fluid row matches");
-            helper.assertTrue(
-                    map.findRecipe(List.of(stack(Items.STICK, 1)), List.of(), false, 9, 9) == null,
-                    "unrelated input returns null");
-
-            helper.assertTrue(map.unlink(emptyOutput), "empty-output row unlinked");
-            helper.assertTrue(map.hasEmptyOutputRows(), "invalidation resets flag conservatively until next build");
-            helper.assertTrue(
-                    map.findRecipe(List.of(stack(Items.IRON_INGOT, 1)), List.of(), false, 9, 9) == singleItem,
-                    "lookup rebuilds index after unlink");
-            helper.assertFalse(map.hasEmptyOutputRows(), "rebuilt map clears empty-output flag after removal");
-        } finally {
-            RecipeMap.unregister(name);
-        }
-        helper.succeed();
-    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void taggedAdmissionAndLookupWorkImmediatelyWithoutPrebuild(GameTestHelper helper) {
@@ -170,6 +105,15 @@ public final class RecipeLookupTableTests {
 
             var birch = stack(Items.BIRCH_PLANKS, 2);
             var water = fluid(Fluids.WATER, 100);
+            helper.assertTrue(birch.is(ItemTags.PLANKS), "birch planks must be bound to minecraft:planks");
+            var planksOnly = row(new ItemStack[] {stack(Items.FEATHER, 1)}, NO_FLUIDS)
+                    .withItemTagInput(0, ItemTags.PLANKS.location());
+            var birchDirect = row(new ItemStack[] {stack(Items.FEATHER, 1)}, NO_FLUIDS)
+                    .withItemChoices(0, new AddonRecipes.InputChoices<>(Set.of(Items.BIRCH_PLANKS), Set.of()));
+            helper.assertFalse(
+                    RecipeTagInputs.covers(planksOnly, birchDirect),
+                    "a direct member must survive its removal from a bound tag on reload");
+
             helper.assertTrue(map.containsInput(birch) && map.admissionCandidates(birch).contains(recipe),
                     "the local union admits members of its public planks tag");
             helper.assertTrue(map.containsInput(water) && map.fluidInputCandidates(water).contains(recipe)
@@ -218,64 +162,10 @@ public final class RecipeLookupTableTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void groupedCollisionsKeepStackDataVariants(GameTestHelper helper) {
-        String name = "gt.test.lookup.grouped_data";
+    public static void groupedCollisionsKeepMaterialAliases(GameTestHelper helper) {
+        String name = "gt.test.lookup.grouped_aliases";
         var map = map(helper, name);
         try {
-            var plainWater = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 100)});
-            var allWater = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 100)})
-                    .withFluidChoices(0, new AddonRecipes.InputChoices<>(Set.of(Fluids.WATER), Set.of()));
-            helper.assertTrue(map.addRecipe(plainWater) == plainWater && map.addRecipe(allWater) == allWater,
-                    "a concrete fluid must leave the other data variants available");
-            var tag = new CompoundTag();
-            tag.putString("FluidName", "minecraft:water");
-            tag.putInt("Amount", 100);
-            var data = new CompoundTag();
-            data.putBoolean("marked", true);
-            tag.put("Tag", data);
-            var markedWater = NbtCompat.readFluid(tag, helper.getLevel().registryAccess());
-            helper.assertTrue(map.findRecipe(List.of(), List.of(markedWater), false, 9, 9) == allWater,
-                    "only the group accepts water with custom data");
-
-            var plainItem = row(new ItemStack[] {stack(Items.FEATHER, 1)}, NO_FLUIDS);
-            var allItems = row(new ItemStack[] {stack(Items.FEATHER, 1)}, NO_FLUIDS)
-                    .withItemChoices(0, new AddonRecipes.InputChoices<>(Set.of(Items.FEATHER), Set.of()));
-            helper.assertTrue(RecipeTagInputs.covers(plainItem, allItems), "a plain item accepts custom data");
-            plainItem.exactItemInputs = true;
-            allItems.exactItemInputs = true;
-            helper.assertTrue(map.addRecipe(plainItem) == plainItem && map.addRecipe(allItems) == allItems,
-                    "an exact item must leave the other data variants available");
-            var markedItem = stack(Items.FEATHER, 1);
-            StackData.putBoolean(markedItem, "marked", true);
-            helper.assertTrue(map.findRecipe(List.of(markedItem), List.of(), false, 9, 9) == allItems,
-                    "only the group accepts the marked item");
-        } finally {
-            RecipeMap.unregister(name);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void groupedCollisionsKeepMixedStacksAndMaterialAliases(GameTestHelper helper) {
-        String name = "gt.test.lookup.grouped_coverage";
-        var map = map(helper, name);
-        try {
-            var group = row(new ItemStack[] {stack(Items.FEATHER, 2)}, NO_FLUIDS)
-                    .withItemChoices(0, new AddonRecipes.InputChoices<>(Set.of(Items.FEATHER, Items.COAL), Set.of()));
-            var plain = row(new ItemStack[] {stack(Items.FEATHER, 2)}, NO_FLUIDS);
-            var marked = stack(Items.FEATHER, 1);
-            StackData.putBoolean(marked, "marked", true);
-            var split = List.of(stack(Items.FEATHER, 1), marked);
-            helper.assertTrue(RecipeInputs.consume(group, split, List.of(), 1) == null
-                            && RecipeInputs.consume(plain, split, List.of(), 1) != null,
-                    "only the concrete wildcard can consume both data variants together");
-            helper.assertTrue(map.addRecipe(group) == group && map.findCollision(plain) == null
-                            && map.addRecipe(plain) == plain
-                            && map.findRecipe(split, List.of(), false, 2, 1) == plain,
-                    "registration retains the only row that matches the split inventory");
-            helper.assertTrue(RecipeTagInputs.covers(group, row(new ItemStack[] {marked.copyWithCount(2)}, NO_FLUIDS)),
-                    "a data-specific requirement already guarantees homogeneous stacks");
-
             var steel = GTItems.getStack(MaterialPrefix.stick, Materials.Steel);
             var external = new ItemStack(BuiltInRegistries.ITEM.get(
                     ResourceLocation.fromNamespaceAndPath("gt6ce_tag_probe", "ext_steel_rod_c")));
@@ -287,97 +177,6 @@ public final class RecipeLookupTableTests {
             helper.assertTrue(map.addRecipes(List.of(rods, material)).equals(List.of(rods, material))
                             && map.findRecipe(List.of(external), List.of(), false, 1, 1) == material,
                     "bulk registration retains the only row that accepts the external material");
-        } finally {
-            RecipeMap.unregister(name);
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void groupedCollisionsMatchDistinctSlotsOnce(GameTestHelper helper) {
-        var inputs = new ItemStack[12];
-        Arrays.setAll(inputs, i -> stack(Items.COAL, 1));
-        var candidate = row(inputs, NO_FLUIDS);
-        var existing = new Recipe(inputs.clone(), NO_ITEMS, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0) {
-            int comparisons;
-
-            @Override public boolean matchesItemInput(int index, ItemStack available) {
-                helper.assertTrue(++comparisons <= inputs.length * inputs.length, "each slot pair is tested once");
-                return super.matchesItemInput(index, available);
-            }
-        };
-        var group = new AddonRecipes.InputChoices<>(Set.of(Items.COAL, Items.FLINT), Set.of());
-        for (int i = 0; i < inputs.length - 1; i++) existing.withItemChoices(i, group);
-        existing.itemInputs[inputs.length - 1] = stack(Items.FEATHER, 1);
-        helper.assertFalse(RecipeTagInputs.covers(existing, candidate), "the last slot still requires a feather");
-
-        var narrow = row(new ItemStack[] {stack(Items.COAL, 1), stack(Items.COAL, 1)}, NO_FLUIDS)
-                .withItemChoices(0, group);
-        var pair = row(new ItemStack[] {stack(Items.COAL, 1), stack(Items.FLINT, 1)}, NO_FLUIDS);
-        narrow.exactItemInputs = pair.exactItemInputs = true;
-        helper.assertTrue(RecipeTagInputs.covers(narrow, pair), "the group can move to flint to free the coal slot");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void unboundTagsDoNotCollapsePrivateInputs(GameTestHelper helper) {
-        var pending = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "pending");
-        var item = stack(Items.FEATHER, 1);
-        var fluid = fluid(Fluids.WATER, 100);
-        var itemRow = row(new ItemStack[] {item}, NO_FLUIDS);
-        var fluidRow = row(NO_ITEMS, new FluidAmount[] {fluid});
-        var itemGroup = row(new ItemStack[] {item}, NO_FLUIDS).withItemChoices(0,
-                new AddonRecipes.InputChoices<>(Set.of(Items.FEATHER), Set.of(ItemTags.create(pending))));
-        var fluidGroup = row(NO_ITEMS, new FluidAmount[] {fluid}).withFluidChoices(0,
-                new AddonRecipes.InputChoices<>(Set.of(Fluids.WATER), Set.of(TagKey.create(Registries.FLUID, pending))));
-        helper.assertFalse(RecipeTagInputs.covers(itemRow, itemGroup), "the unbound item tag can add members");
-        helper.assertFalse(RecipeTagInputs.covers(fluidRow, fluidGroup), "the unbound fluid tag can add members");
-        helper.assertTrue(RecipeTagInputs.covers(itemGroup, itemRow) && RecipeTagInputs.covers(fluidGroup, fluidRow),
-                "direct members are available before tag binding");
-        var planks = row(new ItemStack[] {item}, NO_FLUIDS).withItemTagInput(0, ItemTags.PLANKS.location());
-        var birch = row(new ItemStack[] {item}, NO_FLUIDS).withItemChoices(0,
-                new AddonRecipes.InputChoices<>(Set.of(Items.BIRCH_PLANKS), Set.of()));
-        helper.assertFalse(RecipeTagInputs.covers(planks, birch),
-                "a direct member must survive its removal from a tag on reload");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void containsInputEnforcesGuardsPredicatesFlagsAndDynamicAdmission(GameTestHelper helper) {
-        String name = "gt.test.lookup.admission_contract";
-        var map = map(helper, name);
-        try {
-            var guarded = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS)
-                    .withItemInputGuard(0, offered -> offered.getCount() >= 2);
-            var predicated = row(new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, NO_FLUIDS)
-                    .withSameItemInputPredicate(0, offered -> offered.getCount() == 3);
-            var disabled = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1)}, NO_FLUIDS);
-            disabled.enabled = false;
-            var display = row(new ItemStack[] {stack(Items.BRICK, 1)}, NO_FLUIDS);
-
-            helper.assertTrue(map.addRecipe(guarded) == guarded, "guarded row registered");
-            helper.assertTrue(map.addRecipe(predicated) == predicated, "predicate row registered");
-            helper.assertTrue(map.addRecipe(disabled) == disabled, "disabled row registered");
-            helper.assertTrue(map.addRecipe(display, RecipeMap.Registration.DISPLAY) == display, "display row registered");
-
-            helper.assertFalse(map.containsInput((ItemStack) null), "null stack is rejected");
-            helper.assertFalse(map.containsInput(ItemStack.EMPTY), "empty stack is rejected");
-            helper.assertFalse(map.containsInput(stack(Items.IRON_INGOT, 1)), "guard rejects count 1");
-            helper.assertTrue(map.containsInput(stack(Items.IRON_INGOT, 2)), "guard admits count 2");
-            helper.assertFalse(map.containsInput(stack(Items.GOLD_INGOT, 1)), "same-item predicate rejects count 1");
-            helper.assertTrue(map.containsInput(stack(Items.GOLD_INGOT, 3)), "same-item predicate admits count 3");
-            helper.assertFalse(map.containsInput(stack(Items.COPPER_INGOT, 1)), "disabled row is rejected");
-            helper.assertFalse(map.containsInput(stack(Items.BRICK, 1)), "fake/display row is rejected");
-            helper.assertTrue(map.hasLiveItemPredicates(), "built index preserves live-predicate flag");
-
-            map.dynamicInputAdmission(offered -> offered.is(Items.DIAMOND));
-            helper.assertTrue(map.containsInput(stack(Items.DIAMOND, 1)), "dynamic admission predicate admits match");
-            helper.assertFalse(map.containsInput(stack(Items.EMERALD, 1)), "dynamic admission predicate rejects non-match");
-
-            map.invalidateLookup();
-            helper.assertTrue(
-                    map.admissionCandidates(stack(Items.IRON_INGOT, 2)).contains(guarded),
-                    "admissionCandidates rebuilds lazily after invalidateLookup");
         } finally {
             RecipeMap.unregister(name);
         }

@@ -145,21 +145,15 @@ public final class ViewerPreparationCacheTests {
         FiniteCraftingVessels.clearCache();
         QuarterFluidCraftingIngredient.clearCache();
 
-        // A bucket-only call must not freeze EXAMPLES_CACHE before GT vessels are included.
+        // Pure cache-isolation and uncacheable-list semantics live in ViewerPreparationCacheTest;
+        // this GameTest verifies live GT vessels and registered bottle caching end-to-end.
         List<ItemStack> bucketOnly = FiniteCraftingVessels.examples(1000, List.of(Items.BUCKET), Fluids.WATER);
         helper.assertTrue(bucketOnly.size() == 1, "Bucket-only lookup must return only water bucket");
 
-        List<ItemStack> first = FiniteCraftingVessels.examples(1000, Fluids.WATER);
+        List<ItemStack> vessels = FiniteCraftingVessels.examples(1000, Fluids.WATER);
         helper.assertTrue(
-                first.size() > 1,
-                "Full vessel lookup must include GT vessels after a bucket-only call, found " + first.size());
-        first.get(0).setCount(9);
-
-        List<ItemStack> second = FiniteCraftingVessels.examples(1000, Fluids.WATER);
-        helper.assertTrue(second.size() == first.size(), "Cached vessel example count must stay stable");
-        helper.assertTrue(
-                second.get(0).getCount() == 1,
-                "Mutating a returned vessel example must not pollute FiniteCraftingVessels cache");
+                vessels.size() > 1,
+                "Full vessel lookup must include GT vessels after a bucket-only call, found " + vessels.size());
 
         var itemsA = new QuarterFluidCraftingIngredient("Oil_Olive").asIngredient().getItems();
         var itemsB = new QuarterFluidCraftingIngredient("Oil_Olive").asIngredient().getItems();

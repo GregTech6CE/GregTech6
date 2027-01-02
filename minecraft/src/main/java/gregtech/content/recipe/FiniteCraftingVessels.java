@@ -4,11 +4,13 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.tool.WoodenBucketCatalog;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.GTFluidHandlerItem;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -41,13 +43,23 @@ final class FiniteCraftingVessels {
     }
 
     static List<ItemStack> examples(int amount, List<Item> empty, Fluid... fluids) {
+        // Only cache when using the full cached empty-vessel list (GT vessels registered), so
+        // early bucket-only calls and custom test lists cannot freeze or alias EXAMPLES_CACHE.
+        boolean cacheable = empty == cachedEmptyVessels && empty.size() > 1;
+        return examples(amount, empty, cacheable, StackCompat::fluidHandler, StackCompat::fluidContained, fluids);
+    }
+
+    static List<ItemStack> examples(
+            int amount,
+            List<Item> empty,
+            boolean cacheable,
+            Function<ItemStack, GTFluidHandlerItem> handlerLookup,
+            Function<ItemStack, FluidAmount> containedLookup,
+            Fluid... fluids) {
         var validFluids = new ArrayList<Fluid>(fluids.length);
         for (var fluid : fluids) {
             if (fluid != null && fluid != Fluids.EMPTY) validFluids.add(fluid);
         }
-        // Only cache when using the full cached empty-vessel list (GT vessels registered), so
-        // early bucket-only calls and custom test lists cannot freeze or alias EXAMPLES_CACHE.
-        boolean cacheable = empty == cachedEmptyVessels && empty.size() > 1;
         var key = new CacheKey(amount, List.copyOf(validFluids));
         if (cacheable) {
             var cached = EXAMPLES_CACHE.get(key);
@@ -58,14 +70,14 @@ final class FiniteCraftingVessels {
         for (var fluid : validFluids) {
             var required = FluidAmount.of(fluid, amount);
             for (var vesselItem : empty) {
-                var handler = StackCompat.fluidHandler(new ItemStack(vesselItem));
+                var handler = handlerLookup.apply(new ItemStack(vesselItem));
                 if (handler == null || handler.fill(required, GTFluidHandler.FluidAction.EXECUTE) != amount) continue;
                 var filled = handler.getContainer().copy();
-                var before = StackCompat.fluidContained(filled);
+                var before = containedLookup.apply(filled);
                 // Wooden buckets canonicalize some families; never advertise a different fluid.
                 if (!sameFluid(before, required) || before.amount() != amount) continue;
                 var drained = handler.drain(required, GTFluidHandler.FluidAction.EXECUTE);
-                var after = StackCompat.fluidContained(handler.getContainer());
+                var after = containedLookup.apply(handler.getContainer());
                 if (!sameFluid(drained, required)
                         || drained.amount() != amount
                         || before.amount() - after.amount() != amount) continue;

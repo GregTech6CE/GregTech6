@@ -17,6 +17,11 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -81,9 +86,38 @@ public final class SharedOreWashingRows {
         }
     }
 
+    @FunctionalInterface
+    interface FormLookup {
+        ItemStack stack(MaterialPrefix prefix, GTMaterial material, int count);
+    }
+
+    record Lookup(
+            Predicate<GTMaterial> hasOreInput,
+            BiPredicate<GTMaterial, MaterialProcessingFlag> hasProcessingFlag,
+            BiPredicate<GTMaterial, MaterialPrefix> isCrushedFormExcluded,
+            Function<GTMaterial, List<GTMaterial>> byproducts,
+            FormLookup directForm,
+            BiFunction<String, Integer, FluidAmount> fluid,
+            Supplier<RecipeInputGroups.Fluids> waters,
+            BiFunction<MaterialProcessingFlag, BathShape, Reagent> reagent) {}
+
+    private static final Lookup LIVE_LOOKUP = new Lookup(
+            MaterialInfoRegistry::hasOreInput,
+            MaterialInfoRegistry::hasProcessingFlag,
+            MaterialInfoRegistry::isCrushedFormExcluded,
+            m -> m.getByProducts().stream().map(GTMaterial::resolve).toList(),
+            SharedOreWashingRows::directForm,
+            SharedOreWashingRows::fluid,
+            RecipeInputGroups::waters,
+            SharedOreWashingRows::reagent);
+
     static List<Definition> definitions(Collection<GTMaterial> selected) {
+        return definitions(selected, LIVE_LOOKUP);
+    }
+
+    static List<Definition> definitions(Collection<GTMaterial> selected, Lookup lookup) {
         var out = new ArrayList<Definition>();
-        for (var material : selected) ores(material.resolve(), out);
+        for (var material : selected) ores(material.resolve(), lookup, out);
         return List.copyOf(out);
     }
 
@@ -93,16 +127,20 @@ public final class SharedOreWashingRows {
     }
 
     static ItemStack outputForm(MaterialPrefix prefix, GTMaterial material, int count) {
-        if (prefix == null || material == null || !material.isValid() || count < 1) return ItemStack.EMPTY;
-        GTMaterial resolved = material.resolve();
-        if (MaterialInfoRegistry.isCrushedFormExcluded(resolved, prefix)) return ItemStack.EMPTY;
-        return GTItems.getStack(prefix, resolved, count);
+        return outputForm(prefix, material, count, LIVE_LOOKUP);
     }
 
-    private static ItemStack purifiedForm(Size size, GTMaterial material, int count) {
-        MaterialPrefix prefix =
-                purifiedPrefix(size, p -> !outputForm(p, material, count).isEmpty());
-        return prefix == null ? ItemStack.EMPTY : outputForm(prefix, material, count);
+    private static ItemStack outputForm(MaterialPrefix prefix, GTMaterial material, int count, Lookup lookup) {
+        if (prefix == null || material == null || !material.isValid() || count < 1) return ItemStack.EMPTY;
+        GTMaterial resolved = material.resolve();
+        if (lookup.isCrushedFormExcluded().test(resolved, prefix)) return ItemStack.EMPTY;
+        return lookup.directForm().stack(prefix, resolved, count);
+    }
+
+    private static ItemStack purifiedForm(Size size, GTMaterial material, int count, Lookup lookup) {
+        MaterialPrefix prefix = purifiedPrefix(
+                size, p -> !outputForm(p, material, count, lookup).isEmpty());
+        return prefix == null ? ItemStack.EMPTY : outputForm(prefix, material, count, lookup);
     }
 
     record Definition(
@@ -182,11 +220,11 @@ public final class SharedOreWashingRows {
         return StackCompat.sameItem(a, b);
     }
 
-    private static void ores(GTMaterial m, List<Definition> out) {
-        if (!MaterialInfoRegistry.hasOreInput(m)) return;
-        ItemStack dust = directForm(MaterialPrefix.dust, m, 1);
-        ItemStack whole = directForm(MaterialPrefix.crushed, m, 1);
-        ItemStack tiny = directForm(MaterialPrefix.crushedTiny, m, 1);
+    private static void ores(GTMaterial m, Lookup lookup, List<Definition> out) {
+        if (!lookup.hasOreInput().test(m)) return;
+        ItemStack dust = lookup.directForm().stack(MaterialPrefix.dust, m, 1);
+        ItemStack whole = lookup.directForm().stack(MaterialPrefix.crushed, m, 1);
+        ItemStack tiny = lookup.directForm().stack(MaterialPrefix.crushedTiny, m, 1);
         if (!oresEligible(
                 m.isValid(),
                 m.has(MaterialProperty.ANTIMATTER),
@@ -194,17 +232,16 @@ public final class SharedOreWashingRows {
                 !dust.isEmpty(),
                 !whole.isEmpty(),
                 !tiny.isEmpty())) return;
-        List<GTMaterial> by =
-                m.getByProducts().stream().map(GTMaterial::resolve).toList();
+        List<GTMaterial> by = lookup.byproducts().apply(m);
         for (Size size : Size.values()) {
-            ItemStack main = purifiedForm(size, m, 1);
+            ItemStack main = purifiedForm(size, m, 1, lookup);
             if (main.isEmpty()) continue;
             var products = waterByproducts(m, by);
             var outputs = new ItemStack[9];
             outputs[0] = main;
             boolean complete = true;
             for (int i = 0; i < 8; i++) {
-                ItemStack fine = purifiedForm(Size.TINY, products.get(i), size.byproductCount());
+                ItemStack fine = purifiedForm(Size.TINY, products.get(i), size.byproductCount(), lookup);
                 if (fine.isEmpty()) {
                     complete = false;
                     break;
@@ -212,9 +249,9 @@ public final class SharedOreWashingRows {
                 outputs[i + 1] = fine;
             }
             if (!complete) continue;
-            FluidAmount sluice = fluid("Sluice", size.waterMb());
-            if (sluice.isEmpty()) continue;
-            var waters = RecipeInputGroups.waters();
+            FluidAmount sluice = lookup.fluid().apply("Sluice", size.waterMb());
+            if (sluice == null || sluice.isEmpty()) continue;
+            var waters = lookup.waters().get();
             out.add(new Definition(
                     MachineRecipeMaps.Sluice,
                     WATER_OPTIMIZE,
@@ -232,15 +269,15 @@ public final class SharedOreWashingRows {
             GTMaterial product = selectByproduct(
                     m,
                     by,
-                    candidate -> MaterialInfoRegistry.hasProcessingFlag(candidate, flag),
-                    candidate -> !purifiedForm(Size.TINY, candidate, 1).isEmpty());
+                    candidate -> lookup.hasProcessingFlag().test(candidate, flag),
+                    candidate -> !purifiedForm(Size.TINY, candidate, 1, lookup).isEmpty());
             if (product == null) continue;
             if (flag == MaterialProcessingFlag.WASH_MERCURY) {
                 for (Size size : Size.values()) {
-                    var outputs = bathOutputs(m, product, size);
+                    var outputs = bathOutputs(m, product, size, lookup);
                     if (outputs == null) continue;
-                    FluidAmount mercury = fluid("Mercury", size.mercuryMb());
-                    if (mercury.isEmpty()) continue;
+                    FluidAmount mercury = lookup.fluid().apply("Mercury", size.mercuryMb());
+                    if (mercury == null || mercury.isEmpty()) continue;
                     out.add(new Definition(
                             MachineRecipeMaps.Bath,
                             BATH_OPTIMIZE,
@@ -256,19 +293,20 @@ public final class SharedOreWashingRows {
                 }
             } else {
                 for (BathShape shape : bathShapes()) {
-                    Reagent reagent = reagent(flag, shape);
+                    Reagent reagent = lookup.reagent().apply(flag, shape);
                     if (reagent == null) continue;
-                    var outputs = bathOutputs(m, product, shape.outputSize());
+                    var outputs = bathOutputs(m, product, shape.outputSize(), lookup);
                     if (outputs == null) continue;
                     FluidAmount[] steam = new FluidAmount[0];
                     if (flag == MaterialProcessingFlag.WASH_FIRESTONE) {
-                        FluidAmount fluid = fluid("Steam", shape.outputSize().steamMb());
-                        if (fluid.isEmpty()) continue;
+                        FluidAmount fluid =
+                                lookup.fluid().apply("Steam", shape.outputSize().steamMb());
+                        if (fluid == null || fluid.isEmpty()) continue;
                         steam = new FluidAmount[] {fluid};
                     }
-                    ItemStack input = directForm(shape.input(), m, shape.inputCount());
+                    ItemStack input = lookup.directForm().stack(shape.input(), m, shape.inputCount());
                     if (input.isEmpty()) continue;
-                    var waters = RecipeInputGroups.waters();
+                    var waters = lookup.waters().get();
                     if (reagent.tag() != null && overlapsAnyMember(reagent.members(), outputs)) {
                         for (ItemStack member : reagent.members()) {
                             out.add(new Definition(
@@ -335,14 +373,14 @@ public final class SharedOreWashingRows {
         return stack == null || stack.isEmpty() ? FluidAmount.EMPTY : stack;
     }
 
-    private static ItemStack[] bathOutputs(GTMaterial m, GTMaterial product, Size size) {
+    private static ItemStack[] bathOutputs(GTMaterial m, GTMaterial product, Size size, Lookup lookup) {
         var counts = size == Size.WHOLE ? WHOLE_BATH_BYPRODUCT_COUNTS : TINY_BATH_BYPRODUCT_COUNTS;
         var outputs = new ItemStack[counts.size() + 1];
-        ItemStack main = purifiedForm(size, m, 1);
+        ItemStack main = purifiedForm(size, m, 1, lookup);
         if (main.isEmpty()) return null;
         outputs[0] = main;
         for (int i = 0; i < counts.size(); i++) {
-            ItemStack fine = purifiedForm(Size.TINY, product, counts.get(i));
+            ItemStack fine = purifiedForm(Size.TINY, product, counts.get(i), lookup);
             if (fine.isEmpty()) return null;
             outputs[i + 1] = fine;
         }

@@ -99,7 +99,14 @@ public class BottleCrateBlock extends GTHorizontalDirectionalBlock
     }
 
     public String frameTexture(java.util.function.Predicate<String> resourceExists) {
-        if (!metal()) return woodTexture;
+        return frameTexture(material, woodTexture, resourceExists);
+    }
+
+    static String frameTexture(
+            @Nullable gregtech.api.material.GTMaterial material,
+            String woodTexture,
+            java.util.function.Predicate<String> resourceExists) {
+        if (material == null) return woodTexture;
         var set = gregtech.engine.material.MaterialIconDefinitions.resolveTextureSet(material);
         String file = gregtech.engine.prefix.BlockMaterialPrefix.casingMachine.getTextureFileName();
         var owner =

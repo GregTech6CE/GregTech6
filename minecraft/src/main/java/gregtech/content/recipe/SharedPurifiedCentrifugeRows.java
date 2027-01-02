@@ -14,6 +14,7 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.UnitConversion;
 import java.util.*;
+import java.util.function.BiFunction;
 import net.minecraft.world.item.ItemStack;
 
 /** Shared purified Centrifuge producer resolved from live material registrations and ambient fluid bindings. */
@@ -97,6 +98,11 @@ public final class SharedPurifiedCentrifugeRows {
     }
 
     static FluidAmount ambientFluid(GTMaterial material, long sourceAmount) {
+        return ambientFluid(material, sourceAmount, GTFluids::amount);
+    }
+
+    static FluidAmount ambientFluid(
+            GTMaterial material, long sourceAmount, BiFunction<String, Integer, FluidAmount> fluidLookup) {
         if (material == null || !material.isValid()) return FluidAmount.EMPTY;
         GTMaterial resolved = material.resolve();
         if (resolved.getBoilingPoint() < resolved.getMeltingPoint() || resolved.getMeltingPoint() < 0) {
@@ -110,7 +116,7 @@ public final class SharedPurifiedCentrifugeRows {
                 ? tinyFluid(unit.referenceUnits(), unit.referenceMillibuckets())
                 : UnitConversion.fluidAmount(unit.referenceUnits(), unit.referenceMillibuckets(), sourceAmount, true);
         if (mb <= 0) return FluidAmount.EMPTY;
-        FluidAmount stack = GTFluids.amount(unit.fluidField(), mb);
+        FluidAmount stack = fluidLookup.apply(unit.fluidField(), mb);
         return stack == null || stack.isEmpty() ? FluidAmount.EMPTY : stack;
     }
 

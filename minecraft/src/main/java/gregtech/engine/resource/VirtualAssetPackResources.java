@@ -219,6 +219,22 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
         return emitted;
     }
 
+    static int emitSmelteryAndHopperPlaceholders(
+            Map<ResourceLocation, byte[]> result,
+            Collection<ResourceLocation> hullIds,
+            Collection<ResourceLocation> hopperIds) {
+        int emitted = 0;
+        for (ResourceLocation id : hullIds) {
+            emitBlockParentPlaceholder(result, id);
+            emitted++;
+        }
+        for (ResourceLocation id : hopperIds) {
+            emitHopperPlaceholder(result, id);
+            emitted++;
+        }
+        return emitted;
+    }
+
     /** Generated-geometry placeholders whose inventory model inherits from the block's own model. */
     private static <T extends Block> int emitHullPlaceholders(
             Map<ResourceLocation, byte[]> result, List<RegisteredBlock<T>> entries) {
@@ -237,17 +253,20 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
         int emitted = 0;
         for (RegisteredBlock<T> entry : entries) {
             if (!entry.isPresent()) continue;
-            ResourceLocation id = entry.getId();
-            SixWayHopper sixWay = SIX_WAY_HOPPERS.get(id.getPath());
-            if (sixWay == null) {
-                emitBlockParentPlaceholder(result, id);
-            } else {
-                result.put(named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"), sixWay.blockstate());
-                result.put(named(id.getNamespace(), "models/item/" + id.getPath() + ".json"), sixWay.itemModel());
-            }
+            emitHopperPlaceholder(result, entry.getId());
             emitted++;
         }
         return emitted;
+    }
+
+    private static void emitHopperPlaceholder(Map<ResourceLocation, byte[]> result, ResourceLocation id) {
+        SixWayHopper sixWay = SIX_WAY_HOPPERS.get(id.getPath());
+        if (sixWay == null) {
+            emitBlockParentPlaceholder(result, id);
+        } else {
+            result.put(named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"), sixWay.blockstate());
+            result.put(named(id.getNamespace(), "models/item/" + id.getPath() + ".json"), sixWay.itemModel());
+        }
     }
 
     /**
@@ -368,7 +387,7 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
      * client wiring, so a dedicated-server test mounts the same routing the client pack uses.
      */
     public static VirtualAssetPackResources catalogOnly(String id) {
-        return new CatalogOnlyPack(BuiltInPackResources.descriptor(id), false);
+        return new CatalogOnlyPack(BuiltInPackResources.descriptor(id), false, null, null);
     }
 
     /**
@@ -376,7 +395,13 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
      * test mounts the placeholder routing the client pack uses for those blocks.
      */
     public static VirtualAssetPackResources catalogWithPlaceholders(String id) {
-        return new CatalogOnlyPack(BuiltInPackResources.descriptor(id), true);
+        return new CatalogOnlyPack(BuiltInPackResources.descriptor(id), true, null, null);
+    }
+
+    static VirtualAssetPackResources catalogWithPlaceholders(
+            String id, Collection<ResourceLocation> hullIds, Collection<ResourceLocation> hopperIds) {
+        return new CatalogOnlyPack(
+                BuiltInPackResources.descriptor(id), true, List.copyOf(hullIds), List.copyOf(hopperIds));
     }
 
     /**
@@ -385,11 +410,19 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
      */
     private static final class CatalogOnlyPack extends VirtualAssetPackResources {
         private final boolean includePlaceholders;
+        private final @Nullable Collection<ResourceLocation> hullIds;
+        private final @Nullable Collection<ResourceLocation> hopperIds;
         private Map<ResourceLocation, byte[]> catalogs;
 
-        private CatalogOnlyPack(Descriptor descriptor, boolean includePlaceholders) {
+        private CatalogOnlyPack(
+                Descriptor descriptor,
+                boolean includePlaceholders,
+                @Nullable Collection<ResourceLocation> hullIds,
+                @Nullable Collection<ResourceLocation> hopperIds) {
             super(descriptor);
             this.includePlaceholders = includePlaceholders;
+            this.hullIds = hullIds;
+            this.hopperIds = hopperIds;
         }
 
         @Override
@@ -398,7 +431,13 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
             Map<ResourceLocation, byte[]> built = new HashMap<>();
             emitVirtualModels(built);
             emitVirtualBlockstates(built);
-            if (includePlaceholders) emitSmelteryAndHopperPlaceholders(built);
+            if (includePlaceholders) {
+                if (hullIds != null && hopperIds != null) {
+                    emitSmelteryAndHopperPlaceholders(built, hullIds, hopperIds);
+                } else {
+                    emitSmelteryAndHopperPlaceholders(built);
+                }
+            }
             catalogs = Collections.unmodifiableMap(built);
             return catalogs;
         }
