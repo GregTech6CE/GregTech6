@@ -7,9 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.withSettings;
 
-import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.stack.NbtCompat;
@@ -29,6 +27,7 @@ import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.DefaultMachineRuntime;
+import gregtech.gametest.AddonEnergyPort;
 import gregtech.testjunit.VanillaTestBootstrap;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +41,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -307,10 +305,9 @@ class RecipeProcessorJobStateTest {
     }
 
     private static RecipeProcessor processor(RecipeMap map, MachineInventory inventory) {
-        var owner = mock(BlockEntity.class, withSettings().extraInterfaces(EnergyBlock.class));
+        var owner = new AddonEnergyPort(BlockPos.ZERO, 16);
         var level = mock(Level.class);
-        when(owner.getLevel()).thenReturn(level);
-        when(owner.getBlockPos()).thenReturn(BlockPos.ZERO);
+        owner.setLevel(level);
         when(level.getGameTime()).thenReturn(0L);
         when(level.getRandom()).thenReturn(RandomSource.create(0L));
         var runtime = new DefaultMachineRuntime(owner) {
