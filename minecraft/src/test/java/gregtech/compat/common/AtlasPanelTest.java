@@ -92,6 +92,7 @@ class AtlasPanelTest {
         assertTrue(panel.hovered(3 + colWidth + 4, firstSlotY).isEmpty());
 
         var captions = panel.captionTexts();
+        assertTrue(hasKey(captions, "gt6ce.atlas.composition_entry"));
         assertTrue(hasKey(captions, "gt6ce.atlas.tool_stats_compact"));
         assertTrue(hasKey(captions, "gt6ce.atlas.enchantments"));
         assertTrue(hasKey(captions, "gt6ce.atlas.enchant_cat.tool"));
@@ -178,6 +179,7 @@ class AtlasPanelTest {
                 .filter(c -> containsKey(c, "gt6ce.atlas.enchant_cat.ammo"))
                 .findFirst()
                 .orElseThrow();
+        assertTrue(containsKey(ammoRow, "gt6ce.atlas.enchant_level_sep"));
         assertTrue(containsKey(ammoRow, "enchantment.level.4"));
         assertTrue(containsKey(ammoRow, "enchantment.level.8"));
         assertTrue(containsKey(ammoRow, "enchantment.level.12"));

@@ -246,8 +246,6 @@ public final class OriginCreativeContents {
                 var charged = new ItemStack(item);
                 battery.setCharge(charged, battery.spec().capacity());
                 page.add(charged);
-            } else if (item instanceof gregtech.content.item.ScannerItem scanner) {
-                page.add(scanner.charged());
             } else if (item instanceof BlockItem b
                     && b.getBlock() instanceof gregtech.content.block.misc.FixedConstructionColor) {
                 page.add(new ItemStack(item));

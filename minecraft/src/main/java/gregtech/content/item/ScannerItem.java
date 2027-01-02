@@ -60,13 +60,6 @@ public final class ScannerItem extends TechItem implements IItemEnergy {
         });
     }
 
-    /** Creative convenience: rechargeable scanners start fully charged; debug scanners are already infinite. */
-    public ItemStack charged() {
-        var stack = new ItemStack(this);
-        if (!spec.debug() && spec.capacity() > 0) setCharge(stack, spec.capacity());
-        return stack;
-    }
-
     /** MultiItem: discharged items stack; charged items do not. */
     @Override
     public int getMaxStackSize(ItemStack stack) {

@@ -197,7 +197,7 @@ public final class AtlasPanel {
                     .divide(java.math.BigDecimal.valueOf(GTValues.U), 4, java.math.RoundingMode.HALF_UP)
                     .stripTrailingZeros()
                     .toPlainString();
-            var label = Component.literal(amount + "\u00d7 ").append(MaterialAtlas.name(part.material()));
+            var label = MaterialAtlas.label("composition_entry", amount, MaterialAtlas.name(part.material()));
             Icon icon = ingredient != null && !ingredient.icon().isEmpty() ? ingredient.icon() : Icon.EMPTY;
             composition.add(new CompositionRow(icon, label));
         }
@@ -366,7 +366,7 @@ public final class AtlasPanel {
         MutableComponent combinedLevels = Component.empty();
         int i = 0;
         for (int level : levels) {
-            if (i > 0) combinedLevels.append("/");
+            if (i > 0) combinedLevels.append(MaterialAtlas.label("enchant_level_sep"));
             combinedLevels.append(enchantmentLevel(level));
             i++;
         }

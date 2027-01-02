@@ -41,7 +41,7 @@ class CommonBlockTooltipsTest {
         var lines = new ArrayList<Component>(List.of(itemName, staleGtHarvest, thirdPartyHarvest, thirdPartyFlammable));
         CommonBlockTooltips.appendForGregTechBlock(new ItemStack(Items.STONE), Blocks.STONE, lines);
 
-        // Stale GT label-wrapped harvest row was removed and replaced by a single fresh harvest row.
+        // Exactly one GT harvest row remains after deduplication.
         assertFalse(lines.contains(staleGtHarvest));
         long gtHarvestCount = lines.stream()
                 .filter(line -> CommonBlockTooltips.containsKey(List.of(line), "gt.lang.tool.to.harvest"))
