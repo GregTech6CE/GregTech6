@@ -19,8 +19,6 @@ import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -92,32 +90,27 @@ public final class SharedOreWashingRows {
     }
 
     record Lookup(
-            Predicate<GTMaterial> hasOreInput,
             BiPredicate<GTMaterial, MaterialProcessingFlag> hasProcessingFlag,
             BiPredicate<GTMaterial, MaterialPrefix> isCrushedFormExcluded,
-            Function<GTMaterial, List<GTMaterial>> byproducts,
             FormLookup directForm,
             BiFunction<String, Integer, FluidAmount> fluid,
             Supplier<RecipeInputGroups.Fluids> waters,
             BiFunction<MaterialProcessingFlag, BathShape, Reagent> reagent) {}
 
     private static final Lookup LIVE_LOOKUP = new Lookup(
-            MaterialInfoRegistry::hasOreInput,
             MaterialInfoRegistry::hasProcessingFlag,
             MaterialInfoRegistry::isCrushedFormExcluded,
-            m -> m.getByProducts().stream().map(GTMaterial::resolve).toList(),
             SharedOreWashingRows::directForm,
             SharedOreWashingRows::fluid,
             RecipeInputGroups::waters,
             SharedOreWashingRows::reagent);
 
     static List<Definition> definitions(Collection<GTMaterial> selected) {
-        return definitions(selected, LIVE_LOOKUP);
-    }
-
-    static List<Definition> definitions(Collection<GTMaterial> selected, Lookup lookup) {
         var out = new ArrayList<Definition>();
-        for (var material : selected) ores(material.resolve(), lookup, out);
+        for (var material : selected) {
+            var ore = material.resolve();
+            if (MaterialInfoRegistry.hasOreInput(ore)) addOreRows(ore, ore.getByProducts(), LIVE_LOOKUP, out);
+        }
         return List.copyOf(out);
     }
 
@@ -220,8 +213,7 @@ public final class SharedOreWashingRows {
         return StackCompat.sameItem(a, b);
     }
 
-    private static void ores(GTMaterial m, Lookup lookup, List<Definition> out) {
-        if (!lookup.hasOreInput().test(m)) return;
+    static void addOreRows(GTMaterial m, List<GTMaterial> by, Lookup lookup, List<Definition> out) {
         ItemStack dust = lookup.directForm().stack(MaterialPrefix.dust, m, 1);
         ItemStack whole = lookup.directForm().stack(MaterialPrefix.crushed, m, 1);
         ItemStack tiny = lookup.directForm().stack(MaterialPrefix.crushedTiny, m, 1);
@@ -232,7 +224,6 @@ public final class SharedOreWashingRows {
                 !dust.isEmpty(),
                 !whole.isEmpty(),
                 !tiny.isEmpty())) return;
-        List<GTMaterial> by = lookup.byproducts().apply(m);
         for (Size size : Size.values()) {
             ItemStack main = purifiedForm(size, m, 1, lookup);
             if (main.isEmpty()) continue;
@@ -250,7 +241,7 @@ public final class SharedOreWashingRows {
             }
             if (!complete) continue;
             FluidAmount sluice = lookup.fluid().apply("Sluice", size.waterMb());
-            if (sluice == null || sluice.isEmpty()) continue;
+            if (sluice.isEmpty()) continue;
             var waters = lookup.waters().get();
             out.add(new Definition(
                     MachineRecipeMaps.Sluice,
@@ -277,7 +268,7 @@ public final class SharedOreWashingRows {
                     var outputs = bathOutputs(m, product, size, lookup);
                     if (outputs == null) continue;
                     FluidAmount mercury = lookup.fluid().apply("Mercury", size.mercuryMb());
-                    if (mercury == null || mercury.isEmpty()) continue;
+                    if (mercury.isEmpty()) continue;
                     out.add(new Definition(
                             MachineRecipeMaps.Bath,
                             BATH_OPTIMIZE,
@@ -301,7 +292,7 @@ public final class SharedOreWashingRows {
                     if (flag == MaterialProcessingFlag.WASH_FIRESTONE) {
                         FluidAmount fluid =
                                 lookup.fluid().apply("Steam", shape.outputSize().steamMb());
-                        if (fluid == null || fluid.isEmpty()) continue;
+                        if (fluid.isEmpty()) continue;
                         steam = new FluidAmount[] {fluid};
                     }
                     ItemStack input = lookup.directForm().stack(shape.input(), m, shape.inputCount());

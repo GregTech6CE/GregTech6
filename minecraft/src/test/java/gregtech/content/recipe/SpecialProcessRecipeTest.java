@@ -337,7 +337,6 @@ class SpecialProcessRecipeTest {
         assertTrue(shapes.stream().anyMatch(s -> s.outputSize() == SourceOreWashingRules.Size.TINY));
 
         var lookup = washingLookup(
-                Map.of(copper, List.of()),
                 Set.of(copper),
                 Set.of(),
                 Map.of(
@@ -357,7 +356,7 @@ class SpecialProcessRecipeTest {
                     return new SharedOreWashingRows.Reagent(sodium, tag, List.of(sodium, potassium));
                 });
 
-        var rows = SharedOreWashingRows.definitions(List.of(copper), lookup);
+        var rows = washingRows(copper, List.of(), lookup);
         for (var shape : shapes) {
             var input = lookup.directForm().stack(shape.input(), copper, shape.inputCount());
             var expectedReagent = shape.reagent() == MaterialPrefix.dust
@@ -404,7 +403,6 @@ class SpecialProcessRecipeTest {
 
         var oreMat = new GTMaterial(2, "SaltOre", "SaltOre", 0xFFFFFF);
         var lookup = washingLookup(
-                Map.of(oreMat, List.of()),
                 Set.of(oreMat),
                 Set.of(),
                 Map.of(
@@ -422,7 +420,7 @@ class SpecialProcessRecipeTest {
                             || shape.reagent() != MaterialPrefix.dust) return null;
                     return new SharedOreWashingRows.Reagent(sodium, PERSULFATE_DUST_TAG, List.of(sodium, potassium));
                 });
-        var bathRows = SharedOreWashingRows.definitions(List.of(oreMat), lookup).stream()
+        var bathRows = washingRows(oreMat, List.of(), lookup).stream()
                 .filter(row -> row.map() == MachineRecipeMaps.Bath)
                 .toList();
         assertEquals(2, bathRows.size(), "overlapping reagent group splits into one concrete row per member");
@@ -437,7 +435,6 @@ class SpecialProcessRecipeTest {
         var silver = new GTMaterial(13, "Silver", "Silver", 0xDCDCDC);
 
         var lookup = washingLookup(
-                Map.of(copper, List.of(gold), pyrargyrite, List.of(silver)),
                 Set.of(),
                 Set.of(gold, silver),
                 Map.of(
@@ -461,7 +458,7 @@ class SpecialProcessRecipeTest {
                         Map.of(MaterialPrefix.crushedPurifiedTiny, Items.IRON_NUGGET)),
                 (flag, shape) -> null);
 
-        var copperRows = SharedOreWashingRows.definitions(List.of(copper), lookup).stream()
+        var copperRows = washingRows(copper, List.of(gold), lookup).stream()
                 .filter(row -> row.map() == MachineRecipeMaps.Bath)
                 .toList();
         assertEquals(2, copperRows.size(), "Copper produces whole and tiny mercury bath rows");
@@ -475,7 +472,7 @@ class SpecialProcessRecipeTest {
             }
         }
 
-        var rubyRows = SharedOreWashingRows.definitions(List.of(pyrargyrite), lookup).stream()
+        var rubyRows = washingRows(pyrargyrite, List.of(silver), lookup).stream()
                 .filter(row -> row.map() == MachineRecipeMaps.Bath)
                 .toList();
         assertEquals(2, rubyRows.size(), "Pyrargyrite produces whole and tiny mercury bath rows");
@@ -519,8 +516,14 @@ class SpecialProcessRecipeTest {
                 "null material must produce empty fluid");
     }
 
+    private static List<SharedOreWashingRows.Definition> washingRows(
+            GTMaterial ore, List<GTMaterial> byproducts, SharedOreWashingRows.Lookup lookup) {
+        var rows = new java.util.ArrayList<SharedOreWashingRows.Definition>();
+        SharedOreWashingRows.addOreRows(ore, byproducts, lookup, rows);
+        return rows;
+    }
+
     private static SharedOreWashingRows.Lookup washingLookup(
-            Map<GTMaterial, List<GTMaterial>> byproducts,
             Set<GTMaterial> persulfateFlagged,
             Set<GTMaterial> mercuryFlagged,
             Map<GTMaterial, Map<MaterialPrefix, net.minecraft.world.item.Item>> forms,
@@ -531,11 +534,9 @@ class SpecialProcessRecipeTest {
                 AddonRecipes.InputChoices.tagged(TagKey.create(Registries.FLUID, ANY_WATER_TAG)),
                 FluidAmount.of(Fluids.WATER, 1));
         return new SharedOreWashingRows.Lookup(
-                byproducts::containsKey,
                 (m, flag) -> (flag == MaterialProcessingFlag.WASH_PERSULFATE && persulfateFlagged.contains(m))
                         || (flag == MaterialProcessingFlag.WASH_MERCURY && mercuryFlagged.contains(m)),
                 (m, prefix) -> false,
-                m -> byproducts.getOrDefault(m, List.of()),
                 (prefix, m, count) -> {
                     var item = forms.getOrDefault(m, Map.of()).get(prefix);
                     return item == null ? ItemStack.EMPTY : new ItemStack(item, count);

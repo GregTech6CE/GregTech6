@@ -158,8 +158,18 @@ public final class SpecialProcessRecipeTests {
                 "the sluice row takes the shared water tag");
         assertViewerContainsDistinctWaters(helper, sluice, allWaters, "sluice");
 
+        var tinyCopper = GTItems.getStack(MaterialPrefix.crushedTiny, copper, 1);
+        Recipe tinyPersulfate = null;
         Recipe persulfate = null;
         for (String salt : List.of("SodiumPersulfate", "PotassiumPersulfate")) {
+            var tinyReagent = GTItems.getStack(MaterialPrefix.dustTiny, GTMaterialRegistry.get(salt), 1);
+            var tinyRow = MachineRecipeMaps.Bath.findRecipe(
+                    List.of(tinyCopper.copy(), tinyReagent), List.of(DyeProcessingRecipes.fluid("Water", 100)), false, 9, 9);
+            helper.assertTrue(tinyRow != null, "tiny copper bath accepts one dustTiny of " + salt + " and 100 mB water");
+            helper.assertTrue(tinyPersulfate == null || tinyRow == tinyPersulfate,
+                    "both tiny persulfate salts resolve the same bath row");
+            tinyPersulfate = tinyRow;
+
             var reagent = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(salt), 1);
             for (String field : allWaters) {
                 var water = DyeProcessingRecipes.fluid(field, 900);
