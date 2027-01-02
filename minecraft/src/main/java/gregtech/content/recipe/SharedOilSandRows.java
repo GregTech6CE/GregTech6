@@ -55,16 +55,7 @@ public final class SharedOilSandRows {
     public static void rebuild() {
         if (!initialized) return;
         clear();
-        Set<Item> independent = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Recipe row : MAP.recipeRows) {
-            if (!row.fakeRecipe) {
-                for (ItemStack input : row.itemInputs) {
-                    if (input != null && !input.isEmpty()) independent.add(input.getItem());
-                }
-            }
-        }
         for (Candidate candidate : candidates()) {
-            if (independent.contains(candidate.input().getItem())) continue;
             for (Recipe row : definitions(candidate)) {
                 Recipe admitted = MAP.addRecipe(row);
                 if (admitted != null) OWNED.add(admitted);
@@ -107,46 +98,57 @@ public final class SharedOilSandRows {
     }
 
     private static List<Recipe> definitions(Candidate candidate) {
-        var rows = new ArrayList<Recipe>();
+        ItemStack input = candidate.input();
         if (candidate.kind() == NativeKind.HOST_ORE) {
-            OreBlock block = (OreBlock) ((BlockItem) candidate.input().getItem()).getBlock();
-            for (OreHostStone host : OreHostStone.values()) {
-                HostProfile profile = hostProfile(host.id());
-                if (profile == null) continue;
-                Result result = plan(
-                        new Request(profile.prefixWeight(), profile.byproducts()), SharedOreCrushingRows::hasDirect);
-                if (result.status() != Status.ROW) continue;
-                FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
-                if (oil == null || oil.isEmpty()) continue;
-                ItemStack representative = OreBlock.withStone(candidate.input(), block.stateFor(host));
-                Recipe row = make(representative, result, oil, stack -> host == OreBlock.validHost(stack));
-                if (row != null) rows.add(row);
-            }
-            return rows;
+            return hostRows(input, MAP.admissionCandidates(input));
+        }
+        // Raw items, raw blocks and dense ores have no host variants.
+        for (Recipe row : MAP.recipesByInputItem.getOrDefault(input.getItem(), List.of())) {
+            if (!row.fakeRecipe) return List.of();
         }
         long weight = candidate.kind() == NativeKind.RAW_BLOCK
                 ? WEIGHT_RAW_BLOCK
                 : candidate.kind() == NativeKind.DENSE ? WEIGHT_DENSE : WEIGHT_STANDARD;
-        Result result = plan(new Request(weight, List.of()), SharedOreCrushingRows::hasDirect);
-        if (result.status() != Status.ROW) return List.of();
-        FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
-        if (oil == null || oil.isEmpty()) return List.of();
-        Recipe row = make(candidate.input(), result, oil, stack -> true);
+        Recipe row = make(input, new Request(weight, List.of()), stack -> true);
         return row == null ? List.of() : List.of(row);
     }
 
-    private static Recipe make(ItemStack input, Result result, FluidAmount oil, Predicate<ItemStack> predicate) {
+    static List<Recipe> hostRows(ItemStack input, Collection<Recipe> independent) {
+        var rows = new ArrayList<Recipe>();
+        OreBlock block = (OreBlock) ((BlockItem) input.getItem()).getBlock();
+        for (OreHostStone host : OreHostStone.values()) {
+            HostProfile profile = hostProfile(host.id());
+            if (profile == null) continue;
+            ItemStack ore = OreBlock.withStone(input.copy(), block.stateFor(host));
+            if (coveredByIndependent(independent, ore)) continue;
+            Recipe row = make(
+                    ore,
+                    new Request(profile.prefixWeight(), profile.byproducts()),
+                    stack -> host == OreBlock.validHost(stack));
+            if (row != null) rows.add(row);
+        }
+        return rows;
+    }
+
+    static boolean coveredByIndependent(Collection<Recipe> rows, ItemStack ore) {
+        // The centrifuge has one item slot. Its predicate or guard can cover more than the displayed host.
+        for (Recipe row : rows) {
+            if (!row.fakeRecipe && row.matchesItemInput(0, ore)) return true;
+        }
+        return false;
+    }
+
+    static Recipe make(ItemStack input, Request request, Predicate<ItemStack> predicate) {
+        Result result = plan(request, SharedOreCrushingRows::hasDirect);
+        if (result.status() != Status.ROW) return null;
+        FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
+        if (oil.isEmpty()) return null;
         ItemStack[] outputs = new ItemStack[result.slots().size()];
         long[] chances = new long[outputs.length];
         for (int index = 0; index < outputs.length; index++) {
             var slot = result.slots().get(index);
             chances[index] = slot.chance();
-            outputs[index] = slot.stack() == null
-                    ? ItemStack.EMPTY
-                    : SharedOreCrushingRows.directForm(
-                            MaterialPrefix.dust,
-                            GTMaterialRegistry.get(slot.stack().material()),
-                            slot.stack().count());
+            outputs[index] = SharedOreCrushingRows.resolveOutput(slot);
         }
         Recipe row = RecipeBuilder.of(result.power(), result.ticks())
                 .optimize(result.optimize())

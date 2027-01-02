@@ -91,11 +91,17 @@ public final class SharedOreCrushingRows {
         return !resolveStack(form, materialName, count).isEmpty();
     }
 
+    static ItemStack resolveOutput(Slot slot) {
+        var stack = slot.stack();
+        return stack == null ? ItemStack.EMPTY : resolveStack(stack.form(), stack.material(), stack.count());
+    }
+
     private static ItemStack resolveStack(Form form, String materialName, int count) {
         GTMaterial mat = GTMaterialRegistry.get(materialName);
         if (mat == null || !mat.isValid() || count < 1) return ItemStack.EMPTY;
         GTMaterial resolved = mat.resolve();
-        if (form == Form.BLOCK_DUST) return GTBlocks.getStack(BlockMaterialPrefix.blockDust, resolved);
+        if (form == Form.BLOCK_DUST)
+            return GTBlocks.getStack(BlockMaterialPrefix.blockDust, resolved).copyWithCount(count);
         MaterialPrefix prefix = switch (form) {
             case CRUSHED -> MaterialPrefix.crushed;
             case CRUSHED_TINY -> MaterialPrefix.crushedTiny;
@@ -315,12 +321,7 @@ public final class SharedOreCrushingRows {
         for (int i = 0; i < outputs.length; i++) {
             Slot slot = result.slots().get(i);
             chances[i] = slot.chance();
-            outputs[i] = slot.stack() == null
-                    ? ItemStack.EMPTY
-                    : resolveStack(
-                            slot.stack().form(),
-                            slot.stack().material(),
-                            slot.stack().count());
+            outputs[i] = resolveOutput(slot);
         }
         Recipe row = RecipeBuilder.of(result.power(), result.ticks())
                 .optimize(result.optimize())

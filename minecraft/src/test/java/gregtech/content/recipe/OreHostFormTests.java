@@ -1,5 +1,7 @@
 package gregtech.content.recipe;
 
+import static gregtech.api.material.GTValues.U;
+
 import gregtech.api.material.DataKey;
 import gregtech.api.material.form.MaterialForm.IdRef;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -15,6 +17,8 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.OreHostPhysics;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.SourceOilSandRules.Byproduct;
+import gregtech.content.recipe.SourceOilSandRules.Request;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.machine.crucible.CrucibleItemInput;
@@ -22,7 +26,9 @@ import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.testcompat.TestRecipeCompat;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.gametest.framework.GameTest;
@@ -84,6 +90,49 @@ public final class OreHostFormTests {
                 FocusQuery.inputItem(OreBlock.stackFor(Materials.Iron, OreHostStone.STONE)), manager).specs();
         helper.assertTrue(!specs.isEmpty() && specs.stream().allMatch(spec -> spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY),
                 "vanilla ingredient transfer cannot preserve the host restriction");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void oilSandDefaultsOnlyYieldForCoveredHosts(GameTestHelper helper) {
+        // OilSand has no ore block in the base catalog. Use a registered multi-host ore without changing the map.
+        var stone = OreBlock.stackFor(Materials.Iron, OreHostStone.STONE);
+        var custom = RecipeBuilder.of(16, 20)
+                .itemInputs(stone)
+                .itemOutputs(new ItemStack(Items.GRAVEL))
+                .build()
+                .withItemInputGuard(0, stack -> OreBlock.validHost(stack) == OreHostStone.BASALT);
+        var defaults = SharedOilSandRows.hostRows(stone, List.of(custom));
+        for (var host : List.of(OreHostStone.STONE, OreHostStone.BASALT, OreHostStone.TUFF)) {
+            var stack = OreBlock.stackFor(Materials.Iron, host);
+            long matches = defaults.stream().filter(row -> row.matchesItemInput(0, stack)).count();
+            helper.assertTrue(matches == (host == OreHostStone.BASALT ? 0 : 1),
+                    "unexpected default OilSand rows for " + host + ": " + matches);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void oilSandByproductsKeepPlannedFormsAndCounts(GameTestHelper helper) {
+        var request = new Request(SourceOilSandRules.WEIGHT_STANDARD, List.of(
+                new Byproduct("Iron", U / 2),
+                new Byproduct("Copper", 2 * U / 9),
+                new Byproduct("Gold", 2 * U / 72),
+                new Byproduct("Iron", 72 * U)));
+        var row = SharedOilSandRows.make(GTItems.getStack(MaterialPrefix.dust, Materials.OilSand), request, stack -> true);
+        var expected = List.of(
+                GTItems.getStack(MaterialPrefix.dust, Materials.Sand, 4),
+                GTItems.getStack(MaterialPrefix.dustSmall, Materials.Iron, 2),
+                GTItems.getStack(MaterialPrefix.dustTiny, Materials.Copper, 2),
+                GTItems.getStack(MaterialPrefix.dustDiv72, Materials.Gold, 2),
+                GTBlocks.getStack(BlockMaterialPrefix.blockDust, Materials.Iron).copyWithCount(8));
+        helper.assertTrue(row != null && row.itemOutputs.length == expected.size(),
+                "missing OilSand outputs: " + (row == null ? "no row" : Arrays.toString(row.itemOutputs)));
+        for (int i = 0; i < expected.size(); i++) {
+            var output = expected.get(i);
+            helper.assertTrue(!output.isEmpty() && ItemStack.matches(output, row.itemOutputs[i]),
+                    "OilSand slot " + i + " expected " + output + ", got " + row.itemOutputs[i]);
+        }
         helper.succeed();
     }
 
