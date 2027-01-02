@@ -363,7 +363,7 @@ public class RecipeMap {
                     "gt.recipe.fuels.hot" -> true;
             default -> false;
         };
-        collisionIndex = new RecipeCollisionIndex(this, lookupTable, internalName.startsWith("gt.recipe.anvil"));
+        collisionIndex = new RecipeCollisionIndex(this, internalName.startsWith("gt.recipe.anvil"));
         displayName = spec.displayName;
         guiPath = spec.guiPath;
         itemInputSlots = spec.itemInputSlots;

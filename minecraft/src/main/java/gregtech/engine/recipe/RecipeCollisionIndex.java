@@ -5,6 +5,7 @@ import static gregtech.engine.recipe.RecipeMap.fluidKey;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -21,13 +22,11 @@ import net.minecraft.world.level.material.Fluids;
 /** Duplicate registration checks for a recipe map, independent of runtime recipe selection. */
 final class RecipeCollisionIndex {
     private final RecipeMap map;
-    private final RecipeLookupTable lookupTable;
     /** Anvil rows treat an empty input slot as a required empty work area. */
     private final boolean anvilRowMap;
 
-    RecipeCollisionIndex(RecipeMap map, RecipeLookupTable lookupTable, boolean anvilRowMap) {
+    RecipeCollisionIndex(RecipeMap map, boolean anvilRowMap) {
         this.map = map;
-        this.lookupTable = lookupTable;
         this.anvilRowMap = anvilRowMap;
     }
 
@@ -65,9 +64,9 @@ final class RecipeCollisionIndex {
         }
 
         void add(Recipe row) {
-            if (row.hasGroupedInputs()) {
-                // covers() cannot prove guarded domains; do not rescan them for every concrete row.
-                if (!row.hasItemInputGuards() && !row.hasSameItemInputPredicates()) unanchored.add(row);
+            if (!isGroupedCollisionRow(row)) return;
+            if (hasGroupedItemInput(row)) {
+                unanchored.add(row);
                 return;
             }
             for (ItemStack required : row.itemInputs)
@@ -106,14 +105,10 @@ final class RecipeCollisionIndex {
         // Guarded rows narrow their domain with an opaque predicate; no other row can prove it
         // covers or is covered by that domain, so they coexist instead of one being rejected.
         if (recipe.hasItemInputGuards() || recipe.hasSameItemInputPredicates()) return null;
-        if (recipe.hasGroupedInputs()) {
-            for (Recipe existing : map.recipeRows)
-                if (conditionsEqual(existing, recipe) && RecipeTagInputs.covers(existing, recipe)) return existing;
-            return null;
-        }
-        for (Recipe existing : lookupTable.grouped())
-            if (conditionsEqual(existing, recipe) && RecipeTagInputs.covers(existing, recipe)) return existing;
-        if (collisionDirty || indexedCollisionRows != map.recipeRows.size()) rebuildCollisionIndex();
+        ensureFreshIndex();
+        if (recipe.hasGroupedInputs()) return findCollisionForGroupedCandidate(recipe);
+        Recipe groupedHit = findCollisionAgainstGroupedExisting(recipe);
+        if (groupedHit != null) return groupedHit;
         int[] keys = availableCollisionIds(recipe);
         if (keys.length > COLLISION_SIGNATURE_KEYS) return findCollisionByPools(recipe);
         for (int mask = 1; mask < (1 << keys.length); mask++) {
@@ -128,6 +123,101 @@ final class RecipeCollisionIndex {
         for (Recipe existing : collisionDegenerate)
             if (sharesReachKey(existing, keys) && inputsSatisfiedBy(existing, recipe)) return existing;
         return null;
+    }
+
+    /**
+     * Narrows grouped-input collision scans by concrete item anchors: under {@link RecipeTagInputs#covers},
+     * any existing row without grouped item slots can cover a candidate with concrete item {@code I}
+     * only if that existing row also requires concrete item {@code I}.
+     */
+    private Recipe findCollisionForGroupedCandidate(Recipe recipe) {
+        boolean hasConcrete = hasConcreteItemInput(recipe);
+        if (!hasConcrete && hasGroupedItemInput(recipe)) {
+            // All non-empty item slots are grouped (0 concrete items); a single-member group can be
+            // covered by a concrete existing row, so scan every registered row without building the
+            // lazy concrete-item index.
+            return findCoveredIn(map.recipeRows, recipe);
+        }
+        ensureAllConcreteIndex();
+        if (!hasConcrete) {
+            return findCoveredIn(allNoItemRows, recipe);
+        }
+        Collection<Recipe> concreteBucket = smallestConcreteBucket(recipe, allByConcreteItem);
+        if (concreteBucket != null) {
+            Recipe hit = findCoveredIn(concreteBucket, recipe);
+            if (hit != null) return hit;
+        }
+        return findCoveredIn(groupedItemRows, recipe);
+    }
+
+    /** Checks a non-grouped candidate only against grouped rows whose item structure can cover it. */
+    private Recipe findCollisionAgainstGroupedExisting(Recipe recipe) {
+        if (groupedItemRows.isEmpty() && groupedByConcreteItem.isEmpty() && groupedNoItemRows.isEmpty()) return null;
+        Collection<Recipe> concreteBucket = smallestConcreteBucket(recipe, groupedByConcreteItem);
+        if (concreteBucket != null) {
+            Recipe hit = findCoveredIn(concreteBucket, recipe);
+            if (hit != null) return hit;
+            return findCoveredIn(groupedItemRows, recipe);
+        }
+        return findCoveredIn(groupedNoItemRows, recipe);
+    }
+
+    private static Recipe findCoveredIn(Collection<Recipe> candidates, Recipe recipe) {
+        for (Recipe existing : candidates) {
+            if (conditionsEqual(existing, recipe) && RecipeTagInputs.covers(existing, recipe)) return existing;
+        }
+        return null;
+    }
+
+    private static Collection<Recipe> smallestConcreteBucket(
+            Recipe recipe, Map<Item, ReferenceLinkedOpenHashSet<Recipe>> index) {
+        Collection<Recipe> smallest = null;
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            ItemStack input = recipe.itemInputs[i];
+            if (empty(input) || recipe.itemChoices(i) != null) continue;
+            ReferenceLinkedOpenHashSet<Recipe> bucket = index.get(input.getItem());
+            if (bucket == null || bucket.isEmpty()) return List.of();
+            if (smallest == null || bucket.size() < smallest.size()) smallest = bucket;
+        }
+        return smallest;
+    }
+
+    private static boolean isGroupedCollisionRow(Recipe recipe) {
+        return !recipe.fakeRecipe && !recipe.hasItemInputGuards() && !recipe.hasSameItemInputPredicates();
+    }
+
+    private static boolean hasGroupedItemInput(Recipe recipe) {
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            if (!empty(recipe.itemInputs[i]) && recipe.itemChoices(i) != null) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasConcreteItemInput(Recipe recipe) {
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            if (!empty(recipe.itemInputs[i]) && recipe.itemChoices(i) == null) return true;
+        }
+        return false;
+    }
+
+    private static void addByConcreteItems(Recipe recipe, Map<Item, ReferenceLinkedOpenHashSet<Recipe>> index) {
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            ItemStack input = recipe.itemInputs[i];
+            if (empty(input) || recipe.itemChoices(i) != null) continue;
+            index.computeIfAbsent(input.getItem(), unused -> new ReferenceLinkedOpenHashSet<>())
+                    .add(recipe);
+        }
+    }
+
+    private static void removeByConcreteItems(Recipe recipe, Map<Item, ReferenceLinkedOpenHashSet<Recipe>> index) {
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            ItemStack input = recipe.itemInputs[i];
+            if (empty(input) || recipe.itemChoices(i) != null) continue;
+            ReferenceLinkedOpenHashSet<Recipe> bucket = index.get(input.getItem());
+            if (bucket == null) continue;
+            bucket.remove(recipe);
+            if (bucket.isEmpty()) index.remove(input.getItem());
+        }
     }
 
     private boolean sharesReachKey(Recipe existing, int[] candidateKeys) {
@@ -329,6 +419,20 @@ final class RecipeCollisionIndex {
     /** Rows that require nothing but are still reachable through a zero-amount fluid. */
     private final List<Recipe> collisionDegenerate = new ArrayList<>();
 
+    /** Unguarded, non-fake rows carrying at least one grouped item slot. */
+    private final ReferenceLinkedOpenHashSet<Recipe> groupedItemRows = new ReferenceLinkedOpenHashSet<>();
+    /** Unguarded, non-fake grouped-fluid rows whose item slots are all concrete, indexed per concrete item. */
+    private final Map<Item, ReferenceLinkedOpenHashSet<Recipe>> groupedByConcreteItem = new IdentityHashMap<>();
+    /** Unguarded, non-fake grouped-fluid rows with zero non-empty item inputs. */
+    private final ReferenceLinkedOpenHashSet<Recipe> groupedNoItemRows = new ReferenceLinkedOpenHashSet<>();
+
+    /** Lazily built on first concrete/zero-item grouped-candidate query: all unguarded non-fake concrete-item rows. */
+    private final Map<Item, ReferenceLinkedOpenHashSet<Recipe>> allByConcreteItem = new IdentityHashMap<>();
+    /** Lazily built on first concrete/zero-item grouped-candidate query: all unguarded non-fake zero-item rows. */
+    private final ReferenceLinkedOpenHashSet<Recipe> allNoItemRows = new ReferenceLinkedOpenHashSet<>();
+
+    private volatile boolean allConcreteIndexBuilt;
+
     private int nextCollisionId;
     /** Rows this index has seen; a different count means the public collection was changed directly. */
     private volatile int indexedCollisionRows;
@@ -388,6 +492,7 @@ final class RecipeCollisionIndex {
 
     void add(Recipe recipe) {
         indexedCollisionRows++;
+        indexGroupedRow(recipe);
         int[] ids = requiredCollisionIds(recipe);
         if (ids.length == 0) {
             if (reachableFluid(recipe)) collisionDegenerate.add(recipe);
@@ -400,6 +505,7 @@ final class RecipeCollisionIndex {
 
     void remove(Recipe recipe) {
         indexedCollisionRows--;
+        unindexGroupedRow(recipe);
         int[] ids = requiredCollisionIds(recipe);
         if (ids.length == 0) {
             collisionDegenerate.remove(recipe);
@@ -412,14 +518,71 @@ final class RecipeCollisionIndex {
         if (bucket.isEmpty()) collisionBuckets.remove(signature);
     }
 
+    private void indexGroupedRow(Recipe recipe) {
+        if (!isGroupedCollisionRow(recipe)) return;
+        if (hasGroupedItemInput(recipe)) {
+            groupedItemRows.add(recipe);
+            return;
+        }
+        boolean hasConcrete = hasConcreteItemInput(recipe);
+        if (recipe.hasGroupedInputs()) {
+            if (hasConcrete) addByConcreteItems(recipe, groupedByConcreteItem);
+            else groupedNoItemRows.add(recipe);
+        }
+        if (allConcreteIndexBuilt) {
+            if (hasConcrete) addByConcreteItems(recipe, allByConcreteItem);
+            else allNoItemRows.add(recipe);
+        }
+    }
+
+    private void unindexGroupedRow(Recipe recipe) {
+        if (!isGroupedCollisionRow(recipe)) return;
+        if (hasGroupedItemInput(recipe)) {
+            groupedItemRows.remove(recipe);
+            return;
+        }
+        boolean hasConcrete = hasConcreteItemInput(recipe);
+        if (recipe.hasGroupedInputs()) {
+            if (hasConcrete) removeByConcreteItems(recipe, groupedByConcreteItem);
+            else groupedNoItemRows.remove(recipe);
+        }
+        if (allConcreteIndexBuilt) {
+            if (hasConcrete) removeByConcreteItems(recipe, allByConcreteItem);
+            else allNoItemRows.remove(recipe);
+        }
+    }
+
+    private void ensureFreshIndex() {
+        if (collisionDirty || indexedCollisionRows != map.recipeRows.size()) rebuildCollisionIndex();
+    }
+
+    private void ensureAllConcreteIndex() {
+        if (allConcreteIndexBuilt) return;
+        synchronized (map) {
+            if (allConcreteIndexBuilt) return;
+            for (Recipe existing : map.recipeRows) {
+                if (!isGroupedCollisionRow(existing) || hasGroupedItemInput(existing)) continue;
+                if (hasConcreteItemInput(existing)) addByConcreteItems(existing, allByConcreteItem);
+                else allNoItemRows.add(existing);
+            }
+            allConcreteIndexBuilt = true;
+        }
+    }
+
     private static boolean reachableFluid(Recipe recipe) {
         for (FluidAmount fluid : recipe.fluidInputs) if (fluid != null && fluid.fluid() != Fluids.EMPTY) return true;
         return false;
     }
 
     void clear() {
+        allConcreteIndexBuilt = false;
         collisionBuckets.clear();
         collisionDegenerate.clear();
+        groupedItemRows.clear();
+        groupedByConcreteItem.clear();
+        groupedNoItemRows.clear();
+        allByConcreteItem.clear();
+        allNoItemRows.clear();
         indexedCollisionRows = 0;
         collisionDirty = false;
     }
