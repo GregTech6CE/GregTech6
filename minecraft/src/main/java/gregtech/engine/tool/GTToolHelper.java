@@ -190,9 +190,14 @@ public final class GTToolHelper {
         }
     }
 
+    /** Stack-only callbacks (e.g. fluid tools) must not infer the hand from item or NBT equality. */
+    private static EquipmentSlot heldSlot(ItemStack stack, @Nullable LivingEntity user) {
+        return user != null && user.getOffhandItem() == stack ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+    }
+
     /** GT6 machine tool-click durability cost ({@code onToolClick2} return value). */
     public static void damageForUse(ItemStack stack, int amount, @Nullable LivingEntity user) {
-        damageForUse(stack, amount, user, EquipmentSlot.MAINHAND);
+        damageForUse(stack, amount, user, heldSlot(stack, user));
     }
 
     public static void damageForUse(ItemStack stack, int amount, @Nullable LivingEntity user, EquipmentSlot slot) {
@@ -463,7 +468,7 @@ public final class GTToolHelper {
      * GT6 {@code Behavior_Tool}: {@code units(return, 10000, 100, true)} for wrench/MTE tool clicks.
      */
     public static void damageForToolClickReturn(ItemStack stack, long gt6Return, @Nullable LivingEntity user) {
-        damageForToolClickReturn(stack, gt6Return, user, EquipmentSlot.MAINHAND);
+        damageForToolClickReturn(stack, gt6Return, user, heldSlot(stack, user));
     }
 
     public static void damageForToolClickReturn(

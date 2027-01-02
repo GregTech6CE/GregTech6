@@ -50,14 +50,14 @@ public final class LogisticsWireBlock extends CoveredBlock
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack tool = player.getItemInHand(hand);
         var spec = toolInteraction(state, tool);
-        if (hand != InteractionHand.MAIN_HAND && spec == null) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire) {
-            var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(wire, level, player, hand, hit);
+            var coverResult = wire.useCovers(player, hand, hit);
             if (coverResult != InteractionResult.PASS) return coverResult;
         }
         if (spec == null) return InteractionResult.PASS;
         Direction side = ToolInteractions.selectedFace(hit);
         if (!ToolInteractions.canApply(spec, state, level, pos, player, tool, side)) return InteractionResult.FAIL;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
         BooleanProperty property = propFor(side);
         boolean open = !state.getValue(property);
         BlockPos neighborPos = pos.relative(side);
@@ -71,14 +71,12 @@ public final class LogisticsWireBlock extends CoveredBlock
                 updatedNeighbor = true;
             }
         }
-        if (!level.isClientSide) {
-            GTToolHelper.damageForUse(tool, 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
-            // ServerGamePacketListenerImpl.handleUseItemOn only resends pos and clicked-face;
-            // push neighborPos immediately so both wire ends update in the same tick.
-            if (updatedNeighbor && side != hit.getDirection() && player instanceof ServerPlayer serverPlayer)
-                serverPlayer.connection.send(new ClientboundBlockUpdatePacket(level, neighborPos));
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        GTToolHelper.damageForUse(tool, 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
+        // ServerGamePacketListenerImpl.handleUseItemOn only resends pos and clicked-face;
+        // push neighborPos immediately so both wire ends update in the same tick.
+        if (updatedNeighbor && side != hit.getDirection() && player instanceof ServerPlayer serverPlayer)
+            serverPlayer.connection.send(new ClientboundBlockUpdatePacket(level, neighborPos));
+        return InteractionResult.CONSUME;
     }
 
     public static boolean hasBlockingCover(Level level, BlockPos pos, BlockPos neighborPos, Direction side) {

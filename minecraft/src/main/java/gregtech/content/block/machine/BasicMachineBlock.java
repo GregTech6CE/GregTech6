@@ -3,10 +3,6 @@ package gregtech.content.block.machine;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.RecipePanels;
-import gregtech.content.cover.ComponentCoverInteraction;
-import gregtech.content.cover.CoverAdmission;
-import gregtech.content.cover.CoverPlacement;
-import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.menu.MachineMenuHost;
@@ -44,78 +40,20 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     private Supplier<BlockEntityType<?>> beTypeSupplier = () -> null;
 
     @Override
+    public boolean usesEmptyHand() {
+        return true;
+    }
+
+    @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Wrench rotation first (from GTFacingMachineBlock)
-        InteractionResult wrenchResult = super.useBlock(state, level, pos, player, hand, hit);
-        if (wrenchResult != InteractionResult.PASS) {
-            return wrenchResult;
-        }
-
-        ItemStack held = player.getItemInHand(hand);
         BlockEntity be = level.getBlockEntity(pos);
-        var coverHit = CoverPlacement.coverHit(player, hand, hit);
-        Direction side = coverHit.getDirection();
-
-        if (be instanceof RecipePanels panelHost) {
-            var result = gregtech.content.cover.PanelCoverInteraction.use(panelHost, player, hand, coverHit, false);
-            if (result != InteractionResult.PASS) return result;
+        if (be instanceof RecipePanels host) {
+            var cover = host.useCovers(player, hand, hit);
+            if (cover != InteractionResult.PASS) return cover;
         }
-        // Covers: attach a cover item to the clicked face; crowbar removes it.
-        if (be instanceof RecipePanels coverBe) {
-            if (CoverPlacement.placing(player) && isCoverItem(held)) {
-                if (!level.isClientSide && coverBe.attachCover(side, held)) {
-                    if (!player.getAbilities().instabuild) held.shrink(1);
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
-
-            if (GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.CROWBAR)) {
-                if (!level.isClientSide) {
-                    ItemStack removed = coverBe.removeCover(side);
-                    if (!removed.isEmpty() && !player.addItem(removed)) {
-                        player.drop(removed, false);
-                    }
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
-        }
-
-        // the utility covers of CoverUtilityBehaviors. GT6 CoverCrafting opens a workbench
-        // on a bare-handed click of the cover's face; the item/fluid filters and the item retriever
-        // take the held stack as their filter (CoverFilterItem, CoverFilterFluid,
-        // CoverRetrieverItem), the screwdriver flips whitelist/blacklist and the soft hammer
-        // clears it (CoverFilterItem, CoverRetrieverItem). Nothing here fires when no such cover is on
-        // the clicked face - the checks are all keyed on the face's cover id.
-        if (be instanceof RecipePanels utilityBe) {
-            String coverId = gregtech.content.cover.CoverItems.behavior(CoverAdmission.activeCover(utilityBe, side));
-
-            if (!utilityBe.consumesTool(held)
-                    && gregtech.content.cover.CoverUtilityBehaviors.CRAFTING_TABLE.equals(coverId)) {
-                if (!level.isClientSide) {
-                    gregtech.content.cover.CoverUtilityBehaviors.clickCraftingCover(
-                            player, (net.minecraft.server.level.ServerLevel) level, pos);
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
-            if (!held.isEmpty()) {
-                if (GTToolHelper.isScrewdriver(held)) {
-                    var component = ComponentCoverInteraction.use(utilityBe, player, hand, coverHit);
-                    if (component != InteractionResult.PASS) return component;
-                    if (utilityBe.configureFilterCover(side, FilterAction.TOGGLE_MODE))
-                        return InteractionResult.sidedSuccess(level.isClientSide);
-                }
-
-                if (GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.SOFT_HAMMER)
-                        && utilityBe.configureFilterCover(side, FilterAction.CLEAR)) {
-                    return InteractionResult.sidedSuccess(level.isClientSide);
-                }
-                if (!utilityBe.consumesTool(held) && utilityBe.clickFilterCover(side, held)) {
-                    return InteractionResult.sidedSuccess(level.isClientSide);
-                }
-            }
-        }
-
+        var wrench = super.useBlock(state, level, pos, player, hand, hit);
+        if (wrench != InteractionResult.PASS) return wrench;
         if (be instanceof RecipePanels machine) {
             var result = machine.useMachineTool(player, hand, hit);
             if (result != InteractionResult.PASS) return result;
@@ -191,26 +129,6 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         return definition.create(beType(), pos, state);
     }
 
-    /**
-     *
-     * Cover items attachable to machine faces.
-     *
-     *
-     *
-     * <p>Delegated to {@link gregtech.content.cover.CoverItems#isCover}: GT6 gives the
-     *
-     * cover role to the vanilla redstone torch/repeater ({@code GT_API}) and to the compact
-     *
-     * electric pump/conveyor/robot arm ({@code MultiItemTechnological}), so neither is a
-     *
-     * {@code TechItem} in the port.</p>
-     *
-     */
-    private static boolean isCoverItem(ItemStack stack) {
-
-        return gregtech.content.cover.CoverItems.isCover(stack);
-    }
-
     // ── Redstone emission from cover_redstone_torch / cover_redstone_repeater ──
 
     /**
@@ -255,7 +173,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     @Override
     public gregtech.engine.tool.ToolInteractionSpec toolInteraction(BlockState state, ItemStack tool) {
         // The monkey wrench controls automatic transfers on recipe machines, not their facing.
-        return gregtech.engine.tool.GTToolHelper.matchesTool(tool, gregtech.engine.tool.GTToolType.MONKEY_WRENCH)
+        return GTToolHelper.isMonkeyWrench(tool)
                 ? null
                 : super.toolInteraction(state, tool);
     }

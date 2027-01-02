@@ -79,13 +79,13 @@ public class FluidPipeBlock extends MaterialPipeBlock
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 
-        if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-
         if (!(level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe)) return InteractionResult.PASS;
         InteractionResult result = pipe.usePipeCover(player, hand, hit);
         if (result != InteractionResult.PASS) return result;
+
+        if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
 
         if (player.isShiftKeyDown() ? held.isEmpty() : GTToolHelper.matchesTool(held, GTToolType.MAGNIFYING_GLASS)) {
             if (level.isClientSide) return InteractionResult.SUCCESS;

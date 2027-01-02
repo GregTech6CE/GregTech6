@@ -19,46 +19,33 @@
 package gregtech.content.cover;
 
 import gregtech.platform.BlockRightClickContext;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 
 public final class ComponentCoverEvents {
     private ComponentCoverEvents() {}
     /** A consumed cover action cancels the native block/item callback below this event. */
     public static void use(BlockRightClickContext event) {
-        if (event.player().isSpectator()) return;
+        if (event.player().isSpectator() || event.isBlockUseDenied()) return;
         var entity = event.level().getBlockEntity(event.pos());
         if (entity == null) return;
         var held = event.player().getItemInHand(event.hand());
-        if (event.hand() == net.minecraft.world.InteractionHand.MAIN_HAND
+        if (event.hand() == InteractionHand.MAIN_HAND
                 && entity instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool
                 && tool.handlesHandInput(held)) {
             // Recipe input BlockItems must still feed the vessel while sneaking instead of placing adjacent blocks.
-            if (event.isBlockUseDenied()) return;
             event.allowBlockUse();
             return;
         }
         if (entity instanceof gregtech.content.blockentity.misc.PileBlockEntity pile && pile.canAccept(held)) {
             // Allow the normal pile callback while sneaking, without bypassing protection events.
-            if (event.isBlockUseDenied()) return;
             event.allowBlockUse();
             return;
         }
         if (!(entity instanceof PanelCoverHost host) || !ComponentCoverFallback.ownClass(host.coverOwner())) return;
-        var hit = CoverPlacement.coverHit(event.player(), event.hand(), event.hitVec());
         if (ComponentCoverFallback.uses(host.coverOwner()) && !ComponentCoverFallback.eligible(host.coverOwner()))
             return;
-        var result = host instanceof gregtech.content.logistics.LogisticsCoverHost logistics
-                ? gregtech.content.logistics.LogisticsCoverInteraction.use(
-                        logistics, event.level(), event.player(), event.hand(), hit.getDirection())
-                : InteractionResult.PASS;
-        if (result == InteractionResult.PASS)
-            result = ComponentCoverInteraction.use(host, event.player(), event.hand(), hit);
-        if (result == InteractionResult.PASS)
-            result = UtilityCoverInteraction.use(host, event.player(), event.hand(), hit);
-        if (result == InteractionResult.PASS)
-            result = PanelCoverInteraction.use(host, event.player(), event.hand(), hit, true);
-        if (result != InteractionResult.PASS) {
-            event.cancel(result);
-        }
+        var result = host.useCovers(event.player(), event.hand(), event.hitVec());
+        if (result != InteractionResult.PASS) event.cancel(result);
     }
 }

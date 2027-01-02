@@ -298,14 +298,15 @@ public class ElectricToolItem extends GTTieredItem
                     ? gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context)
                     : net.minecraft.world.InteractionResult.PASS;
         }
-        if (player == null || !player.isShiftKeyDown()) return net.minecraft.world.InteractionResult.PASS;
-        var action = gregtech.engine.tool.ShiftToolTarget.useOn(context);
-        if (action != net.minecraft.world.InteractionResult.PASS) return action;
-        if (!toolName.equals("Wrench") || !isPoweredUsable(stack)) return net.minecraft.world.InteractionResult.PASS;
+        if (player == null) return net.minecraft.world.InteractionResult.PASS;
         var level = context.getLevel();
         var pos = context.getClickedPos();
-        if (!player.mayBuild() || !level.mayInteract(player, pos)) return net.minecraft.world.InteractionResult.FAIL;
         var state = level.getBlockState(pos);
+        if (gregtech.engine.tool.ShiftToolTarget.accepts(state.getBlock(), stack, player.isShiftKeyDown()))
+            return gregtech.engine.tool.ShiftToolTarget.useOn(context);
+        if (!player.isShiftKeyDown() || !toolName.equals("Wrench") || !isPoweredUsable(stack))
+            return net.minecraft.world.InteractionResult.PASS;
+        if (!player.mayBuild() || !level.mayInteract(player, pos)) return net.minecraft.world.InteractionResult.FAIL;
 
         var key = Mc.blockId(state.getBlock());
 

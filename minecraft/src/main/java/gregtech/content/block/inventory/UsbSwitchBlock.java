@@ -3,9 +3,7 @@ package gregtech.content.block.inventory;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.UsbSwitchBlockEntity;
-import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
-import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
@@ -35,12 +33,16 @@ import org.jetbrains.annotations.Nullable;
 public class UsbSwitchBlock extends CoveredHorizontalDirectionalBlock
         implements EntityBlock, TooltipBlock, InteractableBlock {
     @Override
+    public boolean usesEmptyHand() {
+        return true;
+    }
+
+    @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || !(level.getBlockEntity(pos) instanceof UsbSwitchBlockEntity machine))
             return InteractionResult.PASS;
-        InteractionResult panel =
-                PanelCoverInteraction.use(machine, player, hand, CoverPlacement.coverHit(player, hand, hit), true);
+        InteractionResult panel = machine.useCovers(player, hand, hit);
         if (panel != InteractionResult.PASS) return panel;
         ItemStack held = player.getItemInHand(hand);
         if (UsbDataMedia.isStick(held)) {

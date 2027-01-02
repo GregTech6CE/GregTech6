@@ -3,7 +3,6 @@ package gregtech.content.block.misc;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.block.machine.MachineRemoval;
-import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.logistics.ExtenderSpec;
 import gregtech.content.multiblock.MachineDefinition;
@@ -43,8 +42,7 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         var tool = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof ExtenderBlockEntity host) {
-            var result = gregtech.content.cover.PanelCoverInteraction.use(
-                    host, player, hand, CoverPlacement.coverHit(player, hand, hit), true);
+            var result = host.useCovers(player, hand, hit);
             if (result != InteractionResult.PASS) return result;
         }
         if (spec.universal()

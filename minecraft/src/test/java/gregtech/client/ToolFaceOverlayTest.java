@@ -14,18 +14,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ToolFaceOverlayTest {
     @ParameterizedTest
     @CsvSource({
-        "0.5, 0.5, NORTH, NORTH, true, 1",
-        "0.5, 0.5, NORTH, SOUTH, false, 1",
-        "0.1, 0.5, WEST, WEST, true, 1",
-        "0.1, 0.5, WEST, NORTH, false, 1",
-        "0.9, 0.1, SOUTH, SOUTH, true, 4",
-        "0.9, 0.1, SOUTH, NORTH, false, 4"
+        "0.5, 0.5, NORTH, true, 1",
+        "0.5, 0.5, NORTH, false, 1",
+        "0.1, 0.5, WEST, true, 1",
+        "0.1, 0.5, WEST, false, 1",
+        "0.9, 0.1, SOUTH, true, 4",
+        "0.9, 0.1, SOUTH, false, 4"
     })
     void highlightsOnlyTheSelectedCoverFace(
-            double x, double y, Direction expectedSelected, Direction covered, boolean green, int expectedCellCount) {
+            double x, double y, Direction expectedSelected, boolean green, int expectedCellCount) {
         var hit = new BlockHitResult(new Vec3(x, y, 0), Direction.NORTH, BlockPos.ZERO, false);
 
-        var highlight = ToolFaceOverlay.attachedCoverSelection(hit, 1 << covered.ordinal());
+        var highlight = ToolFaceOverlay.selection(hit, green);
 
         assertEquals(expectedSelected, highlight.selected());
         assertEquals(green, highlight.valid());

@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.inventory.menu.MachineMenuHost;
@@ -16,7 +17,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -39,14 +39,19 @@ final class MachineRecipeTools {
     static boolean consumes(RecipePanels machine, ItemStack tool) {
         return PanelCoverHost.blockConsumesTool(machine, tool)
                 || GTToolHelper.matchesTool(tool, GTToolType.CROWBAR)
-                || GTToolHelper.isScrewdriver(tool)
-                || machine instanceof BasicMachineBlockEntity && GTToolHelper.isMonkeyWrench(tool)
-                || GTToolHelper.isSoftHammer(tool)
-                || GTToolHelper.isMagnifyingGlass(tool)
-                || GTToolHelper.matchesTool(tool, GTToolType.PLUNGER);
+                || action(machine, tool) != null;
     }
 
-    static <T extends MachineBlockEntity & MachineMenuHost> InteractionResult use(
+    static GTToolType action(RecipePanels machine, ItemStack tool) {
+        if (GTToolHelper.isScrewdriver(tool)) return GTToolType.SCREWDRIVER;
+        if (machine instanceof BasicMachineBlockEntity && GTToolHelper.isMonkeyWrench(tool))
+            return GTToolType.MONKEY_WRENCH;
+        if (GTToolHelper.isSoftHammer(tool)) return GTToolType.SOFT_HAMMER;
+        if (GTToolHelper.isMagnifyingGlass(tool)) return GTToolType.MAGNIFYING_GLASS;
+        return GTToolHelper.matchesTool(tool, GTToolType.PLUNGER) ? GTToolType.PLUNGER : null;
+    }
+
+    static <T extends MachineBlockEntity & MachineMenuHost & RecipePanels> InteractionResult use(
             T machine,
             MachineInventory inventory,
             Mode mode,
@@ -57,22 +62,8 @@ final class MachineRecipeTools {
         Level level = machine.getLevel();
         BlockPos pos = machine.getBlockPos();
         var held = player.getItemInHand(hand);
-        GTToolType tool = null;
-        for (var candidate : new GTToolType[] {
-            GTToolType.SCREWDRIVER,
-            GTToolType.MONKEY_WRENCH,
-            GTToolType.SOFT_HAMMER,
-            GTToolType.MAGNIFYING_GLASS,
-            GTToolType.PLUNGER
-        }) {
-            if (GTToolHelper.matchesTool(held, candidate)) {
-                tool = candidate;
-                break;
-            }
-        }
+        var tool = action(machine, held);
         if (tool == null || level == null) return InteractionResult.PASS;
-        if (tool == GTToolType.MONKEY_WRENCH && !(machine instanceof BasicMachineBlockEntity))
-            return InteractionResult.PASS;
         if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos))
             return InteractionResult.FAIL;
         if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -111,11 +102,7 @@ final class MachineRecipeTools {
         }
         for (var message : messages) player.displayClientMessage(message, false);
         if (cost > 0) {
-            GTToolHelper.damageForToolClickReturn(
-                    held,
-                    cost,
-                    player,
-                    hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+            GTToolHelper.damageForToolClickReturn(held, cost, player, ToolDamage.slot(hand));
             if (tool != GTToolType.MAGNIFYING_GLASS) {
                 machine.inventoryChanged();
                 level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.0F);

@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -61,6 +62,11 @@ public final class TestGameCompat {
         return serverPlayer(level, name, gameType, null);
     }
 
+    public static ServerPlayer serverPlayer(
+            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink) {
+        return serverPlayer(level, name, gameType, packetSink, null);
+    }
+
 //? if >=1.21.1 {
     /*public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
         var player = helper.makeMockPlayer(gameType);
@@ -69,12 +75,19 @@ public final class TestGameCompat {
     }
 
     public static ServerPlayer serverPlayer(
-            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink) {
+            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink,
+            @Nullable Consumer<EquipmentSlot> breakSink) {
         var profile = new GameProfile(UUID.randomUUID(), name);
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         var player = new ServerPlayer(
-                level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
+                level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault()) {
+            @Override
+            public void onEquippedItemBroken(net.minecraft.world.item.Item item, EquipmentSlot slot) {
+                if (breakSink != null) breakSink.accept(slot);
+                super.onEquippedItemBroken(item, slot);
+            }
+        };
         player.connection = new ServerGamePacketListenerImpl(
                 level.getServer(),
                 connection,
@@ -156,11 +169,18 @@ public final class TestGameCompat {
 
     /** Creates a {@link ServerPlayer} with an embedded connection forwarding outbound packets to {@code packetSink}. */
     public static ServerPlayer serverPlayer(
-            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink) {
+            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink,
+            @Nullable Consumer<EquipmentSlot> breakSink) {
         var profile = new GameProfile(UUID.randomUUID(), name);
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        var player = new ServerPlayer(level.getServer(), level, profile);
+        var player = new ServerPlayer(level.getServer(), level, profile) {
+            @Override
+            public void broadcastBreakEvent(EquipmentSlot slot) {
+                if (breakSink != null) breakSink.accept(slot);
+                super.broadcastBreakEvent(slot);
+            }
+        };
         player.connection = new ServerGamePacketListenerImpl(level.getServer(), connection, player) {
             @Override
             public void send(Packet<?> packet) {

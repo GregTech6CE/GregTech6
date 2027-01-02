@@ -2,17 +2,35 @@ package gregtech.content.cover;
 
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.logistics.LogisticsCoverHost;
+import gregtech.content.logistics.LogisticsCoverInteraction;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** Small host boundary: storage and machine capabilities are independent of cover behavior. */
 public interface PanelCoverHost {
     /** Owners that sample switches and run attachments themselves, on their own machine clock. */
     interface Controlled extends PanelCoverHost {
         MachineCoverSpec.State coverState();
+    }
+
+    /** Only the event hand is eligible. PASS leaves block, item and next-hand ordering to Minecraft. */
+    default InteractionResult useCovers(Player player, InteractionHand hand, BlockHitResult original) {
+        var hit = CoverPlacement.coverHit(player, hand, original);
+        var result = this instanceof LogisticsCoverHost logistics
+                ? LogisticsCoverInteraction.use(logistics, player.level(), player, hand, hit.getDirection())
+                : InteractionResult.PASS;
+        if (result == InteractionResult.PASS) result = ComponentCoverInteraction.use(this, player, hand, hit);
+        if (result == InteractionResult.PASS) result = UtilityCoverInteraction.use(this, player, hand, hit);
+        if (result == InteractionResult.PASS) result = PanelCoverInteraction.use(this, player, hand, hit, true);
+        return result;
     }
 
     ItemStack getCover(Direction side);
@@ -89,11 +107,15 @@ public interface PanelCoverHost {
     }
     /** Block-declared tool operation, shared by hosts that add their own tool actions. */
     static boolean blockConsumesTool(PanelCoverHost host, ItemStack tool) {
-        var owner = host.coverOwner();
-        var state = owner.getBlockState();
-        return state.getBlock() instanceof gregtech.engine.tool.ToolInteractionTarget target
-                && target.toolInteraction(state, tool) != null;
+        var state = host.coverOwner().getBlockState();
+        return gregtech.engine.tool.ToolInteractions.describe(state, tool) != null
+                || gregtech.engine.tool.ShiftToolTarget.accepts(state.getBlock(), tool, true);
     }
+    /** A bare cell may still adjust the machine. Reserving a tool against sampling alone is not an action. */
+    default boolean canAdjustWith(ItemStack tool, boolean sneaking) {
+        return gregtech.engine.tool.ShiftToolTarget.accepts(coverOwner().getBlockState().getBlock(), tool, sneaking);
+    }
+
     /** Whether the host consumes this tool click before cover right-click handling. */
     default boolean consumesTool(ItemStack tool) {
         return blockConsumesTool(this, tool);

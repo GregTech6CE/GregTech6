@@ -16,6 +16,11 @@ public interface RecipePanels extends PanelCoverHost.Controlled, CoverStore.Hook
     InteractionResult useMachineTool(Player player, InteractionHand hand, BlockHitResult hit);
 
     @Override
+    default boolean canAdjustWith(ItemStack tool, boolean sneaking) {
+        return !sneaking && MachineRecipeTools.action(this, tool) != null;
+    }
+
+    @Override
     default InteractionResult usePlunger(Player player, InteractionHand hand, BlockHitResult hit) {
         return useMachineTool(player, hand, hit);
     }

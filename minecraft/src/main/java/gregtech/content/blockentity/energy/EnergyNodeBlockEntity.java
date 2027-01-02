@@ -366,8 +366,13 @@ public class EnergyNodeBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    public boolean canAdjustWith(ItemStack tool, boolean sneaking) {
+        return !sneaking && device.current().toolAction(tool) != null;
+    }
+
+    @Override
     public boolean consumesTool(ItemStack tool) {
-        return PanelCoverHost.blockConsumesTool(this, tool) || device.current().toolAction(tool) != null;
+        return PanelCoverHost.blockConsumesTool(this, tool) || canAdjustWith(tool, false);
     }
 
     @Override

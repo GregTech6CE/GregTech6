@@ -172,11 +172,7 @@ final class BasicMachineCovers {
         }
         if (CoverUtilityBehaviors.FILTER_FLUID.equals(id)) {
             FluidAmount fluid = gregtech.content.cover.UtilityCoverInteraction.sample(held);
-            if (level.isClientSide)
-                return CoverUtilityBehaviors.canSetFluidFilter(stack, fluid, level.registryAccess());
-            if (!CoverUtilityBehaviors.setFluidFilter(stack, fluid, level.registryAccess())) return false;
-            syncCover(level, pos);
-            return true;
+            return CoverUtilityBehaviors.clickFluidFilter(stack, fluid, level, () -> syncCover(level, pos));
         }
         return false;
     }

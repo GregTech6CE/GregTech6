@@ -2,6 +2,8 @@ package gregtech.content.logistics;
 
 import gregtech.bridge.stack.StackData;
 import gregtech.content.cover.CoverPlacement;
+import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.cover.UtilityCoverInteraction.FilterSample;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -54,13 +56,21 @@ public final class LogisticsCoverInteraction {
                         && filter.getDamageValue() == candidate.getDamageValue());
     }
 
+    public static FilterSample filterSample(ItemStack installed, ItemStack held) {
+        var type = LogisticsCoverType.of(installed);
+        if (type == null || !type.filtered()) return null;
+        return switch (type.channel()) {
+            case ITEM -> FilterSample.from(installed, held, false);
+            case FLUID -> FilterSample.from(installed, held, true);
+            default -> null;
+        };
+    }
+
     /** A filtered item bus keeps its template until another item replaces it. */
     public static boolean setItemFilter(LogisticsCovers covers, Direction face, ItemStack template) {
         ItemStack cover = covers.active(face);
         var type = LogisticsCoverType.of(cover);
-        if (template == null
-                || template.isEmpty()
-                || gregtech.engine.fluid.CreativeFluidTankData.hasFluid(template)
+        if (!CoverUtilityBehaviors.acceptsItemSample(cover, template)
                 || type == null
                 || !type.filtered()
                 || type.channel() != LogisticsCoverType.Channel.ITEM) return false;
@@ -147,6 +157,36 @@ public final class LogisticsCoverInteraction {
                     false);
     }
 
+    /** An occupied connector can veto the tool without charging it or changing the bus. */
+    public enum ToolAction {
+        PASS, BLOCK, REMOVE, INSPECT, PRIORITY, QUOTA, CLEAR
+    }
+
+    public static ToolAction toolAction(LogisticsCovers covers, Direction face, ItemStack held) {
+        if (GTToolHelper.matchesTool(held, GTToolType.CROWBAR))
+            return covers.get(face).isEmpty() ? ToolAction.PASS : ToolAction.REMOVE;
+        var type = LogisticsCoverType.of(covers.active(face));
+        if (type == null) return ToolAction.PASS;
+        if (GTToolHelper.isMagnifyingGlass(held)) return ToolAction.INSPECT;
+        if (GTToolHelper.isScrewdriver(held)) return type.usesPriority() ? ToolAction.PRIORITY : ToolAction.BLOCK;
+        if (GTToolHelper.isWireCutter(held)) return quotaAction(type);
+        if (GTToolHelper.isSoftHammer(held)) return type.filtered() ? ToolAction.CLEAR : ToolAction.BLOCK;
+        return ToolAction.PASS;
+    }
+
+    private static ToolAction quotaAction(LogisticsCoverType type) {
+        return type.targetStackSize() ? ToolAction.QUOTA : ToolAction.BLOCK;
+    }
+
+    public static int quotaFaces(LogisticsCovers covers) {
+        int faces = 0;
+        for (var side : Direction.values()) {
+            var type = LogisticsCoverType.of(covers.active(side));
+            if (type != null && quotaAction(type) == ToolAction.QUOTA) faces |= 1 << side.ordinal();
+        }
+        return faces;
+    }
+
     public static InteractionResult use(
             LogisticsCoverHost host, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
         return use(
@@ -165,66 +205,48 @@ public final class LogisticsCoverInteraction {
         LogisticsCovers covers = host.logisticsCovers();
         LogisticsCoverType heldType = LogisticsCoverType.of(held);
         if (CoverPlacement.placing(player) && heldType != null) {
-            if (!host.canLogistics(null)) return InteractionResult.FAIL;
+            if (!covers.canAttach(face, held)) return InteractionResult.FAIL;
             if (!level.isClientSide && covers.attach(face, held) && !player.getAbilities().instabuild) held.shrink(1);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        boolean crowbar = GTToolHelper.matchesTool(held, GTToolType.CROWBAR);
-        ItemStack installed = crowbar ? covers.get(face) : covers.active(face);
-        if (installed.isEmpty()) return InteractionResult.PASS;
-        LogisticsCoverType installedType = LogisticsCoverType.of(installed);
-        if (installedType == null) return InteractionResult.PASS;
-        if (GTToolHelper.isMagnifyingGlass(held)) {
-            if (!level.isClientSide) describe(player, installed);
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        boolean screwdriver = GTToolHelper.isScrewdriver(held);
-        boolean cutter = GTToolHelper.isWireCutter(held);
-        boolean softHammer = GTToolHelper.matchesTool(held, GTToolType.SOFT_HAMMER);
-        if (crowbar || screwdriver || cutter || softHammer) {
-            boolean handled = crowbar
-                    || screwdriver && installedType.usesPriority()
-                    || cutter && installedType.targetStackSize()
-                    || softHammer && installedType.filtered();
-            // Every installed logistics attachment intercepts connector tools, even when it has
-            // no quota/priority setting. Otherwise the underlying wire reconnects its covered face.
-            if (!handled) return InteractionResult.sidedSuccess(level.isClientSide);
+        var action = toolAction(covers, face, held);
+        if (action == ToolAction.BLOCK) return InteractionResult.sidedSuccess(level.isClientSide);
+        ItemStack installed = covers.active(face);
+        if (action != ToolAction.PASS) {
             if (!level.isClientSide) {
-                if (crowbar) {
-                    ItemStack removed = covers.remove(face);
-                    if (!player.addItem(removed)) player.drop(removed, false);
-                } else {
-                    if (screwdriver) cyclePriority(covers, face);
-                    else if (cutter) cycleTargetStackSize(covers, face);
-                    else if (installedType.channel() == LogisticsCoverType.Channel.FLUID)
-                        clearFluidFilter(covers, face);
-                    else clearItemFilter(covers, face);
+                switch (action) {
+                    case REMOVE -> {
+                        ItemStack removed = covers.remove(face);
+                        if (!player.addItem(removed)) player.drop(removed, false);
+                    }
+                    case PRIORITY -> cyclePriority(covers, face);
+                    case QUOTA -> cycleTargetStackSize(covers, face);
+                    case CLEAR -> {
+                        if (LogisticsCoverType.of(installed).channel() == LogisticsCoverType.Channel.FLUID)
+                            clearFluidFilter(covers, face);
+                        else clearItemFilter(covers, face);
+                    }
                 }
-                if (!crowbar) describe(player, installed);
-                GTToolHelper.damageForUse(held, 1, player);
+                if (action != ToolAction.REMOVE) describe(player, installed);
+                if (action != ToolAction.INSPECT)
+                    GTToolHelper.damageForUse(held, 1, player, gregtech.bridge.tool.ToolDamage.slot(hand));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (installedType.filtered() && hostConsumesTool(owner, held)) return InteractionResult.PASS;
-        if (installedType.channel() == LogisticsCoverType.Channel.ITEM && installedType.filtered()) {
-            if (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(held)) return InteractionResult.PASS;
-            if (!level.isClientSide) setItemFilter(covers, face, held);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+
+        if (installed.isEmpty() || hostConsumesTool(owner, held)) return InteractionResult.PASS;
+        var sample = filterSample(installed, held);
+        if (sample == null) return InteractionResult.PASS;
+        if (!level.isClientSide) {
+            if (sample.item().isEmpty()) setFluidFilter(covers, face, sample.fluid());
+            else setItemFilter(covers, face, sample.item());
         }
-        if (installedType.channel() == LogisticsCoverType.Channel.FLUID && installedType.filtered()) {
-            if (!level.isClientSide && !held.isEmpty()) {
-                setFluidFilter(covers, face, gregtech.content.cover.UtilityCoverInteraction.sample(held));
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        return InteractionResult.PASS;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private static boolean hostConsumesTool(BlockEntity owner, ItemStack held) {
         if (owner instanceof gregtech.content.cover.PanelCoverHost panelHost) return panelHost.consumesTool(held);
-        var state = owner.getBlockState();
-        return state.getBlock() instanceof gregtech.engine.tool.ToolInteractionTarget target
-                && target.toolInteraction(state, held) != null;
+        return gregtech.engine.tool.ToolInteractions.describe(owner.getBlockState(), held) != null;
     }
 
     private static net.minecraft.core.HolderLookup.Provider lookup(LogisticsCovers covers) {

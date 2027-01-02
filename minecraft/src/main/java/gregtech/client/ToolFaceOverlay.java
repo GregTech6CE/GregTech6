@@ -2,7 +2,6 @@ package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.util.GTPlacementCode;
 import java.util.ArrayList;
@@ -21,40 +20,12 @@ final class ToolFaceOverlay {
     record SelectionHighlight(
             Direction selected, boolean valid, List<Cell> cells, float r, float g, float b, float a) {}
 
-    static void drawSelection(
-            PoseStack poses,
-            VertexConsumer out,
-            BlockHitResult hit,
-            ToolInteractionSpec spec,
-            net.minecraft.world.level.block.state.BlockState state) {
-        Direction selected = ToolInteractions.selectedFace(hit);
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        var tool = ToolInteractions.preview(state, mc.player.getMainHandItem()) != null
-                ? mc.player.getMainHandItem()
-                : mc.player.getOffhandItem();
-        boolean valid = ToolInteractions.canApply(spec, state, mc.level, hit.getBlockPos(), mc.player, tool, selected);
-        drawCellSelection(poses, out, hit, selected, valid);
+    static void drawSelection(PoseStack poses, VertexConsumer out, BlockHitResult hit, boolean valid) {
+        drawSelectionHighlight(poses, out, hit.getDirection(), selection(hit, valid));
     }
 
-    /** Same cells as the clicked cover grid; green when the aimed slot would take the held cover. */
-    static void drawCoverSelection(
-            PoseStack poses,
-            VertexConsumer out,
-            BlockHitResult hit,
-            net.minecraft.world.level.BlockGetter level,
-            net.minecraft.world.item.ItemStack held) {
-        Direction selected = ToolInteractions.selectedFace(hit);
-        boolean valid = gregtech.content.cover.CoverPlacement.canPlace(level, hit.getBlockPos(), selected, held);
-        drawCellSelection(poses, out, hit, selected, valid);
-    }
-
-    static void drawAttachedCoverSelection(PoseStack poses, VertexConsumer out, BlockHitResult hit, int attachedFaces) {
-        drawSelectionHighlight(poses, out, hit.getDirection(), attachedCoverSelection(hit, attachedFaces));
-    }
-
-    static SelectionHighlight attachedCoverSelection(BlockHitResult hit, int attachedFaces) {
-        Direction selected = ToolInteractions.selectedFace(hit);
-        return cellSelection(hit.getDirection(), selected, GTWrenchOverlay.connected(selected, attachedFaces));
+    static SelectionHighlight selection(BlockHitResult hit, boolean valid) {
+        return cellSelection(hit.getDirection(), ToolInteractions.selectedFace(hit), valid);
     }
 
     static SelectionHighlight cellSelection(Direction face, Direction selected, boolean valid) {
@@ -70,12 +41,6 @@ final class ToolFaceOverlay {
             }
         }
         return new SelectionHighlight(selected, valid, List.copyOf(cells), valid ? .2F : 1F, valid ? 1F : .2F, .2F, 1F);
-    }
-
-    /** Draws all cells for the selected face; the four corners share the opposite face. */
-    private static void drawCellSelection(
-            PoseStack poses, VertexConsumer out, BlockHitResult hit, Direction selected, boolean valid) {
-        drawSelectionHighlight(poses, out, hit.getDirection(), cellSelection(hit.getDirection(), selected, valid));
     }
 
     private static void drawSelectionHighlight(

@@ -4,6 +4,7 @@ import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.StackData;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.content.block.BlockDrops;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
@@ -88,7 +89,8 @@ public final class AdvancedButtonBlock extends GTDirectionalBlock
                 else if (hammer) button.toggleInversion(player.isShiftKeyDown());
                 else if (monkey) button.cycleMode(player.isShiftKeyDown());
                 player.displayClientMessage(button.status(), true);
-                if (!magnifier) GTToolHelper.damageForToolClickReturn(held, hammer || monkey ? 1000 : 100, player);
+                if (!magnifier)
+                    GTToolHelper.damageForToolClickReturn(held, hammer || monkey ? 1000 : 100, player, ToolDamage.slot(hand));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

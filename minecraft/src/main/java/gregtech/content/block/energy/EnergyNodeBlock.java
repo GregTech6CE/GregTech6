@@ -4,10 +4,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
-import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoveredDirectionalBlock;
-import gregtech.content.cover.PanelCover;
-import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.energy.EnergyNodeSpecProvider;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTEnergyNodes;
@@ -49,21 +46,23 @@ public class EnergyNodeBlock extends CoveredDirectionalBlock
                 InteractableBlock {
 
     @Override
+    public boolean usesEmptyHand() {
+        return spec.deviceType() == DeviceType.BATTERY_BOX;
+    }
+
+    @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // both hands fire use(); handling the off hand double-triggers
-        // (insert+extract in one click, double withdrawals, armor swap-backs)
-        if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (!(level.getBlockEntity(pos) instanceof EnergyNodeBlockEntity node)) {
             return InteractionResult.PASS;
         }
-        var coverHit = CoverPlacement.coverHit(player, hand, hit);
-        if (node.hasControlPanels()
-                && (!node.getCover(coverHit.getDirection()).isEmpty() || PanelCover.of(held) != null)) {
-            var result = PanelCoverInteraction.use(node, player, hand, coverHit, true);
-            if (result.consumesAction()) return result;
+        if (node.hasControlPanels()) {
+            var result = node.useCovers(player, hand, hit);
+            if (result != InteractionResult.PASS) return result;
         }
+        // Inventory and menu fallback stay main-hand only. A declared tool action is not a second withdrawal.
+        if (hand == InteractionHand.OFF_HAND && !node.consumesTool(held)) return InteractionResult.PASS;
         if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
