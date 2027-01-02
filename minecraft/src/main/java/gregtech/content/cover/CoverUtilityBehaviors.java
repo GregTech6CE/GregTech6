@@ -247,6 +247,11 @@ public final class CoverUtilityBehaviors {
             ItemStack cover, boolean stopped, ItemStack candidate, net.minecraft.core.HolderLookup.Provider lookup) {
         String id = CoverItems.behavior(cover);
         if (!FILTER_ITEM.equals(id)) return true;
+        return itemFilterPermitsConfigured(cover, stopped, candidate, lookup);
+    }
+
+    static boolean itemFilterPermitsConfigured(
+            ItemStack cover, boolean stopped, ItemStack candidate, net.minecraft.core.HolderLookup.Provider lookup) {
         if (stopped) return false;
         boolean blacklist = MachineCoverSpec.inverted(cover);
         if (candidate == null || candidate.isEmpty()) return !blacklist;
@@ -265,6 +270,11 @@ public final class CoverUtilityBehaviors {
         // A face without a fluid filter admits everything (see itemFilterPermits): GT6 asks this only
         // from the CoverFilterFluid that is attached to that face.
         if (!FILTER_FLUID.equals(CoverItems.behavior(cover))) return true;
+        return fluidFilterPermitsConfigured(cover, stopped, candidate, lookup);
+    }
+
+    static boolean fluidFilterPermitsConfigured(
+            ItemStack cover, boolean stopped, FluidAmount candidate, net.minecraft.core.HolderLookup.Provider lookup) {
         if (stopped) return false;
         FluidAmount filter = fluidFilter(cover, lookup);
         if (filter.isEmpty()) return MachineCoverSpec.inverted(cover);
