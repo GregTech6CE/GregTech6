@@ -855,6 +855,24 @@ public final class BasicMachineCatalog {
         return Collections.unmodifiableMap(result);
     }
 
+    public record CreativeEntry(String id, boolean multiblock, int sourceId) {}
+
+    public static List<CreativeEntry> creativeEntries() {
+        var result = new ArrayList<CreativeEntry>();
+        for (var family : FAMILIES) {
+            boolean multiblock = family.kind() != Kind.BASIC;
+            for (int tier = family.firstTier(); family.hasTier(tier); tier++) {
+                result.add(new CreativeEntry(family.id(tier), multiblock, family.sourceIdBase() + tier));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    public static boolean isMultiblock(String machineName) {
+        var family = BY_NAME.get(machineName);
+        return family != null && family.kind() != Kind.BASIC;
+    }
+
     public static Map<String, SourceBlockProperties.Params> controllerHarvestProperties() {
         var result = new LinkedHashMap<String, SourceBlockProperties.Params>();
         for (var family : FAMILIES) {

@@ -66,7 +66,6 @@ public final class OriginCreativeContents {
             if (id.startsWith("reactor_") || id.startsWith("fuel_rod_") || id.startsWith("reactor_rod_"))
                 return "reactors";
             if (id.startsWith("long_dist_")) return "long_distance_transport";
-            if (type.equals("ZPMBlock")) return "zpm";
             if (id.startsWith("battery_box") || id.startsWith("energy_storage_")) return "battery_boxes";
             if (id.startsWith("solar_panel")) return "solar_panels";
             if (id.startsWith("electric_motor") || id.startsWith("flux_motor")) return "motors";
@@ -76,8 +75,10 @@ public final class OriginCreativeContents {
                     || id.startsWith("dynamo")) return "dynamos";
             if (id.startsWith("electric_heater") || id.startsWith("flux_heater")) return "heaters";
             if (id.startsWith("electric_cooler") || id.startsWith("flux_cooler")) return "coolers";
-            if (id.contains("turbine") && !id.startsWith("large_")) return "turbines";
+            if (id.contains("turbine") && !id.startsWith("large_") && !id.endsWith("_turbine_main_housing"))
+                return "turbines";
             if (id.startsWith("boiler_tank")) return "steam_boilers";
+            if (id.startsWith("engine_rotation_")) return "axles";
             if (id.startsWith("engine_") || id.startsWith("steam_engine_") || id.startsWith("gas_engine_"))
                 return "engines";
             if (id.startsWith("pump_") || id.startsWith("rotational_pump")) return "pumps";
@@ -87,8 +88,12 @@ public final class OriginCreativeContents {
             if (id.startsWith("pipe_") || id.startsWith("fluid_pipe_")) return "pipes";
             if (id.startsWith("item_pipe")) return "item_pipes";
             if (id.startsWith("hopper_") || id.startsWith("queue_hopper_")) return "hoppers";
-            if (id.startsWith("basic_machine") || type.equals("BasicMachineBlock") || type.equals("FuelGeneratorBlock"))
-                return "basic_machines";
+            if (block instanceof gregtech.content.block.machine.BasicMachineBlock machine)
+                return gregtech.content.machine.BasicMachineCatalog.isMultiblock(
+                                machine.basicSpec().machineName())
+                        ? "multiblocks"
+                        : "basic_machines";
+            if (id.startsWith("basic_machine") || type.equals("FuelGeneratorBlock")) return "basic_machines";
             if (id.startsWith("usb_") || id.startsWith("hdd_")) return "computing";
             // Per-material variants whose base id is already in the source catalog.
             if (id.startsWith("bottle_crate") || id.startsWith("bookshelf") || id.startsWith("locker"))
@@ -252,8 +257,9 @@ public final class OriginCreativeContents {
                 for (int meta = 0; meta < 16; meta++)
                     page.add(gregtech.content.block.misc.ColoredGlassBlock.coloredItem(
                             b.getBlock(), DyeColor.byId(15 - meta)));
-            } else if (BuiltInRegistries.ITEM.getKey(item).getPath().equals("zpm_module"))
+            } else if (BuiltInRegistries.ITEM.getKey(item).getPath().equals("zpm"))
                 page.add(gregtech.content.energy.ZpmEnergy.charged());
+            else if (item instanceof ScannerItem scanner) page.add(scanner.chargedStack());
             else if (item instanceof gregtech.content.block.machine.CreativeFluidTankBlockItem) {
                 page.add(new ItemStack(item));
                 page.addAll(gregtech.engine.fluid.CreativeFluidTankData.defaultCatalogVariants(

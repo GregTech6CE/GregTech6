@@ -40,6 +40,13 @@ public final class ScannerItem extends TechItem implements IItemEnergy {
         return spec;
     }
 
+    /** Full-charge creative stack for rechargeable scanners; debug scanners need no stored NBT. */
+    public ItemStack chargedStack() {
+        var stack = new ItemStack(this);
+        if (!spec.debug() && spec.capacity() > 0) setCharge(stack, spec.capacity());
+        return stack;
+    }
+
     private long stored(ItemStack stack) {
         if (spec.debug()) return 4000000000000000000L;
         CompoundTag tag = StackData.read(stack);

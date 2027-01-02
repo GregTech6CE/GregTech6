@@ -2352,33 +2352,12 @@ public final class SourceCreativeCatalog {
         ITEMS.put("steam_turbine_graphene", new Entry("turbines", 394));
     }
 
-    public static Entry entry(String id) {
-        if (id.startsWith("item_barrel_"))
-            for (var barrel : gregtech.content.storage.ItemBarrelCatalog.ALL)
-                if (barrel.id().equals(id)) return new Entry("storage", barrel.originalId());
-        if (id.startsWith("crystal_charger_") || id.startsWith("large_crystal_charger_")) {
-            int tier =
-                    gregtech.content.energy.BatteryBoxDefinitions.TIERS.indexOf(id.substring(id.lastIndexOf('_') + 1));
-            return new Entry("crystal_chargers", (id.startsWith("large_") ? 10140 : 10130) + tier);
-        }
-        if (id.equals("magic_field_absorber")) return new Entry("magical_energy_production", 10180);
-        if (id.equals("flower_vindicator_flower")) return new Entry("iconsets", 9);
-        for (var cell : gregtech.content.energy.PowerCellSpec.ALL)
-            if (cell.id().equals(id)) return new Entry("portable_power_cells", cell.originalId());
-        for (int i = 0; i < gregtech.content.energy.FluxRotaryCatalog.TIERS.size(); i++) {
-            var tier = gregtech.content.energy.FluxRotaryCatalog.TIERS.get(i);
-            if (id.equals("flux_motor_" + tier.tier())) return new Entry("motors", 11021 + i);
-            if (id.equals("flux_dynamo_" + tier.tier())) return new Entry("dynamos", 11111 + i);
-        }
+    static java.util.Map<String, Entry> baseEntries() {
+        return java.util.Collections.unmodifiableMap(ITEMS);
+    }
 
-        for (var spec : gregtech.content.energy.HeatExchangerCatalog.ALL)
-            if (spec.id().equals(id)) return new Entry("heat_exchangers", spec.sourceId());
-        if (id.startsWith("wooden_bucket_")) {
-            for (var band : gregtech.content.tool.WoodenBucketCatalog.BANDS)
-                for (var content : gregtech.content.tool.WoodenBucketCatalog.CONTENTS)
-                    if (id.equals(gregtech.content.tool.WoodenBucketCatalog.itemId(band, content)))
-                        return new Entry("equipment", band.originalBase() + content.offset());
-        }
-        return ITEMS.get(id);
+    public static Entry entry(String id) {
+        var override = CreativeOrderOverrides.entry(id);
+        return override != null ? override : ITEMS.get(id);
     }
 }
