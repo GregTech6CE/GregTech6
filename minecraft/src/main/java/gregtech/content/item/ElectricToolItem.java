@@ -805,6 +805,20 @@ public class ElectricToolItem extends GTTieredItem
 
     public static final int ENERGY_BAR_COLOR = 0x00AAFF;
 
+    static boolean showsDualBars(boolean hasHead, long wearDamage, long stored, long capacity) {
+        if (!hasHead) return false;
+        if (wearDamage > 0) return true;
+        return stored > 0 && (capacity <= 0 || stored < capacity);
+    }
+
+    static boolean isBarVisible(boolean hasHead, long wearDamage, long stored, long capacity) {
+        return hasHead ? showsDualBars(true, wearDamage, stored, capacity) : stored > 0;
+    }
+
+    static int barWidth(long remaining, long maximum) {
+        return maximum > 0 ? net.minecraft.util.Mth.clamp((int) Math.round(remaining * 13.0 / maximum), 0, 13) : 0;
+    }
+
     /**
      * Whether an assembled electric tool should display its GT6 dual bars (blue EU above, green-to-red
      * durability below). Brand-new 100%-charged/0-wear and 0-EU/0-wear stacks hide bars so creative
@@ -812,33 +826,31 @@ public class ElectricToolItem extends GTTieredItem
      */
     public boolean showsDualBars(ItemStack stack) {
         if (!hasHead(stack)) return false;
-        if (ElectricToolWear.damage(stack) > 0) return true;
-        long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
-        long capacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
-        return stored > 0 && (capacity <= 0 || stored < capacity);
+        return showsDualBars(
+                true,
+                ElectricToolWear.damage(stack),
+                getEnergyStored(stack, GregTechTags.Energy.EU),
+                getEnergyCapacity(stack, GregTechTags.Energy.EU));
     }
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        if (hasHead(stack)) {
-            return showsDualBars(stack);
-        }
-        return getEnergyStored(stack, GregTechTags.Energy.EU) > 0;
+        boolean headed = hasHead(stack);
+        return isBarVisible(
+                headed,
+                headed ? ElectricToolWear.damage(stack) : 0L,
+                getEnergyStored(stack, GregTechTags.Energy.EU),
+                getEnergyCapacity(stack, GregTechTags.Energy.EU));
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
         if (hasHead(stack)) {
             long max = ElectricToolWear.maximum(this, stack);
-            if (max <= 0) return 0;
-            long remaining = Math.max(0L, max - ElectricToolWear.damage(stack));
-            return net.minecraft.util.Mth.clamp((int) Math.round(remaining * 13.0 / max), 0, 13);
+            return barWidth(Math.max(0L, max - ElectricToolWear.damage(stack)), max);
         }
-        long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
-        long actualCapacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
-        return actualCapacity > 0
-                ? net.minecraft.util.Mth.clamp((int) Math.round(stored * 13.0 / actualCapacity), 0, 13)
-                : 0;
+        return barWidth(
+                getEnergyStored(stack, GregTechTags.Energy.EU), getEnergyCapacity(stack, GregTechTags.Energy.EU));
     }
 
     @Override

@@ -38,7 +38,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class WoodenBucketLookupFamilyTests {
-    private static final String BATCH = "wooden_bucket_lookup_family";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private WoodenBucketLookupFamilyTests() {}
 

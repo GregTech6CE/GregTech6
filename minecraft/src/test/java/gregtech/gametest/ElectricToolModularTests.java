@@ -10,13 +10,6 @@ import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.MaterialAtlasTestFixtures;
-import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.CycleSpec;
-import gregtech.compat.common.dynamic.FocusQuery;
-import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
-import gregtech.compat.common.dynamic.TransferPolicy;
-import gregtech.compat.common.dynamic.families.ElectricToolRecipeFamily;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
@@ -44,7 +37,6 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemFormTags;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialGeneration;
-import gregtech.engine.material.MaterialTagNames;
 import gregtech.engine.material.PackFormOverrides;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
@@ -1138,22 +1130,6 @@ public final class ElectricToolModularTests {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
 
-        // Canonical tag agreement across head forms, curved plates, long rods, and Aluminium chassis parts.
-        String longRodTag = MaterialTagNames.canonicalRecipeTag(
-                MaterialPrefix.stickLong.getName(), MaterialTagNames.materialName(Materials.SteelGalvanized));
-        helper.assertTrue(
-                "gt6ce:crafting_inputs/long_rods/steel_galvanized".equals(longRodTag),
-                "SteelGalvanized stickLong uses canonical consumer tag");
-        helper.assertTrue(
-                "gt6ce:tool_head_drill/steel".equals(MaterialTagNames.canonicalRecipeTag(
-                        MaterialPrefix.toolHeadDrill.getName(), MaterialTagNames.materialName(Materials.Steel))),
-                "toolHeadDrill uses canonical gt6ce tag");
-        helper.assertTrue(
-                "gt6ce:plate_curved/steel_galvanized".equals(MaterialTagNames.canonicalRecipeTag(
-                        MaterialPrefix.plateCurved.getName(),
-                        MaterialTagNames.materialName(Materials.SteelGalvanized))),
-                "plateCurved uses canonical gt6ce tag");
-
         for (var assembly : ElectricToolAssembly.values()) {
             for (String row : assembly.rows()) {
                 for (int c = 0; c < row.length(); c++) {
@@ -1277,79 +1253,6 @@ public final class ElectricToolModularTests {
                 expandedMonkey.test(zeroEuMonkeyWrench) || expandedWrench.test(zeroEuMonkeyWrench),
                 "expanded wrench ingredients reject 0-EU electric wrench");
 
-        // Viewer focus split (shared by EMI and JEI through ElectricToolRecipeFamily):
-        // 1. Concrete tool output or head input returns exact single-material shaped/shapeless rows.
-        var electricFamily = new ElectricToolRecipeFamily();
-        var bronzeBuzzsaw = ElectricToolAssembly.BUZZSAW
-                .item()
-                .assembled(Materials.Bronze, ElectricToolAssembly.BUZZSAW.defaultBattery(), 0L);
-        var concreteOut = electricFamily.lookup(FocusQuery.outputItem(bronzeBuzzsaw), manager);
-        helper.assertTrue(
-                concreteOut.replaceStaticSummaries()
-                        && concreteOut.specs().size() == 2
-                        && concreteOut.specs().stream().allMatch(ElectricToolModularTests::isExactElectricRow),
-                "output lookup for Bronze buzzsaw returns 2 concrete single-material rows");
-        var lvLiCoBattery = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
-        var bronzeBuzzsawLiCo = ElectricToolAssembly.BUZZSAW
-                .item()
-                .assembled(Materials.Bronze, lvLiCoBattery, 0L);
-        var liCoOut = electricFamily.lookup(FocusQuery.outputItem(bronzeBuzzsawLiCo), manager);
-        helper.assertTrue(
-                liCoOut.specs().size() == 2 && liCoOut.specs().stream().allMatch(ElectricToolModularTests::isExactElectricRow),
-                "output lookup for Bronze buzzsaw with LV LiCo battery returns 2 concrete rows");
-        var defaultLvBatteryStack = new ItemStack(ElectricToolAssembly.BUZZSAW.defaultBattery());
-        var liCoBatteryStack = new ItemStack(lvLiCoBattery);
-        for (var spec : liCoOut.specs()) {
-            var recipe = SyntheticRecipeFactory.create(spec);
-            helper.assertTrue(recipe != null, "concrete row must build a transient backing recipe: " + spec.id());
-            var out = RecipeLookupCompat.resultItem(recipe, level.registryAccess());
-            helper.assertTrue(
-                    ItemStack.matches(out, spec.output()),
-                    "transient backing recipe must craft the displayed output: " + spec.id());
-            helper.assertTrue(
-                    out.getItem() instanceof ElectricToolItem outElectric
-                            && outElectric.batteryItem(out) == lvLiCoBattery
-                            && outElectric.getEnergyCapacity(out, GregTechTags.Energy.EU)
-                                    == lvLiCoBattery.spec().capacity(),
-                    "concrete output row must preserve focused LV LiCo battery and capacity");
-            boolean hasFocusedBatterySlot = recipe.getIngredients().stream()
-                    .anyMatch(ing -> ing.test(liCoBatteryStack) && !ing.test(defaultLvBatteryStack));
-            helper.assertTrue(
-                    hasFocusedBatterySlot,
-                    "concrete output row must narrow battery ingredient to focused LV LiCo battery");
-        }
-        var bronzeBuzzsawHead = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, Materials.Bronze, 1);
-        var concreteHead = electricFamily.lookup(FocusQuery.inputItem(bronzeBuzzsawHead), manager);
-        helper.assertTrue(
-                concreteHead.replaceStaticSummaries()
-                        && concreteHead.specs().size() == 2
-                        && concreteHead.specs().stream().allMatch(ElectricToolModularTests::isExactElectricRow),
-                "head-input lookup for Bronze buzzsaw blade returns 2 concrete single-material rows");
-
-        // 2. Material-agnostic inputs (chassis, battery, fixed motor/screwdriver) return aggregated
-        //    cycling summary rows instead of expanding every material per tool.
-        int expectedLvPowerTargets = ElectricToolAssembly.headTargetsFor(GTElectricItems.powerUnit(1)).size();
-        var powerUnit = electricFamily.lookup(
-                FocusQuery.inputItem(ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis()), manager);
-        helper.assertTrue(
-                expectedLvPowerTargets > 0
-                        && powerUnit.specs().size() == expectedLvPowerTargets
-                        && powerUnit.specs().stream()
-                                .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shapeless),
-                "empty power-unit lookup returns one aggregated cycling modular row per target, expected "
-                        + expectedLvPowerTargets + ", found " + powerUnit.specs().size());
-
-        // Legacy or command-given bare power-unit tool chassis (e.g. headless electric_chainsaw)
-        // is accepted by ElectricToolModularRecipe, so U lookup resolves the same modular rows.
-        var bareChainsawUses = electricFamily.lookup(
-                FocusQuery.inputItem(GTElectricItems.ELECTRIC_CHAINSAW.get().emptyChassis()), manager);
-        helper.assertTrue(
-                bareChainsawUses.specs().size() == expectedLvPowerTargets
-                        && bareChainsawUses.specs().stream()
-                                .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shapeless),
-                "headless non-canonical electric chainsaw lookup returns one modular row per target, expected "
-                        + expectedLvPowerTargets + ", found " + bareChainsawUses.specs().size());
-
         // EMI synthesized vanilla repair/anvil/grindstone filter blocks GT manual tools, electric
         // tools, and power units while leaving vanilla tools and non-emi recipes untouched.
         var emiAnvilId = ResourceLocation.fromNamespaceAndPath("emi", "/anvil/repairing/material/test");
@@ -1373,34 +1276,6 @@ public final class ElectricToolModularTests {
                         && !gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
                                 gtId, false, true, false, java.util.List.of(lvPowerUnitStack)),
                 "EMI vanilla repair/anvil/grindstone filter must block GT tools & power units only");
-
-        var liCo = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
-        long expectedLvSummaries = Arrays.stream(ElectricToolAssembly.values())
-                .filter(a -> a.definition().tier() == 1)
-                .count() * 2;
-        var liCoSummaries = electricFamily.lookup(FocusQuery.inputItem(new ItemStack(liCo)), manager);
-        helper.assertTrue(
-                expectedLvSummaries > 0
-                        && liCoSummaries.replaceStaticSummaries()
-                        && liCoSummaries.specs().size() == expectedLvSummaries
-                        && liCoSummaries.specs().stream()
-                                .allMatch(spec -> isElectricSummary(spec)
-                                        && ((CycleSpec.CorrelatedFrames) spec.cycle()).frames().stream()
-                                                .allMatch(frame -> frame.inputAt(1).getItem() == liCo
-                                                        && frame.output().getItem() instanceof ElectricToolItem framed
-                                                        && framed.batteryItem(frame.output()) == liCo)),
-                "LV LiCo battery lookup returns modular and direct cycling rows for every LV tool, expected "
-                        + expectedLvSummaries + ", found " + liCoSummaries.specs().size());
-
-        var lvMotor = new ItemStack(ElectricToolAssembly.MINING_DRILL.motorOrPistonItem());
-        var motorSummaries = electricFamily.lookup(FocusQuery.inputItem(lvMotor), manager);
-        helper.assertTrue(
-                !motorSummaries.specs().isEmpty()
-                        && motorSummaries.specs().size() <= ElectricToolAssembly.values().length
-                        && motorSummaries.specs().stream()
-                                .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shaped),
-                "fixed-slot lookup for LV compact electric motor returns aggregated cycling direct rows, found "
-                        + motorSummaries.specs().size());
 
         // Hopper / QueueHopper two-hand interaction guard: an empty electric screwdriver in MAIN_HAND
         // with an empty OFF_HAND must NOT open the hopper GUI on either hand pass.
@@ -1437,24 +1312,6 @@ public final class ElectricToolModularTests {
             }
         }
         return null;
-    }
-
-    /** Exact electric row: transferable and pattern-encodable, never cycling, never in the BoM tree. */
-    private static boolean isExactElectricRow(CraftingDisplaySpec spec) {
-        return ElectricToolRecipeFamily.FAMILY_ID.equals(spec.familyId())
-                && spec.transferPolicy() == TransferPolicy.FULL_CRAFTING_AND_PATTERN
-                && spec.cycle() == null
-                && !spec.allowBomTree()
-                && SyntheticRecipeFactory.create(spec) != null;
-    }
-
-    /** Aggregated electric summary: display-only lockstep cycle with no backing recipe. */
-    private static boolean isElectricSummary(CraftingDisplaySpec spec) {
-        return ElectricToolRecipeFamily.FAMILY_ID.equals(spec.familyId())
-                && spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY
-                && spec.cycle() instanceof CycleSpec.CorrelatedFrames frames
-                && frames.frameCount() > 0
-                && SyntheticRecipeFactory.create(spec) == null;
     }
 
     private static Player mockPlayer(GameTestHelper helper, boolean creative) {

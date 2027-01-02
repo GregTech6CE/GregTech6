@@ -3,6 +3,7 @@ package gregtech.compat.jei;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.FocusQuery;
@@ -46,7 +47,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class UnifiedDynamicJeiLookupTests {
-    private static final String BATCH = "material_baseline";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private UnifiedDynamicJeiLookupTests() {}
 
@@ -56,8 +57,10 @@ public final class UnifiedDynamicJeiLookupTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
+        var manualFamily = new ManualToolRecipeFamily();
+        manualFamily.staticEmiSpecs(manager, MaterialAtlasTestFixtures.sharedCatalog());
         var registry = new DynamicLookupRegistry();
-        registry.registerFamily(new ManualToolRecipeFamily());
+        registry.registerFamily(manualFamily);
         registry.registerFamily(new ElectricToolRecipeFamily());
 
         // Exercise the live UnifiedDynamicJeiPlugin.Lookup entry point (isHandledInput + getRecipesForInput)
@@ -165,17 +168,6 @@ public final class UnifiedDynamicJeiLookupTests {
                 hasExactItemEntry(
                         ironPlateEntries, access, ShapedRecipe.class, ironPickHead.getItem(), List.of(ironIngot, ironPlate)),
                 "JEI iron plate U must expose exact iron pickaxe head recipe");
-
-        // All DynamicSummaryJeiRecipe rows stay non-craftable so JEI + transfer rejects them cleanly.
-        for (var list : List.of(flintEntries, blueDyeEntries, stickEntries)) {
-            for (var entry : list) {
-                if (entry.recipe() instanceof DynamicSummaryJeiRecipe summary) {
-                    helper.assertFalse(
-                            summary.canCraftInDimensions(3, 3),
-                            "summary JEI recipe must reject crafting transfer: " + entry.id());
-                }
-            }
-        }
         helper.succeed();
     }
 

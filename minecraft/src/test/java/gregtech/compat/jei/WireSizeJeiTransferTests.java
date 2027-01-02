@@ -63,13 +63,16 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
 /**
- * GameTests for {@link UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard} and unified
- * {@link WireSizeRecipeFamily} JEI materialization / lockstep display-override cycling.
+ * Runtime smoke GameTest verifying live {@link WireSizeRecipeFamily} JEI materialization,
+ * {@link UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard} /
+ * {@link UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard} menu-wiring (including 1.21.1
+ * {@code RecipeHolder} unwrapping), and live copper wire display-override cycling. Detailed guard
+ * slot-filtering and 15-step cycling matrices live in {@code WireSizeJeiTransferTest}.
  */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class WireSizeJeiTransferTests {
-    private static final String BATCH = "wire_jei_transfer";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private WireSizeJeiTransferTests() {}
 
@@ -104,11 +107,12 @@ public final class WireSizeJeiTransferTests {
             Item copper2x = WireSizeRules.wireItem("copper", 2);
             Item copper4x = WireSizeRules.wireItem("copper", 4);
             Item copper8x = WireSizeRules.wireItem("copper", 8);
+            Item copper16x = WireSizeRules.wireItem("copper", 16);
             helper.assertTrue(
-                    copper1x != null && copper2x != null && copper4x != null && copper8x != null,
-                    "copper 1x/2x/4x/8x wires exist");
+                    copper1x != null && copper2x != null && copper4x != null && copper8x != null && copper16x != null,
+                    "copper 1x/2x/4x/8x/16x wires exist");
 
-            // 1x R -> DynamicSummaryJeiRecipe (DISPLAY_ONLY lockstep 2x..16x split).
+            // Materialize live WireSizeRecipeFamily entries through UnifiedDynamicJeiPlugin.
             var oneXOut = UnifiedDynamicJeiPlugin.lookup(
                     registry, FocusQuery.outputItem(new ItemStack(copper1x)), manager);
             helper.assertTrue(
@@ -116,7 +120,6 @@ public final class WireSizeJeiTransferTests {
                     "1x wire R materializes as DynamicSummaryJeiRecipe");
             var splitSummary = (DynamicSummaryJeiRecipe) oneXOut.get(0).recipe();
 
-            // 4x R -> DynamicSummaryJeiRecipe (multi-partition merge summary).
             var fourXOut = UnifiedDynamicJeiPlugin.lookup(
                     registry, FocusQuery.outputItem(new ItemStack(copper4x)), manager);
             helper.assertTrue(
@@ -124,7 +127,6 @@ public final class WireSizeJeiTransferTests {
                     "4x wire R materializes as DynamicSummaryJeiRecipe");
             var mergeSummary = (DynamicSummaryJeiRecipe) fourXOut.get(0).recipe();
 
-            // 2x R -> deterministic ShapelessRecipe (1x + 1x -> 2x).
             var twoXOut = UnifiedDynamicJeiPlugin.lookup(
                     registry, FocusQuery.outputItem(new ItemStack(copper2x)), manager);
             helper.assertTrue(
@@ -136,7 +138,6 @@ public final class WireSizeJeiTransferTests {
                             && deterministicMerge.getResultItem(access).is(copper2x),
                     "2x wire R is 1x + 1x -> 2x");
 
-            // 8x U -> deterministic ShapelessRecipe (8x -> 8 x 1x) + DynamicSummaryJeiRecipe merge summary.
             var eightXUses = UnifiedDynamicJeiPlugin.lookup(
                     registry, FocusQuery.inputItem(new ItemStack(copper8x)), manager);
             var deterministicSplit = eightXUses.stream()
@@ -151,97 +152,71 @@ public final class WireSizeJeiTransferTests {
                             && deterministicSplit.getResultItem(access).getCount() == 8,
                     "8x wire U includes deterministic 8x -> 8 x 1x ShapelessRecipe");
 
-            var helperStub = new StubHelper(true);
+            // Menu-wiring smoke for AdvancedCraftingMenu and InventoryMenu guards (including wrapped RecipeHolder).
+            var helperStub = new StubHelper();
             var contextCalls = new AtomicInteger();
             var legacyCalls = new AtomicInteger();
             var completed = new AtomicReference<RecipeTransferResult>();
+            var guard = new UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard<>(
+                    helperStub,
+                    new RecordingHandler<AdvancedCraftingMenu, Object>(
+                            AdvancedCraftingMenu.class,
+                            contextCalls,
+                            legacyCalls,
+                            ctx -> ctx.completeRecipeTransfer(RecipeTransferResult.SUCCESS)));
 
-            var delegate = new RecordingHandler<AdvancedCraftingMenu, Object>(
-                    AdvancedCraftingMenu.class,
-                    contextCalls,
-                    legacyCalls,
-                    ctx -> ctx.completeRecipeTransfer(RecipeTransferResult.SUCCESS));
-            var guard = new UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard<>(helperStub, delegate);
-
-            // 1) Plain recipe keeps JEI's IRecipeTransferContext contract & completion callback.
-            IRecipeSlotsView plainSlots = () -> List.of(new StubSlotView(1));
-            var plainCtx = new StubContext<Object, AdvancedCraftingMenu>(42, plainRecipe, plainSlots, completed);
-            helper.assertTrue(guard.transferRecipe(plainCtx, true) == null, "plain recipe transfers cleanly");
+            IRecipeSlotsView oneSlot = () -> List.of(new StubSlotView(1));
+            IRecipeSlotsView emptySlots = () -> List.of(new StubSlotView(0));
             helper.assertTrue(
-                    contextCalls.get() == 1 && legacyCalls.get() == 0,
-                    "plain recipe forwards via IRecipeTransferContext overload");
+                    guard.transferRecipe(new StubContext<>(42, plainRecipe, oneSlot, completed), true) == null
+                            && completed.get() == RecipeTransferResult.SUCCESS,
+                    "plain recipe transfers cleanly and completes context");
             helper.assertTrue(
-                    completed.get() == RecipeTransferResult.SUCCESS,
-                    "afterRecipeTransfer completion reaches original context");
-
-            // 2) DynamicSummaryJeiRecipe views (multi-partition merge & multi-size 1x split) -> blocked.
-            IRecipeSlotsView emptyGrid = () -> List.of(new StubSlotView(0), new StubSlotView(0), new StubSlotView(0));
-            helper.assertTrue(
-                    guard.transferRecipe(new StubContext<>(1, mergeSummary, emptyGrid, null), false) == INTERNAL_ERROR,
-                    "multi-partition merge summary is blocked");
-            helper.assertTrue(
-                    guard.transferRecipe(new StubContext<>(2, splitSummary, emptyGrid, null), false) == INTERNAL_ERROR,
-                    "1x split summary is blocked");
-            // Also verify RecipeHolder wrapping on 1.21.1.
-            Object wrappedSummary = wrapForJei(splitSummary.specId(), splitSummary);
-            helper.assertTrue(
-                    guard.transferRecipe(new StubContext<>(20, wrappedSummary, emptyGrid, null), false)
-                            == INTERNAL_ERROR,
-                    "wrapped DynamicSummaryJeiRecipe is blocked");
-
-            // 3) Deterministic 2x = 1x + 1x merge and 8x -> 8 x 1x split -> forwarded via context.
-            IRecipeSlotsView detMergeSlots = () -> List.of(new StubSlotView(1), new StubSlotView(1));
+                    guard.transferRecipe(new StubContext<>(1, mergeSummary, emptySlots, null), false) == INTERNAL_ERROR
+                            && guard.transferRecipe(
+                                            new StubContext<>(
+                                                    20,
+                                                    wrapForJei(splitSummary.specId(), splitSummary),
+                                                    emptySlots,
+                                                    null),
+                                            false)
+                                    == INTERNAL_ERROR,
+                    "raw and wrapped DynamicSummaryJeiRecipe views are blocked");
             helper.assertTrue(
                     guard.transferRecipe(
-                                    new StubContext<>(
-                                            3, wrapForJei(twoXOut.get(0).id(), deterministicMerge), detMergeSlots, null),
-                                    true)
-                            == null,
-                    "deterministic 2x merge forwards via context");
-
-            IRecipeSlotsView detSplitSlots = () -> List.of(new StubSlotView(1));
-            helper.assertTrue(
-                    guard.transferRecipe(
-                                    new StubContext<>(
-                                            4,
-                                            wrapForJei(eightXUses.get(0).id(), deterministicSplit),
-                                            detSplitSlots,
-                                            null),
-                                    true)
-                            == null,
-                    "deterministic 8x split forwards via context");
-
+                                            new StubContext<>(
+                                                    3,
+                                                    wrapForJei(twoXOut.get(0).id(), deterministicMerge),
+                                                    () -> List.of(new StubSlotView(1), new StubSlotView(1)),
+                                                    null),
+                                            true)
+                                    == null
+                            && guard.transferRecipe(
+                                            new StubContext<>(
+                                                    4,
+                                                    wrapForJei(eightXUses.get(0).id(), deterministicSplit),
+                                                    oneSlot,
+                                                    null),
+                                            true)
+                                    == null,
+                    "deterministic 2x merge and 8x split forward via context");
             helper.assertTrue(
                     contextCalls.get() == 3 && legacyCalls.get() == 0,
                     "expected 3 context transfers and 0 legacy calls, got " + contextCalls.get() + " / "
                             + legacyCalls.get());
 
-            // 3b) Player 2x2 InventoryMenu guard blocks DynamicSummaryJeiRecipe, forwards valid 2x2, rejects 3x3.
-            var playerContextCalls = new AtomicInteger();
+            var playerCalls = new AtomicInteger();
             var playerLegacyCalls = new AtomicInteger();
-            var playerFilteredCount = new AtomicInteger();
-            var playerDelegate = new RecordingHandler<InventoryMenu, Object>(
-                    InventoryMenu.class,
-                    playerContextCalls,
-                    playerLegacyCalls,
-                    ctx -> playerFilteredCount.set(
-                            ctx.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT).size()));
-            var playerGuard = new UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard<>(helperStub, playerDelegate);
-            IRecipeSlotsView emptyNine = () -> List.of(
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0));
-            helper.assertTrue(
-                    playerGuard.transferRecipe(new StubContext<>(30, wrappedSummary, emptyNine, null), false)
-                            == INTERNAL_ERROR,
-                    "player 2x2 guard blocks wrapped DynamicSummaryJeiRecipe");
-            IRecipeSlotsView validTwoByTwo = () -> List.of(
+            var playerSlotsCount = new AtomicInteger();
+            var playerGuard = new UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard<>(
+                    helperStub,
+                    new RecordingHandler<InventoryMenu, Object>(
+                            InventoryMenu.class,
+                            playerCalls,
+                            playerLegacyCalls,
+                            ctx -> playerSlotsCount.set(
+                                    ctx.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT).size())));
+            IRecipeSlotsView valid2x2 = () -> List.of(
                     new StubSlotView(1),
                     new StubSlotView(1),
                     new StubSlotView(0),
@@ -253,39 +228,48 @@ public final class WireSizeJeiTransferTests {
                     new StubSlotView(0));
             helper.assertTrue(
                     playerGuard.transferRecipe(
+                                    new StubContext<>(30, wrapForJei(splitSummary.specId(), splitSummary), valid2x2, null),
+                                    false)
+                            == INTERNAL_ERROR,
+                    "player 2x2 guard blocks wrapped DynamicSummaryJeiRecipe");
+            helper.assertTrue(
+                    playerGuard.transferRecipe(
                                     new StubContext<>(
-                                            31, wrapForJei(twoXOut.get(0).id(), deterministicMerge), validTwoByTwo, null),
+                                            31, wrapForJei(twoXOut.get(0).id(), deterministicMerge), valid2x2, null),
                                     true)
                             == null,
-                    "player 2x2 guard forwards deterministic 2x2 merge");
+                    "player 2x2 guard forwards deterministic 2x2 wire merge");
             helper.assertTrue(
-                    playerContextCalls.get() == 1 && playerFilteredCount.get() == 4,
-                    "player 2x2 guard filters 9-slot view down to 4 player grid slots");
-            IRecipeSlotsView threeByThree = () -> List.of(
-                    new StubSlotView(1),
-                    new StubSlotView(0),
-                    new StubSlotView(1),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0),
-                    new StubSlotView(0));
-            helper.assertTrue(
-                    playerGuard.transferRecipe(new StubContext<>(32, plainRecipe, threeByThree, null), false)
-                            == USER_ERROR,
-                    "player 2x2 guard rejects recipes using slots outside 2x2");
+                    playerCalls.get() == 1 && playerLegacyCalls.get() == 0 && playerSlotsCount.get() == 4,
+                    "player 2x2 guard filters 9-slot view down to 4 slots");
 
-            // 4) 1x split R summary leaves real input slots empty and cycles paired 2x..16x display overrides.
-            var splitRecorder = new SplitGridRecorder();
-            IFocusGroup emptyFocus = emptyFocusGroup();
-            UnifiedCraftingJeiExtension.layout(splitSummary, splitRecorder.builder(), splitRecorder.grid(), emptyFocus);
+            // Real copper 1x split summary overrides render real 2x and 16x copper wires at center slot 4.
+            var inputsRef = new AtomicReference<List<List<ItemStack>>>(List.of());
+            UnifiedCraftingJeiExtension.layout(
+                    splitSummary,
+                    (IRecipeLayoutBuilder) Proxy.newProxyInstance(
+                            IRecipeLayoutBuilder.class.getClassLoader(),
+                            new Class<?>[] {IRecipeLayoutBuilder.class},
+                            (p, m, a) -> null),
+                    (ICraftingGridHelper) Proxy.newProxyInstance(
+                            ICraftingGridHelper.class.getClassLoader(),
+                            new Class<?>[] {ICraftingGridHelper.class},
+                            (p, m, a) -> {
+                                if ("createAndSetInputs".equals(m.getName())) {
+                                    @SuppressWarnings("unchecked")
+                                    var list = (List<List<ItemStack>>) a[1];
+                                    inputsRef.set(list);
+                                    return List.of();
+                                }
+                                return null;
+                            }),
+                    (IFocusGroup) Proxy.newProxyInstance(
+                            IFocusGroup.class.getClassLoader(),
+                            new Class<?>[] {IFocusGroup.class},
+                            (p, m, a) -> Stream.empty()));
             helper.assertTrue(
-                    splitRecorder.inputs.size() == 1 && splitRecorder.inputs.get(0).isEmpty(),
-                    "1x split R summary must keep real input slot empty, got " + splitRecorder.inputs);
-            helper.assertTrue(
-                    splitRecorder.outputs.isEmpty(),
-                    "1x split R summary keeps real output empty for synchronized display overrides");
+                    inputsRef.get().size() == 1 && inputsRef.get().get(0).isEmpty(),
+                    "1x split R summary keeps real input slot empty");
 
             var inputSlots = new ArrayList<StubSlotDrawable>(9);
             var drawables = new ArrayList<IRecipeSlotDrawable>(10);
@@ -294,31 +278,21 @@ public final class WireSizeJeiTransferTests {
                 inputSlots.add(slot);
                 drawables.add(slot);
             }
-            var centerInputSlot = inputSlots.get(4);
             var outputSlot = new StubSlotDrawable(RecipeIngredientRole.OUTPUT);
             drawables.add(outputSlot);
+
             int seed = splitSummary.specId().hashCode();
             long baseStep = Math.floorMod(-Integer.toUnsignedLong(seed), 15L);
-            for (int step = 0; step < 16; step++) {
+            for (int step : new int[] {0, 14}) {
                 UnifiedCraftingJeiExtension.applyDisplayOverrides(splitSummary.spec(), drawables, baseStep + step);
-                int expectedSize = 2 + (step % 15);
+                int expectedSize = 2 + step;
                 Item expectedWire = WireSizeRules.wireItem("copper", expectedSize);
-                helper.assertTrue(expectedWire != null, "wire item exists for copper " + expectedSize + "x");
                 helper.assertTrue(
-                        centerInputSlot.overrideStack.is(expectedWire) && centerInputSlot.overrideStack.getCount() == 1,
-                        "1x split R step " + step + " center input override expected " + expectedSize
-                                + "x copper, got " + centerInputSlot.overrideStack);
-                for (int i = 0; i < 9; i++) {
-                    if (i != 4) {
-                        helper.assertTrue(
-                                inputSlots.get(i).overrideStack.isEmpty(),
-                                "1x split R step " + step + " non-center slot " + i + " must remain empty");
-                    }
-                }
-                helper.assertTrue(
-                        outputSlot.overrideStack.is(copper1x) && outputSlot.overrideStack.getCount() == expectedSize,
-                        "1x split R step " + step + " output override expected " + expectedSize + "x 1x copper, got "
-                                + outputSlot.overrideStack);
+                        inputSlots.get(4).overrideStack.is(expectedWire)
+                                && outputSlot.overrideStack.is(copper1x)
+                                && outputSlot.overrideStack.getCount() == expectedSize,
+                        "1x split step " + step + " renders " + expectedSize + "x copper wire -> " + expectedSize
+                                + "x 1x copper");
             }
 
             helper.succeed();
@@ -332,53 +306,10 @@ public final class WireSizeJeiTransferTests {
 //?}
         }
 
-        private static IFocusGroup emptyFocusGroup() {
-            return (IFocusGroup) Proxy.newProxyInstance(
-                    IFocusGroup.class.getClassLoader(),
-                    new Class<?>[] {IFocusGroup.class},
-                    (proxy, method, args) -> switch (method.getName()) {
-                        case "getItemStackFocuses" -> Stream.empty();
-                        default -> throw new UnsupportedOperationException(method.getName());
-                    });
-        }
-
-        private static final class SplitGridRecorder {
-            List<List<ItemStack>> inputs = List.of();
-            List<ItemStack> outputs = List.of();
-
-            IRecipeLayoutBuilder builder() {
-                return (IRecipeLayoutBuilder) Proxy.newProxyInstance(
-                        IRecipeLayoutBuilder.class.getClassLoader(),
-                        new Class<?>[] {IRecipeLayoutBuilder.class},
-                        (proxy, method, args) -> switch (method.getName()) {
-                            case "setShapeless" -> null;
-                            default -> throw new UnsupportedOperationException(method.getName());
-                        });
-            }
-
-            @SuppressWarnings("unchecked")
-            ICraftingGridHelper grid() {
-                return (ICraftingGridHelper) Proxy.newProxyInstance(
-                        ICraftingGridHelper.class.getClassLoader(),
-                        new Class<?>[] {ICraftingGridHelper.class},
-                        (proxy, method, args) -> switch (method.getName()) {
-                            case "createAndSetInputs" -> {
-                                inputs = (List<List<ItemStack>>) args[1];
-                                yield List.of();
-                            }
-                            case "createAndSetOutputs" -> {
-                                outputs = (List<ItemStack>) args[1];
-                                yield null;
-                            }
-                            default -> throw new UnsupportedOperationException(method.getName());
-                        });
-            }
-        }
-
+        /** Concrete stub avoids JDK Proxy eager resolution of client-only method types on DEDICATED_SERVER. */
         private static final class StubSlotDrawable extends StubSlotView implements IRecipeSlotDrawable {
             private final RecipeIngredientRole role;
             ItemStack overrideStack = ItemStack.EMPTY;
-            List<ItemStack> overrideStacks = List.of();
 
             StubSlotDrawable(RecipeIngredientRole role) {
                 super(0);
@@ -403,14 +334,12 @@ public final class WireSizeJeiTransferTests {
                         (proxy, method, args) -> switch (method.getName()) {
                             case "addItemStack" -> {
                                 overrideStack = ((ItemStack) args[0]).copy();
-                                overrideStacks = List.of(overrideStack);
                                 yield proxy;
                             }
                             case "addItemStacks" -> {
                                 @SuppressWarnings("unchecked")
                                 List<ItemStack> stacks = (List<ItemStack>) args[0];
-                                overrideStacks = stacks.stream().map(ItemStack::copy).toList();
-                                overrideStack = overrideStacks.isEmpty() ? ItemStack.EMPTY : overrideStacks.get(0);
+                                overrideStack = stacks.isEmpty() ? ItemStack.EMPTY : stacks.get(0).copy();
                                 yield proxy;
                             }
                             default -> throw new UnsupportedOperationException(method.getName());
@@ -420,7 +349,6 @@ public final class WireSizeJeiTransferTests {
             @Override
             public void clearDisplayOverrides() {
                 overrideStack = ItemStack.EMPTY;
-                overrideStacks = List.of();
             }
 
             @Override
@@ -517,12 +445,6 @@ public final class WireSizeJeiTransferTests {
     }
 
     private static final class StubHelper implements IRecipeTransferHandlerHelper {
-        private final boolean serverSupport;
-
-        StubHelper(boolean serverSupport) {
-            this.serverSupport = serverSupport;
-        }
-
         @Override
         public IRecipeTransferError createInternalError() {
             return JeiChecks.INTERNAL_ERROR;
@@ -565,7 +487,7 @@ public final class WireSizeJeiTransferTests {
 
         @Override
         public boolean recipeTransferHasServerSupport() {
-            return serverSupport;
+            return true;
         }
 
 //? if >=1.21.1 {

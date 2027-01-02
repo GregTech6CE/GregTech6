@@ -1,6 +1,7 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.MaterialAtlasTestFixtures;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
@@ -46,7 +47,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ManualToolRecipeFamilyTests {
-    private static final String BATCH = "material_baseline";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private ManualToolRecipeFamilyTests() {}
 
@@ -92,21 +93,17 @@ public final class ManualToolRecipeFamilyTests {
             }
         }
         assertCraftsLikeNative(helper, "bronze axe head", result.specs(), "tool_heads/axe", 2);
-        helper.succeed();
-    }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void bronzeSwordBladeAndSteelAxeHeadResolve(GameTestHelper helper) {
-        var manager = helper.getLevel().getRecipeManager();
+        // Additional head materials/forms (Bronze sword blade, Steel axe head) resolve cleanly too.
         var family = new ManualToolRecipeFamily();
         for (var entry : List.of(
                 new Object[] {MaterialPrefix.toolHeadSword, "Bronze"},
                 new Object[] {MaterialPrefix.toolHeadAxe, "Steel"})) {
-            var head = GTItems.getStack((MaterialPrefix) entry[0], GTMaterialRegistry.get((String) entry[1]), 1);
-            helper.assertFalse(head.isEmpty(), entry[1] + " " + entry[0] + " must be registered");
-            var result = family.lookup(FocusQuery.outputItem(head), manager);
-            helper.assertFalse(result.specs().isEmpty(), entry[1] + " " + entry[0] + " must resolve");
-            for (var spec : result.specs()) assertExact(helper, spec);
+            var extraHead = GTItems.getStack((MaterialPrefix) entry[0], GTMaterialRegistry.get((String) entry[1]), 1);
+            helper.assertFalse(extraHead.isEmpty(), entry[1] + " " + entry[0] + " must be registered");
+            var extraResult = family.lookup(FocusQuery.outputItem(extraHead), manager);
+            helper.assertFalse(extraResult.specs().isEmpty(), entry[1] + " " + entry[0] + " must resolve");
+            for (var spec : extraResult.specs()) assertExact(helper, spec);
         }
         helper.succeed();
     }
@@ -173,6 +170,8 @@ public final class ManualToolRecipeFamilyTests {
     public static void inputFocusResolvesExactRowsAndCompactSummaries(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
         var family = new ManualToolRecipeFamily();
+        // Seed the input index from the shared catalog snapshot instead of rebuilding ToolAssemblyCatalog.
+        family.staticEmiSpecs(manager, MaterialAtlasTestFixtures.sharedCatalog());
         var bronze = GTMaterialRegistry.get("Bronze");
 
         var blade = GTItems.getStack(MaterialPrefix.toolHeadSword, bronze, 1);
@@ -315,7 +314,7 @@ public final class ManualToolRecipeFamilyTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void staticSummariesAreCompactDisplayOnlyAndFallbackBrowseable(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
-        var specs = new ManualToolRecipeFamily().staticEmiSpecs(manager);
+        var specs = new ManualToolRecipeFamily().staticEmiSpecs(manager, MaterialAtlasTestFixtures.sharedCatalog());
         helper.assertFalse(specs.isEmpty(), "summaries must exist");
         helper.assertTrue(specs.size() < 400, "one summary per pattern, not per material: " + specs.size());
 
@@ -377,19 +376,16 @@ public final class ManualToolRecipeFamilyTests {
         helper.assertFalse(family.hidesNativeRecipe(Mc.gregtechId("electric_tools/modular_assembly"), manager), "electric");
         helper.assertFalse(family.hidesNativeRecipe(ResourceLocation.parse("minecraft:stick"), manager), "vanilla");
 
+        var sharedCatalog = MaterialAtlasTestFixtures.sharedCatalog();
         // An empty RecipeManager simulates disabling gt6ce:tools/sword_assembly (or replacing it
         // with a non-GT recipe): the family must neither hide nor emit sword assembly rows.
-        var emptyManager = new net.minecraft.world.item.crafting.RecipeManager(
-                //? if >=1.21.1 {
-                /*level.registryAccess()
-                *///?}
-                );
+        var emptyManager = CraftingRecipeCompat.newScratchRecipeManager(level.registryAccess());
         var swordAssemblyId = Mc.gregtechId("tools/sword_assembly");
         helper.assertFalse(
                 family.hidesNativeRecipe(swordAssemblyId, emptyManager),
                 "disabled native recipe must not be hidden");
         helper.assertTrue(
-                family.staticEmiSpecs(emptyManager).isEmpty(),
+                family.staticEmiSpecs(emptyManager, sharedCatalog).isEmpty(),
                 "disabled native tool recipes must not appear in static summaries");
         var bronzeSword =
                 GTToolItem.create(GTToolType.SWORD, GTMaterialRegistry.get("Bronze"), GTMaterialRegistry.get("Wood"));
@@ -414,22 +410,14 @@ public final class ManualToolRecipeFamilyTests {
                 net.minecraft.world.item.crafting.CraftingBookCategory.MISC,
                 new ItemStack(Items.IRON_AXE),
                 replacementIngredients);
-        var overrideManager = new net.minecraft.world.item.crafting.RecipeManager(
-                //? if >=1.21.1 {
-                /*level.registryAccess()
-                *///?}
-                );
-        //? if >=1.21.1 {
-        /*overrideManager.replaceRecipes(List.of(new net.minecraft.world.item.crafting.RecipeHolder<>(
-                axeAssemblyId, replacementRecipe)));
-        *///?} else {
-        overrideManager.replaceRecipes(List.of(replacementRecipe));
-        //?}
+        var overrideManager = CraftingRecipeCompat.newScratchRecipeManager(level.registryAccess());
+        RecipeLookupCompat.replaceUnique(
+                overrideManager, List.of(RecipeLookupCompat.entry(axeAssemblyId, replacementRecipe)));
         helper.assertFalse(
                 family.hidesNativeRecipe(axeAssemblyId, overrideManager),
                 "datapack recipe replacing gt6ce:tools/axe_assembly must not be hidden");
         helper.assertTrue(
-                family.staticEmiSpecs(overrideManager).isEmpty(),
+                family.staticEmiSpecs(overrideManager, sharedCatalog).isEmpty(),
                 "datapack-replaced axe_assembly must not generate stale summary rows");
         var bronzeAxe =
                 GTToolItem.create(GTToolType.AXE, GTMaterialRegistry.get("Bronze"), GTMaterialRegistry.get("Wood"));
@@ -438,11 +426,13 @@ public final class ManualToolRecipeFamilyTests {
                 "datapack-replaced axe_assembly must not generate stale dynamic rows");
 
         // Cache invalidation works even when RecipeManager identity stays unchanged (client /reload).
+        family.staticEmiSpecs(manager, sharedCatalog);
         var beforeInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
         var beforeInputInvalidate = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
         helper.assertFalse(beforeInvalidate.isEmpty(), "live manager resolves bronze sword");
         helper.assertFalse(beforeInputInvalidate.isEmpty(), "live manager resolves gold nugget input");
         family.invalidateCache();
+        family.staticEmiSpecs(manager, sharedCatalog);
         var afterInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
         var afterInputInvalidate = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
         helper.assertTrue(

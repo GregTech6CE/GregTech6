@@ -9,8 +9,13 @@ import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.content.data.GregTechTags;
+import gregtech.content.energy.ChemicalBatterySpec;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.MaterialItem;
 import gregtech.content.material.Materials;
+import gregtech.content.registry.GTChemicalBatteries;
+import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.engine.tool.GTToolHelper;
@@ -43,7 +48,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ElectricToolRecipeFamilyTests {
-    private static final String BATCH = "material_baseline";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private ElectricToolRecipeFamilyTests() {}
 
@@ -101,6 +106,29 @@ public final class ElectricToolRecipeFamilyTests {
                                         recipe, 3, 3, directGrid, level.registryAccess()))
                                 == steel,
                 "the real direct recipe crafts the displayed row");
+
+        // Concrete output focused with a non-default battery narrows the battery slot to that battery.
+        var lvLiCo = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
+        var bronzeBuzzsawLiCo = ElectricToolAssembly.BUZZSAW.item().assembled(Materials.Bronze, lvLiCo, 0L);
+        var liCoOut = new ElectricToolRecipeFamily().lookup(FocusQuery.outputItem(bronzeBuzzsawLiCo), manager);
+        helper.assertTrue(liCoOut.specs().size() == 2, "non-default LiCo buzzsaw resolves 2 exact rows");
+        var defaultLvBatteryStack = new ItemStack(ElectricToolAssembly.BUZZSAW.defaultBattery());
+        var liCoBatteryStack = new ItemStack(lvLiCo);
+        for (var spec : liCoOut.specs()) {
+            assertExact(helper, spec);
+            var recipe = SyntheticRecipeFactory.create(spec);
+            var out = RecipeLookupCompat.resultItem(recipe, level.registryAccess());
+            helper.assertTrue(
+                    ItemStack.matches(out, spec.output())
+                            && out.getItem() instanceof ElectricToolItem outElectric
+                            && outElectric.batteryItem(out) == lvLiCo
+                            && outElectric.getEnergyCapacity(out, GregTechTags.Energy.EU) == lvLiCo.spec().capacity(),
+                    "focused non-default battery preserves battery item and capacity: " + spec.id());
+            helper.assertTrue(
+                    recipe.getIngredients().stream()
+                            .anyMatch(ing -> ing.test(liCoBatteryStack) && !ing.test(defaultLvBatteryStack)),
+                    "focused non-default battery narrows battery ingredient: " + spec.id());
+        }
         helper.succeed();
     }
 
@@ -142,6 +170,18 @@ public final class ElectricToolRecipeFamilyTests {
         int targets = ElectricToolAssembly.headTargetsFor(assembly.chassisCarrierItem()).size();
         helper.assertTrue(chassis.specs().size() == targets, "one summary per target tool: " + chassis.specs().size());
         for (var spec : chassis.specs()) assertSummary(helper, spec);
+
+        // Non-canonical headless power-unit chassis (e.g. legacy empty chainsaw) resolves the same modular targets.
+        var bareChainsawUses =
+                family.lookup(FocusQuery.inputItem(GTElectricItems.ELECTRIC_CHAINSAW.get().emptyChassis()), manager);
+        helper.assertTrue(
+                bareChainsawUses.specs().size() == targets,
+                "headless non-canonical chainsaw resolves one modular summary per target: "
+                        + bareChainsawUses.specs().size());
+        for (var spec : bareChainsawUses.specs()) {
+            assertSummary(helper, spec);
+            helper.assertTrue(spec.shape() instanceof GridShape.Shapeless, "headless chainsaw uses modular shapeless");
+        }
 
         var battery = assembly.defaultBattery();
         var batteries = family.lookup(FocusQuery.inputItem(new ItemStack(battery)), manager);
@@ -234,16 +274,10 @@ public final class ElectricToolRecipeFamilyTests {
             helper.assertTrue(ids.contains(modularId), "modular summary of " + assembly.id);
             helper.assertTrue(ids.contains(directId), "direct summary of " + assembly.id);
         }
-        helper.assertTrue(
-                new ElectricToolRecipeFamily().staticEmiSpecs(null).size() == specs.size(),
-                "a missing manager keeps both assembly paths active");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
-    public static void onlyTheDynamicNativeRecipesAreHidden(GameTestHelper helper) {
-        var manager = helper.getLevel().getRecipeManager();
         var family = new ElectricToolRecipeFamily();
+        helper.assertTrue(
+                family.staticEmiSpecs(null).size() == specs.size(),
+                "a missing manager keeps both assembly paths active");
         helper.assertTrue(family.hidesNativeRecipe(ElectricToolAssembly.MODULAR_RECIPE_ID, manager), "modular sample");
         helper.assertTrue(family.hidesNativeRecipe(ElectricToolAssembly.DIRECT_RECIPE_ID, manager), "direct sample");
         helper.assertFalse(

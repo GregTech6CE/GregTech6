@@ -149,7 +149,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 && RecipeLookupCompat.byKey(manager, WireSizeRules.SPLIT_RECIPE_ID) instanceof WireSplitCraftingRecipe;
     }
 
-    private static @Nullable CraftingDisplaySpec splitToOneSpec(String family, Map<Integer, Item> sizes) {
+    static @Nullable CraftingDisplaySpec splitToOneSpec(String family, Map<Integer, Item> sizes) {
         Item oneX = sizes.get(WireRecipePatterns.MIN_SIZE);
         if (oneX == null) {
             return null;
@@ -219,8 +219,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 SPLIT_SUMMARY_ID);
     }
 
-    private static @Nullable CraftingDisplaySpec mergeToTargetSpec(
-            String family, Map<Integer, Item> sizes, int target) {
+    static @Nullable CraftingDisplaySpec mergeToTargetSpec(String family, Map<Integer, Item> sizes, int target) {
         Item targetItem = sizes.get(target);
         if (targetItem == null) {
             return null;
@@ -282,7 +281,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 MERGE_SUMMARY_ID);
     }
 
-    private static @Nullable CraftingDisplaySpec mergeFromBaseSpec(String family, Map<Integer, Item> sizes, int base) {
+    static @Nullable CraftingDisplaySpec mergeFromBaseSpec(String family, Map<Integer, Item> sizes, int base) {
         Item baseItem = sizes.get(base);
         if (baseItem == null) {
             return null;
@@ -524,7 +523,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
      * reachable target size and round-robins across targets so every target size appears in the
      * opening sweep and repeats within a short cycle instead of drowning in hundreds of 9–16x rows.
      */
-    private static List<WireRecipePatterns.MergeSample> selectBalancedSamples(
+    static List<WireRecipePatterns.MergeSample> selectBalancedSamples(
             List<List<WireRecipePatterns.MergeSample>> byTarget) {
         var cappedBuckets = new ArrayList<List<WireRecipePatterns.MergeSample>>(byTarget.size());
         int maxBucket = 0;

@@ -239,7 +239,7 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
         return matched;
     }
 
-    private static boolean matchesFocusedInput(Entry entry, ItemStack focus) {
+    static boolean matchesFocusedInput(Entry entry, ItemStack focus) {
         for (SlotMatcher slot : entry.slots()) {
             if (slot instanceof SlotMatcher.Tool tool) {
                 if (OriginalHandCraftingRules.toolIngredient(tool).test(focus)) return true;
@@ -401,6 +401,11 @@ public final class OriginalHandCraftingRecipeFamily implements DynamicRecipeFami
     /** Returns the canonical synthetic viewer ID shared by exact lookups and MaterialAtlas previews. */
     public static ResourceLocation exactRecipeId(Entry entry) {
         return ToolFamilySupport.syntheticId("original_hand_crafting/" + entry.path());
+    }
+
+    static @Nullable CraftingDisplaySpec buildSummary(
+            String templateId, List<Entry> entries, @Nullable ResourceLocation requiredSummaryId) {
+        return buildSummary(templateId, entries, requiredSummaryId, new HashMap<>(), new HashMap<>());
     }
 
     private static @Nullable CraftingDisplaySpec buildSummary(

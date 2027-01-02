@@ -29,9 +29,11 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ClayProcessingRecipeTests {
+    private static final String BATCH = "recipe_cleanup";
+
     private ClayProcessingRecipeTests() {}
 
-    @GameTest(template = "test_empty", timeoutTicks = 200)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void clayBallsAndBlocksKeepTheirDustAndBrickRecipes(GameTestHelper helper) {
         assertGrinding(helper, new ItemStack(Items.CLAY_BALL), "Clay", 1);
         assertGrinding(helper, new ItemStack(Items.CLAY), "Clay", 4);
@@ -63,7 +65,7 @@ public final class ClayProcessingRecipeTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 200)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void clayDustsShareCraftingInputs(GameTestHelper helper) {
         var fireBricks = crafting(helper, "survival_repairs/fire_bricks");
         var plantPot = crafting(helper, "survival_repairs/plant_pot");

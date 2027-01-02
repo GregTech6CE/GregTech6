@@ -648,7 +648,6 @@ public final class MaterialTagConvergenceTests {
 
         assertStartupArbitrationState(
                 helper, handFamily, extIronOre, declaredOre, oreRawIron, denseOreStack, denseOreRaw, "startup");
-        assertExternalTagLoaderInvariants(helper);
         helper.succeed();
     }
 

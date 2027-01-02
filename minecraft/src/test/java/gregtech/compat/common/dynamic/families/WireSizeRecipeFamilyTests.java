@@ -27,7 +27,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class WireSizeRecipeFamilyTests {
-    private static final String BATCH = "wire_size_recipe_family";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private WireSizeRecipeFamilyTests() {}
 

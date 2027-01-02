@@ -50,7 +50,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class HandMaterialRecipeFamilyTests {
-    private static final String BATCH = "hand_material_dynamic";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private HandMaterialRecipeFamilyTests() {}
 

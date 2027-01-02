@@ -38,7 +38,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ToolRepairRecipeFamilyTests {
-    private static final String BATCH = "tool_repair_recipe_family";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private ToolRepairRecipeFamilyTests() {}
 

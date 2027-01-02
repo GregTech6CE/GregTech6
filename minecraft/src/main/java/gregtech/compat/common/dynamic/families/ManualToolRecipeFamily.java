@@ -61,13 +61,13 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
 
     private static final int LOOKUP_CACHE_SIZE = 64;
 
-    private enum Kind {
+    enum Kind {
         ASSEMBLY,
         SHAPED,
         HEAD
     }
 
-    private record SummaryKey(GTToolType type, Kind kind, int index) {}
+    record SummaryKey(GTToolType type, Kind kind, int index) {}
 
     private record LookupKey(
             FocusQuery.Role role,
@@ -75,7 +75,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
             @Nullable GTMaterial material,
             @Nullable Object dataKey) {}
 
-    private sealed interface GroupHit permits GroupHit.Exact, GroupHit.FullSummary, GroupHit.SubsetSummary {
+    sealed interface GroupHit permits GroupHit.Exact, GroupHit.FullSummary, GroupHit.SubsetSummary {
         record Exact(ToolAssemblyInfo row) implements GroupHit {}
 
         record FullSummary(SummaryKey key) implements GroupHit {}
@@ -83,7 +83,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         record SubsetSummary(SummaryKey key, List<ToolAssemblyInfo> rows) implements GroupHit {}
     }
 
-    private record InputIndex(Map<SummaryKey, CraftingDisplaySpec> summaries, Map<Item, List<GroupHit>> byItem) {}
+    record InputIndex(Map<SummaryKey, CraftingDisplaySpec> summaries, Map<Item, List<GroupHit>> byItem) {}
 
     private static volatile @Nullable Map<ResourceLocation, Class<? extends Recipe<?>>> nativeRecipeTypes;
     private static volatile @Nullable Set<MaterialPrefix> headPrefixes;
@@ -235,7 +235,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         return new SummaryKey(row.type(), kind, kind == Kind.ASSEMBLY ? 0 : row.patternIndex());
     }
 
-    private static CraftingDisplaySpec summary(SummaryKey key, List<ToolAssemblyInfo> rows) {
+    static CraftingDisplaySpec summary(SummaryKey key, List<ToolAssemblyInfo> rows) {
         ToolAssemblyInfo first = rows.get(0);
         int slotCount = first.inputs().size();
         var members = new ArrayList<ToolAssemblyInfo>(rows.size());
@@ -377,7 +377,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         return null;
     }
 
-    private static LookupResult buildInputResult(
+    static LookupResult buildInputResult(
             ItemStack focusStack, List<GroupHit> hits, InputIndex index, @Nullable RecipeManager manager) {
         var exact = new ArrayList<CraftingDisplaySpec>();
         var summaries = new ArrayList<CraftingDisplaySpec>();
@@ -490,7 +490,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
                 : null;
     }
 
-    private static GridShape shapeOf(ToolAssemblyInfo info) {
+    static GridShape shapeOf(ToolAssemblyInfo info) {
         var pattern = info.pattern();
         if (info.headAssembly() || pattern == null)
             return GridShape.shapeless(info.inputs().size());
@@ -498,7 +498,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
     }
 
     /** Spreads reading-order slots over the nine-cell row-major grid shaped rows require. */
-    private static List<SlotSpec> layout(ToolAssemblyInfo info, List<SlotSpec> readingOrder) {
+    static List<SlotSpec> layout(ToolAssemblyInfo info, List<SlotSpec> readingOrder) {
         var pattern = info.pattern();
         if (info.headAssembly() || pattern == null) return List.copyOf(readingOrder);
         var grid = ToolFamilySupport.nineGrid();
@@ -520,7 +520,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
                 nativePath(info.producesHead() ? "tool_heads/" : "tools/", info.type(), info.patternIndex()));
     }
 
-    private static String nativePath(String directory, GTToolType type, int patternIndex) {
+    static String nativePath(String directory, GTToolType type, int patternIndex) {
         return directory + type.id() + (patternIndex == 0 ? "" : "_" + patternIndex);
     }
 

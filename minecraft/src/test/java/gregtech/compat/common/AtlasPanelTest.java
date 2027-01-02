@@ -298,6 +298,40 @@ class AtlasPanelTest {
         assertEquals("Fe", AtlasPanel.ellipsize(splitter, shortText, 114).getString());
     }
 
+    @Test
+    void materialMetadataGatingDistinguishesNonToolIgniterOnlyAndFullToolMaterials() {
+        // Non-tool crystal (Redstone): no tool stats, handle material, or enchantments.
+        var redstoneEntry = new Entry(GTMaterialRegistry.get("Redstone"));
+        var redstonePage = new Page(Kind.MATERIAL, redstoneEntry);
+        assertFalse(AtlasPanel.showsToolStats(redstonePage));
+        assertFalse(AtlasPanel.showsHandleMaterial(redstoneEntry));
+        assertFalse(AtlasPanel.showsEnchantments(redstoneEntry, true));
+        assertFalse(AtlasPanel.showsEnchantments(redstoneEntry, false));
+
+        // Igniter-only materials (e.g. Pyrite, Phosphorus): flint-and-tinder does not unlock tool stats,
+        // handle material, or weapon enchantments.
+        for (String name : List.of("Pyrite", "Hematite", "Phosphorus", "Phosphorite", "Apatite", "Arsenic")) {
+            var igniterEntry = new Entry(GTMaterialRegistry.get(name));
+            igniterEntry.tools.add(manualTool(GTToolType.FLINT_AND_TINDER));
+            var igniterPage = new Page(Kind.MATERIAL, igniterEntry);
+            assertFalse(AtlasPanel.showsToolStats(igniterPage), name + " must not show tool stats");
+            assertFalse(AtlasPanel.showsHandleMaterial(igniterEntry), name + " must not show handle material");
+            assertFalse(AtlasPanel.showsEnchantments(igniterEntry, false), name + " must not show weapon enchants");
+        }
+
+        // Full tool materials with head-assembly tools expose tool stats and handle material.
+        for (String name : List.of("Steel", "Iron", "Chert", "RedJasper")) {
+            var toolEntry = new Entry(GTMaterialRegistry.get(name));
+            var headAssemblyInfo = new ToolAssemblyCatalog.ToolAssemblyInfo(
+                    GTToolType.PICKAXE, List.of(), ItemStack.EMPTY, true, null);
+            toolEntry.tools.add(
+                    new Assembly(ItemStack.EMPTY, Mc.gregtechId("test/pickaxe"), headAssemblyInfo, null, List.of()));
+            var toolPage = new Page(Kind.MATERIAL, toolEntry);
+            assertTrue(AtlasPanel.showsToolStats(toolPage), name + " must show tool stats");
+            assertTrue(AtlasPanel.showsHandleMaterial(toolEntry), name + " must show handle material");
+        }
+    }
+
     private static Assembly manualTool(GTToolType type) {
         var info = new ToolAssemblyCatalog.ToolAssemblyInfo(type, List.of(), ItemStack.EMPTY, false, null, 0);
         return new Assembly(ItemStack.EMPTY, Mc.gregtechId("test/" + type.id()), info, null, List.of());

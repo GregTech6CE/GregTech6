@@ -115,7 +115,7 @@ public final class MaterialReloadTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = "material_baseline")
+    @GameTest(template = "test_empty", batch = "material_reload")
     public static void publicFormBindingsProjectTypedBlockAndItemAliases(GameTestHelper helper) {
         var bindings = MaterialViews.catalog().formBindings();
         var iron = new MaterialKey("Iron");
@@ -133,7 +133,7 @@ public final class MaterialReloadTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = "material_baseline")
+    @GameTest(template = "test_empty", batch = "material_reload")
     public static void formIdentitiesKeepAliasesRolesAndEmptyPlaceholders(GameTestHelper helper) {
         gregtech.engine.material.MaterialUnification.FOOD_BARS.forEach((name, path) -> {
             var material = GTMaterialRegistry.get(name);
@@ -228,10 +228,14 @@ public final class MaterialReloadTests {
         helper.assertFalse(
                 BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath("gt6ce", "long_dist_wire")),
                 "retired gt6ce:long_dist_wire must not be registered as a block");
-        helper.assertTrue(
-                GTRemainingIconBlocks.all().size() == 35,
-                "remaining icon/column fallback must register exactly 35 blocks, got "
-                        + GTRemainingIconBlocks.all().size());
+        var remaining = GTRemainingIconBlocks.all();
+        var seenRemaining = new HashSet<ResourceLocation>(remaining.size());
+        helper.assertTrue(!remaining.isEmpty(), "remaining icon/column fallback must register blocks");
+        for (var entry : remaining) {
+            helper.assertTrue(
+                    seenRemaining.add(entry.getId()) && BuiltInRegistries.BLOCK.containsKey(entry.getId()),
+                    "remaining icon/column block must have a unique registered id: " + entry.getId());
+        }
         helper.succeed();
     }
 
@@ -260,7 +264,7 @@ public final class MaterialReloadTests {
     }
 
 *///?}
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    @GameTest(template = "test_empty", batch = "material_reload", timeoutTicks = 200)
     public static void bedrockFlowerHasItsDeclaredPhysicalMass(GameTestHelper helper) {
         var sagebrush = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "flower_sagebrush"));
         var composition = ItemMaterialRegistry.base(sagebrush).orElseThrow();

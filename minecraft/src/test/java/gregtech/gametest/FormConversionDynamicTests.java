@@ -35,7 +35,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class FormConversionDynamicTests {
-    private static final String BATCH = "form_conversion_dynamic";
+    private static final String BATCH = "dynamic_recipe_families";
 
     private FormConversionDynamicTests() {}
 
@@ -190,10 +190,10 @@ public final class FormConversionDynamicTests {
         var ironOreRaw = GTItems.getStack(MaterialPrefix.oreRaw, Materials.Iron, 1);
         assertNoCraft(helper, gridAt(3, 3, 0, ironOreRaw), "iron oreRaw has no gem conversion at slot 0");
 
-        // All cached entries have unique deterministic IDs and reuse the same snapshot while state is unchanged.
+        // All cached entries have unique deterministic IDs and stay stable while state is unchanged.
         var entriesA = FormConversionRules.allEntries();
         var entriesB = FormConversionRules.allEntries();
-        helper.assertTrue(entriesA == entriesB && !entriesA.isEmpty(), "allEntries reuses cached snapshot");
+        helper.assertTrue(!entriesA.isEmpty() && entriesA.equals(entriesB), "allEntries returns stable snapshot");
         var uniqueIds = new HashSet<ResourceLocation>(entriesA.size());
         for (var entry : entriesA) {
             helper.assertTrue(uniqueIds.add(entry.id()), "duplicate FormConversionRules entry id " + entry.id());
