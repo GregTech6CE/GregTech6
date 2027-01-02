@@ -15,6 +15,7 @@ import gregtech.engine.fluid.PipeIgnition;
 import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.machine.TankSpec;
 import gregtech.engine.tool.GTToolHelper;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -237,17 +238,15 @@ public class TankBlockEntity extends MachineBlockEntity
                 if (!level.hasChunkAt(targetPos)) continue;
                 BlockEntity be = level.getBlockEntity(targetPos);
                 if (be == null || be.isRemoved()) continue;
+                // Break-time salvage is not the automatic outlet.
+                BooleanSupplier open = automatic
+                        ? FluidDelivery.outlet(this, side, tank, () -> autoOutput && !softHammerState)
+                        : () -> true;
                 if (automatic) {
-                    if (AutoOutputFluidTank.blocksGasReturn(fluid.fluid(), side, be)) continue;
+                    if (!open.getAsBoolean() || AutoOutputFluidTank.blocksGasReturn(fluid.fluid(), side, be)) continue;
                     long available = tank.getAmount();
-                    if (FluidNetworkSources.offer(
-                            this,
-                            be,
-                            side.getOpposite(),
-                            tank,
-                            available,
-                            available,
-                            () -> autoOutput && !softHammerState)) continue;
+                    if (FluidNetworkSources.offer(this, be, side.getOpposite(), tank, available, available, open))
+                        continue;
                 }
                 var target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
                 if (!context.revalidate() || automatic && (!autoOutput || softHammerState)) break;
@@ -257,7 +256,8 @@ public class TankBlockEntity extends MachineBlockEntity
                         || level.getBlockEntity(targetPos) != be) continue;
                 // One native transfer, limited by the receiver and the int amount of GTFluidHandler.
                 var offer = tank.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-                if (!offer.isEmpty()) FluidDelivery.send(tank, target, offer, context::revalidate);
+                if (!offer.isEmpty())
+                    FluidDelivery.send(tank, target, offer, () -> context.revalidate() && open.getAsBoolean());
             }
         } finally {
             pushing = false;

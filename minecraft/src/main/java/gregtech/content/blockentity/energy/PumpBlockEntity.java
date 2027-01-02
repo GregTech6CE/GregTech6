@@ -214,7 +214,9 @@ public class PumpBlockEntity extends MachineBlockEntity implements WithMachineEn
             if (!level.hasChunkAt(pos)) continue;
             BlockEntity be = level.getBlockEntity(pos);
             if (be == null || be.isRemoved()) continue;
-            if (FluidNetworkSources.offer(this, be, side.getOpposite(), tank, tank.getAmount(), 1000, sameFacing)) {
+            var open = FluidDelivery.outlet(this, side, tank, sameFacing);
+            if (!open.getAsBoolean()) continue;
+            if (FluidNetworkSources.offer(this, be, side.getOpposite(), tank, tank.getAmount(), 1000, open)) {
                 deferred = true;
                 continue;
             }
@@ -224,7 +226,7 @@ public class PumpBlockEntity extends MachineBlockEntity implements WithMachineEn
                     1000,
                     pos,
                     () -> gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite()),
-                    sameFacing);
+                    open);
         }
         return deferred;
     }

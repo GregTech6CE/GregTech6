@@ -154,12 +154,22 @@ public final class FluidNetworkSources {
      * specific fluid on each withdrawal; an earlier endpoint may have emptied the source. */
     public static <T extends BlockEntity & GTFluidHandler> boolean offerFrom(
             T owner, BlockEntity target, Direction face, FluidAmount fluid, Consumer<FluidAmount> refund) {
+        return offerFrom(owner, target, face, fluid, refund, () -> true);
+    }
+
+    public static <T extends BlockEntity & GTFluidHandler> boolean offerFrom(
+            T owner,
+            BlockEntity target,
+            Direction face,
+            FluidAmount fluid,
+            Consumer<FluidAmount> refund,
+            BooleanSupplier open) {
         if (!isTarget(target)) return false;
         var pipe = (FluidPipeBlockEntity) target;
         if (pipe.connected(face) && !fluid.isEmpty()) {
             var queue = FluidPipeTickPhases.sources(pipe.getLevel());
             var stock = queue.stock(owner, owner, fluid, refund);
-            queue.offers.add(new Inlet(pipe, face, stock, ItemStack.EMPTY, fluid.amount(), () -> true));
+            queue.offers.add(new Inlet(pipe, face, stock, ItemStack.EMPTY, fluid.amount(), open));
         }
         return true;
     }

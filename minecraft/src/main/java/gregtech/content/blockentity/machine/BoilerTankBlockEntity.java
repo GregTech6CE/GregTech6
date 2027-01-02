@@ -14,6 +14,7 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.tool.GTToolHelper;
@@ -221,12 +222,14 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
         if (want <= 0 || !level.hasChunkAt(worldPosition.above())) return false;
         var above = level.getBlockEntity(worldPosition.above());
         if (above == null) return false;
-        if (FluidNetworkSources.offer(this, above, Direction.DOWN, steamTank, want)) return true;
+        var open = FluidDelivery.outlet(this, Direction.UP, steamTank, () -> true);
+        if (!open.getAsBoolean()) return false;
+        if (FluidNetworkSources.offer(this, above, Direction.DOWN, steamTank, want, want, open)) return true;
         tanks.pushUpTo(
                 above.getBlockPos(),
                 (int) Math.min(want, Integer.MAX_VALUE),
                 () -> steamOutput.get(above, Direction.DOWN),
-                () -> true);
+                open);
         return false;
     }
 

@@ -2,6 +2,7 @@ package gregtech.engine.inventory;
 
 import gregtech.bridge.stack.StackCompat;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -16,11 +17,18 @@ public final class GTItemHandlers {
     /** Inserts {@code stack} into the first accepting slots of {@code dest} in slot order. */
     public static @NotNull ItemStack insertItem(
             @Nullable GTItemHandler dest, @NotNull ItemStack stack, boolean simulate) {
+        return insertItem(dest, stack, simulate, null);
+    }
+
+    /** A receiver can close the source route during admission or between two slots. */
+    public static @NotNull ItemStack insertItem(
+            @Nullable GTItemHandler dest, @NotNull ItemStack stack, boolean simulate, @Nullable BooleanSupplier open) {
         if (dest == null || stack.isEmpty()) {
             return stack;
         }
         for (int i = 0; i < dest.getSlots(); i++) {
-            stack = dest.insertItem(i, stack, simulate);
+            if (open != null && !open.getAsBoolean()) break;
+            stack = open == null ? dest.insertItem(i, stack, simulate) : dest.insertItem(i, stack, simulate, open);
             if (stack.isEmpty()) {
                 return ItemStack.EMPTY;
             }

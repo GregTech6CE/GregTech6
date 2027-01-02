@@ -304,8 +304,12 @@ public class ReactorCoreBlockEntity extends MachineBlockEntity
         if (tank.isEmpty() || limit <= 0) return;
         var pos = worldPosition.relative(side);
         if (!level.hasChunkAt(pos)) return;
-        BooleanSupplier routeOpen =
-                () -> tank == input ? side == coldOutputSide() && side != outputSide() : side == outputSide();
+        BooleanSupplier routeOpen = FluidDelivery.outlet(
+                this,
+                side,
+                tank,
+                () -> tank == input ? side == coldOutputSide() && side != outputSide() : side == outputSide());
+        if (!routeOpen.getAsBoolean()) return;
         var receiver = level.getBlockEntity(pos);
         if (FluidNetworkSources.offer(this, receiver, side.getOpposite(), tank, limit, limit, routeOpen)) return;
         FluidDelivery.pushUpTo(

@@ -10,6 +10,7 @@ import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.*;
 import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.HeatExchangerRules;
 import gregtech.engine.recipe.Recipe;
@@ -114,14 +115,19 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
         }
         var facing = state.getValue(HeatExchangerBlock.FACING);
         BlockPos front = worldPosition.relative(facing);
-        if (!cold.isEmpty()
-                && level.hasChunkAt(front)
-                && !FluidNetworkSources.offer(
-                        this, level.getBlockEntity(front), facing.getOpposite(), cold, cold.getAmount())) {
-            var target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, front, facing.getOpposite());
-            if (!context.revalidate()) return;
-            if (target != null) tanks.pushOutput(target);
-            if (!canMutate()) return;
+        if (!cold.isEmpty() && level.hasChunkAt(front)) {
+            var open = FluidDelivery.outlet(
+                    this, facing, cold, () -> getBlockState().getValue(HeatExchangerBlock.FACING) == facing);
+            long amount = cold.getAmount();
+            if (open.getAsBoolean()
+                    && !FluidNetworkSources.offer(
+                            this, level.getBlockEntity(front), facing.getOpposite(), cold, amount, amount, open)) {
+                var target =
+                        gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, front, facing.getOpposite());
+                if (!context.revalidate()) return;
+                if (target != null) tanks.pushOutput(target, open);
+                if (!canMutate()) return;
+            }
         }
         setChanged();
     }

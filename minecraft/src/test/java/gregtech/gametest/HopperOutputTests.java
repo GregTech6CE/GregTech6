@@ -1,8 +1,16 @@
 package gregtech.gametest;
 
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
+import gregtech.content.cover.CoverStackData;
+import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,6 +44,195 @@ public final class HopperOutputTests {
     private static final int NEARLY_FULL_STACK = 56;
 
     private HopperOutputTests() {}
+
+    private record Inlet(MachineBlockEntity hopper, GTItemHandlerModifiable inventory, GTItemHandler top,
+                         MassStorageBlockEntity source) {
+        void process() {
+            if (hopper instanceof HopperBlockEntity normal) normal.onNeighborChanged();
+            else ((QueueHopperBlockEntity) hopper).onNeighborChanged();
+            for (int tick = 0; tick < 4; tick++) hopper.tick();
+        }
+
+        void checkExternal(GameTestHelper helper, int count, int expected) {
+            var before = inventory.getStackInSlot(0).copy();
+            for (boolean simulate : new boolean[] {true, false}) {
+                var rest = top.insertItem(0, new ItemStack(Items.IRON_INGOT, count), simulate);
+                int stored = inventory.getStackInSlot(0).getCount();
+                helper.assertTrue(rest.getCount() == count - expected && (rest.isEmpty() || rest.is(Items.IRON_INGOT))
+                                && stored == before.getCount() + (simulate ? 0 : expected),
+                        hopper + " external UP simulate=" + simulate + ": stored=" + stored + ", remainder=" + rest);
+            }
+            // Restore the same initial inventory for the independent active pull.
+            if (expected > 0) inventory.setStackInSlot(0, before);
+        }
+
+        void checkIron(GameTestHelper helper, int inHopper, int remaining) {
+            int total = 0;
+            for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                var stack = inventory.getStackInSlot(slot);
+                if (stack.is(Items.IRON_INGOT)) total += stack.getCount();
+            }
+            helper.assertTrue(total == inHopper && source.stored() == remaining,
+                    hopper + " active pull: hopper=" + total + ", storage=" + source.stored());
+        }
+    }
+
+    private static Inlet inlet(GameTestHelper helper, boolean queue, int count) {
+        var level = helper.getLevel();
+        var pos = at(helper, queue ? 3 : 1, 2, 2);
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(id(queue ? "queue_hopper_lead" : "hopper_bronze"))
+                .defaultBlockState().setValue(DirectionalBlock.FACING, Direction.DOWN));
+        level.setBlockAndUpdate(pos.above(), BuiltInRegistries.BLOCK.get(id("mass_storage_steel")).defaultBlockState());
+        var source = (MassStorageBlockEntity) level.getBlockEntity(pos.above());
+        var hopper = (MachineBlockEntity) level.getBlockEntity(pos);
+        var top = BlockCapabilities.itemHandler(level, pos, Direction.UP);
+        helper.assertTrue(top != null && !level.hasNeighborSignal(pos) && !source.autoOutput() && !source.emitsOverflow()
+                        && source.insert(new ItemStack(Items.IRON_INGOT, count)) == count,
+                "unpowered hopper below passive steel mass storage");
+        return new Inlet(hopper, (GTItemHandlerModifiable) hopper, top, source);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void topShutterControlsBothHopperInlets(GameTestHelper helper) {
+        for (boolean queue : new boolean[] {false, true}) {
+            var inlet = inlet(helper, queue, 1);
+            var shutter = new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")));
+            CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
+            helper.assertTrue(inlet.hopper.attachCover(Direction.UP, shutter)
+                            && inlet.hopper.isCoverShuttered(Direction.UP), "top shutter must actually be closed");
+            inlet.checkExternal(helper, 1, 0);
+            inlet.process();
+            inlet.checkIron(helper, 0, 1);
+
+            helper.assertTrue(inlet.hopper.panels().configure(Direction.UP, false, false)
+                            && !inlet.hopper.isCoverShuttered(Direction.UP), "top shutter reopened without redstone");
+            inlet.checkExternal(helper, 1, 1);
+            inlet.process();
+            inlet.checkIron(helper, 1, 0);
+            if (queue) helper.assertTrue(inlet.inventory.getStackInSlot(inlet.inventory.getSlots() - 1).is(Items.IRON_INGOT),
+                    "the admitted item cascades to the FIFO exit");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void filteredPullLeavesExcessInStorage(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        for (boolean queue : new boolean[] {false, true}) {
+            var inlet = inlet(helper, queue, 5);
+            var filter = new ItemStack(BuiltInRegistries.ITEM.get(id("item_filter")));
+            helper.assertTrue(CoverUtilityBehaviors.setItemFilter(filter, new ItemStack(Items.GOLD_INGOT), lookup)
+                            && inlet.hopper.attachCover(Direction.UP, filter), "gold inlet filter");
+            inlet.checkExternal(helper, 5, 0);
+            inlet.process();
+            inlet.checkIron(helper, 0, 5);
+
+            helper.assertTrue(CoverUtilityBehaviors.setItemFilter(inlet.hopper.getCover(Direction.UP),
+                    new ItemStack(Items.IRON_INGOT), lookup), "replace sample with iron");
+            var inv = inlet.inventory;
+            for (int i = 1; i < inv.getSlots(); i++) inv.setStackInSlot(i, new ItemStack(Items.DIRT, 64));
+            inv.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 62));
+            inlet.checkExternal(helper, 5, 2);
+            inlet.process();
+            inlet.checkIron(helper, 64, 3);
+            inlet.checkExternal(helper, 3, 0);
+            inlet.process();
+            inlet.checkIron(helper, 64, 3);
+            if (queue) helper.assertTrue(inv.getStackInSlot(inv.getSlots() - 1).is(Items.DIRT),
+                    "the new stack cannot overtake the occupied FIFO exit");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void upwardNozzleCannotPullThroughItself(GameTestHelper helper) {
+        for (boolean queue : new boolean[] {false, true}) {
+            var inlet = inlet(helper, queue, 1);
+            helper.getLevel().setBlockAndUpdate(inlet.hopper.getBlockPos(),
+                    inlet.hopper.getBlockState().setValue(DirectionalBlock.FACING, Direction.UP));
+            inlet.checkExternal(helper, 1, 0);
+            inlet.process();
+            inlet.checkIron(helper, 0, 1);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void closingInletDuringExtractionRefundsTheSource(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var hopper = placeHopper(helper, 2, 2, 2, Direction.DOWN);
+        var pos = hopper.getBlockPos();
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        var state = hopper.getBlockState().setValue(DirectionalBlock.FACING, Direction.EAST);
+        level.setBlockAndUpdate(pos.above(), state);
+        var source = MachineDefinition.finish(new HopperBlockEntity(pos.above(), state) {
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                var out = super.extractItem(slot, amount, simulate);
+                if (!simulate && !out.isEmpty()) hopper.panels().configure(Direction.UP, false, false);
+                return out;
+            }
+        });
+        level.setBlockEntity(source);
+        source.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 4));
+        helper.assertTrue(hopper.attachCover(Direction.UP, new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover"))))
+                        && !hopper.isCoverShuttered(Direction.UP), "open inlet before debit");
+        tick(helper, hopper, 4);
+        helper.assertTrue(hopper.isCoverShuttered(Direction.UP) && hopperCount(hopper) == 0
+                        && hopperCount(source) == 4 && source.getStackInSlot(0).is(Items.IRON_INGOT),
+                "a newly closed inlet must return the whole receipt to its original source");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void storageRechecksItsShutterAfterTheHopperProbe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var inlet = inlet(helper, false, 4);
+        var store = inlet.source;
+        store.toggleAutoOutput();
+        helper.assertTrue(store.attachCover(Direction.DOWN, new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover"))))
+                        && !store.isCoverShuttered(Direction.DOWN), "open storage outlet");
+        var receiver = MachineDefinition.finish(new HopperBlockEntity(inlet.hopper.getBlockPos(), inlet.hopper.getBlockState()) {
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                var rest = super.insertItem(slot, stack, simulate);
+                if (simulate && rest.isEmpty()) store.panels().configure(Direction.DOWN, false, false);
+                return rest;
+            }
+        });
+        level.setBlockEntity(receiver);
+        store.tickAutomaticOutput();
+        helper.assertTrue(store.isCoverShuttered(Direction.DOWN) && store.stored() == 4 && hopperCount(receiver) == 0,
+                "a successful probe cannot authorize storage output after shutter closure");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void closedInventoryInletDoesNotChangeLooseItemPickup(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (boolean queue : new boolean[] {false, true}) {
+            var inlet = inlet(helper, queue, 1);
+            var pos = inlet.hopper.getBlockPos();
+            inlet.source.extractAmount(1);
+            level.removeBlock(pos.above(), false);
+            var shutter = new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")));
+            CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
+            helper.assertTrue(inlet.hopper.attachCover(Direction.UP, shutter)
+                            && inlet.hopper.isCoverShuttered(Direction.UP), "closed inventory inlet");
+            var inv = inlet.inventory;
+            for (int i = 1; i < inv.getSlots(); i++) inv.setStackInSlot(i, new ItemStack(Items.DIRT, 64));
+            inv.setStackInSlot(0, new ItemStack(Items.DIAMOND, 63));
+            var drop = new ItemEntity(level, pos.getX() + .5, pos.getY() + 1.4, pos.getZ() + .5,
+                    new ItemStack(Items.DIAMOND, 2));
+            helper.assertTrue(level.addFreshEntity(drop), "spawn two loose diamonds");
+            inlet.process();
+            helper.assertTrue(inv.getStackInSlot(0).getCount() == 64 && !drop.isRemoved()
+                            && drop.getItem().getCount() == 1, "one loose diamond remains, queue=" + queue);
+            drop.discard();
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH)
     public static void partialPickupMarksTheHopperChunkForSaving(GameTestHelper helper) {

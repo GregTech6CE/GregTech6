@@ -1,6 +1,9 @@
 package gregtech.engine.machine;
 
+import gregtech.content.cover.ComponentCoverAccess;
+import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.machine.runtime.PartContext;
@@ -8,10 +11,21 @@ import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 /** The caller locks the physical tank through lookup, delivery and settlement. */
 public final class FluidDelivery {
     private FluidDelivery() {}
+
+    /** A dedicated outlet need not expose a passive drain. Direct and deferred delivery must
+     * nevertheless recheck the same source face and fluid before spending the physical stock. */
+    public static BooleanSupplier outlet(
+            PanelCoverHost host, Direction side, FluidTankGT tank, BooleanSupplier enabled) {
+        var fluid = tank.getFluid();
+        return () -> enabled.getAsBoolean()
+                && tank.getFluidKey().equals(fluid.key())
+                && ComponentCoverAccess.allowsFluid(host, side, fluid, false);
+    }
 
     /** Reacquire the capability, not a new receiver at the same position. */
     public static void pushUpTo(

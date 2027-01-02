@@ -14,9 +14,11 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.blockentity.machine.TankTestAccess;
+import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.nuclear.ReactorCoolants;
 import gregtech.content.nuclear.ReactorPorts;
@@ -142,6 +144,37 @@ public final class FluidNetworkTests {
                     "expiration does not affect the current physical allowance");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void queuedOffersCannotOutliveTheSourceShutter(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (boolean creative : new boolean[] {false, true}) {
+            var pipe = pipe(helper, 1, creative ? 3 : 1, MEDIUM, UP, EAST);
+            var sink = drum(helper, pipe.getBlockPos().east());
+            var pos = pipe.getBlockPos().above();
+            MachineBlockEntity source = creative ? creativeTank(helper, pos, water(1)) : drum(helper, pos);
+            if (source instanceof TankBlockEntity finite) {
+                fill(helper, finite, water(1000));
+                finite.toggleAutoOutput();
+            } else ((CreativeFluidTankBlockEntity) source).toggleAutoOutput();
+            var down = Direction.DOWN;
+            var shutter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("shutter_cover")));
+            CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
+            source.tick();
+            helper.assertTrue(source.attachCover(down, shutter) && source.isCoverShuttered(down),
+                    "close outlet after enqueue, before pipe routing");
+            FluidPipeTickPhases.end(level);
+            helper.assertTrue(amount(sink) == 0 && (creative || amount((TankBlockEntity) source) == 1000),
+                    "withdrawn offer spent no fluid, creative=" + creative);
+            source.removeCover(down);
+            source.tick();
+            FluidPipeTickPhases.end(level);
+            long rate = pipe.spec().bandwidthPerTank();
+            helper.assertTrue(amount(sink) == rate && (creative || amount((TankBlockEntity) source) == 1000 - rate),
+                    "only the renewed offer may spend bandwidth, creative=" + creative + ", received=" + amount(sink));
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)

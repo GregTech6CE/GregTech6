@@ -11,6 +11,8 @@ import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverStackData;
+import gregtech.content.cover.ComponentCoverRuntime;
+import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
@@ -133,6 +135,93 @@ public final class TankAutoOutputTests {
 
         tick(source);
         helper.assertTrue(amount(source) == 0 && amount(receiver) == 625, "opening both drums allows the push");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void gasOutputAndExternalDrainUseTheSameSourceFilter(GameTestHelper helper) {
+        var source = placeDrum(helper, new BlockPos(2, 1, 2));
+        var sink = placeDrum(helper, new BlockPos(2, 2, 2));
+        fill(helper, source, "Hydrogen", 500);
+        fill(helper, sink, "Hydrogen", sink.getTankCapacity(0) - 125);
+        source.toggleAutoOutput();
+        var up = capability(helper.getLevel(), source, Direction.UP);
+        var filter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("fluid_filter")));
+        var lookup = helper.getLevel().registryAccess();
+        helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(filter, GTFluids.amount("Water", 1), lookup)
+                        && source.attachCover(Direction.UP, filter), "water-only filter on hydrogen outlet");
+        helper.assertTrue(up != null && up.drain(500, SIMULATE).isEmpty() && up.drain(500, EXECUTE).isEmpty(),
+                "both external drains reject hydrogen");
+        int before = amount(sink);
+        tick(source);
+        helper.assertTrue(amount(source) == 500 && amount(sink) == before, "denied gas stayed in source drum");
+        helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(source.getCover(Direction.UP),
+                        GTFluids.amount("Hydrogen", 1), lookup) && up.drain(500, SIMULATE).amount() == 500,
+                "retained capability sees matching sample");
+        tick(source);
+        helper.assertTrue(amount(source) == 375 && amount(sink) == before + 125, "only 125 mB fit in receiver");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void simulatedFillCanCloseThePumpOutlet(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("rotational_pump_bronze")).defaultBlockState()
+                .setValue(PumpBlock.FACING, Direction.EAST));
+        var pump = (PumpBlockEntity) level.getBlockEntity(pos);
+        pump.tankForInspection().setFluid(GTFluids.amount("Water", 500));
+        var shutter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("shutter_cover")));
+        helper.assertTrue(pump.attachCover(Direction.DOWN, shutter) && !pump.isCoverShuttered(Direction.DOWN),
+                "open pump outlet");
+        var state = GTTanks.DRUM_BRONZE.get().defaultBlockState();
+        var receiver = MachineDefinition.finish(new TankBlockEntity(pos.below(), state) {
+            @Override
+            public int fill(FluidAmount resource, FluidAction action) {
+                int accepted = super.fill(resource, action);
+                if (action.simulate() && accepted > 0) pump.panels().configure(Direction.DOWN, false, false);
+                return accepted;
+            }
+        });
+        level.setBlockAndUpdate(pos.below(), state);
+        level.setBlockEntity(receiver);
+        pump.tick();
+        helper.assertTrue(pump.isCoverShuttered(Direction.DOWN) && pump.tankForInspection().getAmount() == 500
+                        && amount(receiver) == 0, "the receiver closed the shutter before the pump committed");
+        pump.removeCover(Direction.DOWN);
+        pump.tick();
+        helper.assertTrue(pump.tankForInspection().isEmpty() && amount(receiver) == 500, "uncovered pump can deliver");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void nativePumpRechecksDirectionAfterAReceiverProbe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var source = placeDrum(helper, new BlockPos(2, 2, 2));
+        fill(helper, source, "Water", 500);
+        var pump = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("compact_electric_pump_lv")));
+        helper.assertTrue(source.attachCover(Direction.DOWN, pump), "outward pump on drum");
+        var below = source.getBlockPos().below();
+        var state = GTTanks.DRUM_BRONZE.get().defaultBlockState();
+        var receiver = MachineDefinition.finish(new TankBlockEntity(below, state) {
+            @Override
+            public int fill(FluidAmount resource, FluidAction action) {
+                if (action.simulate())
+                    CoverStackData.putInt(source.getCover(Direction.DOWN), ComponentCoverRuntime.VISUAL, 1);
+                return super.fill(resource, action);
+            }
+        });
+        level.setBlockAndUpdate(below, state);
+        level.setBlockEntity(receiver);
+        ComponentCoverRuntime.tick(source, Direction.DOWN, 5);
+        helper.assertTrue(ComponentCoverRuntime.visual(source.getCover(Direction.DOWN)) == 1
+                        && amount(source) == 500 && amount(receiver) == 0, "reversing the pump withdrew permission");
+        source.toggleAutoOutput();
+        tick(source);
+        helper.assertTrue(amount(source) == 500 && amount(receiver) == 0, "inward pump also blocks drum auto-output");
+        source.removeCover(Direction.DOWN);
+        tick(source);
+        helper.assertTrue(amount(source) == 0 && amount(receiver) == 500, "open drum outlet restores transfer");
         helper.succeed();
     }
 

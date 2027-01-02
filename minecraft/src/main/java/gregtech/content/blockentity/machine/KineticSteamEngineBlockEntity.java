@@ -14,6 +14,7 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.EnergyBuffer;
+import gregtech.engine.machine.FluidDelivery;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.SteamEngineData;
 import javax.annotation.Nullable;
@@ -328,17 +329,23 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity {
             if (!level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity adjBe = level.getBlockEntity(worldPosition.relative(side));
             if (adjBe == null) continue;
+            int output = relDir;
+            var open = FluidDelivery.outlet(
+                    this,
+                    side,
+                    distilledWaterTank,
+                    () -> FaceConfig.has(getFaceConfig().fluidOutputs(), output) && relativeToAbsolute(output) == side);
+            if (!open.getAsBoolean()) continue;
             if (FluidNetworkSources.offer(
-                    this, adjBe, side.getOpposite(), distilledWaterTank, distilledWaterTank.getAmount(), 1000)) {
+                    this, adjBe, side.getOpposite(), distilledWaterTank, distilledWaterTank.getAmount(), 1000, open)) {
                 deferred = true;
                 continue;
             }
-            int output = relDir;
             tanks.pushUpTo(
                     adjBe.getBlockPos(),
                     1000,
                     () -> gregtech.bridge.capability.BlockCapabilities.fluidHandler(adjBe, side.getOpposite()),
-                    () -> FaceConfig.has(getFaceConfig().fluidOutputs(), output) && relativeToAbsolute(output) == side);
+                    open);
         }
         return deferred;
     }

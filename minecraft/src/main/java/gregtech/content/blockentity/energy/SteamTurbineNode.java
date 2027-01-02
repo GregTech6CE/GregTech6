@@ -131,13 +131,23 @@ final class SteamTurbineNode implements MachineControl {
             if (!level.hasChunkAt(adjacentPos)) continue;
             var neighbor = level.getBlockEntity(adjacentPos);
             if (neighbor == null) continue;
-            if (FluidNetworkSources.offer(host, neighbor, side.getOpposite(), condensate, condensate.getAmount()))
+            var open = FluidDelivery.outlet(
+                    host,
+                    side,
+                    condensate,
+                    () -> !detached && side.getAxis() != host.facing().getAxis());
+            if (!open.getAsBoolean()) continue;
+            long available = condensate.getAmount();
+            if (FluidNetworkSources.offer(host, neighbor, side.getOpposite(), condensate, available, available, open))
                 continue;
             var receiver = BlockCapabilities.fluidHandler(neighbor, side.getOpposite());
             if (!host.revalidateAfterCallback() || detached) break;
             if (receiver != null) {
                 FluidDelivery.send(
-                        condensate, receiver, condensate.getFluid(), () -> host.revalidateAfterCallback() && !detached);
+                        condensate,
+                        receiver,
+                        condensate.getFluid(),
+                        () -> host.revalidateAfterCallback() && open.getAsBoolean());
             }
             if (condensate.isEmpty() || detached || !host.device.canMutate()) break;
         }

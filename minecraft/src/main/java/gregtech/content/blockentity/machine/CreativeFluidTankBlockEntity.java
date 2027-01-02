@@ -16,6 +16,7 @@ import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.menu.CreativeFluidTankMenu;
 import gregtech.engine.tool.GTToolHelper;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -75,10 +76,13 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
             BlockEntity be = level.getBlockEntity(targetPos);
             if (be == null || be.isRemoved() || be instanceof CreativeFluidTankBlockEntity) continue;
             if (AutoOutputFluidTank.blocksGasReturn(fluid.fluid(), side, be)) continue;
+            BooleanSupplier open = () ->
+                    autoOutput && lockedFluid == fluid && ComponentCoverAccess.allowsFluid(this, side, offered, false);
+            if (!open.getAsBoolean()) continue;
             if (be instanceof FluidPipeBlockEntity) {
                 BlockState pipeState = level.getBlockState(targetPos);
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
-                if (FluidNetworkSources.offerFrom(this, be, side.getOpposite(), offered, null)) continue;
+                if (FluidNetworkSources.offerFrom(this, be, side.getOpposite(), offered, null, open)) continue;
             }
             GTFluidHandler target = BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (!context.revalidate() || !autoOutput || lockedFluid != fluid) break;
@@ -86,7 +90,7 @@ public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
                     || be.isRemoved()
                     || !level.hasChunkAt(targetPos)
                     || level.getBlockEntity(targetPos) != be) continue;
-            target.fill(offered, FluidAction.EXECUTE);
+            target.fill(offered, FluidAction.EXECUTE, () -> context.revalidate() && open.getAsBoolean());
             if (!context.revalidate() || !autoOutput || lockedFluid != fluid) break;
         }
     }

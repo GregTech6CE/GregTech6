@@ -10,6 +10,7 @@ import gregtech.bridge.stack.StackData;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
+import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
@@ -114,6 +115,35 @@ public final class DustFunnelPersistenceTests {
         items.setStackInSlot(output, ItemStack.EMPTY);
         level.removeBlock(pos.above(), false);
         level.removeBlock(pos, false);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void funnelPullsOnlyTheFirstPermittedDust(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(), Blocks.BARREL.defaultBlockState());
+        var barrel = (net.minecraft.world.Container) level.getBlockEntity(pos.above());
+        var gold = GTItems.getStack(MaterialPrefix.dust, Materials.Gold, 1);
+        var iron = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
+        barrel.setItem(0, gold.copy());
+        barrel.setItem(1, iron.copy());
+        barrel.setItem(2, iron.copyWithCount(3));
+        var funnel = funnelAt(level, pos, 1);
+        var top = BlockCapabilities.itemHandler(funnel, Direction.UP);
+        var filter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("item_filter")));
+        helper.assertTrue(top != null && top.insertItem(0, gold, true).isEmpty()
+                        && CoverUtilityBehaviors.setItemFilter(filter, iron, level.registryAccess())
+                        && funnel.attachCover(Direction.UP, filter), "both dusts are valid feed before filtering");
+        helper.assertTrue(ItemStack.matches(top.insertItem(0, gold, false), gold)
+                        && top.insertItem(0, iron, true).isEmpty(), "only iron passes the top filter");
+        funnel.tick();
+        helper.assertTrue(ItemStack.matches(barrel.getItem(0), gold) && barrel.getItem(1).isEmpty()
+                        && ItemStack.matches(barrel.getItem(2), iron.copyWithCount(3))
+                        && ItemStack.matches(funnel.outputForInspection(), iron)
+                        && funnel.inputForInspection().isEmpty() && funnel.retainedAmount() == 0,
+                "skip gold, process one iron dust, and stop before the next stack");
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)

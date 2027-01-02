@@ -20,8 +20,12 @@
 /* Adapted from Gregorius Techneticies' component covers, LGPL-3.0-or-later. */
 package gregtech.content.cover;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlers;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -109,20 +113,35 @@ public final class ComponentCoverRuntime {
         var neighbor = neighbor(host, side);
         if (neighbor == null) return;
         boolean input = visual(stack) != 0;
+        int selected = kind == ComponentCoverRules.Kind.ROBOT_ARM ? slot(stack) : 0;
+        // Native component ports deliberately bypass face masks. Their cover may be
+        // removed, stopped or reconfigured while the other inventory is answering.
+        BooleanSupplier active = () -> CoverAdmission.activeCover(host, side) == stack
+                && !host.isCoverStopped()
+                && (kind != ComponentCoverRules.Kind.ROBOT_ARM || slot(stack) == selected)
+                && neighbor(host, side) == neighbor;
         if (kind == ComponentCoverRules.Kind.PUMP) {
             var own = host.componentFluids(side);
             var adjacent = fluid(neighbor, side.getOpposite());
             if (own != null && adjacent != null)
-                moveFluid(input ? adjacent : own, input ? own : adjacent, CoverItems.pumpThroughput(stack));
+                moveFluid(
+                        input ? adjacent : own,
+                        input ? own : adjacent,
+                        CoverItems.pumpThroughput(stack),
+                        fluid -> active.getAsBoolean() && ComponentCoverAccess.allowsFluid(host, side, fluid, input));
         } else {
             var own = host.componentItems(side);
             var adjacent = items(neighbor, side.getOpposite());
             if (own != null && adjacent != null) {
-                int source =
-                        kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.sourceSlot(slot(stack)) : -1;
-                int target =
-                        kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.targetSlot(slot(stack)) : -1;
-                moveItem(host.coverOwner(), input ? adjacent : own, input ? own : adjacent, source, target);
+                int source = kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.sourceSlot(selected) : -1;
+                int target = kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.targetSlot(selected) : -1;
+                moveItem(
+                        host.coverOwner(),
+                        input ? adjacent : own,
+                        input ? own : adjacent,
+                        source,
+                        target,
+                        item -> active.getAsBoolean() && ComponentCoverAccess.allowsItem(host, side, item, input));
             }
         }
     }
@@ -135,20 +154,24 @@ public final class ComponentCoverRuntime {
         return gregtech.bridge.capability.BlockCapabilities.itemHandler(entity, side);
     }
 
-    private static void moveFluid(GTFluidHandler from, GTFluidHandler to, int budget) {
+    private static void moveFluid(GTFluidHandler from, GTFluidHandler to, int budget, Predicate<FluidAmount> open) {
         // Current pass visits each source tank once, sharing one throughput budget.
         // GT6 repeated FL.move while progress remained, including within a single tank.
         for (int tank = 0; tank < from.getTanks() && budget > 0; tank++) {
             var stored = from.getFluidInTank(tank);
             if (stored.isEmpty()) continue;
             var offer = stored.withAmount(Math.min(budget, stored.amountInt()));
+            if (!open.test(offer)) return;
             var available = from.drain(offer, GTFluidHandler.FluidAction.SIMULATE);
+            if (available.isEmpty() || !open.test(available)) continue;
             int accepted = to.fill(available, GTFluidHandler.FluidAction.SIMULATE);
             if (accepted <= 0) continue;
+            if (!open.test(available)) return;
             var moved = from.drain(
                     available.withAmount(Math.min(accepted, available.amountInt())),
                     GTFluidHandler.FluidAction.EXECUTE);
-            int filled = to.fill(moved, GTFluidHandler.FluidAction.EXECUTE);
+            if (moved.isEmpty()) continue;
+            int filled = to.fill(moved, GTFluidHandler.FluidAction.EXECUTE, () -> open.test(moved));
             if (filled < moved.amountInt()) {
                 from.fill(moved.minus(filled), GTFluidHandler.FluidAction.EXECUTE);
             }
@@ -156,26 +179,34 @@ public final class ComponentCoverRuntime {
         }
     }
 
-    private static ItemStack insert(GTItemHandler to, ItemStack stack, int slot, boolean simulate) {
-        if (slot >= 0) return slot < to.getSlots() ? to.insertItem(slot, stack, simulate) : stack;
-        for (int i = 0; i < to.getSlots() && !stack.isEmpty(); i++) stack = to.insertItem(i, stack, simulate);
-        return stack;
+    private static ItemStack insert(
+            GTItemHandler to, ItemStack stack, int slot, boolean simulate, BooleanSupplier open) {
+        if (slot < 0) return GTItemHandlers.insertItem(to, stack, simulate, open);
+        if (slot >= to.getSlots() || !open.getAsBoolean()) return stack;
+        return to.insertItem(slot, stack, simulate, open);
     }
 
-    private static void moveItem(BlockEntity owner, GTItemHandler from, GTItemHandler to, int source, int target) {
+    private static void moveItem(
+            BlockEntity owner,
+            GTItemHandler from,
+            GTItemHandler to,
+            int source,
+            int target,
+            Predicate<ItemStack> open) {
         if (source >= from.getSlots() || target >= to.getSlots()) return;
         int start = source < 0 ? 0 : source, end = source < 0 ? from.getSlots() : source + 1;
         for (int slot = start; slot < end; slot++) {
             var available = from.extractItem(slot, 64, true);
             if (available.isEmpty()) continue;
-            var rest = insert(to, available.copy(), target, true);
+            var rest = insert(to, available.copy(), target, true, () -> open.test(available));
             int accepted = available.getCount() - rest.getCount();
             if (accepted <= 0) continue;
+            if (!open.test(available)) return;
             var extracted = from.extractItem(slot, accepted, false);
             if (extracted.isEmpty()) continue;
-            rest = insert(to, extracted, target, false);
+            rest = insert(to, extracted, target, false, () -> open.test(extracted));
             if (!rest.isEmpty()) {
-                rest = insert(from, rest, slot, false);
+                rest = insert(from, rest, slot, false, () -> true);
                 if (!rest.isEmpty()) gregtech.engine.inventory.BlockContents.drop(owner, rest);
             }
             return; // Original conveyor/arm moves one group per operation.

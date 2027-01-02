@@ -291,11 +291,16 @@ public final class MachineTanks implements CompressionSensorSource {
 
     /** Continuous exhaust skips the probe. */
     public void pushOutput(GTFluidHandler target) {
+        pushOutput(target, () -> true);
+    }
+
+    public void pushOutput(GTFluidHandler target, BooleanSupplier routeOpen) {
         if (!beginPush(Integer.MAX_VALUE)) return;
         try {
-            if (!context.revalidate()) return;
+            if (!context.revalidate() || !routeOpen.getAsBoolean()) return;
             var offer = outputs[0].drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-            if (!offer.isEmpty()) FluidDelivery.send(outputs[0], target, offer, context::revalidate);
+            if (!offer.isEmpty())
+                FluidDelivery.send(outputs[0], target, offer, () -> context.revalidate() && routeOpen.getAsBoolean());
         } finally {
             endTransfer();
         }

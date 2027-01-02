@@ -209,16 +209,18 @@ public final class ItemDelivery {
             int limit = Math.min(64, maximum - moved);
             var offer = handler.extractItem(slot, limit, true);
             if (offer.isEmpty() || offer.getCount() > limit) continue;
-            var rest = GTItemHandlers.insertItem(destination, offer, true);
-            int amount = accepted(offer, offer.getCount(), rest);
-            if (amount <= 0) continue;
             // A foreign port may back even a simulated extraction with its current slot.
-            var expected = offer.copyWithCount(1);
+            var expected = offer.copy();
             var current = source.lookup.get();
             if (current == null
                     || slot >= current.getSlots()
                     || !source.present.getAsBoolean()
                     || !context.revalidate()) break;
+            // Even resolving the source may close the inlet. Probe the live local view last,
+            // then use it again after extraction, when any unaccepted items need a refund.
+            var rest = GTItemHandlers.insertItem(destination, expected, true);
+            int amount = accepted(expected, expected.getCount(), rest);
+            if (amount <= 0) continue;
             var receipt = current.extractItem(slot, amount, false);
             if (receipt.isEmpty()) continue;
             int count = receipt.getCount();
